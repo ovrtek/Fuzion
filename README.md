@@ -1,2 +1,2 @@
 # Fuzion Engine
-Anime Fighting Game Engine
+3D Blender Game Engine
