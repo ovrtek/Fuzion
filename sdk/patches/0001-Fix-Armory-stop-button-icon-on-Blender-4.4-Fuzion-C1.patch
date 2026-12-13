@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 03:27:24 +0000
+Subject: [PATCH 1/3] Fix Armory stop button icon on Blender 4.4 (Fuzion C1)
+
+Blender 4.4.0 renamed the icon SEQUENCE_COLOR_01 to STRIP_COLOR_01.
+props_ui.py used the old name for 3.0 <= version < 4.5, so drawing the
+Armory Player panel and the top-bar player header raised a TypeError on
+Blender/Goo Engine 4.4.x while a game was running or building.
+Gate the old name to versions before 4.4.0.
+---
+ armory/blender/arm/props_ui.py | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/armory/blender/arm/props_ui.py b/armory/blender/arm/props_ui.py
+index d982774..8dedabc 100644
+--- a/armory/blender/arm/props_ui.py
++++ b/armory/blender/arm/props_ui.py
+@@ -770,7 +770,8 @@ class ARM_PT_ArmoryPlayerPanel(bpy.types.Panel):
+         else:
+             if bpy.app.version < (3, 0, 0):
+                 row.operator("arm.stop", icon="CANCEL")
+-            elif bpy.app.version >= (3, 0, 0) and bpy.app.version < (4, 5, 0):
++            # SEQUENCE_COLOR_01 was renamed to STRIP_COLOR_01 in Blender 4.4.0
++            elif bpy.app.version >= (3, 0, 0) and bpy.app.version < (4, 4, 0):
+                 row.operator("arm.stop", icon="SEQUENCE_COLOR_01")
+             else:
+                 row.operator("arm.stop", icon="STRIP_COLOR_01")
+@@ -1448,7 +1449,8 @@ class ARM_PT_TopbarPanel(bpy.types.Panel):
+         row = self.layout.row(align=True)
+         if state.proc_play is None and state.proc_build is None:
+             row.operator("arm.play", icon="PLAY", text="")
+-        elif bpy.app.version >= (3, 0, 0) and bpy.app.version < (4, 5, 0):
++        # SEQUENCE_COLOR_01 was renamed to STRIP_COLOR_01 in Blender 4.4.0
++        elif bpy.app.version >= (3, 0, 0) and bpy.app.version < (4, 4, 0):
+                 row.operator("arm.stop", icon="SEQUENCE_COLOR_01", text="")
+         else:
+             row.operator("arm.stop", icon="STRIP_COLOR_01", text="")

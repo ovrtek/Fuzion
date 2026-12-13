@@ -1,98 +1,144 @@
-# Fuzion baseline harness (Phase 1)
+# Fuzion baseline harness
 
-A headless check that the ArmorySDK-2026-2 add-on registers and exports correctly in a given Blender or Goo Engine build. It runs three phases:
+A headless check of the Armory add-on in a given Blender or Goo Engine build,
+against one SDK copy. It builds test scenes, runs Armory's Python export
+stage, and inspects the output. Optionally it then compiles the game with
+khamake and runs it in Krom with the Fuzion runtime probe.
+
+To compare a stock SDK copy with the Fuzion SDK automatically, use
+`tools/tests/run_tests.py` (see `tools/tests/README.md`). It calls this harness
+once per SDK and phase.
+
+## Phases
 
 | Phase | What it builds and checks |
 |---|---|
-| `gameplay_forward` | Test scene, forward renderer, with: camera; sun, point and spot lights; skinned two-bone rig with an active action, an NLA action and an action shared from another rig; rigid bodies; an animated crate; a speaker; a logic-node tree using keyboard, mouse, gamepad, spawn, impulse, play action and set scene; a Haxe trait; a second scene. |
+| `gameplay_forward` | AV TEST-style scene, forward renderer. Contents below the table. |
 | `gameplay_deferred` | The same scene with the deferred renderer. |
+| `gameplay_binary` | The same scene, forward renderer, with Armory's default "Binary Scene Data" on (`.arm` files). The other phases export JSON (C10). |
 | `materials` | One plane per shader-node type found in the build, Goo Engine nodes included. Records whether Armory translates each one. |
+| `npr_twirl` | Parity scene for Goo Engine's Twirl node. Orthographic camera over a 2×2 plane: emission = Checker(Twirl(UV)), Standard view transform, tonemap and anti-aliasing off, 512×512. Without Goo nodes in the build, a Python stand-in with the same sockets is used. |
 
-Each phase runs Armory's Python export stage (`make.export_data`) and inspects the output:
+The gameplay scene contains:
 
-- scene JSON, traits and logic nodes
-- baked actions (does every track actually move?)
-- generated GLSL
-- `khafile.js`
+- camera, and sun, point and spot lights
+- a skinned two-bone rig with an active action, an NLA action and an action
+  shared from another rig (the C2 case)
+- an animated crate with the `SimpleRotateObject` trait
+- a ground plane and a falling rigid body
+- a speaker
+- a logic tree using On Init, Print, Keyboard, Mouse, Gamepad, Spawn Object,
+  Apply Impulse, Translate Object (W key), Play Action and Set Scene
+- a second scene, Level2, with its own camera
+- the `FuzionProbe` trait, on the AVTest camera and on the Level2 cube
+
+Each phase inspects:
+
+- the scene JSON, traits and logic-node Haxe
+- baked actions: does every track move, with the authored angle?
+- the generated GLSL
 - Armory warnings and errors per material
+- the Armory player UI drawn in its "game running" state (the C1 check)
+- sha256 of every generated file, for stock-versus-Fuzion comparison
 
-It does **not** run khamake, Haxe, krafix or Krom. See "Compile and run check" below.
+### Optional: `--compile` and `--run`
+
+- **`--compile`** runs `node Kha/make krom -g <api> --shaderversion 330 --to build/debug`
+  in the project, as Armory's Play button does. It needs the complete Kha
+  toolchain in the SDK. Check that first with `tools/sdk/check_toolchain.py`.
+- **`--run`** starts the build in the SDK's Krom with `--fuzion-probe` and
+  `--fuzion-capture`. The `FuzionProbe` trait (`engine/haxe/FuzionProbe.hx`,
+  copied into the project's `Sources`) then:
+  - injects keyboard, mouse and gamepad input through Iron's input listeners
+  - checks traits, movement, object and skeletal animation, physics,
+    spawning and impulse
+  - switches to Level2
+  - captures one frame to `capture.ppm`
+  - records frame times
+  - quits Krom
+
+  It needs a desktop session (window and GPU). Without these arguments the
+  trait does nothing, so Armory's normal Play button is unaffected.
+
+  Where Krom runs and what it leaves:
+
+  - Krom runs in `<out>/<phase>/krom-cwd`, never in the SDK. On Windows,
+    Krom writes script exceptions to `stderr.txt` in that folder.
+  - Its console output is in `krom.log`. On Windows, that log stays empty:
+    Kinc writes with `WriteConsoleW`, which writes nothing to a redirected file.
+  - So the probe also writes its `FUZION_PROBE` lines, including the logic
+    nodes' Print output, to `probe.json.log`.
+  - After a script exception, Krom is stopped 10 s later. The exception's
+    first line becomes the step's detail.
+  - `report.json` records the Haxe classpaths of the build (`compile.iron_source`),
+    which show where Iron was compiled from.
 
 ## Safety
 
-- The SDK is only read. `armory.py` is copied into an isolated add-on folder under `--out`.
-- Blender's user config, scripts, datafiles and extensions folders are redirected to `--out/_isolated_profile/<phase>` (`BLENDER_USER_*`), and Blender starts with `--factory-startup`. Your Goo Engine preferences and add-ons are not touched.
-- Armory's start-up routine that chmods SDK binaries to 0777 is disabled inside the harness process.
-
-Even so, point `--sdk` at a **copy** of ArmorySDK-2026-2.
+- The SDK is only read. `armory.py` is copied into an isolated add-on folder
+  under `--out`. Python bytecode is not written.
+- Blender's user folders are redirected to `--out/_isolated_profile/<phase>`
+  (`BLENDER_USER_*`), and Blender starts with `--factory-startup`. Your Goo
+  Engine preferences and add-ons are not touched.
+- Armory's start-up routine that chmods SDK binaries to 0777 is disabled
+  inside the harness process.
+- Point `--sdk` at a copy: a Fuzion SDK, or a stock copy from
+  `make_fuzion_sdk.py --stock`.
 
 ## Run it
 
 ### Linux or macOS
 
 ```bash
-tools/baseline/run_baseline.sh --blender "/path/to/goo-engine/blender" --sdk "/path/to/ArmorySDK-2026-2-copy" --out ./baseline-goo443
+tools/baseline/run_baseline.sh --blender "/path/to/goo-engine/blender" --sdk "/path/to/FuzionSDK" --out ./baseline-goo443
 ```
 
-On macOS the binary is inside the app bundle, e.g. `/Applications/Goo Engine.app/Contents/MacOS/Blender`.
+To also compile and run in Krom:
 
-Leave out `--skip-world-probes` on a real install. That flag turns off world irradiance/radiance probe generation (Cycles + kraffiti + cmft), which was only needed in an environment without those tools.
-
-### Windows (PowerShell)
-
-The launcher is a bash script. Either run it from Git Bash, or run each phase directly:
-
-```powershell
-$repo = "C:\path\to\Fuzion"; $sdk = "C:\path\to\ArmorySDK-2026-2-copy"; $out = "C:\path\to\baseline-goo443"
-foreach ($phase in "gameplay_forward","gameplay_deferred","materials") {
-  $iso = "$out\_isolated_profile\$phase"
-  foreach ($d in "config","scripts","datafiles","extensions") { New-Item -ItemType Directory -Force "$iso\$d" | Out-Null }
-  $env:BLENDER_USER_CONFIG="$iso\config"; $env:BLENDER_USER_SCRIPTS="$iso\scripts"
-  $env:BLENDER_USER_DATAFILES="$iso\datafiles"; $env:BLENDER_USER_EXTENSIONS="$iso\extensions"
-  & "C:\path\to\goo-engine\blender.exe" -b --factory-startup --python-exit-code 1 --python "$repo\tools\baseline\fuzion_baseline.py" -- --sdk $sdk --out $out --phase $phase *> "$out\$phase.log"
-}
-python "$repo\tools\baseline\summarize_baseline.py" $out
+```bash
+tools/baseline/run_baseline.sh --blender "/path/to/goo-engine/blender" --sdk "/path/to/FuzionSDK" --out ./baseline-goo443 --phases "gameplay_forward npr_twirl" --compile --run
 ```
 
-The Windows path has not been tested yet.
+On macOS the binary is inside the app bundle, for example
+`/Applications/Goo Engine.app/Contents/MacOS/Blender`.
+
+`--skip-world-probes` turns off world irradiance and radiance probe
+generation (Cycles + kraffiti + cmft). Use it only where those tools are
+missing, as in the cloud environment used for Phase 1 and 2.
+
+### Windows
+
+The launcher is a bash script. Run it from Git Bash, or use
+`tools/tests/run_tests.py`, which is plain Python and handles the isolated
+profiles itself. The Windows path has not been tested yet.
 
 ## Read the results
 
-Open `<out>/summary.md`. On a Goo Engine 4.4.3 build, check these points:
+Open `<out>/summary.md`. On a Goo Engine 4.4.3 build with the Fuzion SDK:
 
-| What to check | Where | Expected |
-|---|---|---|
-| Correct build | Each phase's `Blender:` line | `4.4.3 … (Goo Engine nodes present: True)` |
-| Steps | `PASS` lines | All four PASS. A FAIL line shows the error; an export failure also appends its traceback. |
-| Icon issue C1 | `Icon literals missing` | `SEQUENCE_COLOR_01` is listed on 4.4.x. |
-| Shared-action issue C2 | `Baked action …AV_Shared_Dodge` | `0/2 tracks move` until C2 is fixed. `AV_Idle` and `AV_Attack` should show `1/2` (the Arm bone moves). |
-| Goo nodes | Node-coverage table, `Goo-only` column | Each Goo node should be listed. Today they are expected to be `unsupported`. |
+| What to check | Expected |
+|---|---|
+| `Blender:` line | `4.4.3 … (Goo Engine nodes present: True)` |
+| Steps | All PASS. A FAIL line shows the error; an export failure also appends its traceback. |
+| `SDK copy:` line | `Fuzion`, with four patches |
+| `UI draw …` (C1) | `ok` for both panels. Stock Armory on 4.4.x fails with `SEQUENCE_COLOR_01`. |
+| `Baked action …AV_Shared_Dodge` (C2) | The Arm track moves. Stock Armory bakes it frozen. |
+| Twirl line (`npr_twirl`) | Node `ShaderNodeTwirl (goo_engine_node)`, one shader using `fz_twirl` |
+| khamake / Krom lines | Return code 0. `runtime:` steps PASS, including "no script exceptions" and the world irradiance check. Capture written. |
 
-Per-phase raw data is in `<out>/<phase>/report.json`. The exported project (`.blend`, `build_*/`, generated shaders) is in `<out>/<phase>/project/`.
+Per-phase raw data is in `<out>/<phase>/report.json`. The exported project
+(`.blend`, `build_*/`, generated shaders, Haxe sources) is in
+`<out>/<phase>/project/`. The khamake and Krom logs are in `<out>/<phase>/`.
 
-The Phase 1 results from this harness (bpy 4.4.0 and 4.5.17) are in `docs/phase1/baseline-results/`.
-
-## Compile and run check (manual, not automated yet)
-
-The harness stops after Armory's Python export stage. To confirm compilation and runtime on your installation:
-
-1. Open `<out>/gameplay_forward/project/fuzion_baseline.blend` in Goo Engine with the SDK copy set in Armory's preferences.
-2. Press Armory **Play** (Krom). Record any khamake, Haxe or shader compile errors from the console.
-3. In the running game, check:
-   - the logic-node print on init
-   - keyboard, mouse and gamepad input
-   - spawn and impulse
-   - the crate's physics and rotation
-   - the rig animation
-   - the scene switch
-4. Repeat with `gameplay_deferred`, then with the AV TEST project.
-
-Automating this (a Krom run with frame capture and timing) is planned for Phase 2.
+Phase 1 results are in `docs/phase1/baseline-results/`. Phase 2 regression
+results are in `docs/phase2/test-results/`.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `run_baseline.sh` | Launcher: isolated profile per phase, logs, summary. |
-| `fuzion_baseline.py` | The harness. Runs as a script inside Blender (`blender -b --python … -- args`) or with a Python that has the `bpy` module (`python fuzion_baseline.py args`). |
-| `summarize_baseline.py` | Writes `summary.md` from the per-phase reports. |
+| `run_baseline.sh` | Launcher: isolated profile per phase, logs, summary |
+| `fuzion_baseline.py` | The harness. Runs inside Blender (`blender -b --python … -- args`) or with a Python that has the `bpy` module. |
+| `summarize_baseline.py` | Writes `summary.md` from the per-phase reports |
+| `krom_runner.py` | Starts Krom in its own working folder, collects script exceptions and probe lines, stops a frozen Krom; reads a build's Haxe classpaths |
+| `armpack_read.py` | Reads Armory's binary `.arm` files (ArmPack) in Python, so the harness can inspect binary exports |

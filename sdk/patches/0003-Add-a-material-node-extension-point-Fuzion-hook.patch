@@ -1,0 +1,107 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 03:28:20 +0000
+Subject: [PATCH 3/3] Add a material node extension point (Fuzion hook)
+
+node_meta gains EXTENSION_NODES, a registry for material node parsers
+provided by extension packages, and loads the optional fuzion_armory
+package (armory/blender/fuzion_armory) to fill it. The surface, vector
+and value dispatchers in cycles.py consult the registry before reporting
+a node type as unsupported.
+
+Nodes Armory already supports cannot be overridden, and without an
+installed extension the registry is empty, so material export is
+unchanged.
+---
+ armory/blender/arm/material/cycles.py    |  6 ++--
+ armory/blender/arm/material/node_meta.py | 42 +++++++++++++++++++++++-
+ 2 files changed, 44 insertions(+), 4 deletions(-)
+
+diff --git a/armory/blender/arm/material/cycles.py b/armory/blender/arm/material/cycles.py
+index 46e48ca..33a8221 100644
+--- a/armory/blender/arm/material/cycles.py
++++ b/armory/blender/arm/material/cycles.py
+@@ -232,7 +232,7 @@ def parse_shader(node: bpy.types.Node, socket: bpy.types.NodeSocket) -> Tuple[st
+ 
+     state.reset_outs()
+ 
+-    if node.type in supported_node_types:
++    if node.type in supported_node_types or node_meta.is_extension_node(node):
+         node_meta.get_node_meta(node).parse_func(node, socket, state)
+ 
+     elif node.type == 'GROUP':
+@@ -385,7 +385,7 @@ def parse_vector(node: bpy.types.Node, socket: bpy.types.NodeSocket) -> str:
+         'VECTOR_ROTATE',
+     )
+ 
+-    if node.type in supported_node_types:
++    if node.type in supported_node_types or node_meta.is_extension_node(node):
+         return node_meta.get_node_meta(node).parse_func(node, socket, state)
+ 
+     elif node.type == 'GROUP':
+@@ -506,7 +506,7 @@ def parse_value(node, socket):
+         'MAP_RANGE',
+     )
+ 
+-    if node.type in supported_node_types:
++    if node.type in supported_node_types or node_meta.is_extension_node(node):
+         return node_meta.get_node_meta(node).parse_func(node, socket, state)
+ 
+     elif node.type == 'GROUP':
+diff --git a/armory/blender/arm/material/node_meta.py b/armory/blender/arm/material/node_meta.py
+index b3da66a..9ae82e1 100644
+--- a/armory/blender/arm/material/node_meta.py
++++ b/armory/blender/arm/material/node_meta.py
+@@ -4,6 +4,7 @@ This module contains a list of all material nodes that Armory supports
+ """
+ from enum import IntEnum, unique
+ from dataclasses import dataclass
++import sys
+ from typing import Any, Callable, Optional
+ 
+ import bpy
+@@ -212,4 +213,43 @@ ALL_NODES['BSDF_GLOSSY'] = MaterialNodeMeta(parse_func=nodes_shader.parse_bsdfgl
+ 
+ def get_node_meta(node: bpy.types.Node) -> MaterialNodeMeta:
+     type_identifier = node.type if node.type != 'CUSTOM' else node.bl_idname
+-    return ALL_NODES[type_identifier]
++    if type_identifier in ALL_NODES:
++        return ALL_NODES[type_identifier]
++    return EXTENSION_NODES[type_identifier]
++
++
++# --- Extension point (Fuzion Engine) ---------------------------------------
++# Material node parsers registered by extension packages. Keys are node.type,
++# or bl_idname for custom (Python-defined) nodes. Nodes that Armory supports
++# itself cannot be overridden. Without an installed extension this table
++# stays empty and material export is unchanged.
++EXTENSION_NODES: dict[str, MaterialNodeMeta] = {}
++
++
++def register_extension_node(type_identifier: str, meta: MaterialNodeMeta) -> None:
++    if type_identifier in ALL_NODES:
++        raise ValueError(f'Material node type {type_identifier} is already supported by Armory')
++    EXTENSION_NODES[type_identifier] = meta
++
++
++def is_extension_node(node: bpy.types.Node) -> bool:
++    type_identifier = node.type if node.type != 'CUSTOM' else node.bl_idname
++    return type_identifier in EXTENSION_NODES
++
++
++def _load_extensions() -> None:
++    """Lets the Fuzion extension package (armory/blender/fuzion_armory),
++    if installed, register its material nodes. Runs again whenever this
++    module is (re)loaded, so registrations survive Armory reloads."""
++    import importlib.util
++    if importlib.util.find_spec('fuzion_armory') is None:
++        return
++    try:
++        import fuzion_armory
++        fuzion_armory.register_material_nodes(sys.modules[__name__])
++    except Exception as e:
++        import arm.log
++        arm.log.error(f'Fuzion extension failed to load, its material nodes are unavailable: {e!r}')
++
++
++_load_extensions()

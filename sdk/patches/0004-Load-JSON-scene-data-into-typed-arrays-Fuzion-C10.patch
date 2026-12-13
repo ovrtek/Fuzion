@@ -1,0 +1,163 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 06:30:00 +0000
+Subject: [PATCH 4/4] Load JSON scene data into typed arrays (Fuzion C10)
+
+With "Binary Scene Data" off, Armory writes scene, mesh, action, shader
+and irradiance data as JSON. Iron's SceneFormat types numeric arrays as
+kha.arrays.Float32Array, Uint32Array and Int16Array; on Krom and HTML5
+these are abstracts over a DataView, so `a[i]` compiles to
+`a.getFloat32(i * 4, ...)`. ArmPack.decode returns such arrays, but
+Json.parse returns plain arrays, so the first typed access throws:
+Probe.setIrradiance fails with "irradianceParsed.irradiance.getFloat32
+is not a function" while the world loads, and object transforms, mesh
+buffers and animation tracks would fail the same way after it.
+
+Data.parseJsonSceneRaw converts the fields SceneFormat declares as
+typed arrays after Json.parse (on JS targets), so JSON data reaches the
+engine in the same form as ArmPack data. Data.getSceneRaw and
+Probe.setIrradiance use it; the ArmPack path is unchanged.
+
+Probe.setIrradiance also checks it got 27 coefficients (3 SH bands x
+RGB; 28 if already padded) and names the file when it did not, instead
+of failing on an out-of-range read.
+---
+ armory/Sources/iron/data/Data.hx      | 88 ++++++++++++++++++++++++++-
+ armory/Sources/iron/data/WorldData.hx | 12 +++-
+ 2 files changed, 97 insertions(+), 3 deletions(-)
+
+diff --git a/armory/Sources/iron/data/Data.hx b/armory/Sources/iron/data/Data.hx
+index e3ab6ca..6092ead 100644
+--- a/armory/Sources/iron/data/Data.hx
++++ b/armory/Sources/iron/data/Data.hx
+@@ -331,7 +331,7 @@ class Data {
+ 
+ 			else #end if (isJson) {
+ 				var s = b.toString();
+-				parsed = s.charAt(0) == "{" ? Json.parse(s) : ArmPack.decode(b.toBytes());
++				parsed = s.charAt(0) == "{" ? parseJsonSceneRaw(s) : ArmPack.decode(b.toBytes());
+ 			}
+ 			else {
+ 				parsed = ArmPack.decode(b.toBytes());
+@@ -347,6 +347,92 @@ class Data {
+ 		loadingSceneRaws.remove(file);
+ 	}
+ 
++	/**
++		Parses scene data written as JSON (Armory's "Binary Scene Data" off).
++
++		Fuzion C10: SceneFormat types numeric arrays as kha.arrays.Float32Array,
++		Uint32Array and Int16Array. On Krom and HTML5 those are abstracts over a
++		DataView, so `a[i]` compiles to `a.getFloat32(i * 4, ...)`. ArmPack.decode
++		returns such arrays; Json.parse returns plain arrays, on which the first
++		access threw "getFloat32 is not a function" (Probe.setIrradiance was the
++		first to hit it). This converts the fields SceneFormat declares as typed
++		arrays, so JSON data reaches the engine in the same form as ArmPack data.
++	**/
++	public static function parseJsonSceneRaw(s: String): TSceneFormat {
++		var parsed: Dynamic = Json.parse(s);
++		#if js
++		typedArraysFromJson(parsed, "");
++		#end
++		return parsed;
++	}
++
++	#if js
++	// 0: Float32Array, 1: Uint32Array, 2: Int16Array, 3: Array<Float32Array>,
++	// -1: not a typed array. Follows the fields of SceneFormat.hx; "values"
++	// depends on the field holding the struct (TVertexArray, TIndexArray or a
++	// float array in TTransform and TTrack).
++	static function jsonTypedArrayKind(parentKey: String, key: String): Int {
++		return switch (key) {
++			case "values": parentKey == "vertex_arrays" ? 2 : (parentKey == "index_arrays" ? 1 : 0);
++			case "gravity", "irradiance", "instanced_data", "morph_target_defaults", "bone_len_array",
++				"color", "clear_color", "ortho", "vec2Value", "vec3Value", "vec4Value", "sun_direction",
++				"nishita_density", "object_align_factor", "dimensions", "parent_bone_tail",
++				"parent_bone_tail_pose", "instance_offset": 0;
++			case "vertex_map", "marker_frames", "frames": 1;
++			case "bone_count_array", "bone_index_array", "bone_weight_array": 2;
++			case "transformsI": 3;
++			default: -1;
++		}
++	}
++
++	static function typedArraysFromJson(node: Dynamic, key: String) {
++		if (Std.isOfType(node, Array)) {
++			var a: Array<Dynamic> = node;
++			for (e in a) if (e != null && js.Syntax.typeof(e) == "object") typedArraysFromJson(e, key);
++			return;
++		}
++		for (f in Reflect.fields(node)) {
++			var v: Dynamic = Reflect.field(node, f);
++			// Only arrays and objects; a string (TWorldData.irradiance names a file) stays.
++			if (v == null || js.Syntax.typeof(v) != "object") continue;
++			var kind = jsonTypedArrayKind(key, f);
++			if (kind == -1) {
++				typedArraysFromJson(v, f);
++			}
++			else if (kind == 3) {
++				if (!Std.isOfType(v, Array)) throw 'Scene data (JSON): "$f" is not an array';
++				var a: Array<Dynamic> = v;
++				for (i in 0...a.length) a[i] = typedArrayFromJson(a[i], 0, f);
++			}
++			else {
++				Reflect.setField(node, f, typedArrayFromJson(v, kind, f));
++			}
++		}
++	}
++
++	static function typedArrayFromJson(v: Dynamic, kind: Int, field: String): Dynamic {
++		if (!Std.isOfType(v, Array)) throw 'Scene data (JSON): "$field" is not an array';
++		var a: Array<Dynamic> = v;
++		for (x in a) {
++			if (js.Syntax.typeof(x) != "number") throw 'Scene data (JSON): "$field" holds a non-numeric value ($x)';
++		}
++		switch (kind) {
++			case 0:
++				var t = new kha.arrays.Float32Array(a.length);
++				for (i in 0...a.length) t[i] = a[i];
++				return t;
++			case 1:
++				var t = new kha.arrays.Uint32Array(a.length);
++				for (i in 0...a.length) t[i] = Std.int(a[i]);
++				return t;
++			default:
++				var t = new kha.arrays.Int16Array(a.length);
++				for (i in 0...a.length) t[i] = Std.int(a[i]);
++				return t;
++		}
++	}
++	#end
++
+ 	public static function getMeshRawByName(datas: Array<TMeshData>, name: String): TMeshData {
+ 		if (name == "") return datas[0];
+ 		for (dat in datas) if (dat.name == name) return dat;
+diff --git a/armory/Sources/iron/data/WorldData.hx b/armory/Sources/iron/data/WorldData.hx
+index 0951da2..c633781 100644
+--- a/armory/Sources/iron/data/WorldData.hx
++++ b/armory/Sources/iron/data/WorldData.hx
+@@ -116,11 +116,19 @@ class Probe {
+ 		else {
+ 			var ext = raw.irradiance.endsWith(".json") ? "" : ".arm";
+ 			Data.getBlob(raw.irradiance + ext, function(b: kha.Blob) {
++				// Fuzion C10: JSON goes through Data.parseJsonSceneRaw, which
++				// returns the same kha.arrays.Float32Array as ArmPack.decode.
+ 				var irradianceParsed: TSceneFormat = ext == "" ?
+-					Json.parse(b.toString()) :
++					Data.parseJsonSceneRaw(b.toString()) :
+ 					ArmPack.decode(b.toBytes());
++				// 3 spherical-harmonics bands x RGB = 27 floats; 28 = already padded.
++				var coefs = irradianceParsed != null ? irradianceParsed.irradiance : null;
++				var count = coefs != null ? coefs.length : 0;
++				if (count != 27 && count != 28) {
++					throw 'Probe "${raw.name}": irradiance data "${raw.irradiance + ext}" has $count values, expected 27';
++				}
+ 				var irr = new Float32Array(28); // Align to mult of 4 - 27->28
+-				for (i in 0...27) irr[i] = irradianceParsed.irradiance[i];
++				for (i in 0...27) irr[i] = coefs[i];
+ 				done(irr);
+ 			});
+ 		}
+-- 
+2.43.0
+

@@ -1,0 +1,23 @@
+{
+  "reference": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/twirl_glsl_goo_nodes.ppm",
+  "test": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/twirl_glsl_fuzion.ppm",
+  "ok": true,
+  "reasons": [],
+  "metrics": {
+    "width": 512,
+    "height": 512,
+    "delta_e_ok_mean": 0.0,
+    "delta_e_ok_p95": 0.0,
+    "delta_e_ok_max": 0.0,
+    "threshold": 2.0,
+    "pixels_over_threshold_pct": 0.0,
+    "ssim_lightness": 1.0,
+    "identical_pixels_pct": 100.0
+  },
+  "criteria": {
+    "max_mean_delta_e_ok": 1.0,
+    "max_pixels_over_threshold_pct": 1.0,
+    "min_ssim_lightness": null
+  },
+  "diff_image": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/glsl_goo_nodes_vs_fuzion.diff.png"
+}

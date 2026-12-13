@@ -1,0 +1,26 @@
+{
+  "reference": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/twirl_analytic.png",
+  "test": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/twirl_glsl_stock.ppm",
+  "ok": false,
+  "reasons": [
+    "mean dE_OK 50.0 > 1.0",
+    "50.0% of pixels over dE_OK 2.0 (limit 1.0%)"
+  ],
+  "metrics": {
+    "width": 512,
+    "height": 512,
+    "delta_e_ok_mean": 50.0,
+    "delta_e_ok_p95": 100.0,
+    "delta_e_ok_max": 100.0,
+    "threshold": 2.0,
+    "pixels_over_threshold_pct": 50.0,
+    "ssim_lightness": 0.23019,
+    "identical_pixels_pct": 50.0
+  },
+  "criteria": {
+    "max_mean_delta_e_ok": 1.0,
+    "max_pixels_over_threshold_pct": 1.0,
+    "min_ssim_lightness": null
+  },
+  "diff_image": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/sensitivity_stock_differs.diff.png"
+}

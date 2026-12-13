@@ -1,0 +1,33 @@
+{
+  "name": "ArmorySDK-2026-2",
+  "upstream": "https://github.com/armory3d/armory_legacy",
+  "tag": "26.02",
+  "commit": "36cb9e3e0d18448a55f76e4473ccc398811a6839",
+  "kha_submodule_commit": "32a9716b",
+  "sha256": {
+    "armory.py": "f51d1ac9b805e3e94d8392f355ce334e1f68d0ca0ae22b28011a9a4cb02a0f81",
+    "armory/blender/arm/props_ui.py": "a4e928d32d241c9ab1bd75c3d8148a2d4a3176557a16f1bc12c31a37383687c0",
+    "armory/blender/arm/exporter.py": "9690f97e0267980807a323e384d02d87e74dd558330b11e7e0d1f86128176862",
+    "armory/blender/arm/material/node_meta.py": "7d673a6817f9b0d2e5c0bf5856a8144637cce35f85d5c5a684768bb08b1bcabf",
+    "armory/blender/arm/material/cycles.py": "0cf477de058a03ec6f0de4756669a4f05a0cc5d581f8d04936ec6c6591d6ea20",
+    "armory/Sources/iron/data/Data.hx": "f18195071b8094f98a9f123ff4ef1c7b7e8f0f1201da3a44982f2e0a0539a432",
+    "armory/Sources/iron/data/WorldData.hx": "6b14544ce8c1b300f147efb0ff56aa71bc6a329cf0316cccc280a7485da85ea2"
+  },
+  "required_paths": [
+    "armory.py",
+    "armory/blender/arm",
+    "armory/blender/start.py",
+    "armory/Sources",
+    "armory/Shaders",
+    "Kha",
+    "Krom",
+    "lib"
+  ],
+  "toolchain_paths": [
+    "Kha/Tools",
+    "Kha/Kinc",
+    "Kha/Kinc/Tools",
+    "Kha/Tools/khamake",
+    "Krom"
+  ]
+}

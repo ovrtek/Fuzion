@@ -5,7 +5,14 @@ import sys
 
 out = sys.argv[1]
 lines = ['# Fuzion baseline summary', '']
-for phase in ('gameplay_forward', 'gameplay_deferred', 'materials'):
+
+
+def cell(text, limit=110):
+    """One markdown table cell: newlines and pipes would break the table."""
+    return ' '.join(str(text or '').split()).replace('|', '/')[:limit]
+
+
+for phase in ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl'):
     path = os.path.join(out, phase, 'report.json')
     if not os.path.isfile(path):
         continue
@@ -16,7 +23,35 @@ for phase in ('gameplay_forward', 'gameplay_deferred', 'materials'):
               f" (Goo Engine nodes present: {b['is_goo_engine']})",
               f"- Elapsed: {r.get('elapsed_s')} s"]
     for s in r['steps']:
-        lines.append(f"- {'PASS' if s['ok'] else 'FAIL'} {s['step']}" + ('' if s['ok'] else f" -- {s['detail']}"))
+        lines.append(f"- {'PASS' if s['ok'] else 'FAIL'} {s['step']}" + ('' if s['ok'] else f" -- {cell(s['detail'], 400)}"))
+    if r.get('fuzion_sdk'):
+        fz = r['fuzion_sdk']
+        lines.append(f"- SDK copy: {'stock (unpatched)' if fz.get('stock') else 'Fuzion'}; patches "
+                     f"{[p['file'] for p in fz.get('patches', [])]}; Fuzion commit {fz.get('fuzion_commit')}")
+    if r.get('extension') is not None:
+        lines.append(f"- Material-node extension hook present: {r['extension']['hook_present']}; "
+                     f"extension nodes: {r['extension']['extension_nodes']}")
+    for name, v in (r.get('ui_draw_check') or {}).items():
+        lines.append(f"- UI draw `{name}`: {'ok' if v['ok'] else 'FAILED: ' + cell(v.get('error'), 200)}")
+    if r.get('twirl'):
+        t = r['twirl']
+        lines.append(f"- Twirl: node `{t.get('node')}` ({t.get('kind')}), shaders using fz_twirl "
+                     f"{list((t.get('shaders_using_fz_twirl') or {}).keys())}, unsupported warnings "
+                     f"{len(t.get('unsupported_warnings') or [])}")
+    if r.get('compile'):
+        c = r['compile']
+        lines.append(f"- khamake: return code {c.get('returncode')} in {c.get('seconds')} s; krom.js "
+                     f"{c.get('krom_js')}; log `{c.get('log')}`")
+    if r.get('run'):
+        run = r['run']
+        lines.append(f"- Krom: return code {run.get('returncode')} in {run.get('seconds')} s; capture "
+                     f"{run.get('capture')}; log `{run.get('log')}`")
+        if run.get('script_errors'):
+            first = run['script_errors'].strip().splitlines()[0]
+            lines.append(f"- Krom script exception: `{first[:300]}`")
+        timings = run.get('frame_timings') or (run.get('probe') or {}).get('frame_timings')
+        if timings:
+            lines.append(f"- Frame times: {json.dumps(timings)}")
     if r.get('missing_icons'):
         lines.append(f"- Icon literals missing in this build: " +
                      ', '.join(f"`{m['icon']}` ({m['file']}:{m['line']})" for m in r['missing_icons']))
@@ -53,7 +88,7 @@ for phase in ('gameplay_forward', 'gameplay_deferred', 'materials'):
             det = e.get('detail')
             if isinstance(det, list):
                 det = det[0] if det else ''
-            det = (str(det or '')).replace('|', '/')[:110]
+            det = cell(det)
             lines.append(f"| {idname} | {e.get('node_type', '')} | {'yes' if e.get('goo_only') else ''} "
                          f"| {e['status']} | {det} |")
     if r.get('fatal'):
