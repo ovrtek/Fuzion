@@ -1,0 +1,313 @@
+{
+  "phase": "gameplay_deferred",
+  "blender": {
+    "version_string": "4.4.0",
+    "version": [
+      4,
+      4,
+      0
+    ],
+    "build_hash": "05377985c527",
+    "build_date": "2025-03-18",
+    "background": true,
+    "is_goo_engine": false
+  },
+  "sdk": "/home/user/src/armory_legacy-26.02",
+  "steps": [
+    {
+      "step": "static icon check",
+      "ok": true,
+      "detail": "2 icon literal(s) not defined in this Blender build",
+      "t": 0.02
+    },
+    {
+      "step": "register Armory add-on",
+      "ok": true,
+      "detail": null,
+      "t": 0.17
+    },
+    {
+      "step": "build + save test scene",
+      "ok": true,
+      "detail": "/home/user/src/baseline-bpy440/gameplay_deferred/project/fuzion_baseline.blend",
+      "t": 0.18
+    },
+    {
+      "step": "Armory export_data",
+      "ok": true,
+      "detail": "attempt 1",
+      "t": 0.24
+    }
+  ],
+  "warnings": [
+    {
+      "material": null,
+      "text": "Scene \"Level2\" is missing a world, some render targets will not be cleared"
+    },
+    {
+      "material": null,
+      "text": "Scene \"Level2\" is missing a camera, using default camera"
+    }
+  ],
+  "errors": [],
+  "missing_icons": [
+    {
+      "file": "armory/blender/arm/props_ui.py",
+      "line": 774,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\")"
+    },
+    {
+      "file": "armory/blender/arm/props_ui.py",
+      "line": 1452,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\", text=\"\")"
+    }
+  ],
+  "notes": [
+    "armory.apply_unix_permissions disabled by harness (no SDK permission changes)",
+    "world irradiance/radiance probes disabled (--skip-world-probes)"
+  ],
+  "rig": {
+    "actions": [
+      "AV_Idle",
+      "AV_Attack",
+      "AV_Shared_Dodge"
+    ],
+    "action_has_slots_api": true,
+    "slots": {
+      "AV_Idle": [
+        "OBAV_Rig"
+      ],
+      "AV_Attack": [
+        "OBAV_Rig"
+      ],
+      "AV_Shared_Dodge": [
+        "OBDonor_Rig"
+      ]
+    },
+    "legacy_fcurves": {
+      "AV_Idle": 3,
+      "AV_Attack": 3,
+      "AV_Shared_Dodge": 3
+    },
+    "nla_strips": {
+      "AV_Attack": {
+        "action_slot": "OBAV_Rig"
+      },
+      "AV_Shared_Dodge": {
+        "action_slot": "OBDonor_Rig"
+      }
+    }
+  },
+  "scene": {
+    "renderer": "Deferred",
+    "objects": [
+      "Camera",
+      "Sun",
+      "Point",
+      "Spot",
+      "Ground",
+      "AV_Rig",
+      "AV_Frame",
+      "Crate",
+      "Bullet",
+      "Speaker"
+    ]
+  },
+  "build_dir": "/home/user/src/baseline-bpy440/gameplay_deferred/project/build_fuzion_baseline",
+  "build_file_count": 60,
+  "build_files_sample": [
+    "compiled/Assets/AVTest.json",
+    "compiled/Assets/Level2.json",
+    "compiled/Assets/meshes/action_AV_Rig_AV_Attack.json",
+    "compiled/Assets/meshes/action_AV_Rig_AV_Idle.json",
+    "compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json",
+    "compiled/Assets/meshes/action_CrateAction.json",
+    "compiled/Assets/meshes/mesh_AV_Frame.json",
+    "compiled/Assets/meshes/mesh_Bullet.json",
+    "compiled/Assets/meshes/mesh_Crate.json",
+    "compiled/Assets/meshes/mesh_Ground.json",
+    "compiled/Assets/meshes/mesh_Level2_Cube.json",
+    "compiled/Shaders/armdefault_data.json",
+    "compiled/Shaders/armdefault_mesh.frag.glsl",
+    "compiled/Shaders/armdefault_mesh.vert.glsl",
+    "compiled/Shaders/armdefault_shadowmap.frag.glsl",
+    "compiled/Shaders/armdefault_shadowmap.vert.glsl",
+    "compiled/Shaders/blur_edge_pass.frag.glsl",
+    "compiled/Shaders/compiled.inc",
+    "compiled/Shaders/compositor_pass.frag.glsl",
+    "compiled/Shaders/compositor_pass.vert.glsl",
+    "compiled/Shaders/deferred_light.frag.glsl",
+    "compiled/Shaders/pass.vert.glsl",
+    "compiled/Shaders/pass_copy.frag.glsl",
+    "compiled/Shaders/pass_viewray.vert.glsl",
+    "compiled/Shaders/shader_datas.json",
+    "compiled/Shaders/smaa_blend_weight.frag.glsl",
+    "compiled/Shaders/smaa_blend_weight.vert.glsl",
+    "compiled/Shaders/smaa_edge_detect.frag.glsl",
+    "compiled/Shaders/smaa_edge_detect.vert.glsl",
+    "compiled/Shaders/smaa_neighborhood_blend.frag.glsl",
+    "compiled/Shaders/smaa_neighborhood_blend.vert.glsl",
+    "compiled/Shaders/ssao_pass.frag.glsl",
+    "compiled/Shaders/std/brdf.glsl",
+    "compiled/Shaders/std/clusters.glsl",
+    "compiled/Shaders/std/colorgrading.glsl",
+    "compiled/Shaders/std/conetrace.glsl",
+    "compiled/Shaders/std/denoise.glsl",
+    "compiled/Shaders/std/dof.glsl",
+    "compiled/Shaders/std/filters.glsl",
+    "compiled/Shaders/std/gbuffer.glsl",
+    "compiled/Shaders/std/ies.glsl",
+    "compiled/Shaders/std/imageatomic.glsl",
+    "compiled/Shaders/std/light.glsl",
+    "compiled/Shaders/std/light_common.glsl",
+    "compiled/Shaders/std/light_mobile.glsl",
+    "compiled/Shaders/std/ltc.glsl",
+    "compiled/Shaders/std/mapping.glsl",
+    "compiled/Shaders/std/math.glsl",
+    "compiled/Shaders/std/morph_target.glsl",
+    "compiled/Shaders/std/normals.glsl",
+    "compiled/Shaders/std/resample.glsl",
+    "compiled/Shaders/std/shadows.glsl",
+    "compiled/Shaders/std/shirr.glsl",
+    "compiled/Shaders/std/skinning.glsl",
+    "compiled/Shaders/std/sky.glsl",
+    "compiled/Shaders/std/ssrs.glsl",
+    "compiled/Shaders/std/sss.glsl",
+    "compiled/Shaders/std/tonemap.glsl",
+    "compiled/Shaders/std/voxels_constants.glsl",
+    "compiled/Shaders/std/vr.glsl"
+  ],
+  "generated_glsl_count": 46,
+  "generated_sources": [
+    "Sources/Main.hx",
+    "Sources/arm/node/AV_Gameplay.hx"
+  ],
+  "scene_arm": {
+    "found": true,
+    "objects": {
+      "Camera": {
+        "type": "camera_object",
+        "traits": []
+      },
+      "Sun": {
+        "type": "light_object",
+        "traits": []
+      },
+      "Point": {
+        "type": "light_object",
+        "traits": []
+      },
+      "Spot": {
+        "type": "light_object",
+        "traits": []
+      },
+      "Ground": {
+        "type": "mesh_object",
+        "traits": [
+          "armory.trait.physics.bullet.RigidBody",
+          "armory.trait.internal.UniformsManager"
+        ]
+      },
+      "AV_Rig": {
+        "type": "object",
+        "traits": [
+          "arm.node.AV_Gameplay"
+        ],
+        "bone_actions": [
+          "action_AV_Rig_AV_Idle.json",
+          "action_AV_Rig_AV_Attack.json",
+          "action_AV_Rig_AV_Shared_Dodge.json"
+        ]
+      },
+      "AV_Frame": {
+        "type": "mesh_object",
+        "traits": [
+          "armory.trait.internal.UniformsManager"
+        ]
+      },
+      "Crate": {
+        "type": "mesh_object",
+        "traits": [
+          "armory.trait.SimpleRotateObject",
+          "armory.trait.physics.bullet.RigidBody",
+          "armory.trait.internal.UniformsManager"
+        ],
+        "object_actions": [
+          "action_CrateAction.json"
+        ]
+      },
+      "Bullet": {
+        "type": "mesh_object",
+        "traits": [
+          "armory.trait.internal.UniformsManager"
+        ]
+      },
+      "Speaker": {
+        "type": "speaker_object",
+        "traits": []
+      }
+    },
+    "has_physics_world": true,
+    "scene_traits": [
+      "armory.trait.physics.bullet.PhysicsWorld"
+    ]
+  },
+  "level2_arm_exported": true,
+  "actions": {
+    "action_AV_Rig_AV_Attack.json": {
+      "tracks": {
+        "Root:transform": {
+          "frames": 20,
+          "distinct": 1
+        },
+        "Arm:transform": {
+          "frames": 20,
+          "distinct": 19
+        }
+      },
+      "tracks_with_motion": 1,
+      "track_count": 2
+    },
+    "action_AV_Rig_AV_Idle.json": {
+      "tracks": {
+        "Root:transform": {
+          "frames": 20,
+          "distinct": 1
+        },
+        "Arm:transform": {
+          "frames": 20,
+          "distinct": 19
+        }
+      },
+      "tracks_with_motion": 1,
+      "track_count": 2
+    },
+    "action_AV_Rig_AV_Shared_Dodge.json": {
+      "tracks": {
+        "Root:transform": {
+          "frames": 20,
+          "distinct": 1
+        },
+        "Arm:transform": {
+          "frames": 20,
+          "distinct": 1
+        }
+      },
+      "tracks_with_motion": 0,
+      "track_count": 2
+    },
+    "action_CrateAction.json": {
+      "tracks": {
+        "CrateAction:zloc": {
+          "frames": 30,
+          "distinct": 30
+        }
+      },
+      "tracks_with_motion": 1,
+      "track_count": 1
+    }
+  },
+  "elapsed_s": 0.24
+}
