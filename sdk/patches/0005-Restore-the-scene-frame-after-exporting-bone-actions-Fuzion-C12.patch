@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH 5/5] Restore the scene frame after exporting bone actions (Fuzion
+ C12)
+
+ArmoryExporter.write_bone_matrices() samples every action of an
+armature with scene.frame_set(), and the frame is only restored at the
+end of execute(). Every object exported after the armature is therefore
+written at the last sampled frame instead of the current one: object
+animation is evaluated there, and a rigid body's transform comes from
+Blender's rigid-body cache at that frame, so a box authored at z=4
+starts the game at z=0.94, already falling.
+
+Save the scene's frame before the armature's actions are exported and
+restore it with the other settings afterwards. Exports without armature
+actions are unchanged.
+---
+ armory/blender/arm/exporter.py | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/armory/blender/arm/exporter.py b/armory/blender/arm/exporter.py
+index a143384..eb4dd79 100644
+--- a/armory/blender/arm/exporter.py
++++ b/armory/blender/arm/exporter.py
+@@ -1193,6 +1193,10 @@ class ArmoryExporter:
+                 clear_op = set()
+                 skelobj = bobject
+                 baked_actions = []
++                # write_bone_matrices() steps the scene through every frame
++                # of each action; objects exported after this armature must
++                # still be written at the current frame (Fuzion C12).
++                orig_frame = (bpy.context.scene.frame_current, bpy.context.scene.frame_subframe)
+                 orig_action = bobject.animation_data.action
+                 orig_slot = self.get_action_slot(bobject.animation_data)
+                 strip_slots = self.get_nla_strip_slots(bobject.animation_data)
+@@ -1263,6 +1267,8 @@ class ArmoryExporter:
+ 
+                 # Restore settings
+                 self.assign_action(skelobj.animation_data, orig_action, bobject.name, orig_slot)
++                if (bpy.context.scene.frame_current, bpy.context.scene.frame_subframe) != orig_frame:
++                    bpy.context.scene.frame_set(orig_frame[0], subframe=orig_frame[1])
+                 for a in baked_actions:
+                     bpy.data.actions.remove(a, do_unlink=True)
+                 if 'unlink' in clear_op:
+-- 
+2.43.0
+

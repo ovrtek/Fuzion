@@ -9,9 +9,12 @@ with the same Blender / Goo Engine build, and checks:
   sdk.*          the original SDK is unchanged; both copies intact; the Fuzion
                  SDK was built from this checkout's patches and extension;
                  (--compile) Haxe compiled Iron from that SDK and nowhere else
-  export.*       Armory's export stage succeeds for every phase on both SDKs
+  export.*       Armory's export stage succeeds for every phase on both SDKs,
+                 and every file an exported scene refers to was written
   c1.* / c2.*    the two Blender 4.4 compatibility bugs reproduce on stock
                  and are fixed in Fuzion
+  c12.*          objects exported after an animated armature keep their
+                 scene position (stock writes them at the last baked frame)
   c10.*          JSON scene data in Krom: Iron's own loaders (compiled from
                  each SDK with Haxe, run under Node.js) read irradiance and
                  exported scene files into the typed arrays the engine
@@ -28,6 +31,10 @@ with the same Blender / Goo Engine build, and checks:
   runtime.*      (--compile/--run) khamake build, Krom start, gameplay probe
                  checks (traits, logic nodes, input, physics, animation,
                  scene switch), frame capture
+  headless.*     (--headless) the compiled krom.js under Node.js with a
+                 stand-in Krom (tools/tests/headless_krom): the same gameplay
+                 checks without a GPU, plus every file the game asked for;
+                 no image is checked
   perf.*         (--run) frame times, stock vs Fuzion (informational)
 
     python tools/tests/run_tests.py --blender /path/to/goo-engine \\
@@ -41,7 +48,7 @@ The original SDK is only read: a stock copy is made from it once
 Blender runs with an isolated profile inside the work folder.
 
 Stock results that show a known, documented stock defect (C10 on the JSON
-phases) are XFAIL (expected failure), not FAIL: they are the reference the
+phases; C12 for the physics check) are XFAIL (expected failure), not FAIL: they are the reference the
 Fuzion fix is measured against. Any other failure, on either SDK, is FAIL.
 
 Writes <work>/<label>/results.json, junit.xml and RESULTS.md, where <label>
@@ -65,7 +72,9 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 HARNESS = os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py')
 sys.path.insert(0, os.path.join(REPO, 'tools', 'sdk'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'parity'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'baseline'))
 import make_fuzion_sdk  # noqa: E402
+import krom_runner  # noqa: E402
 
 ALL_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
 GAMEPLAY_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary')
@@ -80,6 +89,9 @@ ALLOWED_GAMEPLAY_DIFFS = (re.compile(r'compiled/Assets/meshes/action_.*AV_Shared
 # render metadata (the .blend path, date, render times) into JPEG comment
 # segments, so two exports never match byte for byte; the image data must.
 ENVMAP_JPEG = re.compile(r'compiled/Assets/envmaps/[^/]+\.jpe?g$')
+# Exported scene files (compiled/Assets/<scene>.json|.arm); with the C12 fix
+# only object transforms may differ from stock's.
+SCENE_FILE = re.compile(r'(^|/)compiled/Assets/[^/]+\.(json|arm)$')
 STATUS_RANK = {'accepted': 3, 'accepted_with_warnings': 2, 'unsupported': 1, 'export_exception': 0}
 
 
@@ -146,6 +158,16 @@ def run_harness(args, sdk, out, phase, compile_run):
         script_args.append('--skip-world-probes')
     if compile_run and args.compile:
         script_args.append('--compile')
+        if args.kha:
+            script_args += ['--kha', os.path.abspath(args.kha)]
+        if args.haxe:  # the harness hands khamake the folder that holds haxe
+            script_args += ['--haxe', os.path.dirname(os.path.abspath(args.haxe))]
+        if args.node:
+            script_args += ['--node', os.path.abspath(args.node)]
+        if args.stand_in_tools:
+            script_args.append('--stand-in-tools')
+    if compile_run and args.headless:
+        script_args.append('--headless')
     if compile_run and args.run:
         script_args += ['--run', '--run-timeout', str(args.run_timeout)]
     os.makedirs(out, exist_ok=True)
@@ -278,6 +300,11 @@ def check_exports(res, reports):
             else:
                 res.check(f'export.{side}.{phase}', ok is True and not rep.get('fatal'), None,
                           step_detail(rep, 'Armory export_data') or (rep.get('fatal') or '').strip()[-300:])
+                name = 'exported data complete (every referenced file exists)'
+                complete = step_ok(rep, name)
+                if complete is not None:
+                    res.check(f'export.{side}.{phase}.references_complete', complete,
+                              step_detail(rep, name), step_detail(rep, name))
 
 
 def check_c1(res, reports, version):
@@ -316,6 +343,28 @@ def check_c2(res, reports, version):
                     step_detail(reports['stock'][phase], 'baked bone actions move as authored'))
         else:
             res.add(f'c2.reproduced_on_stock.{phase}', 'skip', 'stock SDK baked all actions correctly here')
+
+
+C12_STEP = 'exported object transforms match the scene (C12)'
+C12_TEXT = ('known stock defect C12 (objects exported after an animated armature carry the last baked '
+            'frame; fixed by sdk/patches/0005)')
+
+
+def check_c12(res, reports):
+    for phase in [p for p in GAMEPLAY_PHASES if p in reports.get('fuzion', {})]:
+        fz = reports['fuzion'][phase]
+        res.check(f'c12.fixed.{phase}', step_ok(fz, C12_STEP) is True, step_detail(fz, C12_STEP),
+                  step_detail(fz, C12_STEP) or 'transform check did not run', data=(fz or {}).get('transform_check'))
+        st = reports.get('stock', {}).get(phase)
+        if st is None:
+            continue
+        ok = step_ok(st, C12_STEP)
+        if ok is False:
+            res.add(f'c12.reproduced_on_stock.{phase}', 'pass', step_detail(st, C12_STEP),
+                    data=st.get('transform_check'))
+        else:
+            res.add(f'c12.reproduced_on_stock.{phase}', 'skip',
+                    'stock exported every object at its scene position here' if ok else 'transform check did not run')
 
 
 def improved_node_files(stock_rep, fz_rep):
@@ -387,6 +436,47 @@ def envmap_metadata_only(stock_project, fuzion_project, rel):
     return differ
 
 
+def load_exported(path):
+    if path.endswith('.json'):
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    import armpack_read
+    return armpack_read.read_file(path)
+
+
+def transforms_only(stock_project, fuzion_project, rel):
+    """Explains a scene-file difference: None if real, else the objects whose
+    transform alone differs (the C12 fix moves objects exported after an
+    armature back to their scene position; nothing else may change)."""
+    try:
+        a = load_exported(os.path.join(stock_project, rel))
+        b = load_exported(os.path.join(fuzion_project, rel))
+    except Exception:
+        return None
+
+    def strip(objs, record):
+        out = []
+        for o in objs or []:
+            o = dict(o)
+            t = o.pop('transform', None)
+            if record is not None:
+                record[o.get('name')] = t
+            o['children'] = strip(o.get('children'), record)
+            out.append(o)
+        return out
+
+    if not isinstance(a, dict) or not isinstance(b, dict) or 'objects' not in a or 'objects' not in b:
+        return None
+    ta, tb = {}, {}
+    a = dict(a, objects=strip(a['objects'], ta))
+    b = dict(b, objects=strip(b['objects'], tb))
+    if json.dumps(a, sort_keys=True, default=list) != json.dumps(b, sort_keys=True, default=list):
+        return None
+    moved = sorted(n for n in set(ta) | set(tb)
+                   if json.dumps(ta.get(n), sort_keys=True, default=list) != json.dumps(tb.get(n), sort_keys=True, default=list))
+    return moved or None
+
+
 def check_identical(res, reports):
     if 'stock' not in reports:
         return
@@ -414,15 +504,25 @@ def check_identical(res, reports):
             if fields is not None:
                 metadata_only[k] = fields
         unexpected = [k for k in unexpected if k not in metadata_only]
+        moved = {}
+        if phase.startswith('gameplay'):
+            for k in [k for k in unexpected if SCENE_FILE.search(k) and k in hs and k in hf]:
+                names = transforms_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k)
+                if names:
+                    moved[k] = names
+            unexpected = [k for k in unexpected if k not in moved]
         note = ''
         if metadata_only:
             note = ('; env maps identical except Blender\'s JPEG comment metadata ('
                     + ', '.join(f'{k.rsplit("/", 1)[-1]}: {", ".join(v)}' for k, v in metadata_only.items()) + ')')
+        if moved:
+            note += ('; scene files identical except C12 object transforms ('
+                     + ', '.join(f'{k.rsplit("/", 1)[-1]}: {", ".join(v)}' for k, v in moved.items()) + ')')
         res.check(f'regression.identical_output.{phase}', not unexpected,
                   f'{len(hf)} files compared; differences limited to {why}: '
-                  f'{[k for k in diff if k not in metadata_only] or "none"}{note}',
+                  f'{[k for k in diff if k not in metadata_only and k not in moved] or "none"}{note}',
                   f'unexpected differences: {unexpected[:20]}{note}',
-                  data={'differences': diff, 'envmap_metadata_only': metadata_only})
+                  data={'differences': diff, 'envmap_metadata_only': metadata_only, 'c12_transforms_only': moved})
 
 
 def check_material_coverage(res, reports):
@@ -568,13 +668,22 @@ def check_parity(args, res, reports, work, blender_info):
     return metrics
 
 
-def known_stock_defect(side, phase, rep):
-    """The documented stock defect a stock runtime failure shows, or None."""
-    run = (rep or {}).get('run') or {}
+def known_stock_defect(side, phase, rep, step_name, source='run'):
+    """The documented stock defect a failed stock runtime step shows, or None.
+
+    C10: the stock game crashed loading JSON scene data (every step of that
+    run fails with it). C12: the physics check fails because the stock export
+    put PhysBox at the last baked frame's height (only when the same report's
+    transform check found that)."""
+    if side != 'stock':
+        return None
+    run = (rep or {}).get(source) or {}
     errors = run.get('script_errors') or ''
-    if side == 'stock' and phase in JSON_RUNTIME_PHASES and (run.get('c10_signature') or C10_SIGNATURE.search(errors)):
-        first = next((ln for ln in errors.splitlines() if ln.strip()), '')
+    if phase in JSON_RUNTIME_PHASES and (run.get('c10_signature') or C10_SIGNATURE.search(errors)):
+        first = krom_runner.first_error_line(errors)
         return f'known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): {first.strip()[:200]}'
+    if step_name.endswith(': physics_fall') and step_ok(rep, C12_STEP) is False:
+        return f'{C12_TEXT}: {step_detail(rep, C12_STEP)}'
     return None
 
 
@@ -582,12 +691,13 @@ def check_runtime(res, reports):
     perf = {}
     for side, by_phase in reports.items():
         for phase, rep in by_phase.items():
-            known = known_stock_defect(side, phase, rep)
             for s in (rep or {}).get('steps', []):
                 name = s['step']
-                if name.startswith(('khamake compile', 'Krom run', 'runtime:')):
-                    slug = re.sub(r'[^a-z0-9]+', '_', name.lower().replace('runtime:', '')).strip('_')
-                    cid = f'runtime.{side}.{phase}.{slug}'
+                if name.startswith(('khamake compile', 'Krom run', 'runtime:', 'headless:')):
+                    headless = name.startswith('headless:')
+                    slug = re.sub(r'[^a-z0-9]+', '_', name.lower().replace('runtime:', '').replace('headless:', '')).strip('_')
+                    cid = f"{'headless' if headless else 'runtime'}.{side}.{phase}.{slug}"
+                    known = None if s['ok'] else known_stock_defect(side, phase, rep, name, 'headless' if headless else 'run')
                     if not s['ok'] and known and not name.startswith('khamake compile'):
                         res.add(cid, 'xfail', f"{known}; {s.get('detail') or ''}".rstrip('; '))
                     else:
@@ -633,7 +743,7 @@ def check_c10_runtime(res, reports):
             if run is None:
                 continue
             errors = run.get('script_errors') or ''
-            first = next((ln for ln in errors.splitlines() if ln.strip()), '')
+            first = krom_runner.first_error_line(errors)
             hit = bool(run.get('c10_signature') or C10_SIGNATURE.search(errors))
             if side == 'stock':
                 if hit:
@@ -768,7 +878,8 @@ def write_markdown(path, summary, res):
         f"- Stock SDK copy: {summary.get('stock_sdk') or 'not used'}",
         f"- Fuzion SDK: {summary['fuzion_sdk']} (Fuzion commit {summary.get('fuzion_commit')})",
         f"- Phases: {', '.join(summary['phases'])}; target {summary['target']}; "
-        f"compile {summary['compile']}; run {summary['run']}; world probes "
+        f"compile {summary['compile']}; run {summary['run']}; headless {summary.get('headless')}"
+        f"{' (stand-in shader/image tools)' if summary.get('stand_in_tools') else ''}; world probes "
         f"{'off' if summary['skip_world_probes'] else 'on'}",
         f"- Totals: **{c['pass']} passed, {c['fail']} failed, {c['skip']} skipped, "
         f"{c['xfail']} expected failures (known stock defects), {c['info']} informational**",
@@ -806,9 +917,14 @@ def main(argv=None):
     ap.add_argument('--goo-render', action='store_true', help='render a Goo Engine reference of npr_twirl (needs --blender = Goo)')
     ap.add_argument('--goo-source', help='Goo Engine source checkout, for the node-GLSL cross-check')
     ap.add_argument('--gl-python', help='interpreter with moderngl for glsl_exec_check.py (default: this one)')
-    ap.add_argument('--kha', help='Kha checkout for the Iron loader test (default <SDK>/Kha)')
-    ap.add_argument('--haxe', help='Haxe compiler for the Iron loader test (default <Kha>/Tools/<platform>/haxe)')
-    ap.add_argument('--node', help='Node.js for the Iron loader test (default <SDK>/nodejs/node)')
+    ap.add_argument('--headless', action='store_true',
+                    help='also run each compiled build under Node.js with a stand-in Krom (no GPU; implies --compile)')
+    ap.add_argument('--stand-in-tools', action='store_true',
+                    help='compile with copy-only stand-ins for krafix/kraffiti/oggenc (Linux/macOS; for --headless '
+                         'where the SDK\'s shader and image tools cannot run; the build cannot render)')
+    ap.add_argument('--kha', help='Kha checkout for khamake and the Iron loader test (default <SDK>/Kha)')
+    ap.add_argument('--haxe', help='Haxe compiler for khamake and the Iron loader test (default <Kha>/Tools/<platform>/haxe)')
+    ap.add_argument('--node', help='Node.js for khamake, the headless run and the Iron loader test (default <SDK>/nodejs/node)')
     ap.add_argument('--unit-only', action='store_true', help='run only the unit tests')
     args = ap.parse_args(argv)
 
@@ -821,8 +937,10 @@ def main(argv=None):
         return 1 if c['fail'] else 0
     if not (args.blender or args.python) or not args.fuzion_sdk or not args.work:
         ap.error('need --blender or --python, --fuzion-sdk and --work (or --unit-only)')
-    if args.run:
+    if args.run or args.headless:
         args.compile = True
+    if args.stand_in_tools and args.run:
+        ap.error('--stand-in-tools builds cannot render: use them with --headless, not --run')
     phases = [p for p in args.phases.split(',') if p]
     bad = [p for p in phases if p not in ALL_PHASES]
     if bad:
@@ -855,6 +973,7 @@ def main(argv=None):
     check_exports(res, reports)
     check_c1(res, reports, blender['version'])
     check_c2(res, reports, blender['version'])
+    check_c12(res, reports)
     check_identical(res, reports)
     check_material_coverage(res, reports)
     check_twirl_export(res, reports)
@@ -875,7 +994,8 @@ def main(argv=None):
     else:
         res.add('sdk.original_unchanged', 'skip', 'no --original-sdk given')
     if not args.run:
-        res.add('runtime', 'skip', 'compile/run not requested (needs the complete Kha toolchain and a desktop session)')
+        res.add('runtime', 'skip', 'Krom run not requested (needs the complete Kha toolchain and a desktop session)'
+                + ('; headless runs above' if args.headless else ''))
 
     info = {}
     if os.path.isfile(os.path.join(fuzion_sdk, 'FUZION_SDK.json')):
@@ -892,6 +1012,8 @@ def main(argv=None):
         'target': args.target,
         'compile': args.compile,
         'run': args.run,
+        'headless': args.headless,
+        'stand_in_tools': args.stand_in_tools,
         'skip_world_probes': args.skip_world_probes,
         'counts': res.counts(),
         'fuzion_failures': sum(1 for x in res.cases if x['status'] == 'fail' and not is_stock_case(x['id'])),

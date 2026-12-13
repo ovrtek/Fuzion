@@ -1,21 +1,25 @@
 # Fuzion Engine — Phase 2 status (Fuzion 0.1 Foundation)
 
-Status: **Phase 2 is partly verified on your Windows machine. The runtime
-baseline is not yet confirmed.**
+Status: **Phase 2 runs end to end here without a GPU. The Krom run on your
+Windows machine is still to be confirmed.**
 
-- **Your run of 13 December 2026** (Goo Engine 4.4.3, ArmorySDK-2026-2,
-  Windows, Direct3D 11) confirmed:
-  - every export
-  - C1, C2 and Twirl translation
-  - all six Krom compiles
-  - that the original SDK was left unchanged
-- **Then every Krom build crashed at start-up**, stock and Fuzion alike:
-  `irradianceParsed.irradiance.getFloat32 is not a function`.
-- **That crash is C10**, a defect in stock Iron's handling of JSON scene data.
-  It is fixed in the Fuzion SDK by patch 0004 and verified with Iron's own
-  loading code. The analysis is in `RUNTIME_FAILURE_ANALYSIS.md`.
-- **The Krom run must be repeated** on your machine. The steps are in
-  `WINDOWS_RETEST.md`.
+- **Your first run (13 December 2026)** confirmed every export, C1, C2, Twirl
+  translation, all six Krom compiles, and that the original SDK was unchanged.
+  Every Krom build then crashed with C10, which patch 0004 fixes.
+- **Your second run** (Fuzion `aa54109`): the C10 fix took effect, but the
+  gameplay builds hung without an error and the Twirl frame was black.
+  - **Both came from a defect in our test harness (H1)**, not from Armory,
+    Fuzion or AV TEST. The harness's export deleted the materials' shader data
+    and the world shaders after writing them, so Iron waited forever.
+  - It also exposed **C12**, a real stock Armory exporter bug: objects
+    exported after an animated armature are written at its last baked frame.
+    Patch 0005 fixes it.
+  - Analysis: `RUNTIME_ANALYSIS_ROUND3.md`.
+- **Here, without a GPU**, a new headless runner executes the compiled games
+  under Node.js. Every gameplay check passes on the Fuzion SDK in all three
+  gameplay phases, and the Twirl build draws.
+- **The Krom run must be repeated** on your machine, with a new SDK for patch
+  0005: `WINDOWS_RETEST.md`.
 
 Phase 3 does not start until that rerun passes.
 
@@ -26,87 +30,84 @@ Phase 3 does not start until that rerun passes.
 - **Fuzion SDK fork (D2).** A builder makes a version-controlled copy of an
   installed ArmorySDK-2026-2:
   - it proves the original was not changed during the copy
-  - it applies the Fuzion patch series as git commits (now four patches)
+  - it applies the Fuzion patch series as git commits (now five patches)
   - it installs the Fuzion extension package
   - it can verify the copy later
 
   Verified on your machine: 14,180 files of your original SDK unchanged.
-- **C1 and C2 (D6).**
-  - Both reproduce automatically on stock Armory and are fixed in the Fuzion
-    SDK.
-  - Verified on Goo Engine 4.4.3 on Windows, and on bpy 4.4.0 and 4.5.17
-    here.
-- **C10 (new, found by your run).**
-  - With "Binary Scene Data" off, stock Iron cannot load scene data in Krom
-    or HTML5.
-  - Irradiance is only the first typed field it reaches; transforms, meshes
-    and actions fail the same way.
-  - Patch 0004 converts JSON data into the same typed arrays the binary
-    loader produces. The binary path is unchanged.
-  - Iron's own `Probe` and `Data.getSceneRaw`, compiled from each SDK and run
-    under Node.js:
-    - stock reproduces your exception exactly
-    - Fuzion loads every exported file, from JSON and binary
+- **C1 and C2 (D6).** Both reproduce automatically on stock Armory and are
+  fixed in the Fuzion SDK. Verified on Goo Engine 4.4.3 on Windows, and on
+  bpy 4.4.0 and 4.5.17 here.
+- **C10** (found by your first run). With "Binary Scene Data" off, stock Iron
+  cannot load scene data in Krom or HTML5. Patch 0004 converts JSON data into
+  the typed arrays the binary loader produces.
+  - Iron's own loaders, compiled from each SDK: stock reproduces your
+    exception; Fuzion loads every exported file, from JSON and binary.
+  - Headless: the stock JSON builds crash with C10 and the Fuzion builds
+    start.
+- **C12** (found by your second run). Patch 0005 restores the scene frame
+  after an armature's actions are baked. Reproduced on stock (a box authored
+  at z = 4 exported at z = 0.94) and fixed, in every gameplay phase, on both
+  Blender versions.
+- **H1, the harness defect.** Fixed. Every export is now checked for missing
+  referenced files, and every headless run for missing files and for drawing.
+- **Goo render mismatch.** Blender's render dithering, measured: dither 1.0
+  reproduces your numbers (20.61% vs 20.58% of pixels over threshold), and
+  dither 0 gives an exact match. The reference render now turns it off.
 - **Where `iron.data.Probe` lives.** `class Probe` is a second class in
   `<SDK>\armory\Sources\iron\data\WorldData.hx`, so there is no `Probe.hx`.
-  - Iron is bundled inside Armory 26.02.
-  - Every compiled build now records which Iron source Haxe used
-    (`sdk.iron_source_compiled`, `tools/sdk/which_iron.py`).
-- **`env_World.jpg` regression failures.** Only Blender's per-run JPEG comments
-  differ (the `.blend` path, the date and timings); the image data is
-  identical. The comparison now allows exactly those fields and nothing else.
-- **Test harness on Windows.**
-  - Krom's console output never reaches a redirected log on Windows, so the
-    probe now writes its own log.
-  - Krom no longer runs inside the SDK copies.
-  - A start-up exception is reported as an error, not a timeout.
+  Every compiled build records which Iron source Haxe used.
+- **`env_World.jpg` regression failures.** Only Blender's per-run JPEG
+  comments differ; the image data is identical. Your second run passed this
+  test in all five phases.
+- **Gameplay in the compiled game (headless).** In `gameplay_forward`,
+  `gameplay_deferred` and `gameplay_binary` on the Fuzion SDK: traits, logic
+  nodes (On Init, keyboard, mouse, gamepad), character movement, object and
+  skeletal animation, rigid-body physics, spawning and the scene switch all
+  pass, with no exception and no missing file.
 - **Extension architecture and the first NPR node (Twirl).**
-  - Fuzion translates Goo's `ShaderNodeTwirl` and stock Armory rejects it.
-    That is verified with Goo Engine 4.4.3 on your machine.
+  - Fuzion translates Goo's `ShaderNodeTwirl`; stock rejects it. Verified
+    with Goo Engine 4.4.3 on your machine.
   - The generated shaders draw the same 512×512 image as an analytic
     reference and as Goo's own node GLSL (software GPU here).
-- **Automated tests.**
-  - Here: Blender 4.4.0 gives 78 passed, 0 failed, 3 skipped, 3 XFAIL;
-    Blender 4.5.17 gives 75 passed, 0 failed, 6 skipped, 3 XFAIL.
-  - XFAIL means the stock copy shows C10, as expected (§8).
+  - The compiled Twirl game starts and draws (headless).
+- **Automated tests here:** Blender 4.4.0 gives 178 passed, 0 failed,
+  3 skipped, 19 XFAIL; Blender 4.5.17 gives 175 passed, 0 failed, 6 skipped,
+  19 XFAIL. XFAIL means the stock copy shows C10 or C12, as expected (§8).
 
 **Not verified yet (needs your rerun)**
 
-- Krom start-up without exceptions, and the runtime gameplay checks:
-  - traits and logic nodes
-  - input
-  - movement
-  - physics
-  - skeletal animation
-  - spawning
-  - the scene switch
-  - frame capture
-- Twirl in the running game, and against a real Goo Engine render.
+- The same gameplay checks in the real Krom on Direct3D 11, with real input
+  timing and rendering.
+- A captured frame that shows the scene, and the Twirl capture against the
+  analytic image and the Goo render.
+- The world irradiance in the running game (needs world probes, which only
+  your machine bakes).
 - The C1 fix seen in Goo's actual UI.
 
 ## 2. Required deliverables
 
 | Deliverable | Status | Where |
 |---|---|---|
-| A working desktop game build | **Compiles on Windows; start-up fixed in source, rerun pending** | `WINDOWS_RETEST.md` |
-| Compatibility patches and source diffs | **Done** (C1, C2, extension hook, C10) | `sdk/patches/0001…0004`, `sdk/README.md` |
-| Automated test results | **Done here**; Windows export and compile results received; Windows runtime pending | `docs/phase2/test-results/` |
-| A verified asset and animation pipeline | **Verified at export level on Goo Engine 4.4.3** (meshes, materials, armature, skinning, object and bone actions, slotted actions); runtime pending | §7 |
-| A basic NPR node working in the game renderer | **Exported by Goo 4.4.3 and shader-verified; runtime pending** | §5, `test-results/parity/` |
-| A revised compatibility matrix | **Done** (C10, C11 added) | `docs/phase2/COMPATIBILITY_MATRIX.md` |
+| A working desktop game build | **Compiles on Windows; runs headless here with every gameplay check passing; Krom rerun pending** | `WINDOWS_RETEST.md` |
+| Compatibility patches and source diffs | **Done** (C1, C2, extension hook, C10, C12) | `sdk/patches/0001…0005`, `sdk/README.md` |
+| Automated test results | **Done here**, including headless runs; Windows runtime pending | `docs/phase2/test-results/` |
+| A verified asset and animation pipeline | **Verified at export on Goo Engine 4.4.3 and in the compiled game headless** (meshes, materials, armature, skinning, object and bone actions, slotted actions, object placement); Krom pending | §7 |
+| A basic NPR node working in the game renderer | **Exported by Goo 4.4.3, shader-verified, and drawn by the compiled game headless**; the image in Krom pending | §5, `test-results/parity/` |
+| A revised compatibility matrix | **Done** (C10, C11, C12, H1) | `docs/phase2/COMPATIBILITY_MATRIX.md` |
 | Remaining blockers and next steps | **Done** | §9, §11 |
 
 ## 3. Immediate priorities
 
 | # | Priority | Status |
 |---|---|---|
-| 1 | Verify the actual Goo Engine 4.4.3 and ArmorySDK-2026-2 installations | **Done on your machine.** Goo Engine 4.4.3 was detected with its NPR nodes. The SDK copies were built and checked, and the original was unchanged. |
-| 2 | Confirm the complete Kha toolchain | **Done on your machine.** khamake, Haxe and krafix compiled all six Krom builds. |
-| 3 | Compile and launch a Krom test scene | **Compile done. Launch failed (C10). Fix in patch 0004; rerun pending.** |
-| 4 | Verify traits, logic nodes, movement, input, physics, skeletal animation | **Export verified. Runtime checks pending**, because they were blocked by C10 in your run. |
-| 5 | Reproduce and fix the compatibility bugs | **Done**: C1 and C2 verified on your machine. C10 reproduced and fixed (Krom confirmation pending). |
-| 6 | Automated regression tests and Goo-vs-Armory comparisons | **Done.** The Goo render comparison runs in the rerun. |
-| 7 | One simple custom shader node to validate the extension architecture | **Done** at export and shader level (Twirl). Runtime pending. |
+| 1 | Verify the actual Goo Engine 4.4.3 and ArmorySDK-2026-2 installations | **Done on your machine.** |
+| 2 | Confirm the complete Kha toolchain | **Done on your machine.** khamake, Haxe and krafix compiled all eight Krom builds of your second run. |
+| 3 | Compile and launch a Krom test scene | **Compile done. The Twirl build launched in your second run** but drew nothing (H1). The gameplay builds hung (H1). Fixed; rerun pending. |
+| 4 | Verify traits, logic nodes, movement, input, physics, skeletal animation | **Pass in the compiled game headless.** Krom rerun pending. |
+| 5 | Reproduce and fix the compatibility bugs | **Done**: C1, C2 verified on your machine; C10 and C12 reproduced and fixed (Krom confirmation pending). |
+| 6 | Automated regression tests and Goo-vs-Armory comparisons | **Done.** The Goo render comparison ran on your machine; its mismatch is dithering, fixed. |
+| 7 | One simple custom shader node to validate the extension architecture | **Done** at export and shader level (Twirl); drawn headless. Krom image pending. |
 
 ## 4. What was built
 
@@ -117,6 +118,7 @@ sdk/
   patches/0002-…C2.patch   exporter.py: choose an action slot when baking; restore afterwards
   patches/0003-…hook.patch node_meta.py + cycles.py: EXTENSION_NODES, loads fuzion_armory
   patches/0004-…C10.patch  Iron Data.hx + WorldData.hx: JSON scene data into typed arrays
+  patches/0005-…C12.patch  exporter.py: restore the scene frame after baking bone actions
 engine/
   fuzion_armory/           exporter extension (installed as armory/blender/fuzion_armory)
     nodes/twirl.py         Twirl parser
@@ -127,12 +129,14 @@ tools/
   sdk/check_toolchain.py   read-only toolchain completeness check
   sdk/which_iron.py        read-only: which Iron source a Krom build compiled
   sdk/fuzion_profile.py    separate Goo Engine profile using the Fuzion SDK
-  baseline/                harness (export, optional --compile/--run), wrapper, summary,
-                           krom_runner.py (Krom run, exceptions, classpaths), armpack_read.py
+  baseline/                harness (export, optional --compile/--run/--headless), wrapper,
+                           summary, krom_runner.py (Krom run, exceptions, classpaths),
+                           armpack_read.py, export_check.py (every referenced file exists)
   tests/run_tests.py       stock-vs-Fuzion regression and parity runner
   tests/unit_tests.py      tests that need neither Blender nor an SDK
   tests/glsl_exec_check.py draws Armory-generated shaders with OpenGL 4.5
   tests/iron_loader/       compiles Iron's own loaders from an SDK, runs them under Node.js
+  tests/headless_krom/     runs a compiled krom.js under Node.js with a stand-in Krom
   parity/                  image metrics (OKLab ΔE, SSIM), analytic references, Goo renders
 ```
 
@@ -146,8 +150,8 @@ Design points:
   - It also checks that the Fuzion and stock copies have no changed tracked
     files afterwards.
   - Blender always runs with isolated profiles.
-- **Patches are small and upstream-shaped.** The four patches change 6 files:
-  +209/−13 lines in total, mostly the C2 slot logic, the hook and the C10
+- **Patches are small and upstream-shaped.** The five patches change 6 files:
+  +215/−13 lines in total, mostly the C2 slot logic, the hook and the C10
   field table. Every touched file's
   upstream hash is pinned, so a patch that would apply to a different SDK
   version is reported.
@@ -189,8 +193,10 @@ Images: `docs/phase2/test-results/parity/`:
 
 **Limits of this evidence**
 
-- The Twirl build compiled with krafix for Direct3D 11 on your machine, but
-  it did not run: it hit C10 at start-up like every other build.
+- On your machine the Twirl build compiled with krafix for Direct3D 11 and,
+  in your second run, started without the C10 crash, but drew nothing: the
+  world shaders were missing (H1). Here the fixed build draws (headless); the
+  image itself needs Krom.
 - The images above come from Mesa's GLSL compiler. Iron's render path
   (lbuffer and compositor pass) was not involved.
 - Here the export used a Python stand-in node with Goo's sockets. On your
@@ -227,12 +233,18 @@ listeners. It checks:
 
 At export level, the generated logic Haxe has the expected nodes and values,
 the traits and rigid bodies are attached, and both scenes are exported.
-- **Compile.** On your machine the probe compiled into all six game builds
-  (three per SDK); `krom.js` contains its argument handling.
-- **Not yet run.** The checks did not execute: Krom stopped at C10 before the
-  first frame.
-- **New check.** The probe now also reports the world irradiance Iron
-  loaded. The harness compares it with the exported coefficients.
+
+- **Headless, here:** every check above except the frame capture passes in
+  all three gameplay phases on the Fuzion SDK, on Blender 4.4.0 and 4.5.17.
+  The probe recorded, for example, the box falling from z = 3.75 to rest at
+  0.58 and the gamepad impulse lifting it to 2.87.
+- **Physics check made stricter.** `physics_fall` now requires the box to
+  fall from its *authored* height (4.0). That is how it caught C12 on stock,
+  where the box is exported at 0.94.
+- **Krom on your machine:** the gameplay builds hung on H1 in your second
+  run, so no check has run there yet.
+- **Probe log.** The probe also reports the world irradiance Iron loaded, and
+  now writes every line the game logs to its log file.
 
 ## 7. Asset and animation pipeline
 
@@ -242,6 +254,11 @@ the traits and rigid bodies are attached, and both scenes are exported.
   export correctly.
 - Baked bone actions have their authored peak angles: Idle 0.3, Attack 1.2,
   Shared Dodge −0.9 rad.
+- Objects exported after the animated rig keep their scene positions (C12
+  fixed; stock moves them to the rig's last baked frame).
+- Every file the exported scenes refer to exists (`references_complete`).
+- In the compiled game (headless), the skinned character animates, the crate's
+  object action plays and the rigid bodies simulate.
 
 **Workflow for AV TEST** (detail in `sdk/README.md`):
 
@@ -257,14 +274,16 @@ the traits and rigid bodies are attached, and both scenes are exported.
 
 ## 8. Test results
 
-**Your Windows run (13 December 2026, commit `c5245ed`)**
+**Your Windows runs**
 
-- 35 passed, 28 failed, 8 skipped.
-- The 28 failures were:
-  - C10 at Krom start-up: 6 failures, plus 18 checks that depend on a started
-    game
-  - JPEG metadata in `env_World.jpg`: 4 failures
-- Details and the fixes are in `RUNTIME_FAILURE_ANALYSIS.md`.
+- First run (13 December, commit `c5245ed`): 35 passed, 28 failed,
+  8 skipped. Cause: C10 and the env-map JPEG comments
+  (`RUNTIME_FAILURE_ANALYSIS.md`).
+- Second run (13 December, commit `aa54109`): 82 passed, 31 failed,
+  1 skipped, 17 XFAIL; 24 failures on the Fuzion SDK. Cause: the harness
+  defect H1, Node.js 10 in the loader test, and dithering in the Goo render
+  (`RUNTIME_ANALYSIS_ROUND3.md`). C10 is fixed in the one build that started
+  (Twirl), and the env-map comparison passes.
 
 **This container** (current code). Full tables are in
 `docs/phase2/test-results/blender-4.4.0/RESULTS.md` and
@@ -273,38 +292,45 @@ and `results.json` alongside.
 
 | Group | 4.4.0 | 4.5.17 |
 |---|---|---|
-| Unit (24) | 24 pass | 24 pass |
+| Unit (34) | 34 pass | 34 pass |
 | SDK identity and integrity (5) | 5 pass | 5 pass |
-| Export (10: 5 phases × 2 SDKs) | 10 pass | 10 pass |
+| Export, and every referenced file present (5 phases × 2 SDKs) | 10 + 10 pass | 10 + 10 pass |
 | C1 reproduced on stock / fixed (3 gameplay phases) | 3 / 3 pass | 3 skipped (not applicable) / 3 pass |
 | C2 reproduced on stock / fixed | 3 / 3 pass | 3 / 3 pass |
+| C12 reproduced on stock / fixed | 3 / 3 pass | 3 / 3 pass |
 | C10 Iron loader, Fuzion: irradiance cases / scene files per phase / field table | 7 / 4 / 1 pass | 7 / 4 / 1 pass |
 | C10 Iron loader, stock: crash reproduced / ArmPack irradiance / binary scene files / JSON scene files | pass / pass / pass / 3 XFAIL | pass / pass / pass / 3 XFAIL |
-| Byte-identical output vs stock (5 phases) | 5 pass | 5 pass |
+| Byte-identical output vs stock (5 phases; C2 action file and C12 transforms excepted) | 5 pass | 5 pass |
 | Material coverage (no node lost support) | pass | pass |
 | Twirl translated (Fuzion) / rejected (stock) | pass / pass | pass / pass |
 | GLSL parity (4 comparisons) | 4 pass | 4 pass |
-| Krom parity, Goo render parity, runtime | skipped (your machine) | skipped (your machine) |
-| **Total** | **78 pass, 0 fail, 3 skip, 3 XFAIL** | **75 pass, 0 fail, 6 skip, 3 XFAIL** |
+| khamake compile (4 phases × 2 SDKs; stand-in shader tools) | 8 pass | 8 pass |
+| Headless, Fuzion: start, no exception, no missing file, draws, gameplay checks (4 phases) | 46 pass | 46 pass |
+| Headless, stock: `gameplay_binary` / JSON phases | 13 pass + physics XFAIL (C12) / 3 pass + 15 XFAIL (C10) | same |
+| Krom parity, Goo render parity, Krom runtime | skipped (your machine) | skipped (your machine) |
+| **Total** | **178 pass, 0 fail, 3 skip, 19 XFAIL** | **175 pass, 0 fail, 6 skip, 19 XFAIL** |
 
 Environment for these runs:
 
 - Linux container, no GPU
 - world probes off (`--skip-world-probes`), because the source checkout has
-  no `kraffiti`. The irradiance tests use your exported coefficients instead.
+  no `kraffiti`; the irradiance tests use your exported coefficients instead
 - SDK: armory_legacy tag 26.02 (`36cb9e3e`), the same version as
   ArmorySDK-2026-2, used for both the stock copy and the Fuzion copy
-- Iron loader test: Kha `32a9716b` sources, Haxe 4.2.5, Node.js 22.
-  Your machine uses the SDK's own Haxe and Node.js.
+- compile and Iron loader test: Kha `32a9716b` sources with its khamake,
+  Haxe 4.2.5 and Node.js 10.13.0 (the version your SDK ships). The shader and
+  image tools were copy-only stand-ins, so these builds cannot render; your
+  machine uses the SDK's own tools.
 
 ## 9. Remaining blockers
 
 | Blocker | Effect | Resolution |
 |---|---|---|
-| The Krom runtime has not run successfully yet | The gameplay, capture and Twirl runtime checks are unverified, and Phase 3 is gated | Rerun with patch 0004: `WINDOWS_RETEST.md` |
-| Your machine is not reachable from this session | Krom, the GPU and the Goo render can only run there | Run the retest and send `RESULTS.md`, `results.json` and `junit.xml` |
-| The test scene lacks AI and navigation, HUD and UI, character controller, audio playback and object removal | Those gameplay items are not yet tested | Add them after the first successful runtime run, so that run stays minimal |
-| C10 is still present upstream (armory_legacy `main`) | Anyone using stock Armory with JSON scene data hits it | Fixed in Fuzion. Offering patch 0004 upstream is your decision. |
+| The real Krom runtime has not run successfully yet | Rendering, the frame capture and Krom-specific behaviour are unverified, and Phase 3 is gated | Rerun with patch 0005 and the harness fixes: `WINDOWS_RETEST.md` |
+| Your machine is not reachable from this session | Krom, the GPU and the Goo render can only run there | Run the retest and send the files listed in its step 9 |
+| The test scene lacks AI and navigation, HUD and UI, a character controller, audio playback and object removal | Those gameplay items are not yet tested | Add them after the first successful Krom run, so that run stays minimal |
+| C10 and C12 are still present upstream (armory_legacy `main`) | Anyone using stock Armory with JSON scene data, or with animated armatures and moving objects, hits them | Fixed in Fuzion. Offering patches 0004 and 0005 upstream is your decision. |
+| AV TEST on the original SDK has C12 | Moving objects exported after an animated rig may start at the wrong position | Check a copy in the Fuzion profile (`WINDOWS_RETEST.md` §10) |
 | No LICENSE file in the Fuzion repo | Packaging decisions are open | Your decision; see `docs/PROVENANCE.md` |
 
 ## 10. What to run on your machine
@@ -312,30 +338,29 @@ Environment for these runs:
 Follow `docs/phase2/WINDOWS_RETEST.md`. In short:
 
 1. Update the checkout.
-2. Install numpy.
-3. Build a new Fuzion SDK into a new folder, keeping the old one.
-4. Verify it contains patch 0004.
-5. Run `run_tests.py` with `--compile --run --goo-render`.
-6. Check that "Failures on the Fuzion SDK" is 0 and that no `stderr.txt`
-   exists under `fuzion\`.
-
-The results folder for your Goo binary is
-`<work>\goo-4.4.3-Goo-Engine`. The earlier instructions said `goo-4.4.3`,
-which was wrong.
+2. Build a new Fuzion SDK into a new folder (patch 0005), keeping the old
+   ones.
+3. Verify it contains patches 0004 and 0005.
+4. Run `run_tests.py` with `--compile --run --headless --goo-render`, and
+   note what the Krom windows show.
+5. Check that "Failures on the Fuzion SDK" is 0, that no `stderr.txt` exists
+   under `fuzion\`, and that no log says "Could not load".
+6. Send `RESULTS.md`, `results.json`, `junit.xml` and the Twirl capture.
 
 If something fails, the per-phase logs are next to `RESULTS.md`:
 
 - `fuzion/<phase>.log`
 - `fuzion/<phase>/khamake.log`
-- `fuzion/<phase>/krom.log`
-- `fuzion/<phase>/probe.json.log`
+- `fuzion/<phase>/krom.log` and `probe.json.log` (or `capture.ppm.log`)
+- `fuzion/<phase>/headless/report.json`
 - `fuzion/<phase>/krom-cwd/stderr.txt` (Windows script exceptions)
 
 ## 11. Recommended next steps
 
-1. **Run the Windows retest and fix whatever the first real run reveals**,
-   reviewing each new exception on its own. Candidates: render-target capture
-   on Direct3D 11, and input injection timing.
+1. **Run the Windows retest and fix whatever the first real Krom run
+   reveals**, reviewing each new problem on its own. Candidates: the
+   render-target capture on Direct3D 11, input timing, and the Krom-vs-analytic
+   image comparison.
 
    This gates Phase 3 under your constraint.
 2. Extend the gameplay scene with:
@@ -345,12 +370,10 @@ If something fails, the per-phase logs are next to `RESULTS.md`:
    - audio playback
    - object removal
 
-   Then add probe checks for each.
-3. Compare the Twirl Krom capture with the Goo render (`parity.twirl.*`).
-   This is included in the rerun.
-4. Add the automatic Standard view transform → tonemap Off mapping (C9). Every
+   Then add probe checks for each. They can be verified headless first.
+3. Add the automatic Standard view transform → tonemap Off mapping (C9). Every
    lit parity scene needs it.
-5. Start Phase 3 (Fuzion 0.2 NPR lighting) with the lit-node infrastructure,
+4. Start Phase 3 (Fuzion 0.2 NPR lighting) with the lit-node infrastructure,
    in a forward pass in deferred projects too (D1). Order:
    - Half-Lambert and Diffuse Shading
    - Cast Shadows

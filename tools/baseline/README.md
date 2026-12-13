@@ -40,12 +40,29 @@ Each phase inspects:
 - Armory warnings and errors per material
 - the Armory player UI drawn in its "game running" state (the C1 check)
 - sha256 of every generated file, for stock-versus-Fuzion comparison
+- that every file the exported scenes refer to was written (`export_check.py`)
+- that objects exported after the animated rig are at their scene positions
+  (the C12 check)
 
-### Optional: `--compile` and `--run`
+The harness exports with `assets.invalidate_enabled = False`, as Armory's own
+Play, Build and Publish buttons do. Without it, Armory's shader-cache
+invalidation deletes exported shaders during the export (H1,
+`docs/phase2/RUNTIME_ANALYSIS_ROUND3.md`).
+
+### Optional: `--compile`, `--headless` and `--run`
 
 - **`--compile`** runs `node Kha/make krom -g <api> --shaderversion 330 --to build/debug`
   in the project, as Armory's Play button does. It needs the complete Kha
   toolchain in the SDK. Check that first with `tools/sdk/check_toolchain.py`.
+  `--kha`, `--haxe` (a folder) and `--node` replace the SDK's tools;
+  `--stand-in-tools` (Linux and macOS) replaces krafix, kraffiti and oggenc with
+  copy-only stand-ins, for builds that are only run headless.
+- **`--headless`** compiles, then runs the build's `krom.js` under Node.js with
+  a stand-in Krom (`tools/tests/headless_krom/`), with the same probe
+  arguments. No window or GPU is needed. It reports `headless:` steps: the
+  game started, no script exceptions, every requested file exists, the render
+  path issued draw calls, and every probe check. Nothing is rendered, so no
+  image is checked.
 - **`--run`** starts the build in the SDK's Krom with `--fuzion-probe` and
   `--fuzion-capture`. The `FuzionProbe` trait (`engine/haxe/FuzionProbe.hx`,
   copied into the project's `Sources`) then:
@@ -66,10 +83,14 @@ Each phase inspects:
     Krom writes script exceptions to `stderr.txt` in that folder.
   - Its console output is in `krom.log`. On Windows, that log stays empty:
     Kinc writes with `WriteConsoleW`, which writes nothing to a redirected file.
-  - So the probe also writes its `FUZION_PROBE` lines, including the logic
-    nodes' Print output, to `probe.json.log`.
-  - After a script exception, Krom is stopped 10 s later. The exception's
-    first line becomes the step's detail.
+  - So the probe also writes every line the game logs, including its own
+    `FUZION_PROBE` lines, the logic nodes' Print output and Kha's asset
+    errors, to `probe.json.log` (`capture.ppm.log` in `npr_twirl`).
+  - After a script exception, Krom is stopped 10 s later. The line naming the
+    error becomes the step's detail. If the game does not start, the detail
+    names the files Kha could not load, or the last line the game logged.
+  - The capture must not be a single colour. `capture.ppm.diag.json` records
+    its min, max and mean, the attempts and a render-target read-back test.
   - `report.json` records the Haxe classpaths of the build (`compile.iron_source`),
     which show where Iron was compiled from.
 
@@ -120,11 +141,11 @@ Open `<out>/summary.md`. On a Goo Engine 4.4.3 build with the Fuzion SDK:
 |---|---|
 | `Blender:` line | `4.4.3 … (Goo Engine nodes present: True)` |
 | Steps | All PASS. A FAIL line shows the error; an export failure also appends its traceback. |
-| `SDK copy:` line | `Fuzion`, with four patches |
+| `SDK copy:` line | `Fuzion`, with five patches |
 | `UI draw …` (C1) | `ok` for both panels. Stock Armory on 4.4.x fails with `SEQUENCE_COLOR_01`. |
 | `Baked action …AV_Shared_Dodge` (C2) | The Arm track moves. Stock Armory bakes it frozen. |
 | Twirl line (`npr_twirl`) | Node `ShaderNodeTwirl (goo_engine_node)`, one shader using `fz_twirl` |
-| khamake / Krom lines | Return code 0. `runtime:` steps PASS, including "no script exceptions" and the world irradiance check. Capture written. |
+| khamake / Krom lines | Return code 0. `headless:` and `runtime:` steps PASS, including "no script exceptions", "the render path draws" and the world irradiance check. A capture that is not a single colour. |
 
 Per-phase raw data is in `<out>/<phase>/report.json`. The exported project
 (`.blend`, `build_*/`, generated shaders, Haxe sources) is in
@@ -141,4 +162,5 @@ results are in `docs/phase2/test-results/`.
 | `fuzion_baseline.py` | The harness. Runs inside Blender (`blender -b --python … -- args`) or with a Python that has the `bpy` module. |
 | `summarize_baseline.py` | Writes `summary.md` from the per-phase reports |
 | `krom_runner.py` | Starts Krom in its own working folder, collects script exceptions and probe lines, stops a frozen Krom; reads a build's Haxe classpaths |
+| `export_check.py` | Lists every file an exported scene refers to that does not exist |
 | `armpack_read.py` | Reads Armory's binary `.arm` files (ArmPack) in Python, so the harness can inspect binary exports |

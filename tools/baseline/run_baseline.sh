@@ -14,6 +14,7 @@
 #
 # Optional: --phases "gameplay_forward npr_twirl"  --target krom|html5
 #           --compile (khamake build)  --run (also start Krom with the probe)
+#           --headless (also run the build under Node.js with a stand-in Krom)
 #           --run-timeout SECONDS  --skip-world-probes
 # For stock-versus-Fuzion regression testing use tools/tests/run_tests.py.
 set -euo pipefail
@@ -30,6 +31,9 @@ while [[ $# -gt 0 ]]; do
     --skip-world-probes) EXTRA+=(--skip-world-probes); shift ;;
     --compile) EXTRA+=(--compile); shift ;;
     --run)     EXTRA+=(--run); shift ;;
+    --headless) EXTRA+=(--headless); shift ;;
+    --stand-in-tools) EXTRA+=(--stand-in-tools); shift ;;
+    --kha|--haxe|--node) EXTRA+=("$1" "$2"); shift 2 ;;
     --target)  EXTRA+=(--target "$2"); shift 2 ;;
     --run-timeout) EXTRA+=(--run-timeout "$2"); shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;

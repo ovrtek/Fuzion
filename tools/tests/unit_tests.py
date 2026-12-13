@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(REPO, 'engine'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'parity'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'baseline'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'tests', 'iron_loader'))
+sys.path.insert(0, HERE)  # run_tests, for the tests of its comparison helpers
 
 try:
     import numpy as np
@@ -458,6 +459,235 @@ elif mode == 'linux':  # Linux/macOS Krom: exception on stdout as "Trace: "
 
 
 @unittest.skipIf(np is None, 'numpy not installed')
+class C12Patch(unittest.TestCase):
+    """sdk/patches/0005: the exporter restores the scene frame after baking bone actions."""
+
+    def test_patch_restores_the_frame_and_adds_lines_only(self):
+        with open(os.path.join(REPO, 'sdk', 'patches',
+                               '0005-Restore-the-scene-frame-after-exporting-bone-actions-Fuzion-C12.patch'),
+                  encoding='utf-8') as f:
+            text = f.read()
+        self.assertEqual(set(re.findall(r'^diff --git a/(\S+) b/', text, re.M)), {'armory/blender/arm/exporter.py'})
+        self.assertRegex(text, r'(?m)^\+\s+orig_frame = \(bpy\.context\.scene\.frame_current, '
+                               r'bpy\.context\.scene\.frame_subframe\)$')
+        self.assertRegex(text, r'(?m)^\+\s+bpy\.context\.scene\.frame_set\(orig_frame\[0\], subframe=orig_frame\[1\]\)$')
+        body = text[text.index('diff --git'):text.rindex('\n-- \n')]  # the diff, without the signature
+        self.assertNotRegex(body, r'(?m)^-(?!-- a/)', 'the patch only adds lines')
+
+
+KHA_LOG = """FUZION_PROBE start scene=AVTest.json object=Camera
+Sources/iron/data/Data.hx:510: {
+\turl : Ground_Mat_data.json, 
+\terror : Could not load blob(s)
+}
+HEADLESS_KROM missing file (loadBlob): AV_Frame_Mat_armskin_data.json
+Sources/iron/data/Data.hx:510: {
+\turl : AV_Frame_Mat_armskin_data.json, 
+\terror : Could not load blob(s)
+}
+FuzionProbe.hx:80: FUZION_PROBE logic:init
+"""
+
+
+class KromLogs(unittest.TestCase):
+    """Reading the game's log: probe lines and Kha's failed-asset traces."""
+
+    def setUp(self):
+        import krom_runner
+        self.kr = krom_runner
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-unit-')
+
+    def write(self, name, text, newline='\n'):
+        p = os.path.join(self.tmp, name)
+        with open(p, 'w', encoding='utf-8', newline=newline) as f:
+            f.write(text)
+        return p
+
+    def test_probe_lines_are_filtered_from_the_probe_log(self):
+        probe_log = self.write('probe.json.log', KHA_LOG)
+        stdout = self.write('krom.log', 'FUZION_PROBE from stdout\n')
+        self.assertEqual(self.kr.probe_lines(stdout, probe_log),
+                         ['FUZION_PROBE start scene=AVTest.json object=Camera', 'FuzionProbe.hx:80: FUZION_PROBE logic:init'])
+        empty = self.write('empty.log', '')
+        self.assertEqual(self.kr.probe_lines(stdout, empty), ['FUZION_PROBE from stdout'])
+
+    def test_asset_errors_lf_and_crlf(self):
+        want = [('Ground_Mat_data.json', 'Could not load blob(s)'),
+                ('AV_Frame_Mat_armskin_data.json', 'Could not load blob(s)')]
+        self.assertEqual(self.kr.asset_errors(KHA_LOG), want)
+        crlf = self.write('crlf.log', KHA_LOG, newline='\r\n')
+        with open(crlf, encoding='utf-8', newline='') as f:
+            self.assertEqual(self.kr.asset_errors(f.read()), want)
+        self.assertEqual(self.kr.asset_errors(''), [])
+
+    def test_first_error_line_skips_the_source_excerpt(self):
+        node_stack = ('krom.js:5152\n\t\t\ttmp = new iron_math_Mat4(a.getFloat32(0,true));\n\t\t\t                           ^\n\n'
+                      'TypeError: a.getFloat32 is not a function\n    at iron_math_Mat4.fromFloat32Array (krom.js:5152:31)')
+        self.assertEqual(self.kr.first_error_line(node_stack), 'TypeError: a.getFloat32 is not a function')
+        self.assertEqual(self.kr.first_error_line('Uncaught exception\nat x'), 'Uncaught exception')
+        self.assertEqual(self.kr.first_error_line('something odd\nmore'), 'something odd')
+        self.assertEqual(self.kr.first_error_line(''), '')
+        self.assertEqual(self.kr.last_lines(self.write('t.log', KHA_LOG), 2),
+                         ['}', 'FuzionProbe.hx:80: FUZION_PROBE logic:init'])
+
+
+class ExportCheck(unittest.TestCase):
+    """tools/baseline/export_check.py on a small exported tree."""
+
+    def build(self):
+        import json
+        root = tempfile.mkdtemp(prefix='fuzion-unit-export-')
+        assets, meshes = os.path.join(root, 'compiled', 'Assets'), os.path.join(root, 'compiled', 'Assets', 'meshes')
+        shaders, envmaps = os.path.join(root, 'compiled', 'Shaders'), os.path.join(root, 'compiled', 'Assets', 'envmaps')
+        for d in (meshes, shaders, envmaps):
+            os.makedirs(d)
+        scene = {'name': 'AVTest', 'objects': [
+            {'name': 'Camera', 'type': 'camera_object', 'data_ref': 'Camera'},
+            {'name': 'Rig', 'type': 'armature_object', 'bone_actions': ['action_Rig_Idle.json'], 'children': [
+                {'name': 'Body', 'type': 'mesh_object', 'data_ref': 'mesh_Body.json/Body'}]},
+            {'name': 'Crate', 'type': 'mesh_object', 'data_ref': 'mesh_Crate.json/Crate',
+             'object_actions': ['action_CrateAction.json']}],
+            'material_datas': [{'name': 'Body_Mat', 'shader': 'Body_Mat_data.json/Body_Mat_data'}],
+            'world_datas': [{'name': 'World', 'probe': {'irradiance': 'env_World_irradiance.json',
+                                                        'radiance': 'env_World_radiance.jpg', 'radiance_mipmaps': 2}}]}
+        files = {os.path.join(assets, 'AVTest.json'): scene,
+                 os.path.join(shaders, 'Body_Mat_data.json'): {'shader_datas': [{'name': 'Body_Mat_data', 'contexts': [
+                     {'name': 'mesh', 'vertex_shader': 'Body_Mat_mesh.vert', 'fragment_shader': 'Body_Mat_mesh.frag'}]}]},
+                 os.path.join(shaders, 'shader_datas.json'): {'shader_datas': [{'name': 'World_World', 'contexts': [
+                     {'name': 'World_World', 'vertex_shader': 'World_World.vert', 'fragment_shader': 'World_World.frag'}]}]}}
+        for p, data in files.items():
+            with open(p, 'w', encoding='utf-8') as f:
+                json.dump(data, f)
+        for p in [os.path.join(meshes, n) for n in ('mesh_Body.json', 'mesh_Crate.json', 'action_Rig_Idle.json',
+                                                      'action_CrateAction.json')] + \
+                 [os.path.join(shaders, n + '.glsl') for n in ('Body_Mat_mesh.vert', 'Body_Mat_mesh.frag',
+                                                               'World_World.vert', 'World_World.frag')] + \
+                 [os.path.join(envmaps, n) for n in ('env_World_irradiance.json', 'env_World_radiance.jpg',
+                                                     'env_World_radiance_0.jpg', 'env_World_radiance_1.jpg')]:
+            with open(p, 'w') as f:
+                f.write('x')
+        return root
+
+    def test_complete_tree(self):
+        import export_check
+        checked, missing = export_check.missing_references(self.build())
+        self.assertEqual(missing, [])
+        self.assertEqual(checked, 13)  # 9 from the scene, 4 shaders
+
+    def test_missing_shader_data_and_world_shader(self):
+        # The harness defect H1: Armory's shader-cache invalidation deleted these after they were written.
+        import export_check
+        root = self.build()
+        os.remove(os.path.join(root, 'compiled', 'Shaders', 'Body_Mat_data.json'))
+        os.remove(os.path.join(root, 'compiled', 'Shaders', 'World_World.frag.glsl'))
+        os.remove(os.path.join(root, 'compiled', 'Assets', 'meshes', 'action_CrateAction.json'))
+        checked, missing = export_check.missing_references(root)
+        self.assertEqual(sorted(missing), sorted([
+            os.path.join('compiled', 'Assets', 'AVTest.json') + ': ' + os.path.join('compiled', 'Shaders', 'Body_Mat_data.json'),
+            os.path.join('compiled', 'Assets', 'AVTest.json') + ': '
+            + os.path.join('compiled', 'Assets', 'meshes', 'action_CrateAction.json'),
+            os.path.join('compiled', 'Shaders', 'shader_datas.json') + ': '
+            + os.path.join('compiled', 'Shaders', 'World_World.frag.glsl')]))
+        self.assertEqual(checked, 11)  # the deleted data file's own two shaders are not reached
+
+    def test_binary_references_get_the_arm_extension(self):
+        import export_check
+        self.assertEqual(export_check.data_file('m', 'mesh_Crate/Crate'), os.path.join('m', 'mesh_Crate.arm'))
+        self.assertEqual(export_check.data_file('m', 'mesh_Crate.json/Crate'), os.path.join('m', 'mesh_Crate.json'))
+        self.assertIsNone(export_check.data_file('m', 'Camera'))
+        self.assertEqual(export_check.action_file('m', 'action_X'), os.path.join('m', 'action_X.arm'))
+
+
+class SceneTransformDiff(unittest.TestCase):
+    """run_tests.transforms_only: the only stock-vs-Fuzion scene difference C12 may cause."""
+
+    def write(self, root, scene):
+        import json
+        d = os.path.join(root, 'compiled', 'Assets')
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, 'AVTest.json'), 'w', encoding='utf-8') as f:
+            json.dump(scene, f)
+
+    def scene(self, phys_z, crate_name='Crate'):
+        return {'name': 'AVTest', 'objects': [
+            {'name': 'PhysBox', 'transform': {'values': [1, 0, 0, -2, 0, 1, 0, 0, 0, 0, 1, phys_z, 0, 0, 0, 1]}},
+            {'name': 'Rig', 'children': [{'name': 'Body', 'transform': {'values': [1] * 16}}]},
+            {'name': crate_name, 'transform': {'values': [0] * 16}}]}
+
+    def test_transform_only_and_real_differences(self):
+        sys.path.insert(0, HERE)
+        import run_tests
+        a0, b0 = tempfile.mkdtemp(), tempfile.mkdtemp()
+        rel = 'build_fuzion_baseline/compiled/Assets/AVTest.json'
+        self.assertRegex(rel, run_tests.SCENE_FILE)
+        self.assertNotRegex('build_fuzion_baseline/compiled/Assets/meshes/mesh_Crate.json', run_tests.SCENE_FILE)
+        a, b = os.path.join(a0, 'build_fuzion_baseline'), os.path.join(b0, 'build_fuzion_baseline')
+        self.write(a, self.scene(0.9425))
+        self.write(b, self.scene(4.0))
+        self.assertEqual(run_tests.transforms_only(a0, b0, rel), ['PhysBox'])
+        self.write(b, self.scene(4.0, crate_name='Crate2'))
+        self.assertIsNone(run_tests.transforms_only(a0, b0, rel))
+        self.write(b, self.scene(0.9425))
+        self.assertIsNone(run_tests.transforms_only(a0, b0, rel), 'identical files are not a transform difference')
+
+
+class NodeScripts(unittest.TestCase):
+    """The Node.js scripts run on the SDK's own Node (v10.13 on Windows, v8.9 on Linux)."""
+
+    SCRIPTS = (os.path.join(HERE, 'iron_loader', 'krom_stub.js'), os.path.join(HERE, 'headless_krom', 'headless_krom.js'))
+
+    def test_no_syntax_newer_than_node_8(self):
+        for p in self.SCRIPTS:
+            with open(p, encoding='utf-8') as f:
+                code = '\n'.join(ln.split('//', 1)[0] for ln in f.read().splitlines())  # ignore line comments
+            for bad, why in ((r'\bglobalThis\b', 'globalThis (Node 12)'), (r'\?\.', 'optional chaining (Node 14)'),
+                             (r'\?\?', 'nullish coalescing (Node 14)'), (r'\bcatch\s*\{', 'optional catch binding (Node 10)'),
+                             (r'\.flat(Map)?\(', 'Array.flat (Node 11)'), (r'\bfromEntries\b', 'Object.fromEntries (Node 12)')):
+                self.assertNotRegex(code, bad, f'{os.path.basename(p)} uses {why}')
+
+    def test_headless_runner_with_a_fake_game(self):
+        import json
+        import shutil
+        import subprocess
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('no node on PATH')
+        tmp = tempfile.mkdtemp(prefix='fuzion-unit-headless-')
+        krom = os.path.join(tmp, 'krom')
+        os.makedirs(krom)
+        with open(os.path.join(krom, 'present.json'), 'w') as f:
+            f.write('{}')
+        with open(os.path.join(krom, 'krom.js'), 'w') as f:
+            f.write(
+                'Krom.init("Fake", 320, 240);\n'
+                'var frames = 0;\n'
+                'var present = Krom.loadBlob("present.json");\n'
+                'Krom.log("FUZION_PROBE start args=" + Krom.getArg(Krom.getArgCount() - 1));\n'
+                'Krom.setCallback(function () {\n'
+                '  frames++;\n'
+                '  if (frames === 2) Krom.log("absent is " + typeof Krom.loadBlob("absent.json"));\n'
+                '  if (frames === 3) throw new Error("boom at frame 3");\n'
+                '  if (frames === 5) { Krom.fileSaveBytes(Krom.getArg(3), new Uint8Array([104, 105]).buffer); Krom.requestShutdown(); }\n'
+                '});\n')
+        report = os.path.join(tmp, 'report.json')
+        out = os.path.join(tmp, 'out.txt')
+        r = subprocess.run([node, os.path.join(HERE, 'headless_krom', 'headless_krom.js'), krom, report,
+                            '--frames', '50', '--', out], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(report, encoding='utf-8') as f:
+            rep = json.load(f)
+        self.assertTrue(rep['shutdown_requested'])
+        self.assertIsNone(rep['stopped'])
+        self.assertEqual(rep['frames'], 5)  # the runner stops before frame 6, after the frame that asked to quit
+        self.assertEqual(rep['missing_files'], ['absent.json'])
+        self.assertIn('FUZION_PROBE start args=' + out, rep['log'])
+        self.assertIn('absent is undefined', rep['log'])
+        self.assertEqual(len(rep['exceptions']), 1)
+        self.assertIn('boom at frame 3', rep['exceptions'][0])
+        with open(out, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'hi')
+
+
 class ParityTools(unittest.TestCase):
     def setUp(self):
         import parity_lib

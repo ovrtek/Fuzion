@@ -1,0 +1,24 @@
+{
+  "blender": "4.4.0",
+  "blend": "<results>/fuzion/npr_twirl/project/fuzion_baseline.blend (bpy 4.4.0 harness run)",
+  "engine": "CYCLES (CPU, 1 sample)",
+  "results": {
+    "1.0": {
+      "png": "checker_dither_1.0.png",
+      "identical_pixels_pct": 79.3915,
+      "delta_e_ok_mean": 1.385,
+      "pixels_over_threshold_pct": 20.6085,
+      "black_cell_pixels_not_0_pct": 41.217,
+      "white_cell_pixels_not_255_pct": 0.0
+    },
+    "0.0": {
+      "png": "checker_dither_0.0.png",
+      "identical_pixels_pct": 100.0,
+      "delta_e_ok_mean": 0.0,
+      "pixels_over_threshold_pct": 0.0,
+      "black_cell_pixels_not_0_pct": 0.0,
+      "white_cell_pixels_not_255_pct": 0.0
+    }
+  },
+  "view_transform": "Standard"
+}
