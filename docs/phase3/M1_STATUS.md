@@ -205,8 +205,8 @@ the same cap. Consequences:
   Armory always skins with dual quaternions (`REFERENCE_RENDER_SETTINGS.md`,
   test-scene conditions). Since the retest, the rig's body material
   also has Armory's Two-Sided on, matching Goo's Backface Culling off; Fuzion
-  does not map that setting automatically yet (decision pending), and the
-  exporter notes the mismatch.
+  does not map that setting automatically yet (approved for M2, plan §9.2
+  D15), and the exporter notes the mismatch.
 - **Skinned normals:** flat-shaded skinned lit-node meshes use the deformed
   face normals, as Goo does. Smooth-shaded skinned meshes use GPU-skinned
   vertex normals; Goo recomputes them from the deformed mesh, so they can
@@ -224,12 +224,14 @@ the same cap. Consequences:
 1. Your Windows retest with `WINDOWS_M1_RETEST.md` (new SDK folder
    `FuzionSDK-m1b`). M1 is complete when it reports 0 failures on the Fuzion
    SDK.
-2. Your decisions on C15 in stock materials and on mapping Backface Culling
-   to Two-Sided (`M1_RETEST_ANALYSIS.md` §5).
+2. Decided: C15 is not patched in stock materials (D14); Backface Culling
+   is mapped to two-sided drawing for lit-node materials in M2 (D15). Plan
+   §9.2.
 3. The shadowed scenes' side-by-side images from the retest, diagnosed
    before M2's shadow work.
-4. Then M2: Shader Info (five outputs), Toon BSDF, per-node light groups,
-   and D13 option (a) as a new SDK patch.
+4. Then M2, after M1 passes on Windows: Shader Info (five outputs), Toon
+   BSDF, per-node light groups, D13 option (a) as SDK patch 0011, and the
+   Backface Culling mapping (D15).
 
 ## 9. First Windows run and retest fixes
 
@@ -243,7 +245,7 @@ pixel over threshold). Details: `M1_RETEST_ANALYSIS.md`.
 |---|---|---|
 | `runtime.fuzion.lit_s2r_atlas_deferred.state_point_moved`, `state_spot_moved`, `state_point2_recoloured` | **C14**, stock Iron: cluster culling uses the camera's field of view; an orthographic camera has none, so every point and spot light was culled, and with the shadow-map atlas culled lights are dropped from the light array. Only the sun lit the scene | **SDK patch 0010** (orthographic branch in `LightObject.updateClusters`; perspective unchanged) |
 | `parity.s2r.lit_s2r_rig_forward.krom_vs_goo` (5.25–5.50 % over threshold) | Goo shades the flat rig with the deformed mesh's face normals (3.2 % of pixels), and draws the open column's back faces, which Armory culls by default (2.2 %). Geometry, animation, ground and lighting matched | Extension: derivative face normals for flat-shaded skinned lit-node materials, two-sided flip before the graph. Rig scene: Two-Sided on (test-scene condition). Exporter notice when Backface Culling and Two-Sided disagree |
-| *(lead, not a failure)* vertex shader reads `wposition` before writing it | **C15**, stock Armory, every forward material | Lit-node materials compute the view vector per fragment. Stock materials unchanged pending your decision |
+| *(lead, not a failure)* vertex shader reads `wposition` before writing it | **C15**, stock Armory, every forward material | Lit-node materials compute the view vector per fragment. Stock materials unchanged (your decision D14: no global stock patch) |
 
 New checks:
 

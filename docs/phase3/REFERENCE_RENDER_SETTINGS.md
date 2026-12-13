@@ -101,8 +101,9 @@ report (`report.json`, the `s2r` entry):
   **Flagged:** Fuzion does not map Backface Culling to Two-Sided
   automatically yet; a Goo scene with an open mesh and default settings will
   look different in Fuzion unless Two-Sided is set. The exporter notes every
-  lit-node material where the two disagree. Automatic mapping is a pending
-  decision (`M1_RETEST_ANALYSIS.md` §5); the matrix lists it (section E).
+  lit-node material where the two disagree. Automatic mapping for lit-node
+  materials is approved for M2 (`PHASE3_PLAN.md` §9.2, D15); this scene
+  condition can then be dropped. The matrix lists it (section E).
 - **Uniform world colour.** Every lit scene uses one world colour, so the
   ambient term is exact on both sides (plan §6.3). Fuzion handles any world;
   only uniform worlds are exact (matrix, C.2 Ambient).
