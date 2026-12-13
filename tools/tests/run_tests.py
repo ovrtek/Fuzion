@@ -75,6 +75,7 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'parity'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'baseline'))
 import make_fuzion_sdk  # noqa: E402
 import krom_runner  # noqa: E402
+import envmap_compare  # noqa: E402
 
 LIT_PHASES = ('lit_transfer', 'lit_states')
 PERF_LIGHT_COUNTS = (1, 4, 16)
@@ -595,7 +596,8 @@ def c9_only(stock_project, fuzion_project, rel, define_allowed=False):
     return None
 
 
-def check_identical(res, reports):
+def check_identical(res, reports, generator=(False, 'not checked')):
+    """`generator`: envmap_compare.generator_identical(stock SDK, Fuzion SDK)."""
     if 'stock' not in reports:
         return
     for phase in reports['fuzion']:
@@ -636,6 +638,21 @@ def check_identical(res, reports):
             if fields is not None:
                 metadata_only[k] = fields
         unexpected = [k for k in unexpected if k not in metadata_only]
+        # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare)
+        cmft, cmft_rejected = {}, {}
+        for k in [k for k in unexpected if envmap_compare.RADIANCE_MIP.search(k) and k in hs and k in hf]:
+            found = envmap_compare.explain_radiance_difference(
+                os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k, hs, hf, generator)
+            (cmft if found['explained'] else cmft_rejected)[k] = found
+        unexpected = [k for k in unexpected if k not in cmft]
+        if cmft:
+            res.add(f'regression.envmap_cmft_jitter.{phase}', 'info',
+                    '; '.join(f"{k.rsplit('/', 1)[-1]}: {v['pixels_differing']} of {v['pixels']} pixels differ, "
+                              f"at most {v['max_level_diff']} levels, mean {v['mean_level_diff']} levels"
+                              for k, v in cmft.items())
+                    + f' - cmft radiance filter run-to-run difference: same generator ({generator[1]}), same '
+                      'input map and irradiance, same JPEG coding (docs/phase3/M1_RETEST_ANALYSIS.md section 9)',
+                    data=cmft)
         c9 = {}
         for k in [k for k in unexpected if k in hs and k in hf]:
             what = c9_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
@@ -659,6 +676,10 @@ def check_identical(res, reports):
         if metadata_only:
             note = ('; env maps identical except Blender\'s JPEG comment metadata ('
                     + ', '.join(f'{k.rsplit("/", 1)[-1]}: {", ".join(v)}' for k, v in metadata_only.items()) + ')')
+        if cmft_rejected:
+            note += ('; radiance maps NOT explained by cmft jitter ('
+                     + ', '.join(f"{k.rsplit('/', 1)[-1]}: {'; '.join(v['reasons'])}" for k, v in cmft_rejected.items())
+                     + ')')
         if c9:
             note += ('; identical except the C9 Standard output transform ('
                      + ', '.join(f'{k.rsplit("/", 1)[-1]}: {v}' for k, v in c9.items()) + ')')
@@ -668,13 +689,18 @@ def check_identical(res, reports):
         if lit_fields:
             note += ('; scene files identical except the Fuzion light/world fields and context names of lit-node '
                      'materials (' + ', '.join(f'{k.rsplit("/", 1)[-1]}: {len(v)} fields' for k, v in lit_fields.items()) + ')')
-        explained = set(metadata_only) | set(moved) | set(c9) | set(lit_fields)
+        if cmft:
+            note += ('; radiance maps within cmft\'s run-to-run jitter ('
+                     + ', '.join(f"{k.rsplit('/', 1)[-1]}: max {v['max_level_diff']}, mean {v['mean_level_diff']} levels"
+                                 for k, v in cmft.items()) + ')')
+        explained = set(metadata_only) | set(moved) | set(c9) | set(lit_fields) | set(cmft)
         res.check(f'regression.identical_output.{phase}', not unexpected,
                   f'{len(hf)} files compared; differences limited to {why}: '
                   f'{[k for k in diff if k not in explained] or "none"}{note}',
                   f'unexpected differences: {unexpected[:20]}{note}',
                   data={'differences': diff, 'envmap_metadata_only': metadata_only, 'c12_transforms_only': moved,
-                        'c9_only': c9, 'lit_scene_fields': lit_fields})
+                        'c9_only': c9, 'lit_scene_fields': lit_fields, 'envmap_cmft_jitter': cmft,
+                        'envmap_not_explained': cmft_rejected})
 
 
 def check_material_coverage(res, reports):
@@ -1607,7 +1633,15 @@ def main(argv=None):
     check_c1(res, reports, blender['version'])
     check_c2(res, reports, blender['version'])
     check_c12(res, reports)
-    check_identical(res, reports)
+    generator = (envmap_compare.generator_identical(stock_sdk, fuzion_sdk) if stock_sdk
+                 else (False, 'no stock SDK copy'))
+    if stock_sdk:
+        # informational: a different generator is no Fuzion failure by itself, but
+        # then no radiance-map difference can be put down to cmft's jitter
+        res.add('sdk.envmap_generator_identical', 'info',
+                ('identical: ' if generator[0] else 'NOT identical, so radiance maps must match byte for byte: ')
+                + generator[1])
+    check_identical(res, reports, generator)
     check_material_coverage(res, reports)
     check_twirl_export(res, reports)
     perf = check_runtime(res, reports)

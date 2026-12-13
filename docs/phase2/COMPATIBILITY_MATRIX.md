@@ -3,7 +3,7 @@
 This revision replaces the planning matrix in the Phase 1 report (§7). It covers:
 
 - every Goo Engine 4.4.3 NPR feature found in the source inventory (Phase 1 §5)
-- the Armory compatibility issues C1–C15, and the harness defects H1 and H2
+- the Armory compatibility issues C1–C15, and the harness defects H1–H3
 - the gameplay systems that must keep working
 
 **No feature has been dropped.** Anything not yet built stays listed as *Not
@@ -49,6 +49,20 @@ mapping for lit-node materials (D15) is approved for M2. Rows changed: B
 two-sided materials). Details: `docs/phase3/M1_RETEST_ANALYSIS.md`; the
 retest builds `FuzionSDK-m1b` (`docs/phase3/WINDOWS_M1_RETEST.md`).
 
+**M1 Windows retest (13 December 2026): the 4 failures are fixed; 2
+explained identity failures; waiting for one more run.** 1,114 passed,
+2 failed, 79 expected stock failures, 35 informational.
+- The atlas scene now lights all its point and spot lights in every state.
+- The skinned rig matches Goo: 0.033 % of pixels over threshold.
+- The 2 failures are cmft's radiance maps, which differ between exports by
+  at most 2 levels inside one cube face. cmft shares the faces between the
+  GPU and the CPU threads by timing. This is a harness defect (**H3**),
+  corrected in the test harness only, so `FuzionSDK-m1b` is reused.
+
+The M1 rows stay *Partially implemented* until a Windows run reports 0
+Fuzion failures (`docs/phase3/M1_RETEST_ANALYSIS.md` §9,
+`docs/phase3/WINDOWS_M1_ENVMAP.md`).
+
 **First M0 Windows run (13 December 2026), superseded by the retest above.** 510 passed, 3 failed.
 The colour transfer, the light states, the identity corpus and every Phase 2
 check passed in real Krom. The 3 failures had one cause: the reference-render
@@ -92,7 +106,7 @@ Builds used in Phase 2:
 
 | System | Status | E | G | H | R | Evidence / notes |
 |---|---|---|---|---|---|---|
-| Armory export stage on Blender/Goo 4.4 | **Implemented (export)** | ✅ | — | — | — | Exports succeed on both SDKs, in every phase, on 4.4.0, 4.5.17 and Goo 4.4.3. Every referenced file is written. Outputs are byte-identical to stock Armory, except for the C2 and C12 fixes. |
+| Armory export stage on Blender/Goo 4.4 | **Implemented (export)** | ✅ | — | — | — | Exports succeed on both SDKs, in every phase, on 4.4.0, 4.5.17 and Goo 4.4.3. Every referenced file is written. Outputs are byte-identical to stock Armory, except for the C2 and C12 fixes and cmft's run-to-run radiance-map jitter (H3). |
 | Armory player UI (play/stop panel) on 4.4 | **Implemented** (C1 fixed) | ✅ | — | — | ⏳ GUI | The headless draw check passes, on your Goo 4.4.3 too. Confirming it visually in Goo's UI needs your machine. |
 | Haxe traits (bundled `SimpleRotateObject`) | **Verified in Krom** | ✅ | — | ✅ | ✅ | Probe check `traits_keyboard` passes in the compiled game. |
 | Logic nodes (On Init, Print, Keyboard, Mouse, Gamepad, Spawn, Apply Impulse, Translate Object, Play Action, Set Scene) | **Verified in Krom** | ✅ | — | ✅ | ✅ | Every logic-node path the probe drives passes in the compiled game. |
@@ -135,6 +149,7 @@ Builds used in Phase 2:
 | C15 | *(Stock Armory, found from your M1 review.)* `make_mesh` (forward) and `make_finalize` write `eyeDir = eye - wposition;` before `wposition` is written in the vertex shader, so the view vector reads an undefined output (zero on Direct3D 11 with SPIRV-Cross, most likely). Specular, Fresnel and reflections of every stock forward material are affected; diffuse is not. | **Outstanding (stock); avoided in lit-node materials** | Measured: 3 of 13 vertex shaders in `gameplay_forward` (stock and Fuzion alike; also `gameplay_binary`), none in deferred projects (informational check `c15.<side>.<scene>`, scanner `tools/baseline/glsl_checks.py`). Lit-node materials compute the view vector per fragment (`npr.s2r.*.view_vector`). **Decided (D14, 13 December 2026): no global stock patch.** Stock forward materials, AV TEST's included, keep their behaviour; an explicitly opt-in correction may be proposed later, never on by default (`docs/phase3/PHASE3_PLAN.md` §9.2). |
 | H1 | *(Harness defect, not Armory.)* The test harness exported without Armory's build guard, so Armory's shader-cache invalidation deleted the exported material shader data and world shaders. Games hung while loading; the Twirl game drew nothing. | **Fixed in the harness** | Armory's own Play, Build and Publish set the guard, so AV TEST was not affected. New checks: every referenced file exists after export; headless runs report missing files and whether the render path draws. See `RUNTIME_ANALYSIS_ROUND3.md` §2–3. |
 | H2 | *(Probe defect, not Armory.)* Round 3 added a read-back self-test to the test probe that read a 4×4 render target with `getPixels()`, which triggers C13 (448 bytes past the buffer with your driver's 128-byte rows). Krom then died without a script exception: the gameplay runs before the mouse step, the Twirl and stock binary runs before writing the capture. | **Fixed in the probe and harness; confirmed** | Fourth run: every Krom run reaches its end and quits with exit code 0. The probe now reads render targets into buffers with room for any padding, measures Krom's row size, and writes a progress file. The harness decodes Krom's exit code, lists every probe check with how far the run got, and has a new step that fails unless Krom quit by itself. The headless runner models Direct3D 11's padded rows. See `RUNTIME_ANALYSIS_ROUND4.md`. |
+| H3 | *(Harness defect, not Armory or Fuzion.)* The identity check required cmft's radiance maps (`<world>_radiance_<n>.jpg`) to be byte-identical between stock and Fuzion exports. cmft's radiance filter shares each mip's cube faces between the OpenCL GPU and CPU threads by timing, and the two round differently. In the M1 retest, 2 of 36 scenes differed by at most 2 levels inside one cube face, with identical inputs, and the stock export of one scene equalled the Fuzion export of the other. | **Fixed in the harness; waiting for the Windows run** | A differing radiance map is accepted only with the same generator (Armory's probe scripts, cmft, kraffiti), the same cmft input and irradiance, the same JPEG coding, at most 2 levels per channel and a mean of at most 0.1 levels. It is reported as INFO `regression.envmap_cmft_jitter`. Every other file is still compared byte for byte. Negative tests and the documented blind spot (at most 2 levels over about 5 % of one map): `M1_RETEST_ANALYSIS.md` §9. `tools/baseline/envmap_repeat.py` checks the cause on Windows. |
 
 Other findings:
 
@@ -152,6 +167,12 @@ Other findings:
   - The image data is identical.
   - The regression test now allows only those per-run fields to differ, and
     still requires every other byte to be identical (`RUNTIME_FAILURE_ANALYSIS.md` §5).
+- **`env_World_radiance_<n>.jpg` differences** between stock and Fuzion builds
+  (M1 Windows retest). These are cmft's radiance maps.
+  - Cause: cmft filters the cube faces on the GPU or on CPU threads, decided
+    by timing, so two exports can differ by a level or two inside a face.
+  - cmft's input and the irradiance are identical.
+  - The identity check accepts this only under strict preconditions (H3).
 - **Haxe 4.3.3** compiles `ArmPack.readMap` into a double read that corrupts
   binary decoding. The SDK's pinned Haxe and Haxe 4.2.5 are correct. This
   matters for any future Haxe upgrade (not authorised).
