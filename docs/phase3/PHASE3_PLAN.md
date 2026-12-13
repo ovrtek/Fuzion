@@ -460,7 +460,7 @@ only when its Windows run has 0 Fuzion failures.
 | # | Milestone | Main work | Size | Acceptance |
 |---|---|---|---|---|
 | **M0** | Lighting test foundation | Colour transfer (§3.9); Goo reference-render settings for lit scenes (§6.3); analytic light references; light-animation and fixed-pose capture in the probe; vsync-off timing phase; identity corpus for every light mode | M | Grey ramp: Krom = Goo within 1/255; `fz_sphere_integral` within 1e-3 of Goo's table; Goo-free corpus byte-identical |
-| **M1** | Lit-node infrastructure + Shader to RGB | Patches A–C; light library; light export; Shader to RGB; `fz_forward` in deferred | L | Diffuse BSDF → Shader to RGB → Emission under sun, point and spot, forward and deferred, JSON and binary: Krom vs Goo within tolerance (§6.4), static, moving light and skinned |
+| **M1** ✅ validated | Lit-node infrastructure + Shader to RGB | Patches A–C; light library; light export; Shader to RGB; `fz_forward` in deferred | L | Diffuse BSDF → Shader to RGB → Emission under sun, point and spot, forward and deferred, JSON and binary: Krom vs Goo within tolerance (§6.4), static, moving light and skinned |
 | **M2** | Shader Info + Toon BSDF | Five outputs; per-node groups; Self Shadows provisional (§3.5); D13 (a) as patch 0011 (§9.1); Backface Culling → Two-Sided for lit-node materials (D15, §9.2) | M | Each output as an image: Krom vs Goo and vs analytic; the Goo quirks in §1.1 reproduced; classic toon setups (Shader to RGB or Shader Info → constant ramp) within tolerance |
 | **M3** | Light Groups + Light Info | Masks, shadow masks, masked materials lit by Fuzion; Light Info with animated light | M | Three lights × three materials with crossed groups; shadow-group scene; Light Info constant and animated |
 | **M4** | Shadow ID + Self Shadows | Patch E; ID layer; 4-tap compare | L | Self-shadow scene: an object shadowing itself and another; Self Shadows vs Goo; feature off = byte-identical shadow pass. **Needs D12.** |
@@ -731,6 +731,32 @@ AV TEST included, stay unchanged (identity scenes).
   for the same scene with Backface Culling on and off, forward and
   deferred, reporting the camera-pass and shadow-pass difference separately
   where the probe can time them, and the total otherwise.
+
+
+### 9.3 M1 closed, M2 authorised (13 December 2026)
+
+M1 is **validated**: the final Windows run (M1c) reported 0 failures on the
+Fuzion SDK (`M1_STATUS.md` §11). M2 is authorised under the plan above:
+
+- **D13 option (a):** up to 16 lights that are really lit, in lit-node
+  projects without the shadow-map atlas. Goo-free projects behave as before.
+- **D15:** automatic Two-Sided mapping for lit-node materials in the camera
+  pass, and two-sided shadow rendering as in Goo.
+- **Shadow parity:** implementation and validation, starting from the
+  shadowed scenes that M1 only measured (INFO). Those comparisons are not
+  treated as resolved.
+- Shader Info and Toon BSDF, as in §5.
+
+Requirements carried into every M2 test:
+
+- forward and deferred scenes;
+- mixed lit-node and stock scenes;
+- checks that each light visibly contributes, not only that it was
+  uploaded;
+- frame times on the RTX 5070 Laptop GPU;
+- AV TEST and other Goo-free projects unchanged (identity scenes).
+
+C13, C15 and the shader licensing review stay tracked separately.
 
 ---
 

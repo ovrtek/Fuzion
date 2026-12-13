@@ -1,26 +1,21 @@
 # Fuzion Engine — Phase 3 milestone M1 status (lit-node infrastructure and Shader to RGB)
 
-Status: **Windows retest: the 4 failures of the first run are fixed; the 2
-remaining failures are explained and the comparison is corrected; waiting
-for one more full Windows run** (13 December 2026). M1 is complete only when
-a Windows run reports 0 failures on the Fuzion SDK. Until then every feature
-it adds is listed as *Partially implemented* in the compatibility matrix. M2
-(with D13 option (a), approved) has not started.
+Status: **VALIDATED** (13 December 2026). The final Windows run (M1c)
+reported 0 failures on the Fuzion SDK, and you approved closing M1. Results
+and the validated commits are in §11.
 
-- Windows retest (`WINDOWS_M1_RETEST.md`, `FuzionSDK-m1b`): 1,114 passed,
-  2 failed, 0 skipped, 79 expected stock failures, 35 informational
-  (§10). Results archived in `docs/phase3/test-results/goo-4.4.3-windows-m1b/`.
-- The 2 failures: cmft's radiance maps differ by a level or two between
-  exports. cmft splits its work between the GPU and the CPU threads by
-  timing. Test harness fix only; `FuzionSDK-m1b` is reused
-  (`M1_RETEST_ANALYSIS.md` §9; procedure `WINDOWS_M1_ENVMAP.md`).
-
-- First Windows run (`WINDOWS_M1.md`): 1,072 passed, 4 failed, 79 expected
-  stock failures, 31 informational. Results archived in
-  `docs/phase3/test-results/goo-4.4.3-windows-m1/`.
-- Causes and fixes: `M1_RETEST_ANALYSIS.md` (summary in §9 below). One fix,
-  SDK patch 0010, changes Iron's runtime code, so the retest builds a new
-  SDK, `FuzionSDK-m1b` (`WINDOWS_M1_RETEST.md`).
+- Validated SDK: `FuzionSDK-m1b`, built by `make_fuzion_sdk.py` from Fuzion
+  commit `fe65b64129d00f0261241a78b67a6ebd00335681` (SDK patches 0001–0010,
+  the `fuzion_armory` extension and the `fuzion` runtime sources at that
+  commit).
+- Validated test harness: Fuzion commit
+  `28f65115f6684a3fe5ed6957e1b885228ca98b57`. It changes only test tools and
+  documentation relative to `fe65b64` (`sdk/` and `engine/` identical).
+- Still open after M1, tracked in the compatibility matrix:
+  - the shadowed scenes' Goo comparisons (INFO, M2);
+  - Principled/Glossy specular (D10);
+  - Transparent/Holdout inside Shader to RGB;
+  - C13, C15 (stock), and the shader licensing review.
 
 M1 builds what Goo's lit nodes need inside a material's node graph: lighting
 computed in Goo Engine's units by Fuzion's own light library, and the light
@@ -344,4 +339,70 @@ encoding and not metadata. Details: `M1_RETEST_ANALYSIS.md` §9.
 **Next:** one full Windows run with `FuzionSDK-m1b` reused, and the repeat
 tool (`WINDOWS_M1_ENVMAP.md`). M1 is complete when that run reports 0
 failures on the Fuzion SDK.
+
+## 11. Final Windows validation (M1c)
+
+Run on 13 December 2026: Goo Engine 4.4.3, RTX 5070 Laptop GPU, procedure
+`WINDOWS_M1_ENVMAP.md`. Archived in
+`docs/phase3/test-results/goo-4.4.3-windows-m1c/` (with the repeat tool's
+report in `envmap-repeat/`).
+
+**1,130 passed, 0 failed, 0 skipped**, 79 expected stock failures (C10,
+C12), 36 informational, **0 failures on the Fuzion SDK**, 0 unexpected
+stock failures.
+
+**Validated commits, recorded separately:**
+
+| What | Commit | Checked by |
+|---|---|---|
+| SDK (`FuzionSDK-m1b`): patches 0001–0010, extension, runtime sources | `fe65b64129d00f0261241a78b67a6ebd00335681` | `sdk.fuzion_built_from_these_patches` (10 patches), `sdk.fuzion_extension_current`, `sdk.fuzion_runtime_sources_current`, `sdk.iron_source_compiled.fuzion`, `sdk.fuzion_copy_intact_after_run` |
+| Test harness and documentation | `28f65115f6684a3fe5ed6957e1b885228ca98b57` | RESULTS.md header; `git diff fe65b64 28f6511 -- sdk engine` is empty |
+
+Your original ArmorySDK installation was unchanged (`sdk.original_unchanged`,
+14,180 files).
+
+**Krom vs Goo (`parity.s2r.*.krom_vs_goo`), pass marks:**
+
+| Scene | States | Worst mean ΔE_OK | Worst % over threshold |
+|---|---|---|---|
+| `sun` forward / deferred | 4 | 0.1186 | 0.0 |
+| `point` forward / deferred | 4 | 0.0403 | 0.0 |
+| `spot` forward / deferred | 4 | 0.1271 | 0.0 |
+| `lights` forward / deferred | 4 | 0.0402 | 0.0 |
+| `mix` forward / deferred | 4 | 0.0372 | 0.0 |
+| `rig` forward (skinned) | 3 | 0.0507 | 0.033 |
+
+**Informational, not resolved by M1:**
+
+| Scene | Worst mean ΔE_OK | Worst % over threshold | Next |
+|---|---|---|---|
+| `shadows_forward` | 6.38 | 63.0 | M2 shadow parity |
+| `atlas_deferred` | 0.63 | 11.3 | M2 shadow parity |
+| `shadowspot_forward` | 0.93 | 8.4 | M2 shadow parity |
+| `shadowpoint_deferred` | 0.55 | 8.2 | M2 shadow parity |
+| `principled_forward` | 0.336 | 3.2 | D10 limitation (approximate specular) |
+
+**Identity:** all 36 stock-vs-Fuzion comparisons passed, and every radiance
+map was byte-identical in this run, so the cmft tolerance (H3) was not used.
+`sdk.envmap_generator_identical` reported the generator identical (3 Armory
+probe scripts, 4 cmft files, 3 kraffiti binaries).
+
+**Frame times** (VSync off, 1920 × 1080, every run on the RTX 5070 Laptop
+GPU), Fuzion vs stock, mean: 1 light 1.320 vs 1.258 ms; 4 lights 3.427 vs
+3.396 ms; 16 lights 3.607 vs 3.576 ms. These scenes have no lit-node
+material. Without the atlas, 4 of the 16 lights are lit (D13, M2).
+
+**cmft repeat experiment** (`envmap_repeat.py`, 6 runs with OpenCL, 6
+without, on your retest's export):
+- every run gave the same `.hdr` and JPEG files;
+- in every OpenCL run, all six mip-0 faces were filtered on the CPU, and
+  none on the RTX 5070;
+- kraffiti gave the same JPEG from the same `.hdr` 5 times;
+- the stock export's radiance maps were reproduced by every run. The Fuzion
+  export's odd mip 0 was not reproduced.
+
+So JPEG encoding is ruled out. The suspected GPU/CPU scheduling difference
+is **not experimentally confirmed**: in these runs the GPU took no mip-0
+face. The constrained comparison and its regression tests stay
+(`M1_RETEST_ANALYSIS.md` §9.7).
 
