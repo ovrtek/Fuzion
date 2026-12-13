@@ -296,6 +296,10 @@ def compare_files(ref_path, test_path, out_prefix=None, threshold=2.0, max_mean=
         os.makedirs(os.path.dirname(os.path.abspath(out_prefix)), exist_ok=True)
         write_png(out_prefix + '.diff.png', heatmap(de))
         result['diff_image'] = out_prefix + '.diff.png'
+        if ref.shape == test.shape:
+            # reference | test | heat map, so the folder alone shows what differs
+            write_png(out_prefix + '.sbs.png', np.concatenate([ref, test, heatmap(de)], axis=1))
+            result['side_by_side_image'] = out_prefix + '.sbs.png'
         with open(out_prefix + '.json', 'w', encoding='utf-8') as f:
             json.dump(result, f, indent=2)
     return result

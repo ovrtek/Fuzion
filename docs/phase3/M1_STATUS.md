@@ -1,9 +1,17 @@
 # Fuzion Engine — Phase 3 milestone M1 status (lit-node infrastructure and Shader to RGB)
 
-Status: **implemented, waiting for its Windows run** (13 December 2026). M1 is
-complete only when the Windows run (`WINDOWS_M1.md`) reports 0 failures on the
-Fuzion SDK. Until then every feature it adds is listed as *Partially
-implemented* in the compatibility matrix. M2 has not started.
+Status: **first Windows run had 4 failures; fixed, waiting for the Windows
+retest** (13 December 2026). M1 is complete only when a Windows run reports
+0 failures on the Fuzion SDK. Until then every feature it adds is listed as
+*Partially implemented* in the compatibility matrix. M2 (with D13 option (a),
+approved) has not started.
+
+- First Windows run (`WINDOWS_M1.md`): 1,072 passed, 4 failed, 79 expected
+  stock failures, 31 informational. Results archived in
+  `docs/phase3/test-results/goo-4.4.3-windows-m1/`.
+- Causes and fixes: `M1_RETEST_ANALYSIS.md` (summary in §9 below). One fix,
+  SDK patch 0010, changes Iron's runtime code, so the retest builds a new
+  SDK, `FuzionSDK-m1b` (`WINDOWS_M1_RETEST.md`).
 
 M1 builds what Goo's lit nodes need inside a material's node graph: lighting
 computed in Goo Engine's units by Fuzion's own light library, and the light
@@ -17,6 +25,7 @@ Light Groups and Light Info (M2–M3) reuse the same infrastructure.
 | **SDK patch 0007** (plan patch A): hook table for extensions; the exporter's `export_light`/`export_world` hooks; optional `fz_*` light and world fields in Iron; `fuzion.Lights` fills its per-light array in `LightObject.updateLightsArray`'s own loop, under `rp_fuzion_lights` | `sdk/patches/0007-*.patch` | §3.3, §4 |
 | **SDK patch 0008** (plan patch B): `make_mesh` hooks `forward_context` (lit-node materials in deferred projects are built with the forward builder into an `fz_forward` context) and `forward_lighting` (the extension writes the material's lighting) | `sdk/patches/0008-*.patch` | §3.1, §3.7 |
 | **SDK patch 0009** (plan patch C): `RenderPathDeferred` draws `fz_forward` after the deferred lighting and the sky, before blended materials, under `rp_fuzion_forward` | `sdk/patches/0009-*.patch` | §3.7 (D1) |
+| **SDK patch 0010** (added by the retest, C14): `LightObject.updateClusters` culls clustered lights correctly for orthographic cameras | `sdk/patches/0010-*.patch` | `M1_RETEST_ANALYSIS.md` §2 |
 | **Lit-node detection**: a material is lit-node when a Shader to RGB node (later Shader Info, Light Groups, Light Info) is reachable from its active output, also through node groups; every other material is exported exactly as stock Armory exports it | `engine/fuzion_armory/litnodes.py` | §3.1 |
 | **Light values in Goo's units** (D7): per light, the exporter writes `fz_diff`, `fz_spec`, `fz_radius`, `fz_soft`, `fz_infl`, `fz_cutoff`, `fz_spot_blend`, per unit of Armory's runtime colour × strength, so lights changed at run time keep the right brightness | `engine/fuzion_armory/lights.py` | §3.3 |
 | **World lighting**: a uniform world's colour × strength (`fz_ambient_*`), exact; other worlds use Armory's irradiance | `engine/fuzion_armory/worlds.py` | §3.2 |
@@ -166,8 +175,9 @@ the same cap. Consequences:
   and spot lights than Armory lights, giving the count and the fix (turn on
   the atlas, or raise Max Lights). Stock Armory drops them silently.
 - M1 does **not** lift the cap. How to do that is decision **D13**
-  (`PHASE3_PLAN.md` §9.1); the recommended option changes only projects with
-  lit-node materials, so Goo-free projects such as AV TEST stay byte-identical.
+  (`PHASE3_PLAN.md` §9.1). You approved option (a) after the first Windows
+  run, for M2: it changes only projects with lit-node materials, so Goo-free
+  projects such as AV TEST stay byte-identical.
 
 ## 7. Flags and limitations
 
@@ -193,13 +203,76 @@ the same cap. Consequences:
   worlds is not yet calibrated against Goo.
 - **Rig scenes** turn the Armature modifier's Preserve Volume on, because
   Armory always skins with dual quaternions (`REFERENCE_RENDER_SETTINGS.md`,
-  test-scene conditions).
+  test-scene conditions). Since the retest, the rig's body material
+  also has Armory's Two-Sided on, matching Goo's Backface Culling off; Fuzion
+  does not map that setting automatically yet (decision pending), and the
+  exporter notes the mismatch.
+- **Skinned normals:** flat-shaded skinned lit-node meshes use the deformed
+  face normals, as Goo does. Smooth-shaded skinned meshes use GPU-skinned
+  vertex normals; Goo recomputes them from the deformed mesh, so they can
+  differ slightly where bones bend the mesh strongly (not measured yet).
+- **C14 remainder and C15** (stock Armory): stock materials in an
+  orthographic clustered scene can still miss point and spot lights (their
+  cluster lookup is perspective-only), and stock forward materials read
+  `wposition` before writing it. Lit-node materials are not affected by
+  either.
 - **C13** (render-target pixel reads on Direct3D 11) is unchanged and still
   outstanding; M1's captures do not use the affected path.
 
 ## 8. Next
 
-1. Your Windows run with `WINDOWS_M1.md`. M1 is complete when it reports 0
-   failures on the Fuzion SDK.
-2. Your decision on D13.
-3. Then M2: Shader Info (five outputs), Toon BSDF, per-node light groups.
+1. Your Windows retest with `WINDOWS_M1_RETEST.md` (new SDK folder
+   `FuzionSDK-m1b`). M1 is complete when it reports 0 failures on the Fuzion
+   SDK.
+2. Your decisions on C15 in stock materials and on mapping Backface Culling
+   to Two-Sided (`M1_RETEST_ANALYSIS.md` §5).
+3. The shadowed scenes' side-by-side images from the retest, diagnosed
+   before M2's shadow work.
+4. Then M2: Shader Info (five outputs), Toon BSDF, per-node light groups,
+   and D13 option (a) as a new SDK patch.
+
+## 9. First Windows run and retest fixes
+
+Your first M1 run (Goo 4.4.3, `FuzionSDK-m1`, RTX 5070 Laptop GPU): 1,072
+passed, **4 failed**, 0 skipped, 79 expected stock failures, 31
+informational, 0 unexpected stock failures. Every unshadowed analytic scene
+passed `krom_vs_goo` in forward and deferred (worst mean ΔE_OK ≤ 0.13, no
+pixel over threshold). Details: `M1_RETEST_ANALYSIS.md`.
+
+| Failure | Cause | Fix |
+|---|---|---|
+| `runtime.fuzion.lit_s2r_atlas_deferred.state_point_moved`, `state_spot_moved`, `state_point2_recoloured` | **C14**, stock Iron: cluster culling uses the camera's field of view; an orthographic camera has none, so every point and spot light was culled, and with the shadow-map atlas culled lights are dropped from the light array. Only the sun lit the scene | **SDK patch 0010** (orthographic branch in `LightObject.updateClusters`; perspective unchanged) |
+| `parity.s2r.lit_s2r_rig_forward.krom_vs_goo` (5.25–5.50 % over threshold) | Goo shades the flat rig with the deformed mesh's face normals (3.2 % of pixels), and draws the open column's back faces, which Armory culls by default (2.2 %). Geometry, animation, ground and lighting matched | Extension: derivative face normals for flat-shaded skinned lit-node materials, two-sided flip before the graph. Rig scene: Two-Sided on (test-scene condition). Exporter notice when Backface Culling and Two-Sided disagree |
+| *(lead, not a failure)* vertex shader reads `wposition` before writing it | **C15**, stock Armory, every forward material | Lit-node materials compute the view vector per fragment. Stock materials unchanged pending your decision |
+
+New checks:
+
+- `headless.fuzion.<scene>.uploaded_light_uniforms_match_every_state_c14`
+  (every lit-node scene);
+- `npr.s2r.<scene>.view_vector`;
+- `npr.s2r.lit_s2r_rig_forward.skinned_face_normals`;
+- `c15.<side>.<scene>` (informational);
+- side-by-side images (`<name>.sbs.png`: Goo | Krom | difference) for every
+  `krom_vs_goo` comparison;
+- `tools/parity/rig_normal_model.py` (diagnostic, not part of the suite).
+
+Unit tests: **96 passed** with `bpy` 4.4.0 and the Goo source.
+
+### 9.1 Results here after the fixes (Linux, no GPU)
+
+Fuzion SDK `fuzion-sdk-m1b` built by `make_fuzion_sdk.py` from the ten
+patches; full suite, every phase, headless, stock and Fuzion SDKs:
+
+- `bpy` 4.4.0: **766 passed, 0 failed**, 32 skipped, 42 expected stock
+  failures (C10, C12), 4 informational; **0 failures on the Fuzion SDK**.
+- `bpy` 4.5.17: **763 passed, 0 failed**, 35 skipped, 42 expected stock
+  failures, 4 informational; **0 failures on the Fuzion SDK**.
+- The informational results are the four `c15.*` lines. Skips are the checks
+  that need Krom or Goo renders; 4.5.17 also skips the three C1 checks (C1
+  affects Blender 4.4 only).
+
+The new C14 check passes in all 16 lit-node scenes (the atlas scene uploads
+3 point and spot lights in every state). `glsl_vs_analytic` is unchanged
+(the M1 scenes are diffuse-only, so the view vector does not change them).
+Every identity check still passes: Goo-free projects are byte-identical to
+stock apart from the documented differences each check allows (C2, C9).

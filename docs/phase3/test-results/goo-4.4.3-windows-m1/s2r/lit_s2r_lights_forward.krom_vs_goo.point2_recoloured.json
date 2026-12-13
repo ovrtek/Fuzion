@@ -1,0 +1,23 @@
+{
+  "reference": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\lit_s2r_lights_forward_goo_render.point2_recoloured.png.ppm",
+  "test": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\fuzion\\lit_s2r_lights_forward\\capture.ppm.point2_recoloured.ppm",
+  "ok": true,
+  "reasons": [],
+  "metrics": {
+    "width": 512,
+    "height": 512,
+    "delta_e_ok_mean": 0.0341,
+    "delta_e_ok_p95": 0.256,
+    "delta_e_ok_max": 0.3886,
+    "threshold": 2.0,
+    "pixels_over_threshold_pct": 0.0,
+    "ssim_lightness": 0.99974,
+    "identical_pixels_pct": 81.6257
+  },
+  "criteria": {
+    "max_mean_delta_e_ok": 1.0,
+    "max_pixels_over_threshold_pct": 1.0,
+    "min_ssim_lightness": null
+  },
+  "diff_image": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\s2r\\lit_s2r_lights_forward.krom_vs_goo.point2_recoloured.diff.png"
+}

@@ -106,6 +106,7 @@ SCENE_BINARY = ARGS.phase == 'gameplay_binary'
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import armpack_read  # noqa: E402  (reads binary .arm scene data like iron.system.ArmPack)
 import krom_runner  # noqa: E402  (starts Krom, collects stderr.txt and the probe log)
+from glsl_checks import outputs_read_before_written  # noqa: E402
 import export_check  # noqa: E402  (every file an exported scene refers to exists)
 
 SDK = os.path.abspath(ARGS.sdk)
@@ -1328,7 +1329,15 @@ def build_s2r_scene(lights, renderer):
         # matching option is the Armature modifier's Preserve Volume. Without it
         # Blender blends linearly and the joints deform differently.
         body.modifiers['Armature'].use_deform_preserve_volume = True
-        rig_info = {'object': body.name, 'preserve_volume': True, 'hold': dict(STATE_HOLD)}
+        # The column is open at the top, so the camera sees inside it. Goo
+        # draws back faces (Backface Culling off, Blender's default); Armory's
+        # matching option is the material's Two-Sided (default off: culled).
+        mat = body.data.materials[0]
+        mat.use_backface_culling = False
+        mat.arm_two_sided = True
+        rig_info = {'object': body.name, 'preserve_volume': True, 'hold': dict(STATE_HOLD),
+                    'backface_culling': mat.use_backface_culling, 'arm_two_sided': mat.arm_two_sided,
+                    'normals_domain': body.data.normals_domain}
     else:
         sphere = uv_sphere('S2R_Sphere', scene, S2R_SPHERE['radius'], S2R_SPHERE['segments'], S2R_SPHERE['rings'],
                            S2R_SPHERE['center'])
@@ -1424,6 +1433,12 @@ def build_s2r_scene(lights, renderer):
                      'states': per_state, 'materials': sorted(S2R_ALBEDO)}
 
 
+S2R_VIEW_LINE = 'vec3 vVec = fzProj[3][3] == 0.0 ? normalize(eye - wposition) : -fzEyeLook;'
+S2R_FACE_NORMAL_LINE = 'n = normalize(cross(dFdx(wposition), dFdy(wposition)));'
+S2R_VIEW_STEP = 'lit-node shaders compute the view vector per fragment (C15)'
+S2R_NORMAL_STEP = 'flat-shaded skinned lit-node material shaded with deformed face normals'
+
+
 def inspect_s2r(build_dir):
     """The exported scene carries Fuzion's light and world fields, and the
     lit-node materials' shaders call the Fuzion light library."""
@@ -1433,13 +1448,40 @@ def inspect_s2r(build_dir):
         if f.startswith('S2R_') and re.search(r'_(mesh|fz_forward)\.frag\.glsl$', f):
             with open(os.path.join(shaders, f), encoding='utf-8', errors='replace') as fh:
                 text = fh.read()
+            vert = os.path.join(shaders, f.replace('.frag.glsl', '.vert.glsl'))
+            vtext = ''
+            if os.path.isfile(vert):
+                with open(vert, encoding='utf-8', errors='replace') as fh:
+                    vtext = fh.read()
             found[f] = {'fz_shade_calls': text.count('fz_shade(') - text.count('vec3 fz_shade('),
-                        'fz_direct': 'void fz_direct(' in text}
+                        'fz_direct': 'void fz_direct(' in text,
+                        'view_vector_per_fragment': S2R_VIEW_LINE in text and 'eyeDir' not in text,
+                        'vertex_outputs_read_before_written': outputs_read_before_written(vtext),
+                        'face_normals': S2R_FACE_NORMAL_LINE in text,
+                        'two_sided_flip_undone': text.count('if (!gl_FrontFacing) n = -n;') >= 1}
     REPORT['s2r']['shaders'] = found
     unsupported = [w['text'] for w in REPORT['warnings'] if 'not supported' in w['text']]
     REPORT['s2r']['unsupported_warnings'] = unsupported
     ok = len(found) >= 2 and all(v['fz_shade_calls'] > 0 and v['fz_direct'] for v in found.values()) and not unsupported
     step('Shader to RGB translated to GLSL (fz_shade)', ok, None if ok else f'shaders={found} warnings={unsupported}')
+    # Fuzion C15: Armory writes eyeDir = eye - wposition in the vertex shader
+    # before it assigns wposition (an output read before it is written). Lit-
+    # node materials compute the view vector per fragment instead.
+    bad = {f: v['vertex_outputs_read_before_written'] for f, v in found.items()
+           if not v['view_vector_per_fragment'] or v['vertex_outputs_read_before_written']}
+    step(S2R_VIEW_STEP, bool(found) and not bad,
+         f'{len(found)} lit-node shaders' if not bad else
+         f'without the per-fragment view vector, or with vertex outputs read before written: {bad}')
+    rig = REPORT['s2r'].get('rig')
+    if rig:
+        # Flat-shaded skinned body: the deformed faces' normals, as Goo shades
+        # it; the ground (not skinned) keeps its vertex normals
+        want = {f: '_armskin_' in f for f in found}
+        got = {f: v['face_normals'] for f, v in found.items()}
+        flips = {f: v['two_sided_flip_undone'] for f, v in found.items() if '_armskin_' in f}
+        ok = got == want and all(flips.values()) and rig.get('normals_domain') == 'FACE'
+        step(S2R_NORMAL_STEP, ok, f'face normals: {got}; two-sided flip handled: {flips}; '
+             f"body normals domain {rig.get('normals_domain')}")
     scene_file = None
     for ext in ('.json', '.arm'):
         p = os.path.join(build_dir, 'compiled', 'Assets', 'LitS2R' + ext)
@@ -1968,6 +2010,61 @@ def evaluate_states(prefix, run, capture, images):
         step(f'{prefix}state {name}', not problems, '; '.join(problems) if problems else ('; '.join(notes) or 'captured'))
 
 
+def evaluate_light_uniforms(prefix, hk):
+    """Lit-node scenes, headless: the light uniforms the game uploaded when it
+    saved each state's capture hold every visible point and spot light of
+    that state, at its position and with its colour (Fuzion C14: with an
+    orthographic camera and the shadow-map atlas, Iron culled them all, so
+    the frames showed the sun only and the moved or recoloured lights never
+    reached the shader)."""
+    want = (REPORT.get('s2r') or {}).get('states') or {}
+    snaps = {}
+    for s in hk.get('uniform_snapshots') or []:
+        parts = os.path.basename(s.get('file') or '').split('.')
+        if len(parts) >= 4 and parts[-1] == 'ppm':
+            snaps[parts[-2]] = s.get('uniforms') or {}
+    problems, notes, scale = [], [], {}
+    for state in ['authored'] + [n for n in want if n != 'authored']:
+        lights = [l for l in want.get(state) or [] if l['kind'] in ('POINT', 'SPOT') and l['energy'] > 0]
+        u = snaps.get(state)
+        if u is None:
+            problems.append(f'{state}: no uniform snapshot for its capture')
+            continue
+        if 'pointPos' in u and 'fzLightCount' not in u:
+            # Armory's single-light mode (_SinglePoint): one point or spot light
+            # in pointPos and pointCol
+            count = 1
+            recs = [(u.get('pointPos') or [], u.get('pointCol') or [])]
+        elif 'fzLightCount' in u:
+            count = int((u.get('fzLightCount') or [0])[0])
+            arr = u.get('lightsArray') or []
+            recs = [(arr[i * 12:i * 12 + 3], arr[i * 12 + 4:i * 12 + 7]) for i in range(min(count, len(arr) // 12))]
+        elif not lights:
+            count, recs = 0, []  # sun only: no point or spot light uniform
+        else:
+            problems.append(f'{state}: neither fzLightCount nor pointPos was uploaded')
+            continue
+        if count != len(lights):
+            problems.append(f'{state}: {count} point/spot lights uploaded, the state has {len(lights)}')
+        for l in lights:
+            rec = next((r for r in recs if len(r[0]) == 3 and max(abs(a - b) for a, b in zip(r[0], l['position'])) < 1e-3), None)
+            if rec is None:
+                problems.append(f"{state}: {l['name']} not uploaded at {[round(x, 4) for x in l['position']]}")
+                continue
+            want_col = [c * l['energy'] for c in l['color']]
+            k = [g / w for g, w in zip(rec[1], want_col) if abs(w) > 1e-6]
+            if state == 'authored':
+                scale[l['name']] = sum(k) / len(k) if k else None
+            elif scale.get(l['name']):
+                exp = [w * scale[l['name']] for w in want_col]
+                if any(abs(g - e) > 1e-4 * max(1.0, abs(e)) for g, e in zip(rec[1], exp)):
+                    problems.append(f"{state}: {l['name']} colour {[round(x, 5) for x in rec[1]]}, "
+                                    f"expected {[round(x, 5) for x in exp]}")
+        notes.append(f'{state} {count}')
+    step(prefix + 'uploaded light uniforms match every state (C14)', not problems,
+         '; '.join(problems) if problems else 'point/spot lights uploaded per state: ' + ', '.join(notes))
+
+
 def evaluate_perf(prefix, run):
     perf = run.get('perf')
     if not perf:
@@ -2255,6 +2352,8 @@ def run_headless():
             run[key] = krom_runner.read_json(f)
     if phase_has_states():
         evaluate_states('headless: ', run, capture, images=False)
+    if (REPORT.get('s2r') or {}).get('states') and (REPORT.get('s2r') or {}).get('shaders'):
+        evaluate_light_uniforms('headless: ', hk)
     if ARGS.phase.startswith('perf_lights_'):
         evaluate_perf('headless: ', run)
     return started

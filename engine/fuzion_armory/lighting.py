@@ -260,6 +260,25 @@ def _direct_function(frag, defs: str) -> str:
     return '\n'.join(body)
 
 
+def flat_skinned_users(material) -> bool:
+    """True when `material` has skinned users and every one of them is
+    flat-shaded: its evaluated mesh has face normals only (no smooth face,
+    no custom normals). Those are shaded with the deformed faces' normals,
+    as Goo shades them. Smooth-shaded skinned meshes keep GPU skinning's
+    rotated vertex normals (a documented difference at blended joints)."""
+    import arm.material.mat_state as mat_state
+    users = (mat_state.mat_users or {}).get(material) or []
+    skinned = [o for o in users if arm.utils.export_bone_data(o)]
+    if not skinned:
+        return False
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    for o in skinned:
+        me = o.evaluated_get(depsgraph).data
+        if getattr(me, 'normals_domain', None) != 'FACE':
+            return False
+    return True
+
+
 def write_forward_lighting(con_mesh, parse_opacity: bool) -> None:
     """Replaces Armory's forward lighting (make_mesh.make_forward_base, after
     the node graph) for a lit-node material: defines vVec, dotNV, direct and
@@ -268,15 +287,41 @@ def write_forward_lighting(con_mesh, parse_opacity: bool) -> None:
 
     vert = con_mesh.vert
     frag = con_mesh.frag
-    tese = con_mesh.tese
     defs = _defs()
 
-    frag.write_attrib('vec3 vVec = normalize(eyeDir);')
+    # The view vector, per fragment, as Goo's EEVEE computes it: towards the
+    # camera, or the camera's backward axis for an orthographic camera
+    # (projection [3][3] is 1 there, 0 for a perspective one). Armory
+    # interpolates eyeDir = eye - wposition from the vertex shader, but writes
+    # that line before wposition is assigned (Fuzion C15), and has no
+    # orthographic case.
+    frag.add_uniform('vec3 eye', '_cameraPosition')
+    frag.add_uniform('vec3 fzEyeLook', '_cameraLook')
+    frag.add_uniform('mat4 fzProj', '_projectionMatrix')
+    frag.write_attrib('vec3 vVec = fzProj[3][3] == 0.0 ? normalize(eye - wposition) : -fzEyeLook;')
+
+    # The shading normal, before the node graph reads it (attributes come
+    # first in main()).
+    mat = mat_state.material
+    # Armory's Two-Sided (Goo's default, Backface Culling off): make_base
+    # flips n on back faces only after the node graph, so a Shader to RGB in
+    # the graph would light a back face with its front's normal.
+    two_sided = bool(getattr(mat, 'arm_two_sided', False))
+    if con_mesh.is_elem('bone') and flat_skinned_users(mat):
+        # Goo shades a deformed flat-shaded mesh with the deformed faces'
+        # normals; GPU skinning rotates each vertex's normal by its own bone
+        # blend and interpolates them, which bends the shading across a face
+        # whose vertices have different weights. The deformed triangle's own
+        # normal, turned towards the viewer (as Goo turns a back face's):
+        frag.write_attrib('n = normalize(cross(dFdx(wposition), dFdy(wposition)));')
+        frag.write_attrib('if (dot(n, vVec) < 0.0) n = -n;')
+    elif two_sided:
+        frag.write_attrib('if (!gl_FrontFacing) n = -n;')
     frag.write_attrib('float dotNV = max(dot(n, vVec), 0.0);')
-    sh = tese if tese is not None else vert
-    sh.add_out('vec3 eyeDir')
-    sh.add_uniform('vec3 eye', '_cameraPosition')
-    sh.write('eyeDir = eye - wposition;')
+    if two_sided:
+        # Undo make_base's flip, written after the node graph: n already faces
+        # the viewer
+        frag.write('if (!gl_FrontFacing) n = -n;')
 
     add_library(frag, vert)
 

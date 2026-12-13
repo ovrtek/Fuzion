@@ -445,6 +445,10 @@ and defines), `glsl/fz_lighting.glsl`, `nodes/shader_to_rgb.py`, and the Haxe
 class `fuzion.Lights` (`engine/Sources/fuzion/Lights.hx`) in place of
 `LightLinks.hx`.
 
+**Added by the M1 retest:** patch `0010` fixes stock Iron's cluster culling
+for orthographic cameras (C14, `M1_RETEST_ANALYSIS.md` §2). It is a stock
+defect fix, not one of the planned patches A–E.
+
 ---
 
 ## 5. Milestones
@@ -642,10 +646,11 @@ more lights than the cap), but does not lift it.
 
 | # | Decision | Recommendation | Benefits | Risks | Alternatives |
 |---|---|---|---|---|---|
-| **D13** | How a lit-node project gets up to 16 lights without the atlas | **(a) In projects with lit-node materials only, honour the render path's Max Lights whether or not the atlas is on**: a small exporter patch (0010) behind an extension hook, as patches 0007–0008 do | D8 is met with or without the atlas; Goo-free projects stay byte-identical to stock (checked by the identity scenes); M5 measures 16 real lights | Stock materials in the *same* project are also lit by up to Max Lights (Armory's own data, one setting for the project); one more patch to maintain | (b) **Require the atlas** in lit-node projects (no patch; the M1 warning says so): changes the project's shadow-map layout and its limits. (c) **Honour Max Lights in every project**: the smallest patch, but changes the look and cost of existing Goo-free projects such as AV TEST if they have more than 4 lights, so it needs its own approval under requirement 12. |
+| **D13** | How a lit-node project gets up to 16 lights without the atlas | **(a) In projects with lit-node materials only, honour the render path's Max Lights whether or not the atlas is on**: a small exporter patch (now numbered 0011, because 0010 became the C14 fix) behind an extension hook, as patches 0007–0008 do | D8 is met with or without the atlas; Goo-free projects stay byte-identical to stock (checked by the identity scenes); M5 measures 16 real lights | Stock materials in the *same* project are also lit by up to Max Lights (Armory's own data, one setting for the project); one more patch to maintain | (b) **Require the atlas** in lit-node projects (no patch; the M1 warning says so): changes the project's shadow-map layout and its limits. (c) **Honour Max Lights in every project**: the smallest patch, but changes the look and cost of existing Goo-free projects such as AV TEST if they have more than 4 lights, so it needs its own approval under requirement 12. |
 
-Until D13 is decided, M1's scenes stay within 4 point/spot lights (the
-largest set, `lights`, has three plus a sun), and `perf_lights_16` is
+**D13 option (a) was approved** after the first M1 Windows run, to be built
+in M2 as patch 0011. Until then, M1's scenes stay within 4 point/spot lights
+(the largest set, `lights`, has three plus a sun), and `perf_lights_16` is
 described as 16 lights of which 4 are lit.
 
 ---

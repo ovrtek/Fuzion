@@ -55,11 +55,26 @@ def forward_context(material) -> bool:
     return False
 
 
+_SIDES_REPORTED = set()
+
+
 def forward_lighting(con_mesh, parse_opacity) -> bool:
     import arm.material.mat_state as mat_state
-    if not litnodes.is_lit_node(mat_state.material):
+    mat = mat_state.material
+    if not litnodes.is_lit_node(mat):
         return False
     lighting.write_forward_lighting(con_mesh, parse_opacity)
+    # Goo draws a face's back unless Backface Culling is on; Armory culls it
+    # unless Two-Sided is on. Report a lit-node material where they disagree
+    # (open meshes then look different), once per export.
+    key = (mat.name, id(mat_state.mat_users))
+    if key not in _SIDES_REPORTED and bool(mat.use_backface_culling) == bool(mat.arm_two_sided):
+        _SIDES_REPORTED.add(key)
+        goo = 'culls back faces (Backface Culling on)' if mat.use_backface_culling else \
+            'draws both sides (Backface Culling off)'
+        arm_ = 'draws both sides (Two-Sided on)' if mat.arm_two_sided else 'culls back faces (Two-Sided off)'
+        log.info(f'Fuzion: material "{mat.name}": Goo Engine {goo}, Armory {arm_}; set Armory\'s Two-Sided '
+                 f'{"off" if mat.use_backface_culling else "on"} for the same result on open meshes')
     return True
 
 

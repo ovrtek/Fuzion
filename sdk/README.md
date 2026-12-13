@@ -18,6 +18,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0007-Export-and-upload-extra-light-data-for-extensions-Fuzion-M1.patch` | **Phase 3 M1, light data.** Exporter `node_meta.py` and `exporter.py`; Iron `SceneFormat.hx` and `LightObject.hx`; `armory/object/Uniforms.hx`. Details below the table. 5 files, +55/−3. |
 | `patches/0008-Let-extensions-light-materials-in-forward-shading-Fuzion-M1.patch` | **Phase 3 M1, exporter hooks.** `armory/blender/arm/material/make_mesh.py`, `make_shader.py`, `make_inst.py` and `exporter.py`. Details below the table. 4 files, +26/−2. |
 | `patches/0009-Draw-extension-forward-contexts-in-deferred-projects-Fuzion-M1.patch` | **Phase 3 M1, forward pass in deferred projects (D1).** `armory/Sources/armory/renderpath/RenderPathDeferred.hx`. Details below the table. 1 file, +16. |
+| `patches/0010-Cull-clustered-lights-for-orthographic-cameras-Fuzion-C14.patch` | **C14 (Phase 3 M1 retest).** Iron runtime: `armory/Sources/iron/object/LightObject.hx`. Details below the table. 1 file, +40/−22. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -97,6 +98,17 @@ projects that do not use it:
   binds them. Armory's screen-space passes (SSAO, SSR, screen-space shadows)
   read the G-buffer and so do not see these materials.
 
+**Patch 0010 (C14, found by the M1 Windows run).** Iron's
+`LightObject.updateClusters` computed every clustered light's bounds from the
+camera's field of view, which an orthographic camera does not have, so every
+point and spot light was culled (with the shadow-map atlas, removed from the
+light array). The patch adds an orthographic branch: x and y slices spaced
+evenly across the camera's extents, every depth slice in front of the far
+plane. Perspective cameras run the original code. It applies to every
+project, not only lit-node ones, because it fixes a stock defect; only
+projects with an orthographic camera and clustered point or spot lights
+change. Details: `docs/phase3/M1_RETEST_ANALYSIS.md` §2.
+
 Without the extension installed, or in a project with no lit-node material,
 the hooks return their defaults, the defines are not set, and the exported
 data and compiled code are byte-identical to stock (checked by the identity
@@ -109,7 +121,7 @@ exporter's GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence.
 Patch 0006 changes the exporter (GPL-2.0) and Armory's compositor shader (zlib).
 Patches 0007 and 0008 change the exporter (GPL-2.0) and, for 0007, Iron and
 Armory runtime sources (zlib); patch 0009 changes only Armory's render path
-(zlib).
+(zlib). Patch 0010 changes only Iron (zlib).
 See `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a

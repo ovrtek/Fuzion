@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Cull clustered lights correctly for orthographic cameras
+ (Fuzion C14)
+
+LightObject.updateClusters computes each light's cluster bounds from
+the camera's field of view. An orthographic camera has none (its fov is
+not exported, and SetCameraTypeNode sets it to null), so the slice
+planes were NaN and every point and spot light came out with
+minX > maxX:
+
+- with the shadow-map atlas, every such light was marked culled, so
+  lightsArray held no point or spot light and no atlas tile was drawn
+  for it;
+- without the atlas, the light marked no cluster.
+
+For an orthographic camera the x and y slices are now evenly spaced
+across the camera's ortho extents, and every depth slice is marked
+unless the light lies wholly outside the near and far planes (the
+shaders compute a pixel's depth slice with the perspective formula, so
+no tighter range can be predicted here). Perspective cameras are
+unchanged.
+
+Stock shaders that look lights up in the cluster texture still compute
+the depth slice with the perspective formula; with an orthographic
+camera that slice can fall outside the texture. That part of C14 is not
+changed here.
+---
+ armory/Sources/iron/object/LightObject.hx | 62 +++++++++++++++--------
+ 1 file changed, 40 insertions(+), 22 deletions(-)
+
+diff --git a/armory/Sources/iron/object/LightObject.hx b/armory/Sources/iron/object/LightObject.hx
+index 5793158..f4caaa0 100644
+--- a/armory/Sources/iron/object/LightObject.hx
++++ b/armory/Sources/iron/object/LightObject.hx
+@@ -457,29 +457,47 @@ class LightObject extends Object {
+ 			var maxX = slicesX;
+ 			var maxY = slicesY;
+ 			var maxZ = slicesZ;
+-			while (minX <= slicesX) {
+-				if (distSliceX(stepX * (minX + 1 - slicesX * 0.5), lpos) <= radius) break;
+-				minX++;
+-			}
+-			while (maxX >= minX) {
+-				if (-distSliceX(stepX * (maxX - 1 - slicesX * 0.5), lpos) <= radius) { maxX--; break; }
+-				maxX--;
+-			}
+-			while (minY <= slicesY) {
+-				if (distSliceY(stepY * (minY + 1 - slicesY * 0.5), lpos) <= radius) break;
+-				minY++;
+-			}
+-			while (maxY >= minY) {
+-				if (-distSliceY(stepY * (maxY - 1 - slicesY * 0.5), lpos) <= radius) { maxY--; break; }
+-				maxY--;
+-			}
+-			while (minZ <= slicesZ) {
+-				if (sliceToDist(camera, minZ + 1) >= lpos.z - radius) break;
+-				minZ++;
++			var ortho = camera.data.raw.ortho;
++			if (ortho != null) {
++				// Fuzion C14: an orthographic camera has no field of view, so the
++				// perspective slice planes below are NaN and every light was culled.
++				// Orthographic slices are evenly spaced in view-space x and y.
++				var sx = (ortho[1] - ortho[0]) / slicesX;
++				var sy = (ortho[3] - ortho[2]) / slicesY;
++				minX = Std.int(Math.max(Math.floor((lpos.x - radius - ortho[0]) / sx), 0));
++				maxX = Std.int(Math.min(Math.floor((lpos.x + radius - ortho[0]) / sx), slicesX - 1));
++				minY = Std.int(Math.max(Math.floor((lpos.y - radius - ortho[2]) / sy), 0));
++				maxY = Std.int(Math.min(Math.floor((lpos.y + radius - ortho[2]) / sy), slicesY - 1));
++				// Every depth slice in front of the far plane: the shaders compute a
++				// pixel's slice with the perspective depth formula
++				minZ = 0;
++				maxZ = (lpos.z + radius < camera.data.raw.near_plane || lpos.z - radius > camera.data.raw.far_plane) ? -1 : slicesZ - 1;
+ 			}
+-			while (maxZ >= minZ) {
+-				if (sliceToDist(camera, maxZ - 1) <= lpos.z + radius) break;
+-				maxZ--;
++			else {
++				while (minX <= slicesX) {
++					if (distSliceX(stepX * (minX + 1 - slicesX * 0.5), lpos) <= radius) break;
++					minX++;
++				}
++				while (maxX >= minX) {
++					if (-distSliceX(stepX * (maxX - 1 - slicesX * 0.5), lpos) <= radius) { maxX--; break; }
++					maxX--;
++				}
++				while (minY <= slicesY) {
++					if (distSliceY(stepY * (minY + 1 - slicesY * 0.5), lpos) <= radius) break;
++					minY++;
++				}
++				while (maxY >= minY) {
++					if (-distSliceY(stepY * (maxY - 1 - slicesY * 0.5), lpos) <= radius) { maxY--; break; }
++					maxY--;
++				}
++				while (minZ <= slicesZ) {
++					if (sliceToDist(camera, minZ + 1) >= lpos.z - radius) break;
++					minZ++;
++				}
++				while (maxZ >= minZ) {
++					if (sliceToDist(camera, maxZ - 1) <= lpos.z + radius) break;
++					maxZ--;
++				}
+ 			}
+ 			#if arm_shadowmap_atlas
+ 			l.culledLight = maxZ < 0 || minX > maxX || minY > maxY;
+-- 
+2.43.0
+

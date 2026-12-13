@@ -91,6 +91,18 @@ report (`report.json`, the `s2r` entry):
   scene turns it on. **Flagged Armory behaviour:** a Goo scene with Preserve
   Volume off will deform differently at the joints in Fuzion. It is listed in
   the compatibility matrix (section A).
+- **Skinned rig: Armory's Two-Sided on** (from the M1 retest). Goo, like
+  Blender, draws both sides of a face unless the material's Backface Culling
+  is on (off by default); Armory culls back faces unless the material's
+  Two-Sided is on (off by default). The rig's column is open at the top, so
+  Goo shows its inside and Armory showed the background (2.2 % of the
+  pixels in the first Windows run). The scene keeps Goo's default (Backface
+  Culling off) and sets Armory's Two-Sided on, so both draw both sides.
+  **Flagged:** Fuzion does not map Backface Culling to Two-Sided
+  automatically yet; a Goo scene with an open mesh and default settings will
+  look different in Fuzion unless Two-Sided is set. The exporter notes every
+  lit-node material where the two disagree. Automatic mapping is a pending
+  decision (`M1_RETEST_ANALYSIS.md` §5); the matrix lists it (section E).
 - **Uniform world colour.** Every lit scene uses one world colour, so the
   ambient term is exact on both sides (plan §6.3). Fuzion handles any world;
   only uniform worlds are exact (matrix, C.2 Ambient).

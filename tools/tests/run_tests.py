@@ -894,6 +894,13 @@ def check_s2r(args, res, reports, work, blender_info):
                   '; '.join(x for x in (step_detail(fz, 'Shader to RGB translated to GLSL (fz_shade)'),
                                         step_detail(fz, 'Fuzion light and world fields exported')) if x)
                   or 'the export did not reach these checks')
+        for step_name, check in (('lit-node shaders compute the view vector per fragment (C15)', 'view_vector'),
+                                 ('flat-shaded skinned lit-node material shaded with deformed face normals',
+                                  'skinned_face_normals')):
+            ok = step_ok(fz, step_name)
+            if ok is not None or (check == 'view_vector' and tr is True):
+                res.check(f'npr.s2r.{phase}.{check}', ok is True, step_detail(fz, step_name),
+                          step_detail(fz, step_name) or 'the export did not reach this check')
         st = reports.get('stock', {}).get(phase)
         if st is not None:
             warn = (st.get('s2r') or {}).get('unsupported_warnings') or []
@@ -1025,6 +1032,28 @@ def known_stock_defect(side, phase, rep, step_name, source='run', detail=None):
             not (detail or '').startswith('not reached'):
         return f'{C12_TEXT}: {step_detail(rep, C12_STEP)}'
     return None
+
+
+def check_c15(res, reports):
+    """Fuzion C15 (stock, tracked): Armory's generated vertex shaders read
+    wposition (eyeDir = eye - wposition) before they assign it. Reported for
+    the gameplay scenes on both sides, informational: lit-node materials do
+    not use eyeDir (npr.s2r.*.view_vector checks them), stock materials keep
+    Armory's shaders unchanged."""
+    from glsl_checks import shaders_reading_outputs_early
+    for side, by_phase in reports.items():
+        for phase in ('gameplay_forward', 'gameplay_deferred'):
+            rep = by_phase.get(phase) or {}
+            if not rep.get('build_dir'):
+                continue
+            sdir = os.path.join(rep['build_dir'], 'compiled', 'Shaders')
+            total = len([f for f in os.listdir(sdir) if f.endswith('.vert.glsl')]) if os.path.isdir(sdir) else 0
+            bad = shaders_reading_outputs_early(sdir)
+            res.add(f'c15.{side}.{phase}', 'info',
+                    f'{len(bad)} of {total} vertex shaders read an output before writing it'
+                    + (f": {', '.join(f'{f} ({chr(44).join(v)})' for f, v in list(bad.items())[:6])}" if bad else '')
+                    + ' - stock Armory defect C15, tracked, not changed in stock materials',
+                    data=bad)
 
 
 def check_runtime(res, reports):
@@ -1582,6 +1611,7 @@ def main(argv=None):
     check_material_coverage(res, reports)
     check_twirl_export(res, reports)
     perf = check_runtime(res, reports)
+    check_c15(res, reports)
     check_c10_runtime(res, reports)
     check_iron_loader(args, res, reports, sides, out_root)
     parity = check_parity(args, res, reports, out_root, blender) or {}

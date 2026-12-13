@@ -215,6 +215,23 @@ class PatchSeries(unittest.TestCase):
         self.assertEqual(kind('objects', 'name'), NONE)
         self.assertEqual(len(names), 26)
 
+    def test_c14_patch_adds_an_orthographic_branch_only(self):
+        pdir = os.path.join(REPO, 'sdk', 'patches')
+        name = next(p for p in os.listdir(pdir) if p.startswith('0010-'))
+        with open(os.path.join(pdir, name), encoding='utf-8') as f:
+            text = f.read()
+        self.assertIn('Fuzion-C14', name)
+        self.assertEqual(set(re.findall(r'^diff --git a/(\S+) b/', text, re.M)), {'armory/Sources/iron/object/LightObject.hx'})
+        self.assertIn('+\t\t\tvar ortho = camera.data.raw.ortho;', text)
+        self.assertIn('+\t\t\tif (ortho != null) {', text)
+        # The perspective bounds are kept as they were, one level deeper
+        diff = text[text.index('\ndiff --git'):text.rindex('\n-- \n')].splitlines()
+        removed = [ln[1:] for ln in diff if ln.startswith('-') and not ln.startswith('---')]
+        added = {ln[1:] for ln in diff if ln.startswith('+') and not ln.startswith('+++')}
+        self.assertTrue(removed)
+        for ln in removed:
+            self.assertIn('\t' + ln, added, f'perspective line changed: {ln!r}')
+
     def test_hook_calls_the_package_entry_point(self):
         with open(os.path.join(REPO, 'sdk', 'patches', '0003-Add-a-material-node-extension-point-Fuzion-hook.patch'),
                   encoding='utf-8') as f:
@@ -1768,6 +1785,166 @@ class PhaseLists(unittest.TestCase):
             'ShaderNodeBsdfDiffuse': {'status': 'accepted', 'node_type': 'BSDF_DIFFUSE', 'material': 'cov_ShaderNodeBsdfDiffuse'}}}
         self.assertEqual(run_tests.lit_coverage_materials(rep), ['cov_ShaderNodeShaderToRGB'])
         self.assertEqual(run_tests.lit_coverage_materials({}), [])
+
+
+
+class _Shader(_Frag):
+    """A fragment or vertex shader as the forward-lighting generator sees it."""
+
+    def __init__(self):
+        super().__init__()
+        self.attribs = []
+
+    def write_attrib(self, line):
+        self.attribs.append(line)
+
+    def add_out(self, decl):
+        self.lines.append('out ' + decl)
+
+    def contains(self, s):
+        return any(s in x for x in self.attribs + self.lines)
+
+
+class _Context:
+    def __init__(self, skinned):
+        self.vert, self.frag, self.tese = _Shader(), _Shader(), None
+        self.skinned = skinned
+
+    def is_elem(self, name):
+        return name == 'bone' and self.skinned
+
+
+class ForwardLighting(unittest.TestCase):
+    """fuzion_armory.lighting.write_forward_lighting: the view vector and the
+    shading normal of lit-node materials (Fuzion C15, rig parity)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ext, cls.stubs = import_extension()
+        cls.lighting = importlib.import_module('fuzion_armory.lighting')
+
+    def generate(self, skinned=False, two_sided=False, domains=('FACE',)):
+        stubs = self.stubs
+        users = [types.SimpleNamespace(name=f'Body{i}', domain=d) for i, d in enumerate(domains)]
+        mat = type('Material', (), {'name': 'Mat', 'arm_two_sided': two_sided, 'use_backface_culling': False})()
+        ms = stubs['arm.material.mat_state']
+        ms.material, ms.mat_users = mat, {mat: users}
+        ms.emission_type = ms.EmissionType.NO_EMISSION
+        stubs['arm.utils'].export_bone_data = lambda o: skinned
+        bpy = sys.modules['bpy']
+        bpy.context = types.SimpleNamespace(evaluated_depsgraph_get=lambda: None)
+        for o in users:
+            o.evaluated_get = (lambda o: (lambda dg: types.SimpleNamespace(data=types.SimpleNamespace(normals_domain=o.domain))))(o)
+        con = _Context(skinned)
+        self.lighting.write_forward_lighting(con, False)
+        return con
+
+    def test_view_vector_per_fragment(self):
+        con = self.generate()
+        self.assertFalse(con.vert.contains('eyeDir'), 'no eyeDir = eye - wposition before wposition exists (C15)')
+        self.assertIn('vec3 vVec = fzProj[3][3] == 0.0 ? normalize(eye - wposition) : -fzEyeLook;', con.frag.attribs)
+        self.assertIn('mat4 fzProj', con.frag.uniforms)
+        self.assertIn('vec3 fzEyeLook', con.frag.uniforms)
+        # vVec comes before dotNV, which reads it
+        self.assertLess(con.frag.attribs.index(next(a for a in con.frag.attribs if a.startswith('vec3 vVec'))),
+                        con.frag.attribs.index('float dotNV = max(dot(n, vVec), 0.0);'))
+
+    def test_flat_skinned_material_uses_deformed_face_normals(self):
+        con = self.generate(skinned=True)
+        self.assertIn('n = normalize(cross(dFdx(wposition), dFdy(wposition)));', con.frag.attribs)
+        self.assertIn('if (dot(n, vVec) < 0.0) n = -n;', con.frag.attribs)
+        for case in ({'skinned': False}, {'skinned': True, 'domains': ('FACE', 'POINT')},
+                     {'skinned': True, 'domains': ('CORNER',)}):
+            con = self.generate(**case)
+            self.assertFalse(con.frag.contains('dFdx(wposition)'), case)
+
+    def test_two_sided_normal_flipped_before_the_graph(self):
+        con = self.generate(two_sided=True)
+        # before the node graph (attribute), and Armory's later flip undone
+        self.assertIn('if (!gl_FrontFacing) n = -n;', con.frag.attribs)
+        self.assertIn('if (!gl_FrontFacing) n = -n;', con.frag.lines)
+        con = self.generate()
+        self.assertFalse(con.frag.contains('gl_FrontFacing'))
+        # face normals already face the viewer: only the undo line
+        con = self.generate(skinned=True, two_sided=True)
+        self.assertNotIn('if (!gl_FrontFacing) n = -n;', con.frag.attribs)
+        self.assertIn('if (!gl_FrontFacing) n = -n;', con.frag.lines)
+
+
+class GlslChecks(unittest.TestCase):
+    """tools/baseline/glsl_checks.py: outputs read before they are written."""
+
+    def test_stock_eye_dir_order_is_found(self):
+        from glsl_checks import outputs_read_before_written
+        stock = ('out vec3 wnormal;\nout vec3 eyeDir;\nout vec3 wposition;\nvoid main() {\n'
+                 '\tvec4 spos = vec4(pos.xyz, 1.0);\n\twnormal = normalize(N * vec3(nor.xy, pos.w));\n'
+                 '\tgl_Position = WVP * spos;\n\teyeDir = eye - wposition;\n\twposition = vec4(W * spos).xyz;\n}\n')
+        self.assertEqual(outputs_read_before_written(stock), ['wposition'])
+        fixed = stock.replace('\teyeDir = eye - wposition;\n\twposition = vec4(W * spos).xyz;\n',
+                              '\twposition = vec4(W * spos).xyz;\n\teyeDir = eye - wposition;\n')
+        self.assertEqual(outputs_read_before_written(fixed), [])
+        self.assertEqual(outputs_read_before_written('void main() {}'), [])
+
+
+class LightUniformCheck(unittest.TestCase):
+    """fuzion_baseline.evaluate_light_uniforms: the uploaded light uniforms
+    hold every point/spot light of each state (Fuzion C14)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import ast
+        with open(os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py'), encoding='utf-8') as f:
+            src = f.read()
+        fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == 'evaluate_light_uniforms')
+        cls.src = ast.get_source_segment(src, fn)
+
+    def run_check(self, states, snaps):
+        steps = []
+        g = {'os': os, 'REPORT': {'s2r': {'states': states}}, 'step': lambda n, ok, d: steps.append((ok, d))}
+        exec(self.src, g)
+        g['evaluate_light_uniforms']('headless: ', {'uniform_snapshots': [
+            {'file': f'/x/capture.ppm.{name}.ppm', 'uniforms': u} for name, u in snaps.items()]})
+        return steps[0]
+
+    @staticmethod
+    def light(name, pos, col=(1.0, 1.0, 1.0), energy=40.0, kind='POINT'):
+        return {'name': name, 'kind': kind, 'position': list(pos), 'color': list(col), 'energy': energy}
+
+    @staticmethod
+    def clustered(lights, scale=0.01):
+        arr = []
+        for l in lights:
+            arr += list(l['position']) + [0.0] + [c * l['energy'] * scale for c in l['color']] + [0.0] * 5
+        return {'fzLightCount': [len(lights)], 'lightsArray': arr + [0.0] * 12}
+
+    def test_c14_signature_fails(self):
+        a, b = self.light('Point', (0.7, -0.5, 1.4)), self.light('Point2', (-0.8, 0.6, 0.9))
+        moved = dict(a, position=[-0.2, -0.8, 1.1])
+        states = {'authored': [a, b], 'point_moved': [moved, b]}
+        ok, detail = self.run_check(states, {'authored': self.clustered([a, b]), 'point_moved': self.clustered([moved, b])})
+        self.assertTrue(ok, detail)
+        culled = {'fzLightCount': [0], 'lightsArray': [0.0] * 36}
+        ok, detail = self.run_check(states, {'authored': culled, 'point_moved': culled})
+        self.assertFalse(ok)
+        self.assertIn('0 point/spot lights uploaded, the state has 2', detail)
+        # a moved light that never reached the shader
+        ok, detail = self.run_check(states, {'authored': self.clustered([a, b]), 'point_moved': self.clustered([a, b])})
+        self.assertFalse(ok)
+        self.assertIn('point_moved: Point not uploaded', detail)
+
+    def test_recolour_and_single_light_mode(self):
+        a = self.light('Point', (0.7, -0.5, 1.4))
+        red = dict(a, color=[1.0, 0.3, 0.2], energy=80.0)
+        single = lambda l: {'pointPos': list(l['position']), 'pointCol': [c * l['energy'] * 0.01 for c in l['color']]}
+        states = {'authored': [a], 'recoloured': [red]}
+        ok, detail = self.run_check(states, {'authored': single(a), 'recoloured': single(red)})
+        self.assertTrue(ok, detail)
+        ok, detail = self.run_check(states, {'authored': single(a), 'recoloured': single(a)})
+        self.assertFalse(ok)
+        self.assertIn('recoloured: Point colour', detail)
+        sun = self.light('Sun', (0, 0, 0), kind='SUN', energy=2.0)
+        ok, detail = self.run_check({'authored': [sun]}, {'authored': {'sunDir': [0, 0, 1]}})
+        self.assertTrue(ok, detail)
 
 
 if __name__ == '__main__':
