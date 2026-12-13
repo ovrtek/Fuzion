@@ -18,6 +18,30 @@ import kha.input.KeyCode;
 	                               save it as a binary PPM (RGB, top row first)
 	  --fuzion-seconds=<s>         seconds to run before quitting in
 	                               capture-only mode (default 4)
+	  --fuzion-states=<file>       capture-only mode: after the first
+	                               capture, apply each state listed in
+	                               <file> (a JSON file in the build's krom
+	                               folder, loaded as a Kha blob), let it
+	                               settle, record what the runtime holds and
+	                               capture <capture file>.<state>.ppm
+	  --fuzion-perf-seconds=<s>    capture-only mode: after the capture and
+	                               --fuzion-warmup-seconds (default 2), time
+	                               every frame for at least <s> seconds and
+	                               300 frames, write <capture file>.perf.json
+	                               and quit (use with VSync off)
+
+	States (Phase 3 test plan, section 6.1): each state starts from the
+	authored scene, then sets
+	  objects  {"<name>": {"loc": [x, y, z], "rot": [x, y, z, w]}}  (local
+	           location; rotation quaternion in Iron's x, y, z, w order)
+	  lights   {"<name>": {"color": [r, g, b], "strength_scale": k}}  (the
+	           exported strength times k)
+	  actions  {"<mesh>": {"action": "<name>", "frame_index": i, "bone": "<b>"}}
+	           plays the action on the mesh's skeleton, holds it at track
+	           frame i (no interpolation) and pauses it
+	and reports, per state, the values the runtime then holds (world
+	positions, rotations, light colour and strength, the bone's matrix and
+	its rotation about its X axis) in <capture file>.states.json.
 
 	Gameplay checks (scene objects named as in the harness's AVTest scene):
 	  traits      SimpleRotateObject rotates "Crate" while R is held
@@ -68,6 +92,9 @@ class FuzionProbe extends iron.Trait {
 	var probePath: String = null;
 	var capturePath: String = null;
 	var runSeconds = 4.0;
+	var statesName: String = null;
+	var perfSeconds = 0.0;
+	var warmupSeconds = 2.0;
 
 	var t0 = -1.0;
 	var lastReal = -1.0;
@@ -105,6 +132,22 @@ class FuzionProbe extends iron.Trait {
 	static inline var ROW_SLACK = 4096;
 	static inline var READ_MARGIN = 65536;
 	static var STEP_TIMES = [0.2, 0.3, 0.8, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.5, 2.6, 2.9, 3.2, 3.4];
+	static inline var PERF_MIN_FRAMES = 300;
+	static inline var STATES_LOAD_TIMEOUT = 15.0;
+
+	// States mode.
+	var states: Array<Dynamic> = null;
+	var statesError: String = null;
+	var settleFrames = 3;
+	var stateIndex = 0;
+	var settle = -1;
+	var stateResults: Array<Dynamic> = [];
+	var authored: Map<String, Dynamic> = new Map();
+
+	// Performance mode.
+	var perfStart = -1.0;
+	var perfLast = -1.0;
+	var perfMs: Array<Float> = [];
 
 	// Runs when krom.js loads, before Kha and Iron start, so that asset errors
 	// raised while the first scene loads are kept too.
@@ -141,6 +184,7 @@ class FuzionProbe extends iron.Trait {
 		if (probePath == null && capturePath == null) return;
 		if (logHooked != true) captureTraces();
 		progressPath = (probePath != null ? probePath : capturePath) + ".progress.json";
+		if (statesName != null && probePath == null) loadStates();
 		notifyOnInit(function() {
 			var name = Scene.active.raw.name;
 			// JSON builds name the scene "Level2.json", binary builds "Level2".
@@ -190,6 +234,9 @@ class FuzionProbe extends iron.Trait {
 			if (StringTools.startsWith(a, "--fuzion-probe=")) probePath = a.substr(15);
 			else if (StringTools.startsWith(a, "--fuzion-capture=")) capturePath = a.substr(17);
 			else if (StringTools.startsWith(a, "--fuzion-seconds=")) runSeconds = Std.parseFloat(a.substr(17));
+			else if (StringTools.startsWith(a, "--fuzion-states=")) statesName = a.substr(16);
+			else if (StringTools.startsWith(a, "--fuzion-perf-seconds=")) perfSeconds = Std.parseFloat(a.substr(22));
+			else if (StringTools.startsWith(a, "--fuzion-warmup-seconds=")) warmupSeconds = Std.parseFloat(a.substr(24));
 		}
 		#end
 	}
@@ -226,6 +273,12 @@ class FuzionProbe extends iron.Trait {
 
 		if (probePath != null) {
 			runSteps(t);
+		}
+		else if (statesName != null) {
+			if (!finished) runStates(t, real);
+		}
+		else if (perfSeconds > 0) {
+			if (!finished) runPerf(t, real);
 		}
 		else if (t > runSeconds && !finished) {
 			finished = true;
@@ -398,6 +451,10 @@ class FuzionProbe extends iron.Trait {
 	// Renders one frame into a render target and saves it. Returns false when
 	// the frame is uniform and another try is left.
 	function capture(last: Bool): Bool {
+		return captureTo(capturePath, last, captureTries);
+	}
+
+	function captureTo(path: String, last: Bool, attempt: Int): Bool {
 		var w = iron.App.w();
 		var h = iron.App.h();
 		// Bytes per row as Krom copies them (see C13 in the class comment).
@@ -433,14 +490,14 @@ class FuzionProbe extends iron.Trait {
 		}
 		var uniform = mins[0] == maxs[0] && mins[1] == maxs[1] && mins[2] == maxs[2];
 		if (uniform && !last) {
-			trace("FUZION_PROBE capture attempt " + captureTries + " uniform rgba=" + mins.join(","));
+			trace("FUZION_PROBE capture attempt " + attempt + " uniform rgba=" + mins.join(","));
 			return false;
 		}
 		var n = Math.max(1, w * h);
 		// The size the round-3 probe's self-test read with getPixels() (4 x 4).
 		var row4 = measureRow(4);
 		var diag = {
-			attempts: captureTries,
+			attempts: attempt,
 			width: w,
 			height: h,
 			inverted_y: flip,
@@ -454,10 +511,10 @@ class FuzionProbe extends iron.Trait {
 				getpixels_overrun_4x4: row4.rowBytes > 16 ? row4.rowBytes * 4 - 64 : 0}
 		};
 		#if kha_krom
-		Krom.fileSaveBytes(capturePath, out.getData());
+		Krom.fileSaveBytes(path, out.getData());
 		#end
-		saveText(capturePath + ".diag.json", haxe.Json.stringify(diag));
-		trace("FUZION_PROBE captured " + capturePath + " " + w + "x" + h + " invertedY=" + flip + " uniform=" + uniform
+		saveText(path + ".diag.json", haxe.Json.stringify(diag));
+		trace("FUZION_PROBE captured " + path + " " + w + "x" + h + " invertedY=" + flip + " uniform=" + uniform
 			+ " row bytes " + row.rowBytes + " (tight " + (w * 4) + ")");
 		return true;
 	}
@@ -504,6 +561,265 @@ class FuzionProbe extends iron.Trait {
 		#else
 		return {rowBytes: w * 4, first: null};
 		#end
+	}
+
+	// ------------------------------------------------------------------
+	// States mode.
+
+	function loadStates() {
+		iron.data.Data.getBlob(statesName, function(b: kha.Blob) {
+			try {
+				var spec: Dynamic = haxe.Json.parse(b.toString());
+				if (spec.settle_frames != null) settleFrames = spec.settle_frames;
+				states = spec.states;
+				trace("FUZION_PROBE states loaded " + states.length);
+			}
+			catch (e: Dynamic) {
+				statesError = "could not parse " + statesName + ": " + Std.string(e);
+				trace("FUZION_PROBE states error " + statesError);
+			}
+		});
+	}
+
+	function runStates(t: Float, real: Float) {
+		if (!captured) return;
+		if (states == null) {
+			if (statesError != null || t > STATES_LOAD_TIMEOUT) {
+				if (statesError == null) statesError = statesName + " was not loaded within " + STATES_LOAD_TIMEOUT + " s";
+				finishStates(t, real);
+			}
+			return;
+		}
+		if (stateIndex >= states.length) {
+			finishStates(t, real);
+			return;
+		}
+		var st: Dynamic = states[stateIndex];
+		if (settle < 0) {
+			restoreAuthored();
+			var problems = applyState(st);
+			Reflect.setField(st, "_problems", problems);
+			settle = settleFrames;
+			writeProgress(t, real, "state " + st.name + " applied");
+			return;
+		}
+		if (settle > 0) {
+			settle--;
+			return;
+		}
+		var r = recordState(st);
+		var path = capturePath + "." + st.name + ".ppm";
+		r.capture = captureTo(path, true, 1) ? path : null;
+		stateResults.push(r);
+		trace("FUZION_PROBE state " + st.name + " recorded");
+		writeProgress(t, real, "state " + st.name + " captured");
+		stateIndex++;
+		settle = -1;
+	}
+
+	function finishStates(t: Float, real: Float) {
+		finished = true;
+		restoreAuthored();
+		saveText(capturePath + ".states.json", haxe.Json.stringify({
+			states_file: statesName, settle_frames: settleFrames, error: statesError, states: stateResults}));
+		writeTimings(capturePath + ".json");
+		writeProgress(t, real, "states finished");
+		shutdown();
+	}
+
+	function findObject(name: String): Object {
+		var l = Scene.active.getLight(name);
+		return l != null ? l : Scene.active.getChild(name);
+	}
+
+	// Remembers an object's authored transform (and a light's colour and
+	// strength, and a skeleton's action) the first time a state changes it.
+	function remember(name: String, o: Object) {
+		if (authored.exists(name)) return;
+		var a: Dynamic = {
+			loc: [o.transform.loc.x, o.transform.loc.y, o.transform.loc.z],
+			rot: [o.transform.rot.x, o.transform.rot.y, o.transform.rot.z, o.transform.rot.w]
+		};
+		if (Std.isOfType(o, iron.object.LightObject)) {
+			var l = cast(o, iron.object.LightObject);
+			a.color = [l.data.raw.color[0], l.data.raw.color[1], l.data.raw.color[2]];
+			a.strength = l.data.raw.strength;
+		}
+		if (o.animation != null) a.action = o.animation.action;
+		authored.set(name, a);
+	}
+
+	function restoreAuthored() {
+		for (name in authored.keys()) {
+			var o = findObject(name);
+			if (o == null) continue;
+			var a: Dynamic = authored.get(name);
+			o.transform.loc.set(a.loc[0], a.loc[1], a.loc[2]);
+			o.transform.rot.set(a.rot[0], a.rot[1], a.rot[2], a.rot[3]);
+			o.transform.buildMatrix();
+			if (a.color != null) {
+				var l = cast(o, iron.object.LightObject);
+				for (i in 0...3) l.data.raw.color[i] = a.color[i];
+				l.data.raw.strength = a.strength;
+			}
+			if (o.animation != null && a.action != null) {
+				o.animation.play(a.action);
+				o.animation.resume();
+			}
+		}
+	}
+
+	function applyState(st: Dynamic): Array<String> {
+		var problems: Array<String> = [];
+		var objs: Dynamic = st.objects;
+		if (objs != null) for (name in Reflect.fields(objs)) {
+			var o = findObject(name);
+			if (o == null) { problems.push("no object " + name); continue; }
+			remember(name, o);
+			var spec: Dynamic = Reflect.field(objs, name);
+			if (spec.loc != null) o.transform.loc.set(spec.loc[0], spec.loc[1], spec.loc[2]);
+			if (spec.rot != null) o.transform.rot.set(spec.rot[0], spec.rot[1], spec.rot[2], spec.rot[3]);
+			o.transform.buildMatrix();
+		}
+		var lights: Dynamic = st.lights;
+		if (lights != null) for (name in Reflect.fields(lights)) {
+			var l = Scene.active.getLight(name);
+			if (l == null) { problems.push("no light " + name); continue; }
+			remember(name, l);
+			var spec: Dynamic = Reflect.field(lights, name);
+			if (spec.color != null) for (i in 0...3) l.data.raw.color[i] = spec.color[i];
+			if (spec.strength_scale != null) {
+				var a: Dynamic = authored.get(name);
+				l.data.raw.strength = a.strength * spec.strength_scale;
+			}
+		}
+		var actions: Dynamic = st.actions;
+		if (actions != null) for (name in Reflect.fields(actions)) {
+			var o = Scene.active.getChild(name);
+			if (o == null || o.animation == null) { problems.push("no animated object " + name); continue; }
+			remember(name, o);
+			var spec: Dynamic = Reflect.field(actions, name);
+			var err = holdFrame(o.animation, spec.action, spec.frame_index);
+			if (err != null) problems.push(name + ": " + err);
+		}
+		return problems;
+	}
+
+	// Plays the action and holds it exactly at track frame i: Iron's
+	// Animation.setFrame() assumes a track's first frame is 0, so the frame
+	// index and time are set from the track itself, and one zero-length
+	// update samples the pose before the animation is paused.
+	function holdFrame(anim: iron.object.Animation, action: String, i: Int): String {
+		anim.play(action, null, 0.0, 1.0, true);
+		#if arm_skin
+		if (Std.isOfType(anim, iron.object.BoneAnimation)) {
+			var ba = cast(anim, iron.object.BoneAnimation);
+			// Typed, not Dynamic: kha.arrays.Uint32Array is a byte view on Krom, so
+			// frames[i] only reads a value through the abstract's array access.
+			var track: iron.data.SceneFormat.TTrack = null;
+			@:privateAccess for (b in ba.skeletonBones) if (b.anim != null) { track = b.anim.tracks[0]; break; }
+			if (track == null) return "action " + action + " has no bone track";
+			if (i < 0 || i >= track.frames.length) return "frame_index " + i + " outside 0.." + (track.frames.length - 1);
+			ba.frameIndex = i;
+			@:privateAccess ba.time = track.frames[i] * ba.frameTime;
+			ba.update(0.0);
+			ba.pause();
+			return null;
+		}
+		#end
+		return "not a skeleton animation";
+	}
+
+	function recordState(st: Dynamic): Dynamic {
+		var r: Dynamic = {name: st.name, frame: frames, problems: Reflect.field(st, "_problems")};
+		var objs: Dynamic = {};
+		var objSpec: Dynamic = st.objects;
+		if (objSpec != null) for (name in Reflect.fields(objSpec)) {
+			var o = findObject(name);
+			if (o == null) continue;
+			var q = o.transform.rot;
+			Reflect.setField(objs, name, {world_loc: [o.transform.worldx(), o.transform.worldy(), o.transform.worldz()],
+				rot: [q.x, q.y, q.z, q.w]});
+		}
+		r.objects = objs;
+		var lights: Dynamic = {};
+		var lightSpec: Dynamic = st.lights;
+		if (lightSpec != null) for (name in Reflect.fields(lightSpec)) {
+			var l = Scene.active.getLight(name);
+			if (l == null) continue;
+			Reflect.setField(lights, name, {color: [l.data.raw.color[0], l.data.raw.color[1], l.data.raw.color[2]],
+				strength: l.data.raw.strength, authored_strength: (authored.get(name): Dynamic).strength});
+		}
+		r.lights = lights;
+		var acts: Dynamic = {};
+		var actSpec: Dynamic = st.actions;
+		if (actSpec != null) for (name in Reflect.fields(actSpec)) {
+			var o = Scene.active.getChild(name);
+			var spec: Dynamic = Reflect.field(actSpec, name);
+			Reflect.setField(acts, name, boneReport(o, spec.bone));
+		}
+		r.actions = acts;
+		return r;
+	}
+
+	function boneReport(o: Object, boneName: String): Dynamic {
+		#if arm_skin
+		if (o == null || o.animation == null || !Std.isOfType(o.animation, iron.object.BoneAnimation)) return null;
+		var anim = cast(o.animation, iron.object.BoneAnimation);
+		var bone = anim.getBone(boneName);
+		if (bone == null) return {error: "no bone " + boneName};
+		var m = anim.getBoneMat(bone);
+		if (m == null) return {error: "no matrix for bone " + boneName};
+		return {action: anim.action, frame_index: anim.frameIndex, paused: anim.paused,
+			// Rotation about the bone's X axis: atan2(row 2 col 1, row 1 col 1); Iron's _cr is column c, row r.
+			angle_x: Math.atan2(m._12, m._11),
+			matrix: [m._00, m._01, m._02, m._03, m._10, m._11, m._12, m._13, m._20, m._21, m._22, m._23, m._30, m._31, m._32, m._33]};
+		#else
+		return {error: "built without skinning"};
+		#end
+	}
+
+	// ------------------------------------------------------------------
+	// Performance mode.
+
+	function runPerf(t: Float, real: Float) {
+		if (!captured || t < warmupSeconds) return;
+		if (perfStart < 0) {
+			perfStart = real;
+			perfLast = real;
+			writeProgress(t, real, "timing started");
+			return;
+		}
+		perfMs.push((real - perfLast) * 1000.0);
+		perfLast = real;
+		if (real - perfStart >= perfSeconds && perfMs.length >= PERF_MIN_FRAMES) {
+			finished = true;
+			var sorted = perfMs.copy();
+			sorted.sort(function(a, b) return a < b ? -1 : (a > b ? 1 : 0));
+			var n = sorted.length;
+			var sum = 0.0;
+			for (x in sorted) sum += x;
+			var perf = {
+				frames: n,
+				seconds: Math.round((real - perfStart) * 1000) / 1000,
+				mean_ms: sum / n,
+				p50_ms: sorted[Std.int(n * 0.5)],
+				p95_ms: sorted[Std.int(Math.min(n - 1, n * 0.95))],
+				p99_ms: sorted[Std.int(Math.min(n - 1, n * 0.99))],
+				min_ms: sorted[0],
+				max_ms: sorted[n - 1],
+				warmup_seconds: warmupSeconds,
+				width: iron.App.w(),
+				height: iron.App.h(),
+				system: kha.System.systemId,
+				display_hz: kha.Display.primary != null ? kha.Display.primary.frequency : -1
+			};
+			saveText(capturePath + ".perf.json", haxe.Json.stringify(perf));
+			trace("FUZION_PROBE perf " + haxe.Json.stringify(perf));
+			writeTimings(capturePath + ".json");
+			writeProgress(t, real, "timing finished");
+			shutdown();
+		}
 	}
 
 	static function mapToObject(m: Map<String, Float>): Dynamic {

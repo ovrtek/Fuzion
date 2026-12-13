@@ -30,11 +30,14 @@ The Phase 1 report (§13) gives the full licence inventory.
 | SDK patch 0003 (extension hook) | `sdk/patches/0003-*.patch` | Original Fuzion change to Armory's `node_meta.py` and `cycles.py` | No | GPL-2.0, as above |
 | SDK patch 0004 (C10) | `sdk/patches/0004-*.patch` | Original Fuzion change to Iron's `Data.hx` and `WorldData.hx`. The field list follows Iron's own `SceneFormat.hx`. No Goo or Blender code is involved. | **Yes**: Iron is compiled into every game | zlib, as a modification of Iron (zlib) |
 | SDK patch 0005 (C12) | `sdk/patches/0005-*.patch` | Original Fuzion change to Armory's `exporter.py` (saves and restores the scene frame with Blender's public `frame_set` API) | No | GPL-2.0, as a modification of the Armory exporter |
+| SDK patch 0006 (C9, Phase 3 M0) | `sdk/patches/0006-*.patch` | Original Fuzion change. Armory's `props_renderpath.py` gets a "Standard (sRGB)" tonemap option and `make_renderpath.py` a warning; Armory's `compositor_pass.frag.glsl` gets a `_CToneStandard` block. The block applies the piecewise sRGB encoding defined by IEC 61966-2-1 (a published standard: linear below 0.0031308, otherwise 1.055·c^(1/2.4) − 0.055). No Goo or Blender code is involved. | **Yes**: the compositor shader is compiled into games. The block is inactive unless the option is chosen. | zlib for the shader change (Armory shader library); GPL-2.0 for the two Python changes |
 | `fuzion_armory` exporter extension | `engine/fuzion_armory/**/*.py` | Original Fuzion code. It is imported by the patched add-on. | No | Must be GPL-2.0-compatible because it runs as part of the GPL-2.0 Armory exporter. Proposed: GPL-2.0-or-later (owner's decision). |
 | `fz_twirl` GLSL | `engine/fuzion_armory/glsl/fz_twirl.glsl` | Written for Fuzion from the node's mathematical behaviour: rotate around a centre by distance × amount. It uses a rotation-matrix form, not Goo's polar (`atan`/`cos`/`sin`) code. The author **had read** Goo's `gpu_shader_material_twirl.glsl` before writing it, so this is an independent rewrite, not a clean-room one. The function is five lines of standard maths. | **Yes**: the exporter copies it into generated material shaders. | Proposed: zlib, to match Armory's runtime (owner's decision). |
+| `fz_sphere_integral` GLSL (Phase 3 M0) | `engine/fuzion_armory/glsl/fz_sphere_integral.glsl` | Written for Fuzion from the published closed-form solution for the illuminance of a horizon-clipped sphere: J. Snyder, "Area light sources for real-time graphics" (Microsoft Research, 1996), and S. Lagarde and C. de Rousiers, "Moving Frostbite to Physically Based Rendering" (SIGGRAPH 2014 course notes, section 4.7). Those notes give the formula as a short code listing; the Fuzion function implements the same expressions. To follow Goo's output rather than the exact curve, it evaluates the formula at a 64 × 64 grid of nodes and interpolates bilinearly, as Goo samples its own table. The node layout (64 × 64, the mapping of cos θ and form factor to texture coordinates) was learned by reading Goo's `ltc_lib.glsl` and `eevee_lut.cc`. **The author had read those GPL files.** No code and none of Goo's table values are copied: the node values come from the formula. | **Yes, from M1**, when lit-node materials start to use it. In M0 it is only executed by the tests. | Proposed: zlib (owner's decision). **Flagged for legal review before distribution** (see Open items). |
 | `FuzionProbe` trait | `engine/haxe/FuzionProbe.hx` | Original Fuzion test code. It only uses public Iron/Kha APIs plus three private Iron input listeners. | Only in test builds made by the harness | Proposed: zlib |
 | Test and parity tools | `tools/**` | Original Fuzion code. Includes `tools/baseline/armpack_read.py`, a Python reader for ArmPack written from the format as Iron's `ArmPack.hx` decodes it, and the Iron loader test (`tools/tests/iron_loader/`). That test compiles the SDK's own Iron and Kha sources at run time and stores none of them. | No | Proposed: MIT or zlib (owner's decision). The headers of `armpack_read.py`, `krom_runner.py` and `which_iron.py` say MIT, pending that decision. |
 | Headless Krom runner and stand-in converters | `tools/tests/headless_krom/` | Original Fuzion code. The runner implements the Krom JavaScript API surface as Kha's Krom backend calls it (names and arguments as Kha's Krom backend and the SDK's armorcore sources use them); no Krom, armorcore or Kinc code is copied. The stand-ins copy files; the real krafix, kraffiti and oggenc are not included or run. | No | Tools licence (open item below) |
+| Light model and Phase 3 test tools | `tools/parity/light_model.py`, `tools/tests/glsl_snippet_eval.py`, `tools/baseline/gpu_info.py`, the Phase 3 parts of `tools/parity/goo_reference_render.py` and `tools/parity/references.py` | Original Fuzion code. `light_model.py` restates, in NumPy, the light formulas described in `docs/phase3/PHASE3_PLAN.md` §1.1. The author derived them by reading Goo's light code (GPL) and wrote them from the mathematics and the publications above; no code is copied. `gpu_info.py` uses Windows' public interfaces only: DXGI through `ctypes`, the `typeperf` command and `nvidia-smi`. | No | Tools licence (open item below) |
 | Export completeness check, dither experiment | `tools/baseline/export_check.py`, `tools/parity/dither_experiment.py` | Original Fuzion code, written from the exported file formats and Blender's public Python API | No | Tools licence (open item below) |
 | Haxe 4.2.5 and 4.3.3, Node.js 22, 10.13.0 and 8.9.3 | — | Used in the test container only (official release downloads), to compile the test games with khamake and to run the Iron loader test and the headless runner | No: not stored in the repository or in any SDK. On your machine the test uses the SDK's own Haxe and Node.js. | Haxe: GPL-2.0 compiler, MIT standard library; Node.js: MIT |
 | OKLab matrices in `tools/parity/parity_lib.py` | — | Published constants from B. Ottosson, "A perceptual color space for image processing" (2020); public reference implementation. | No | Constants are facts; the reference code is public domain / MIT |
@@ -49,7 +52,13 @@ local Goo Engine source checkout **at run time**:
 - `gpu_shader_material_tex_checker.glsl`
 
 It compiles them in memory on the test machine and compares the output with
-Fuzion's shader. None of that code is stored in this repository, in a Fuzion
+Fuzion's shader.
+
+From Phase 3, `tools/parity/light_model.py` (`goo_table_from_source`, used by
+the unit tests when `--goo-source` is given) also reads Goo's 64 × 64 sphere
+integral table from `source/blender/draw/engines/eevee_next/eevee_lut.cc` **at
+run time**, to measure `fz_sphere_integral` against it. The values are held in
+memory for the comparison and never written anywhere. None of that code is stored in this repository, in a Fuzion
 SDK, or in any game build. The committed parity images are *renders* of it
 (`docs/phase2/test-results/parity/twirl_glsl_goo_nodes.png`), not code.
 
@@ -77,6 +86,13 @@ SDK, or in any game build. The committed parity images are *renders* of it
 - **Legal review of `fz_twirl`** before commercial distribution. The function
   is trivial maths written independently, but its author had read Goo's
   implementation.
+- **Legal review of `fz_sphere_integral`** (Phase 3) before any build that
+  contains it is distributed. It is written from published formulas and
+  computes its own values, but its author had read Goo's GPL implementation,
+  and it deliberately reproduces Goo's sampling layout (a 64 × 64 grid with
+  bilinear interpolation) so that its output matches Goo's. Every later
+  lit-node shader (`fz_lighting`, `fz_shader_info`, `fz_shade`) will be in
+  the same position and will be listed here when it is written.
 - **Before redistributing a Fuzion SDK**, keep the licence files that
   ArmorySDK-2026-2 includes and add this file. The patch series must remain
   available in source form (GPL).

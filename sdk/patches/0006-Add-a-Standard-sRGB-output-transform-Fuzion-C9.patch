@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Add a Standard (sRGB) output transform (Fuzion C9)
+
+Blender's Standard view transform encodes linear scene colour with the
+piecewise sRGB curve (linear segment below 0.0031308, a 1/2.4 power
+above it). Armory has no output transform that matches it: "None"
+applies pow(c, 1/2.2), which is up to 9 8-bit steps off near black and
+2 to 6 steps off in the mid-tones, and "Off" writes linear
+values. Colours authored and judged in Goo Engine therefore cannot be
+reproduced in the game.
+
+Add a "Standard (sRGB)" entry to the render path's Tonemap setting. It
+defines _CToneStandard for the compositor pass, which clips to the
+display range and applies the piecewise sRGB curve. The entry is
+appended after the existing ones, so .blend files keep their stored
+choice, and projects that do not select it compile exactly as before.
+With Post Process enabled the tonemapper is chosen at runtime, so the
+exporter warns that the setting has no effect there.
+---
+ armory/Shaders/compositor_pass/compositor_pass.frag.glsl | 7 +++++++
+ armory/blender/arm/make_renderpath.py                    | 3 +++
+ armory/blender/arm/props_renderpath.py                   | 4 +++-
+ 3 files changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/armory/Shaders/compositor_pass/compositor_pass.frag.glsl b/armory/Shaders/compositor_pass/compositor_pass.frag.glsl
+index 4ad5a7f..42a2460 100644
+--- a/armory/Shaders/compositor_pass/compositor_pass.frag.glsl
++++ b/armory/Shaders/compositor_pass/compositor_pass.frag.glsl
+@@ -531,6 +531,13 @@ fragColor.rgb = min(fragColor.rgb, 65504 * 0.5);
+ 	#ifdef _CToneCustom
+ 		fragColor.rgb = clamp((fragColor.rgb * (1 * fragColor.rgb + 1)) / (fragColor.rgb * (1 * fragColor.rgb + 1 ) + 1), 0.0, 1.0);
+ 	#endif
++	#ifdef _CToneStandard
++		// Blender's Standard view transform: clip to the display range, then the
++		// piecewise sRGB encoding (linear below 0.0031308, 1/2.4 power above).
++		vec3 standardLinear = clamp(fragColor.rgb, 0.0, 1.0);
++		fragColor.rgb = mix(standardLinear * 12.92, 1.055 * pow(standardLinear, vec3(1.0 / 2.4)) - 0.055,
++			step(vec3(0.0031308), standardLinear));
++	#endif
+ #endif
+ 
+ #ifdef _CBW
+diff --git a/armory/blender/arm/make_renderpath.py b/armory/blender/arm/make_renderpath.py
+index 87ec0ed..9387207 100644
+--- a/armory/blender/arm/make_renderpath.py
++++ b/armory/blender/arm/make_renderpath.py
+@@ -273,6 +273,9 @@ def build():
+                 assets.add_khafile_def('rp_compositordepth')
+             if rpdat.rp_pp:
+                 wrd.compo_defs += '_CPostprocess'
++                if rpdat.arm_tonemap == 'Standard':
++                    log.warn('Tonemap "Standard (sRGB)" is not applied while Post Process is enabled: '
++                             'the Post Process tonemapper is chosen at runtime')
+ 
+             assets.add_shader_pass('compositor_pass')
+ 
+diff --git a/armory/blender/arm/props_renderpath.py b/armory/blender/arm/props_renderpath.py
+index 19809aa..b0290a1 100644
+--- a/armory/blender/arm/props_renderpath.py
++++ b/armory/blender/arm/props_renderpath.py
+@@ -615,7 +615,9 @@ class ArmRPListItem(bpy.types.PropertyGroup):
+                ('Filmic', 'Filmic', 'Filmic'),
+                ('Filmic2', 'Filmic2', 'Filmic2'),
+                ('Reinhard', 'Reinhard', 'Reinhard'),
+-               ('Uncharted', 'Uncharted', 'Uncharted')],
++               ('Uncharted', 'Uncharted', 'Uncharted'),
++               # Fuzion C9: appended last so existing files keep their stored value
++               ('Standard', 'Standard (sRGB)', "No tonemapping; the piecewise sRGB curve of Blender's Standard view transform (Look None, exposure 0, gamma 1)")],
+         name='Tonemap', description='Tonemapping operator', default='Filmic', update=assets.invalidate_shader_cache)
+     arm_fisheye: BoolProperty(name="Fish Eye", default=False, update=assets.invalidate_shader_cache)
+     arm_vignette: BoolProperty(name="Vignette", default=False, update=assets.invalidate_shader_cache)
+-- 
+2.43.0
+

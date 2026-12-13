@@ -131,13 +131,16 @@ def read_json(path):
         return None
 
 
-def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, poll=0.25):
+def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, poll=0.25, gpu_sample_after=None):
     """Runs cmd in cwd with stdout/stderr to log_path. Returns a dict:
 
     returncode  the process exit code, or a text saying why it was stopped
     stopped     None, or why the runner stopped it
     seconds     wall time
     stderr_txt  <cwd>/stderr.txt (Krom's exception file on Windows)
+    gpu         (Windows, with gpu_sample_after) which adapter the process
+                rendered on, sampled that many seconds after it started
+                (gpu_info.sample); None elsewhere
     """
     os.makedirs(cwd, exist_ok=True)
     stderr_txt = os.path.join(cwd, 'stderr.txt')
@@ -152,6 +155,18 @@ def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, 
         finally:
             restore_error_mode(old_mode)
         first_error = None
+        gpu = {}
+        sampler = None
+        if gpu_sample_after is not None and os.name == 'nt':
+            import threading
+            import gpu_info
+
+            def take_sample():
+                time.sleep(gpu_sample_after)
+                if proc.poll() is None:
+                    gpu.update(gpu_info.sample(proc.pid))
+            sampler = threading.Thread(target=take_sample, daemon=True)
+            sampler.start()
         while proc.poll() is None:
             now = time.time()
             if now - t > timeout:
@@ -170,8 +185,11 @@ def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, 
                 proc.wait(timeout=30)
             except subprocess.TimeoutExpired:
                 pass
+        if sampler is not None:
+            sampler.join(timeout=90)
     return {'returncode': proc.returncode if stopped is None else stopped, 'stopped': stopped,
-            'seconds': round(time.time() - t, 1), 'stderr_txt': stderr_txt}
+            'seconds': round(time.time() - t, 1), 'stderr_txt': stderr_txt,
+            'gpu': (dict(gpu) or None) if sampler is not None else None}
 
 
 def script_errors(log_path, stderr_txt):

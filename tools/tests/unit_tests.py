@@ -9,6 +9,7 @@ the env-map metadata comparison, and the parity image tools. Tests that need
 numpy are skipped when it is missing.
 """
 import hashlib
+import math
 import importlib
 import os
 import re
@@ -876,6 +877,270 @@ class ParityTools(unittest.TestCase):
         tw = self.ref.npr_twirl(64, 64)
         self.assertFalse(np.array_equal(flat, tw))
 
+
+
+@unittest.skipIf(np is None, 'numpy not installed')
+class LightModel(unittest.TestCase):
+    """tools/parity/light_model.py: the analytic reference for Phase 3 lighting."""
+
+    def setUp(self):
+        import light_model
+        self.lm = light_model
+
+    @staticmethod
+    def numeric_sphere(z, f, nt=600, nphi=1200):
+        """Cosine-weighted, horizon-clipped integral over a spherical cap of
+        half-angle asin(sqrt(f)) whose axis is at cos(theta) = z from the normal,
+        by the midpoint rule, normalised by pi * f."""
+        alpha = math.asin(math.sqrt(f))
+        theta = math.acos(z)
+        t = (np.arange(nt) + 0.5) / nt * alpha
+        phi = (np.arange(nphi) + 0.5) / nphi * 2 * math.pi
+        tt, pp = np.meshgrid(t, phi, indexing='ij')
+        cos_n = math.cos(theta) * np.cos(tt) + math.sin(theta) * np.sin(tt) * np.cos(pp)
+        integrand = np.maximum(cos_n, 0.0) * np.sin(tt)
+        return integrand.sum() * (alpha / nt) * (2 * math.pi / nphi) / (math.pi * f)
+
+    def test_closed_form_matches_numeric_integration(self):
+        for z in (-0.9, -0.5, -0.2, 0.0, 0.1, 0.3, 0.6, 0.95):
+            for f in (0.01, 0.1, 0.3, 0.6, 0.9):
+                got = float(self.lm.sphere_integral_exact(z, f))
+                self.assertAlmostEqual(got, self.numeric_sphere(z, f), delta=2e-5, msg=f'z={z} f={f}')
+
+    def test_closed_form_limits(self):
+        z = np.linspace(-1, 1, 101)
+        self.assertLess(float(np.abs(self.lm.sphere_integral_exact(z, 0.0) - np.maximum(z, 0)).max()), 1e-12)
+        self.assertLess(float(np.abs(self.lm.sphere_integral_exact(z, 1e-9) - np.maximum(z, 0)).max()), 1e-3)
+        # f = 1: the light covers the whole hemisphere around its axis -> (1 + z) / 2.
+        self.assertLess(float(np.abs(self.lm.sphere_integral_exact(z, 1.0) - (1 + z) / 2).max()), 1e-9)
+
+    def test_node_sampling_equals_closed_form_at_nodes(self):
+        k = np.arange(64) / 63
+        zz, ff = np.meshgrid(k * 2 - 1, k)
+        diff = np.abs(self.lm.sphere_integral_nodes(zz, ff) - self.lm.sphere_integral_exact(zz, ff))
+        self.assertLess(float(diff.max()), 1e-12)
+
+    def test_goo_table(self):
+        goo = os.environ.get('FUZION_GOO_SOURCE')
+        table = self.lm.goo_table_from_source(goo) if goo else None
+        if table is None:
+            self.skipTest('no Goo Engine source checkout (run_tests.py --goo-source, or FUZION_GOO_SOURCE)')
+        # Goo's table holds the same closed form at the same nodes ...
+        self.assertLess(float(np.abs(table - self.lm.sphere_integral_table()).max()), 5e-6)
+        # ... and Fuzion's sampling follows Goo's lookup (16-bit table, 8-bit filter
+        # weights) within the M0 acceptance of 1e-3, while the exact curve does not.
+        z = np.linspace(-1, 1, 701)
+        zz, ff = np.meshgrid(z, np.linspace(0, 1, 701))
+        goo = self.lm.sphere_integral_goo(zz, ff, table)
+        self.assertLess(float(np.abs(self.lm.sphere_integral_nodes(zz, ff) - goo).max()), 1e-3)
+        self.assertGreater(float(np.abs(self.lm.sphere_integral_exact(zz, ff) - goo).max()), 1e-2)
+
+    def test_units_against_armory(self):
+        self.assertAlmostEqual(self.lm.goo_over_armory('POINT'), 2.533, places=3)
+        self.assertAlmostEqual(self.lm.goo_over_armory('SUN'), 0.979, places=3)
+        goo = self.lm.diffuse_radiance('POINT', (1, 1, 1), 1000.0, 1.0, dist=20.0, radius=0.001)
+        arm = self.lm.armory_diffuse('POINT', (1, 1, 1), 1000.0, 1.0, dist=20.0)
+        self.assertAlmostEqual(float(goo[0] / arm[0]), 2.533, places=3)
+        goo = self.lm.diffuse_radiance('SUN', (1, 1, 1), 3.0, 1.0, sun_angle=1e-4)
+        self.assertAlmostEqual(float(goo[0]), 3.0 / math.pi, places=5)
+
+    def test_point_light_falloff(self):
+        # Soft falloff: C E I / (4 pi^2 (d^2 + r^2)); facing the light, I is ~1 for a small light.
+        d, r = 2.0, 0.25
+        got = float(self.lm.diffuse_radiance('POINT', (1, 1, 1), 100.0, 1.0, dist=d, radius=r)[0])
+        ff = r * r / (d * d + r * r)
+        want = 100.0 * float(self.lm.sphere_integral_nodes(1.0, ff)) / (4 * math.pi ** 2 * (d * d + r * r))
+        self.assertAlmostEqual(got, want, places=9)
+        inside = self.lm.light_diffuse('POINT', 0.3, dist=0.1, r=0.25, soft_falloff=False)
+        self.assertEqual(float(inside), 1.0)
+
+    def test_visibility_terms(self):
+        self.assertEqual(float(self.lm.distance_window(0.0, 10.0)), 1.0)
+        self.assertEqual(float(self.lm.distance_window(10.0, 10.0)), 0.0)
+        self.assertGreater(float(self.lm.distance_window(5.0, 10.0)), 0.0)
+        R = self.lm.influence_radius((1, 1, 1), 1000.0)
+        self.assertAlmostEqual(R, math.sqrt(10.0 / 0.01), places=9)
+        fwd, right, up = (0, 0, -1), (1, 0, 0), (0, 1, 0)  # light at the origin shining down
+        on_axis = self.lm.spot_mask(np.array([0.0, 0.0, 5.0]), fwd, right, up, math.radians(45), 0.15)
+        outside = self.lm.spot_mask(np.array([-4.0, 0.0, 1.0]), fwd, right, up, math.radians(45), 0.15)
+        behind = self.lm.spot_mask(np.array([0.0, 0.0, -5.0]), fwd, right, up, math.radians(45), 0.15)
+        self.assertEqual((float(on_axis), float(outside), float(behind)), (1.0, 0.0, 0.0))
+
+    def test_shader_info_quirks(self):
+        lights = [{'kind': 'SUN', 'color': (1, 1, 1), 'energy': 2.0, 'direction': (0, 0, -1), 'visibility': 0.0},
+                  {'kind': 'SUN', 'color': (1, 1, 1), 'energy': 2.0, 'direction': (0, 0, -1), 'visibility': 1.0}]
+        out = self.lm.shader_info(lights, (0, 0, 1), (0, 0, 0))
+        self.assertAlmostEqual(out['half_lambert'], 2.0)       # a sum over lights, not an average
+        self.assertAlmostEqual(out['cast_shadows'], 0.5)       # weighted mean of visibility
+        one = self.lm.shader_info(lights[1:], (0, 0, 1), (0, 0, 0))['diffuse_shading']
+        self.assertTrue(np.allclose(out['diffuse_shading'], 2 * one))  # visibility ignored
+
+    def test_area_lights_are_not_approximated(self):
+        with self.assertRaises(NotImplementedError):
+            self.lm.light_diffuse('AREA', 1.0, dist=1.0)
+
+
+class SphereIntegralGLSL(unittest.TestCase):
+    """engine/fuzion_armory/glsl/fz_sphere_integral.glsl executed on an OpenGL 4.5
+    GPU (a software one is enough), against the Python model."""
+
+    def test_glsl_matches_model(self):
+        if np is None:
+            self.skipTest('numpy not installed')
+        import json
+        import subprocess
+        import light_model
+        python = os.environ.get('FUZION_GL_PYTHON') or sys.executable
+        out = os.path.join(tempfile.mkdtemp(prefix='fuzion-glsl-'), 'si.npy')
+        n = 253  # not a multiple of 63: most samples fall between the nodes
+        r = subprocess.run([python, os.path.join(HERE, 'glsl_snippet_eval.py'), '--snippet', 'fz_sphere_integral',
+                            '--call', 'fz_sphere_integral(a, b)', '--a', '-1', '1', '--b', '0', '1',
+                            '--size', str(n), '--out', out], capture_output=True, text=True, timeout=300)
+        if r.returncode == 3:
+            self.skipTest(json.loads(r.stdout.strip().splitlines()[-1]).get('skipped', 'no GPU'))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        got = np.load(out)
+        k = np.arange(n) / (n - 1)
+        zz, ff = np.meshgrid(k * 2 - 1, k)
+        self.assertLess(float(np.abs(got - light_model.sphere_integral_nodes(zz, ff)).max()), 1e-4)
+        goo = os.environ.get('FUZION_GOO_SOURCE')
+        table = light_model.goo_table_from_source(goo) if goo else None
+        if table is not None:
+            self.assertLess(float(np.abs(got - light_model.sphere_integral_goo(zz, ff, table)).max()), 1e-3)
+
+
+class GpuInfo(unittest.TestCase):
+    """tools/baseline/gpu_info.py parsers (the sampling itself needs Windows)."""
+
+    TYPEPERF = '\n'.join([
+        '',
+        '"(PDH-CSV 4.0) (Coordinated Universal Time)(0)",'
+        '"\\\\HOST\\GPU Engine(pid_4242_luid_0x00000000_0x0001D2F3_phys_0_eng_0_engtype_3D)\\Utilization Percentage",'
+        '"\\\\HOST\\GPU Engine(pid_4242_luid_0x00000000_0x0000A1B2_phys_0_eng_0_engtype_3D)\\Utilization Percentage",'
+        '"\\\\HOST\\GPU Engine(pid_4242_luid_0x00000000_0x0001D2F3_phys_0_eng_5_engtype_Copy)\\Utilization Percentage",'
+        '"\\\\HOST\\GPU Engine(pid_777_luid_0x00000000_0x0000A1B2_phys_0_eng_0_engtype_3D)\\Utilization Percentage"',
+        '"12/13/2026 12:00:01.000","55.0","0.5","1.0","90.0"',
+        '"12/13/2026 12:00:02.000","65.0","0.0","3.0","90.0"',
+        'Exiting, please wait...',
+        'The command completed successfully.',
+    ])
+    SMI = '\n'.join([
+        '+-----------------------------------------------------------------------------------------+',
+        '| NVIDIA-SMI 581.00                 Driver Version: 581.00         CUDA Version: 13.0     |',
+        '|   0  NVIDIA GeForce RTX 5070 ...  WDDM  |   00000000:01:00.0  On |                  N/A |',
+        '| Processes:                                                                              |',
+        '|    0   N/A  N/A            4242    C+G   ...\\Krom\\Krom.exe                     N/A      |',
+    ])
+
+    def test_typeperf(self):
+        import gpu_info
+        engines = gpu_info.parse_typeperf(self.TYPEPERF, 4242)
+        self.assertEqual(set(engines), {'luid_0x00000000_0x0001D2F3', 'luid_0x00000000_0x0000A1B2'})
+        self.assertEqual(engines['luid_0x00000000_0x0001D2F3']['3D'], [60.0])
+        self.assertEqual(engines['luid_0x00000000_0x0001D2F3']['other'], {'Copy': [2.0]})
+        self.assertEqual(gpu_info.busiest_3d(engines), ('luid_0x00000000_0x0001D2F3', 60.0))
+        self.assertEqual(gpu_info.parse_typeperf('no csv here', 4242), {})
+
+    def test_luid_key_matches_counter_text(self):
+        import gpu_info
+        self.assertEqual(gpu_info.luid_key(0, 0x1D2F3), 'luid_0x00000000_0x0001D2F3')
+        self.assertEqual(gpu_info.luid_key(-1, 5), 'luid_0xFFFFFFFF_0x00000005')
+
+    def test_nvidia_smi(self):
+        import gpu_info
+        names, listed = gpu_info.parse_nvidia_smi(self.SMI, 4242)
+        self.assertEqual(names, ['NVIDIA GeForce RTX 5070 ...'])
+        self.assertTrue(listed)
+        self.assertFalse(gpu_info.parse_nvidia_smi(self.SMI, 424)[1])
+
+    def test_summary(self):
+        import gpu_info
+        info = {'render_adapter': 'NVIDIA GeForce RTX 5070 Laptop GPU', 'render_vendor': 'NVIDIA',
+                'render_3d_utilisation': 60.0, 'nvidia_smi': {'gpus': ['NVIDIA GeForce RTX 5070'], 'lists_process': True},
+                'errors': []}
+        text = gpu_info.summary(info)
+        self.assertTrue(text.startswith('NVIDIA GeForce RTX 5070 Laptop GPU (NVIDIA; 3D engine 60.0% busy)'), text)
+        self.assertIn('nvidia-smi lists Krom', text)
+        self.assertEqual(gpu_info.summary(None), 'GPU not identified (no sample)')
+        if os.name != 'nt':
+            self.assertIn('Windows only', ' '.join(gpu_info.sample(1)['errors']))
+
+
+class C9Identity(unittest.TestCase):
+    """run_tests.c9_only: what a Goo-free scene may differ by after patch 0006."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-c9-')
+        self.rel = 'build/compiled/Shaders/compositor_pass.frag.glsl'
+        self.inc = 'build/compiled/Shaders/compiled.inc'
+        with open(os.path.join(REPO, 'sdk', 'patches', '0006-Add-a-Standard-sRGB-output-transform-Fuzion-C9.patch'),
+                  encoding='utf-8') as f:
+            patch = f.read()
+        section = next(part for part in patch.split('\ndiff --git ') if part.startswith('a/armory/Shaders/compositor_pass/'))
+        self.block = ''.join(ln[1:] + '\n' for ln in section.splitlines() if ln.startswith('+') and not ln.startswith('+++'))
+        self.assertIn('#ifdef _CToneStandard', self.block)
+
+    def write(self, side, rel, text):
+        path = os.path.join(self.tmp, side, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(text)
+
+    def test_block_only(self):
+        import run_tests
+        stock = '\t#ifdef _CToneCustom\n\tx = 1.0;\n\t#endif\n}\n'
+        self.write('stock', self.rel, stock)
+        self.write('fuzion', self.rel, stock.replace('}\n', self.block + '}\n'))
+        self.assertTrue(run_tests.c9_only(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'), self.rel))
+        self.write('fuzion', self.rel, stock.replace('}\n', self.block + '\tx = 2.0;\n}\n'))
+        self.assertIsNone(run_tests.c9_only(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'), self.rel))
+
+    def test_define_only_where_selected(self):
+        import run_tests
+        self.write('stock', self.inc, '#define _Sun\n')
+        self.write('fuzion', self.inc, '#define _Sun\n#define _CToneStandard\n')
+        st, fz = os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion')
+        self.assertTrue(run_tests.c9_only(st, fz, self.inc, define_allowed=True))
+        self.assertIsNone(run_tests.c9_only(st, fz, self.inc, define_allowed=False))
+
+
+@unittest.skipIf(np is None, 'numpy not installed')
+class TransferReference(unittest.TestCase):
+    """tools/parity/references.py: the lit_transfer grey ramp."""
+
+    def test_reference_passes_itself_and_gamma_22_fails(self):
+        import references as ref
+        img = ref.lit_transfer(512, 512)
+        self.assertEqual(ref.compare_transfer(img)['max_error_steps'], 0.0)
+        top, bottom = ref.transfer_values()
+        lin = np.where((np.arange(512) < 256)[:, None], np.repeat(top, 16)[None, :], np.repeat(bottom, 16)[None, :])
+        gamma = np.repeat(np.rint(np.clip(lin, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)[:, :, None], 3, axis=2)
+        r = ref.compare_transfer(gamma)
+        self.assertFalse(r['ok'])
+        self.assertEqual(r['max_error_steps'], 9.0)  # pow(1/2.2) vs sRGB near black
+        self.assertEqual(r['worst']['half'], 'bottom')
+
+    def test_known_srgb_values(self):
+        import references as ref
+        enc = ref.srgb_encode([0.0, 0.0031308, 0.18, 0.5, 1.0, 2.0])
+        self.assertAlmostEqual(float(enc[1]), 0.0031308 * 12.92, places=6)
+        self.assertEqual([int(round(v * 255)) for v in enc[2:]], [118, 188, 255, 255])
+
+
+class ProbeStatesSource(unittest.TestCase):
+    """FuzionProbe.hx states, timing and pose-hold code paths."""
+
+    def test_states_and_perf_modes(self):
+        with open(os.path.join(REPO, 'engine', 'haxe', 'FuzionProbe.hx'), encoding='utf-8') as f:
+            code = f.read()
+        for arg in ('--fuzion-states=', '--fuzion-perf-seconds=', '--fuzion-warmup-seconds='):
+            self.assertIn(f'"{arg}"', code)
+        self.assertIn('".states.json"', code)
+        self.assertIn('".perf.json"', code)
+        # The bone track must be typed: kha.arrays.Uint32Array is a byte view on
+        # Krom, so indexing it through Dynamic reads undefined (a NaN pose).
+        self.assertIn('var track: iron.data.SceneFormat.TTrack = null;', code)
+        self.assertNotRegex(code, r'var track: Dynamic')
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

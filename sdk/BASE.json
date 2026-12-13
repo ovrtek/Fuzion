@@ -11,7 +11,10 @@
     "armory/blender/arm/material/node_meta.py": "7d673a6817f9b0d2e5c0bf5856a8144637cce35f85d5c5a684768bb08b1bcabf",
     "armory/blender/arm/material/cycles.py": "0cf477de058a03ec6f0de4756669a4f05a0cc5d581f8d04936ec6c6591d6ea20",
     "armory/Sources/iron/data/Data.hx": "f18195071b8094f98a9f123ff4ef1c7b7e8f0f1201da3a44982f2e0a0539a432",
-    "armory/Sources/iron/data/WorldData.hx": "6b14544ce8c1b300f147efb0ff56aa71bc6a329cf0316cccc280a7485da85ea2"
+    "armory/Sources/iron/data/WorldData.hx": "6b14544ce8c1b300f147efb0ff56aa71bc6a329cf0316cccc280a7485da85ea2",
+    "armory/blender/arm/props_renderpath.py": "03e8b5cad38ff59909f8eb0a4c77b5ab3dd73812b66efae630de3df7fd187f2a",
+    "armory/blender/arm/make_renderpath.py": "146926784ba0159fd36647a306ed6b53ebfe97698a6a31029cc580c6a488faba",
+    "armory/Shaders/compositor_pass/compositor_pass.frag.glsl": "5ba45a7ddc5a69316150cf1172e0d039073ddaf0c62a3c6984a932adba37bb11"
   },
   "required_paths": [
     "armory.py",

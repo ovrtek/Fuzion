@@ -1,9 +1,11 @@
 # Fuzion Engine — Phase 3 implementation plan (Fuzion 0.2: NPR lighting)
 
-Status: **plan for review; nothing in it is implemented yet.** Implementation
-starts once you approve the decisions in §9. Phase 2 is validated
-(`docs/phase2/STATUS.md`); C13 stays outstanding and does not block this
-phase (§8).
+Status: **approved on 13 December 2026** (decisions D7–D12, §9, with the
+conditions recorded there). **M0 is implemented and awaits its Windows run**
+(`docs/phase3/M0_STATUS.md`); M1–M5 follow, each only after the previous
+milestone's Windows run has 0 failures on the Fuzion SDK. Phase 2 is validated
+(`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
+does not block this phase (§8).
 
 Phase 3 delivers, in this order:
 
@@ -239,11 +241,20 @@ vec3   fz_ambient(vec3 N);
 - **Units.** `radiance` and `diffuse` follow Goo's formulas in §1.1.
 - **Sphere integral.** `fz_sphere_integral` is the horizon-clipped sphere
   form factor, written from the published closed-form solution, not copied
-  from EEVEE's code or table (D3, §11). Its difference from Goo's table is measured in
-  M0.
+  from EEVEE's code or table (D3, §11). **M0 measured it:**
+  - Goo's 64 × 64 table holds this closed form at its nodes (within 1.9e-6).
+  - But Goo reads the table with bilinear filtering, and between the nodes
+    that differs from the exact curve by up to 2.0e-2.
+  - Fuzion therefore evaluates the closed form at the same nodes and
+    interpolates the same way. The result is within 2.7e-4 of Goo's lookup,
+    executed on a GPU (target 1e-3).
+  - It costs four closed-form evaluations per light. If M1 or M5 shows this
+    is too slow, the same values can be computed once into a 64 × 64 texture
+    at load time.
 - **Ambient.** Armory's spherical-harmonic irradiance (`shIrradiance`), scaled
   so that a uniform world colour c gives c, as in Goo. The scale is measured,
-  not assumed (M0).
+  not assumed. **Moved from M0 to M1:** it needs a lit material under a
+  uniform world in both engines, which only exists from M1.
 
 ### 3.3 Light data
 
@@ -358,11 +369,21 @@ the object only shadows itself.
 Without an exact output transfer, no lit feature can pass parity in
 mid-tones. M0 adds:
 
-- a Fuzion compositor option that applies the piecewise sRGB curve,
-  selected when the scene uses the Standard view transform with Look None and
-  exposure 0 (the automatic mapping planned for C9);
+- a Fuzion compositor option that applies the piecewise sRGB curve;
 - a parity scene with a grey ramp from 0 to 1, rendered by Goo and captured in
   Krom, which must match within one 8-bit step.
+
+**Changed during M0:** the option is a new tonemap choice, "Standard (sRGB)"
+(SDK patch 0006). It is **not** selected automatically from the view
+transform, as first planned. An automatic mapping would change the output of
+every existing project that happens to use the Standard view transform. That
+would contradict §3.10 (no change for projects without Goo nodes) and override
+the tonemap the user chose. The Standard option is appended to the end of the
+tonemap list, so the tonemap stored in existing `.blend` files is unchanged.
+With Post Process enabled, Armory picks the tonemapper at run time, so the
+exporter warns that Standard is not applied there. A later convenience (for
+example, a warning when the view transform is Standard but the tonemap is not)
+can be added without changing any output.
 
 AgX and Filmic stay in Phase 5.
 
@@ -373,6 +394,16 @@ compiles to byte-identical shaders and identical scene data, apart from the
 optional new light fields; the existing `regression.identical_output` test
 enforces that. The corpus grows to cover each light mode: sun only, one point,
 several points, spot, shadow atlas on and off, forward and deferred.
+
+**One documented exception (M0).** Armory copies its compositor shader source
+into every build, so that file carries patch 0006's inactive
+`#ifdef _CToneStandard` block in every project. The identity test accepts it
+only if removing exactly that block gives the stock file byte for byte and
+`_CToneStandard` is not defined. The preprocessor drops the block before
+compilation, so it cannot change what the GPU runs; compiled GPU shader
+binaries are not part of the comparison. Later patches that change shared
+shader sources get the same kind of narrow, checked allowance or are emitted
+only when used.
 
 ---
 
@@ -469,8 +500,12 @@ Three images per state, as for Twirl:
 
 ### 6.3 Goo reference-render settings
 
-Chosen so that Goo renders what Fuzion is meant to reproduce, and recorded
-with each render:
+Approved as the definition of equivalent scene conditions, provided they are
+documented, applied the same way every time and do not hide real differences.
+`docs/phase3/REFERENCE_RENDER_SETTINGS.md` lists each setting with Goo's
+default, the reason, and every deviation from Goo's default look; the suite
+fails if a setting cannot be applied. Chosen so that Goo renders what Fuzion
+is meant to reproduce, and recorded with each render:
 
 - Standard view transform, Look None, exposure 0, gamma 1, dither 0
 - render samples 1 and film filter size 0, so no accumulation or film filter
@@ -488,8 +523,12 @@ with each render:
   (PCF footprints differ; §7).
 - **Toon thresholds**: for constant ramps, the share of pixels on the wrong
   side of a threshold is reported; target below 0.5% outside shadow edges.
-- **Frame times**: vsync off, 300 frames after warm-up, mean and p95 per
-  phase, stock material vs lit-node material, 1, 4 and 16 lights.
+- **Frame times**: vsync off, at least 300 frames and 4 s after a 2 s
+  warm-up; mean, p50, p95, p99 and max per phase; 1, 4 and 16 point lights
+  plus a shadowed sun; stock in M0, stock vs lit-node material in M5. Each
+  report names the GPU Krom used (measured from Windows' GPU counters, the
+  DXGI adapter list and `nvidia-smi`). The preferred target is the RTX 5070
+  Laptop GPU.
 
 ### 6.5 Regression
 
@@ -536,7 +575,27 @@ this table.
 
 ---
 
-## 9. Decisions for your approval
+## 9. Decisions (approved 13 December 2026)
+
+All six were approved, with these conditions:
+
+- **D7**: Goo's units; matching Goo's NPR look takes priority over consistency
+  with stock materials.
+- **D8**: up to 16 lights, measured at 1, 4 and 16. Lights past the cap must
+  not be dropped silently: the exporter reports them (M1).
+- **D9**: patches kept reproducible and documented; original installations
+  untouched.
+- **D10**: Diffuse and Emission must reach exact parity. Principled and Glossy
+  approximations are interim and stay documented as limitations, never marked
+  equivalent.
+- **D11**: approved as recommended.
+- **D12**: in Phase 3, implemented last, with regression tests and
+  performance measurements.
+- §6.3: approved as described there. GPU: RTX 5070 Laptop GPU (preferred
+  target) and Intel Graphics.
+- After each milestone: 0 failures on the Fuzion SDK; C13 tracked separately.
+
+The table below is the original proposal.
 
 | # | Decision | Recommendation | Benefits | Risks | Alternatives |
 |---|---|---|---|---|---|
