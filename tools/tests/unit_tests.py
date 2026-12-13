@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import types
 import unittest
 
@@ -377,6 +378,17 @@ elif mode == 'ok':     # a run that finishes: probe log + result, then quits
         f.write('FUZION_PROBE start scene=AVTest object=Camera\nFUZION_PROBE logic:init\n')
     with open(probe, 'w') as f:
         f.write('{}')
+elif mode == 'perf':   # frame-time run: the probe's window opens after a delay, then the game quits
+    progress, opens, lasts = sys.argv[2], float(sys.argv[3]), float(sys.argv[4])
+    if opens < 0:      # quits before its timed window opens
+        time.sleep(0.3)
+        sys.exit(0)
+    time.sleep(opens)
+    with open(progress, 'w') as f:
+        f.write('{"last_event": "timing started"}')
+    time.sleep(lasts)
+    with open(progress, 'w') as f:
+        f.write('{"last_event": "timing finished"}')
 elif mode == 'linux':  # Linux/macOS Krom: exception on stdout as "Trace: "
     print('Trace: TypeError: a.getUint32 is not a function', flush=True)
     print('FuzionProbe.hx:60: FUZION_PROBE start scene=AVTest', flush=True)
@@ -395,6 +407,44 @@ elif mode == 'linux':  # Linux/macOS Krom: exception on stdout as "Trace: "
         log = os.path.join(self.tmp, mode + '.log')
         r = self.kr.run([sys.executable, self.fake, mode, *extra], cwd, log, timeout, done_file=done, error_grace=1.0, poll=0.05)
         return r, log
+
+    def sample_in_window(self, opens, lasts, sample_seconds):
+        """Runs the stand-in perf game with a stand-in GPU sampler (gpu_info.sample)."""
+        import gpu_info
+        progress = os.path.join(self.tmp, 'progress.json')
+
+        def fake_sample(pid, alive=None, **kw):
+            time.sleep(sample_seconds)
+            return {'pid': pid, 'errors': [], 'alive_throughout': bool(alive())}
+
+        def window_open():
+            return (self.kr.read_json(progress) or {}).get('last_event') == 'timing started'
+        saved = (self.kr.GPU_SAMPLING, gpu_info.sample)
+        self.kr.GPU_SAMPLING, gpu_info.sample = True, fake_sample
+        try:
+            cwd, log = os.path.join(self.tmp, 'perf-cwd'), os.path.join(self.tmp, 'perf.log')
+            return self.kr.run([sys.executable, self.fake, 'perf', progress, str(opens), str(lasts)], cwd, log, 30,
+                               poll=0.05, gpu_sample_after=30, gpu_sample_ready=window_open)['gpu']
+        finally:
+            self.kr.GPU_SAMPLING, gpu_info.sample = saved
+
+    def test_gpu_sample_waits_for_the_timed_window(self):
+        g = self.sample_in_window(opens=1.0, lasts=2.0, sample_seconds=0.5)
+        self.assertEqual(g['trigger'], 'window open')
+        self.assertGreaterEqual(g['started_s'], 0.9)
+        self.assertTrue(g['window_open_at_end'])
+        self.assertTrue(g['alive_throughout'])
+        # A sample that runs past the window says so.
+        g = self.sample_in_window(opens=0.5, lasts=0.5, sample_seconds=1.5)
+        self.assertFalse(g['window_open_at_end'])
+
+    def test_gpu_sample_after_the_game_ended(self):
+        g = self.sample_in_window(opens=-1, lasts=0.0, sample_seconds=0.0)
+        self.assertEqual(g['errors'], ['Krom ended before the GPU sample started'])
+        self.assertFalse(g['alive_throughout'])
+        self.assertEqual(g['trigger'], 'window not open after 30 s')
+        import gpu_info
+        self.assertEqual(gpu_info.adapter_key(g), 'not sampled (Krom ended first)')
 
     def test_startup_exception_is_collected_and_krom_stopped_early(self):
         r, log = self.go('c10')
@@ -1053,17 +1103,123 @@ class GpuInfo(unittest.TestCase):
         self.assertTrue(listed)
         self.assertFalse(gpu_info.parse_nvidia_smi(self.SMI, 424)[1])
 
+    # A hybrid laptop like the one in the M0 Windows run (illustrative numbers):
+    # Krom's device on the NVIDIA GPU (no display output), the Intel GPU driving
+    # the panel and copying every frame, and busier for Krom than NVIDIA because
+    # the frame is limited by the CPU, as perf_lights_4 reported (Intel, 35%).
+    NV, IN = 'luid_0x00000000_0x0001D2F3', 'luid_0x00000000_0x0000A1B2'
+    ADAPTERS = [{'luid': 'luid_0x00000000_0x0000A1B2', 'description': 'Intel(R) Graphics', 'vendor': 'Intel',
+                 'outputs': 1},
+                {'luid': 'luid_0x00000000_0x0001D2F3', 'description': 'NVIDIA GeForce RTX 5070 Laptop GPU',
+                 'vendor': 'NVIDIA', 'outputs': 0}]
+    MEMORY_CSV = '\n'.join([
+        '"(PDH-CSV 4.0) (Coordinated Universal Time)(0)",'
+        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x0001D2F3_phys_0)\\Dedicated Usage",'
+        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x0001D2F3_phys_0)\\Shared Usage",'
+        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x0000A1B2_phys_0)\\Shared Usage",'
+        '"\\\\HOST\\GPU Process Memory(pid_77_luid_0x00000000_0x0000A1B2_phys_0)\\Shared Usage"',
+        '"12/13/2026 12:00:01.000","419430400","10485760","25165824","999999999"',
+        '"12/13/2026 12:00:02.000","419430400","10485760","25165824","999999999"',
+    ])
+
+    def test_memory(self):
+        import gpu_info
+        mem = gpu_info.parse_memory(self.MEMORY_CSV, 4242)
+        self.assertEqual(mem[self.NV], {'dedicated_mb': 400.0, 'shared_mb': 10.0})
+        self.assertEqual(mem[self.IN], {'dedicated_mb': 0.0, 'shared_mb': 24.0})
+        self.assertEqual(gpu_info.parse_memory(self.MEMORY_CSV, 5), {})
+
+    def test_hybrid_laptop_renders_on_the_memory_holder(self):
+        import gpu_info
+        engines = {self.NV: {'3D': [30.0], 'other': {'Copy': [5.0]}}, self.IN: {'3D': [35.0], 'other': {}}}
+        mem = gpu_info.parse_memory(self.MEMORY_CSV, 4242)
+        info = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': [], 'alive_throughout': True,
+                                  'nvidia_smi': {'gpus': ['NVIDIA GeForce RTX 5070 ...'], 'lists_process': True,
+                                                 'process_alive': True},
+                                  'cpu_percent_of_one_core': 99.0}, engines, mem)
+        # The old rule (busiest 3D engine) picks Intel here: the M0 misattribution.
+        self.assertEqual(gpu_info.busiest_3d(engines)[0], self.IN)
+        self.assertEqual(info['render_adapter'], 'NVIDIA GeForce RTX 5070 Laptop GPU')
+        self.assertEqual(info['render_basis'], 'memory')
+        self.assertTrue(info['hybrid'])
+        self.assertEqual(info['display_adapter'], 'Intel(R) Graphics')
+        self.assertEqual(info['display_3d_utilisation'], 35.0)
+        text = gpu_info.summary(info)
+        self.assertTrue(text.startswith("NVIDIA GeForce RTX 5070 Laptop GPU (holds 410.0 MB of Krom's GPU memory; "
+                                        "3D engine 30.0% busy)"), text)
+        self.assertIn('frames shown through Intel(R) Graphics', text)
+        self.assertIn('nvidia-smi lists Krom', text)
+        self.assertIn('Krom CPU 99.0% of one core', text)
+        self.assertEqual(gpu_info.adapter_key(info), 'NVIDIA GeForce RTX 5070 Laptop GPU')
+        # Rendering on Intel: Intel holds the memory, so Intel is named, and no hybrid note.
+        info2 = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': []},
+                                  {self.IN: {'3D': [60.0], 'other': {}}},
+                                  {self.IN: {'dedicated_mb': 0.0, 'shared_mb': 380.0}})
+        self.assertEqual(info2['render_adapter'], 'Intel(R) Graphics')
+        self.assertNotIn('hybrid', info2)
+
+    def test_engine_load_alone_is_labelled(self):
+        import gpu_info
+        info = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': []},
+                                 {self.IN: {'3D': [35.0], 'other': {}}, self.NV: {'3D': [30.0], 'other': {}}}, {})
+        self.assertEqual(info['render_basis'], '3D engine load only')
+        self.assertIn('not conclusive', gpu_info.summary(info))
+        self.assertEqual(gpu_info.adapter_key(info), 'Intel(R) Graphics (by engine load only)')
+        # Memory that does not single out one adapter is not used either.
+        even = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': []}, {self.NV: {'3D': [30.0], 'other': {}}},
+                                 {self.NV: {'dedicated_mb': 100.0, 'shared_mb': 0.0},
+                                  self.IN: {'dedicated_mb': 0.0, 'shared_mb': 80.0}})
+        self.assertEqual(even['render_basis'], '3D engine load only')
+
     def test_summary(self):
         import gpu_info
-        info = {'render_adapter': 'NVIDIA GeForce RTX 5070 Laptop GPU', 'render_vendor': 'NVIDIA',
-                'render_3d_utilisation': 60.0, 'nvidia_smi': {'gpus': ['NVIDIA GeForce RTX 5070'], 'lists_process': True},
-                'errors': []}
-        text = gpu_info.summary(info)
-        self.assertTrue(text.startswith('NVIDIA GeForce RTX 5070 Laptop GPU (NVIDIA; 3D engine 60.0% busy)'), text)
-        self.assertIn('nvidia-smi lists Krom', text)
         self.assertEqual(gpu_info.summary(None), 'GPU not identified (no sample)')
+        ended = {'alive_throughout': False, 'errors': ['Krom ended before the GPU sample started']}
+        self.assertEqual(gpu_info.summary(ended), 'GPU not sampled: Krom ended before the sample finished')
+        self.assertEqual(gpu_info.adapter_key(ended), 'not sampled (Krom ended first)')
+        self.assertEqual(gpu_info.adapter_key(None), 'not sampled')
         if os.name != 'nt':
             self.assertIn('Windows only', ' '.join(gpu_info.sample(1)['errors']))
+
+
+class GooSettings(unittest.TestCase):
+    """The Goo reference-render settings record and its check (run_tests.goo_settings_problems)."""
+
+    SOURCE = os.path.join(REPO, 'tools', 'parity', 'goo_reference_render.py')
+
+    def test_problems(self):
+        import run_tests
+        ok = {'settings': [{'setting': 'render.use_motion_blur', 'value': False, 'target': False},
+                           {'setting': 'render.filter_size', 'value': 1e-9, 'target': 0.0},
+                           {'setting': 'eevee.shadow_cube_size', 'value': '512', 'target': '512'},
+                           {'setting': 'eevee.light_threshold', 'value': 0.01, 'pinned': False}],
+              'settings_missing': [], 'world': {'uniform': True}}
+        self.assertEqual(run_tests.goo_settings_problems(ok), [])
+        missing = dict(ok, settings_missing=['eevee.use_soft_shadows'])
+        self.assertIn('lacks', run_tests.goo_settings_problems(missing)[0])
+        unset = dict(ok, settings=ok['settings'] + [{'setting': 'eevee.taa_render_samples', 'value': 64, 'target': 1}])
+        self.assertIn('did not take the pinned value', run_tests.goo_settings_problems(unset)[0])
+        self.assertTrue(run_tests.goo_settings_problems(dict(ok, world={'uniform': False, 'detail': 'texture'})))
+        # A boolean is never "close" to a number.
+        self.assertFalse(run_tests.same_setting(True, 1.0 + 1e-9) and run_tests.same_setting(False, 1))
+
+    def test_motion_blur_is_pinned_through_its_only_switch(self):
+        text = open(self.SOURCE, encoding='utf-8').read()
+        self.assertIn("pin(report, 'render', r, 'use_motion_blur', False", text)
+        self.assertNotIn("'eevee.use_motion_blur'", text)
+        self.assertNotRegex(text, r"\('use_motion_blur', '[^']*'\),\s*\n\s*\('use_volumetric_lights'")
+
+    def test_goo_source_reads_r_mblur(self):
+        """Goo's legacy EEVEE gates motion blur on scene.render.use_motion_blur (R_MBLUR) only."""
+        goo = os.environ.get('FUZION_GOO_SOURCE')
+        cc = os.path.join(goo or '', 'source', 'blender', 'draw', 'engines', 'gooengine', 'eevee_motion_blur.cc')
+        if not goo or not os.path.isfile(cc):
+            self.skipTest('no Goo Engine legacy-EEVEE source (FUZION_GOO_SOURCE with draw/engines/gooengine)')
+        text = open(cc, encoding='utf-8', errors='replace').read()
+        self.assertRegex(text, r'scene->r\.mode\s*&\s*R_MBLUR')
+        self.assertNotIn('SCE_EEVEE_MOTION_BLUR_ENABLED', text)
+        engine = open(os.path.join(os.path.dirname(cc), 'eevee_engine.cc'), encoding='utf-8', errors='replace').read()
+        self.assertRegex(engine, r'do_motion_blur\s*=\s*\(scene->r\.mode\s*&\s*R_MBLUR\)')
 
 
 class C9Identity(unittest.TestCase):

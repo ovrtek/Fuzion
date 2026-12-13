@@ -15,6 +15,9 @@ PowerShell steps to:
 M0 is complete when this run reports **0 failures on the Fuzion SDK**. The
 work it covers is in `M0_STATUS.md`.
 
+> **After the first run:** use `WINDOWS_M0_RETEST.md` instead. It reuses the
+> SDK built here; this file stays the full procedure for a fresh machine.
+
 **What is read and what is written**
 
 - Your Goo Engine and ArmorySDK installations are only read. The suite checks
@@ -138,10 +141,11 @@ then skipped, not failed.
 
 ## 4. Goo source files for two comparisons (optional, recommended)
 
-Two checks read files from Goo Engine's source code:
+Three checks read files from Goo Engine's source code:
 
 - the sphere-integral check compares Fuzion with Goo's own 64 × 64 table;
-- the Twirl check compares with Goo's node GLSL.
+- the Twirl check compares with Goo's node GLSL;
+- the motion-blur check confirms which setting Goo's legacy EEVEE reads.
 
 Neither file is copied into Fuzion; they are only read while the tests run.
 This fetches only the history tip and the files of the two folders needed,
@@ -151,7 +155,7 @@ not the whole Goo repository:
 git clone --filter=blob:none --no-checkout --depth 1 --branch goo-engine-v4.4-release https://github.com/dillongoostudios/goo-engine $GooSrc
 ```
 ```powershell
-git -C $GooSrc sparse-checkout set source/blender/draw/engines/eevee_next source/blender/gpu/shaders/material
+git -C $GooSrc sparse-checkout set source/blender/draw/engines/eevee_next source/blender/draw/engines/gooengine source/blender/gpu/shaders/material
 ```
 ```powershell
 git -C $GooSrc checkout
@@ -203,7 +207,7 @@ take about twice as long. Do not click into Krom windows while it runs.
 | Twirl | The twisted black-and-white checker, about 4 s |
 | `lit_transfer` | Two rows of 32 grey squares, black to white on top and black to dark grey below, about 4 s |
 | `lit_states` | Ground, crate, the character and two lights. The view changes for a few frames at a time as a light moves, changes colour and turns, and the arm takes a fixed pose |
-| `perf_lights_1`, `_4`, `_16` | A 1920×1080 window with 25 cubes on a ground plane, lit by a sun and 1, 4 or 16 point lights, for about 7 s each. On a high-DPI display the window can be larger than the screen; that is fine |
+| `perf_lights_1`, `_4`, `_16` | A 1920×1080 window with 25 cubes on a ground plane, lit by a sun and 1, 4 or 16 point lights, for about 11 s each. On a high-DPI display the window can be larger than the screen; that is fine |
 
 Note if a window stays black, closes early, or shows an error dialog.
 
@@ -259,13 +263,16 @@ Select-String -Path "$Results\RESULTS.md" -Pattern "parity\.transfer","parity\.s
 Select-String -Path "$Results\RESULTS.md" -Pattern "runtime\.gpu","perf\.perf_lights"
 ```
 
-- `runtime.gpu` names the adapter each Krom run rendered on. It is measured
-  from Windows' GPU counters for the Krom process and matched to the adapter
-  list; `nvidia-smi` is a second signal.
+- `runtime.gpu` names the adapter each Krom run rendered on: the adapter that
+  holds Krom's GPU memory, from Windows' per-process GPU counters, matched to
+  the DXGI adapter list. On a laptop with two GPUs the integrated GPU also
+  works for Krom (it shows the frames on the built-in display), so engine
+  load alone does not decide. `nvidia-smi` is a second signal. Runs that end
+  before the sample are listed as not sampled.
 - `perf.perf_lights_1`, `_4` and `_16` give frame times with VSync off, stock
   vs Fuzion, and the GPU.
 
-**If `runtime.gpu` names the Intel GPU** (or says it could not identify one):
+**If `runtime.gpu` names the Intel GPU by memory** (or says it could not identify one):
 
 1. In **Settings → System → Display → Graphics**, add
    `$Sdk\Krom\Krom.exe` and `$Stock\Krom\Krom.exe` and set both to **High

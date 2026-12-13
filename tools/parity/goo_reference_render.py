@@ -100,7 +100,7 @@ GOO_DEFAULTS = {
     'view_settings.gamma': 1.0, 'render.dither_intensity': 1.0, 'eevee.taa_render_samples': 64,
     'render.filter_size': 1.5, 'eevee.use_soft_shadows': True, 'light.use_contact_shadow': False,
     'eevee.shadow_cube_size': '512', 'eevee.shadow_cascade_size': '1024', 'light.shadow_cascade_count': 4,
-    'eevee.use_gtao': False, 'eevee.use_bloom': False, 'eevee.use_ssr': False, 'eevee.use_motion_blur': False,
+    'eevee.use_gtao': False, 'eevee.use_bloom': False, 'eevee.use_ssr': False,
     'render.use_motion_blur': False, 'eevee.use_volumetric_lights': True, 'render.film_transparent': False,
     'eevee.light_threshold': 0.01, 'eevee.use_shadow_high_bitdepth': False,
 }
@@ -128,7 +128,7 @@ def pin(report, owner_name, owner, attr, value, why, key=None):
     except (TypeError, ValueError) as e:
         report['settings_missing'].append(f'{key} (cannot set {value!r}: {e})')
         return
-    report['settings'].append({'setting': key, 'value': getattr(owner, attr), 'scene_value': before,
+    report['settings'].append({'setting': key, 'value': getattr(owner, attr), 'target': value, 'scene_value': before,
                                'goo_default': GOO_DEFAULTS.get(key), 'why': why})
 
 
@@ -203,10 +203,20 @@ def pin_settings(scene, engine, samples, report):
                     "Armory's rp_shadowmap_cascades", key='light.shadow_cascade_count')
     # Effects Armory renders differently or not at all; off on both sides.
     for attr, why in (('use_gtao', "Armory's SSAO is a different effect"), ('use_bloom', 'post effect, not part of parity'),
-                      ('use_ssr', 'post effect, not part of parity'), ('use_motion_blur', 'no motion blur in parity'),
+                      ('use_ssr', 'post effect, not part of parity'),
                       ('use_volumetric_lights', 'no volumes in parity scenes')):
         pin(report, 'eevee', ee, attr, False, why)
-    pin(report, 'render', r, 'use_motion_blur', False, 'no motion blur in parity')
+    # Motion blur has one switch: scene.render.use_motion_blur (R_MBLUR). Goo's
+    # legacy EEVEE blurs only when it is on (gooengine/eevee_engine.cc,
+    # eevee_motion_blur.cc: scene->r.mode & R_MBLUR, with eevee.motion_blur_max
+    # > 0). Blender 4.2 removed eevee.use_motion_blur and moved its value into
+    # R_MBLUR when old files load (versioning_400.cc), so Goo 4.4.3 has no
+    # eevee.use_motion_blur to pin.
+    pin(report, 'render', r, 'use_motion_blur', False,
+        "no motion blur in parity; the only switch Goo's legacy EEVEE reads (R_MBLUR)")
+    report.setdefault('notes', []).append(
+        'eevee.use_motion_blur does not exist since Blender 4.2; render.use_motion_blur is the motion-blur '
+        "switch that Goo's legacy EEVEE reads, and it is pinned off")
     pin(report, 'render', r, 'film_transparent', False, 'opaque film, as Krom draws')
     # Kept as authored: these are part of what Fuzion must reproduce.
     record(report, 'eevee', ee, 'light_threshold', "Goo's light influence radius; Fuzion reproduces it (plan 1.1)")

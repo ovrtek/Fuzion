@@ -131,7 +131,13 @@ def read_json(path):
         return None
 
 
-def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, poll=0.25, gpu_sample_after=None):
+# GPU identification needs Windows' counters and DXGI (gpu_info.sample); the
+# unit tests switch it on elsewhere with a stand-in sampler.
+GPU_SAMPLING = os.name == 'nt'
+
+
+def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, poll=0.25, gpu_sample_after=None,
+        gpu_sample_ready=None):
     """Runs cmd in cwd with stdout/stderr to log_path. Returns a dict:
 
     returncode  the process exit code, or a text saying why it was stopped
@@ -139,8 +145,12 @@ def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, 
     seconds     wall time
     stderr_txt  <cwd>/stderr.txt (Krom's exception file on Windows)
     gpu         (Windows, with gpu_sample_after) which adapter the process
-                rendered on, sampled that many seconds after it started
-                (gpu_info.sample); None elsewhere
+                rendered on (gpu_info.sample), sampled that many seconds after
+                it started or, with gpu_sample_ready, as soon as
+                gpu_sample_ready() is true (e.g. the probe's frame-time window
+                has opened; gpu_sample_after is then the longest wait).
+                window_open_at_end says whether gpu_sample_ready() was still
+                true when the sample ended. None elsewhere.
     """
     os.makedirs(cwd, exist_ok=True)
     stderr_txt = os.path.join(cwd, 'stderr.txt')
@@ -157,14 +167,28 @@ def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, 
         first_error = None
         gpu = {}
         sampler = None
-        if gpu_sample_after is not None and os.name == 'nt':
+        if gpu_sample_after is not None and GPU_SAMPLING:
             import threading
             import gpu_info
 
             def take_sample():
-                time.sleep(gpu_sample_after)
-                if proc.poll() is None:
-                    gpu.update(gpu_info.sample(proc.pid))
+                if gpu_sample_ready is None:
+                    time.sleep(gpu_sample_after)
+                    trigger = f'{gpu_sample_after:g} s after start'
+                else:
+                    while proc.poll() is None and not gpu_sample_ready() and time.time() - t < gpu_sample_after:
+                        time.sleep(0.1)
+                    trigger = 'window open' if gpu_sample_ready() else f'window not open after {gpu_sample_after:g} s'
+                if proc.poll() is not None:
+                    gpu.update({'pid': proc.pid, 'trigger': trigger, 'alive_throughout': False,
+                                'errors': ['Krom ended before the GPU sample started']})
+                    return
+                started = round(time.time() - t, 1)
+                info = gpu_info.sample(proc.pid, alive=lambda: proc.poll() is None)
+                info.update({'trigger': trigger, 'started_s': started, 'ended_s': round(time.time() - t, 1)})
+                if gpu_sample_ready is not None:
+                    info['window_open_at_end'] = bool(gpu_sample_ready())
+                gpu.update(info)
             sampler = threading.Thread(target=take_sample, daemon=True)
             sampler.start()
         while proc.poll() is None:

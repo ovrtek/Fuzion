@@ -787,7 +787,12 @@ def check_perf_lights(res, reports):
             rep = by_phase.get(phase) or {}
             run = rep.get('run') or {}
             if run.get('perf'):
+                g = run.get('gpu') or {}
                 sides[side] = dict(run['perf'], gpu=gpu_info.summary(run.get('gpu')),
+                                   gpu_adapter=gpu_info.adapter_key(run.get('gpu')),
+                                   gpu_per_adapter=g.get('per_adapter'),
+                                   gpu_sampled_in_window=g.get('window_open_at_end'),
+                                   krom_cpu_percent_of_one_core=g.get('cpu_percent_of_one_core'),
                                    scene=rep.get('perf_scene'))
         if not sides:
             continue
@@ -796,30 +801,41 @@ def check_perf_lights(res, reports):
                          f"p95 {t.get('p95_ms', 0):.3f}, p99 {t.get('p99_ms', 0):.3f}, max {t.get('max_ms', 0):.3f} ms "
                          f"over {t.get('frames')} frames ({t.get('width')}x{t.get('height')})"
                          for side, t in sorted(sides.items()))
-        gpus = sorted({t['gpu'] for t in sides.values()})
-        res.add(f'perf.{phase}', 'info', f'{desc}; VSync off; GPU: {" | ".join(gpus)}', data=sides)
+        gpus = '; '.join(f"{side}: {t['gpu']}" + ('' if t.get('gpu_sampled_in_window') is not False
+                                                   else ' (sample ran past the measured window)')
+                         for side, t in sorted(sides.items()))
+        res.add(f'perf.{phase}', 'info', f'{desc}; VSync off; GPU, sampled while frames were timed: {gpus}', data=sides)
     return out
 
 
 def check_gpu(res, reports):
     """Which adapter Krom rendered on, from every real Krom run that was sampled
-    (Windows: GPU Engine counters by process, DXGI adapter names, nvidia-smi).
-    Informational: the adapter is a property of the test machine."""
+    (Windows: per-process GPU memory and engine counters, DXGI adapter names and
+    displays, nvidia-smi). Runs are grouped by the rendering adapter; each run's
+    full sample is in the data. Informational: the adapter is a property of the
+    test machine."""
     import gpu_info
-    seen = {}
+    groups, details = {}, {}
     for side, by_phase in reports.items():
         for phase, rep in by_phase.items():
             run = (rep or {}).get('run') or {}
             if run.get('kind') == 'krom' or 'gpu' in run:
-                seen.setdefault(gpu_info.summary(run.get('gpu')), []).append(f'{side}/{phase}')
-    if not seen:
+                groups.setdefault(gpu_info.adapter_key(run.get('gpu')), []).append(f'{side}/{phase}')
+                details[f'{side}/{phase}'] = gpu_info.summary(run.get('gpu'))
+    if not groups:
         return
-    adapters = {s.split(' (')[0] for s in seen if not s.startswith(('GPU not identified', 'adapter '))}
-    text = '; '.join(f'{summary} [{len(runs)} runs: {", ".join(runs[:4])}{" ..." if len(runs) > 4 else ""}]'
-                     for summary, runs in sorted(seen.items()))
-    if len(adapters) > 1:
-        text = 'Krom did not use the same adapter in every run: ' + text
-    res.add('runtime.gpu', 'info', text, data={k: v for k, v in seen.items()})
+    identified = [k for k in groups if not k.startswith('not ')]
+    text = '; '.join(f'{key}: {len(runs)} runs ({", ".join(sorted(runs)[:6])}{" ..." if len(runs) > 6 else ""})'
+                     for key, runs in sorted(groups.items()))
+    if len(identified) > 1:
+        text = 'Krom did not render on the same adapter in every sampled run: ' + text
+    elif identified:
+        text = f'Krom rendered on {identified[0]} in every sampled run: ' + text
+    hybrid = sorted({d.split('frames shown through ', 1)[1].split(',')[0] for d in details.values()
+                     if 'frames shown through ' in d})
+    if hybrid:
+        text += f'. Frames are shown through {", ".join(hybrid)}, which drives the display (hybrid graphics)'
+    res.add('runtime.gpu', 'info', text, data={'by_adapter': groups, 'runs': details})
 
 
 def check_transfer(args, res, reports, work, blender_info):
@@ -923,9 +939,33 @@ def check_goo_states(args, res, reports, work, blender_info):
               data={'states': done, 'settings_missing': info.get('settings_missing')})
 
 
+def same_setting(a, b):
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return abs(a - b) <= 1e-6 * max(1.0, abs(b))
+    return a == b
+
+
+def goo_settings_problems(info):
+    """What makes a Goo reference render's settings record unacceptable: a
+    setting the build lacks, a pinned setting that did not take its value, or a
+    world that is not one uniform colour."""
+    problems = []
+    if info.get('settings_missing'):
+        problems.append(f"settings this build lacks: {info['settings_missing']}")
+    unset = [f"{x['setting']} is {x.get('value')!r}, not {x['target']!r}" for x in info.get('settings', [])
+             if 'target' in x and not same_setting(x.get('value'), x['target'])]
+    if unset:
+        problems.append(f"settings that did not take the pinned value: {unset}")
+    world = info.get('world') or {}
+    if not world.get('uniform', True):
+        problems.append(f"world not uniform: {world.get('detail', '')}")
+    return problems
+
+
 def check_goo_settings(res, work):
     """Every Goo reference render records its pinned settings; a setting the
-    build lacks is a failure, so a deviation can never be silently skipped."""
+    build lacks, or one that did not take its value, is a failure, so a
+    deviation can never be silently skipped."""
     pdir = os.path.join(work, 'parity')
     if not os.path.isdir(pdir):
         return
@@ -938,11 +978,12 @@ def check_goo_settings(res, work):
         changed = [x['setting'] for x in info.get('settings', []) if x.get('pinned', True)
                    and x.get('goo_default') is not None and x['value'] != x['goo_default']]
         world = info.get('world') or {}
-        res.check(f'parity.goo_settings.{name}', not info.get('settings_missing') and world.get('uniform', True),
+        problems = goo_settings_problems(info)
+        notes = '; '.join(info.get('notes') or [])
+        res.check(f'parity.goo_settings.{name}', not problems,
                   f"pinned as documented; differs from Goo's defaults in: {', '.join(sorted(set(changed))) or 'nothing'}; "
-                  f"world uniform: {world.get('uniform')}",
-                  f"settings this build lacks: {info.get('settings_missing')}; world uniform: {world.get('uniform')} "
-                  f"{world.get('detail', '')}", data={'settings': info.get('settings'), 'world': world})
+                  f"world uniform: {world.get('uniform')}" + (f'; notes: {notes}' if notes else ''),
+                  '; '.join(problems), data={'settings': info.get('settings'), 'world': world, 'notes': info.get('notes')})
 
 
 def goo_render(args, rep, work, blender_info, name, extra=()):

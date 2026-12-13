@@ -58,7 +58,11 @@ From Phase 3, `tools/parity/light_model.py` (`goo_table_from_source`, used by
 the unit tests when `--goo-source` is given) also reads Goo's 64 × 64 sphere
 integral table from `source/blender/draw/engines/eevee_next/eevee_lut.cc` **at
 run time**, to measure `fz_sphere_integral` against it. The values are held in
-memory for the comparison and never written anywhere. None of that code is stored in this repository, in a Fuzion
+memory for the comparison and never written anywhere. The unit test
+`GooSettings.test_goo_source_reads_r_mblur` reads
+`source/blender/draw/engines/gooengine/eevee_motion_blur.cc` and
+`eevee_engine.cc` the same way, only to check that a pattern
+(`scene->r.mode & R_MBLUR`) is present. None of that code is stored in this repository, in a Fuzion
 SDK, or in any game build. The committed parity images are *renders* of it
 (`docs/phase2/test-results/parity/twirl_glsl_goo_nodes.png`), not code.
 
