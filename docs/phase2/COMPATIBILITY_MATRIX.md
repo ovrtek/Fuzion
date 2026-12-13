@@ -16,6 +16,15 @@ radius, soft and contact shadows, and the colour-management, anti-aliasing and
 dither rows in C.4. M0 counts as complete only after a Windows run with 0
 failures on the Fuzion SDK (`docs/phase3/M0_STATUS.md`).
 
+**First M0 Windows run (13 December 2026): provisional.** 510 passed, 3 failed.
+The colour transfer, the light states, the identity corpus and every Phase 2
+check passed in real Krom. The 3 failures had one cause: the reference-render
+check asked for `eevee.use_motion_blur`, which Blender 4.2 removed. Motion
+blur was already off through `render.use_motion_blur`, the switch Goo reads.
+The GPU attribution of the frame-time runs was also wrong (busiest-engine rule
+on a hybrid laptop). Both are fixed in the test harness, and the retest
+reuses `FuzionSDK-m0` (`docs/phase3/WINDOWS_M0_RETEST.md`).
+
 ## Legend
 
 **Status**
@@ -213,7 +222,7 @@ supports. On 4.4.0: 66 accepted, 2 accepted with warnings, 26 unsupported.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Frame-time measurement (VSync off) | Implemented in the harness (M0) | `perf_lights_1`, `perf_lights_4`, `perf_lights_16`: a deferred 1920×1080 scene with a shadowed sun and 1, 4 or 16 point lights, stock vs Fuzion; mean, p50, p95, p99 and max frame time over at least 300 frames after a 2 s warm-up. The report records which GPU Krom used (`runtime.gpu`). Lit-node materials are added in M5. |
+| Frame-time measurement (VSync off) | Implemented in the harness (M0) | `perf_lights_1`, `perf_lights_4`, `perf_lights_16`: a deferred 1920×1080 scene with a shadowed sun and 1, 4 or 16 point lights, stock vs Fuzion; mean, p50, p95, p99 and max frame time over at least 300 frames and 8 s after a 2 s warm-up. The report records which GPU Krom used, sampled inside the timed window and decided by which adapter holds Krom's GPU memory (`runtime.gpu`). **First Windows run:** means of 1.26, 3.38 and 3.55 ms (Fuzion SDK) against 1.24, 3.41 and 3.56 ms (stock). The step from 1 to 4 lights is Armory switching from its single-light path to CPU-built light clusters. GPU label provisional until the retest. Lit-node materials are added in M5. |
 | Skinned and animated meshes with NPR materials | Not implemented | Every lit-node and depth feature needs a skinned test variant (S column); Phase 3 `lit_rig` scene from M1 |
 | Animated node inputs (keyframes or drivers on node sockets) | Not implemented | Needed for Water Ripples Time and similar; phase 0.3 |
 | Forward NPR pass in deferred projects (D1) | Not implemented | Phase 3 plan M1 (`fz_forward` context) |

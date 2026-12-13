@@ -1,6 +1,6 @@
 {
   "label": "blender-4.5.17-LTS",
-  "date": "2026-12-13T16:14:20+00:00",
+  "date": "2026-12-13T17:51:08+00:00",
   "blender": {
     "version": [
       4,
@@ -13,7 +13,7 @@
   "stock_sdk": "/tmp/claude-0/s/417775232687/scratchpad/final-v4-44/stock-sdk",
   "fuzion_sdk": "/tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-m0b",
   "fuzion_commit": "2f818f1e9c2adad28401b9422d967831fac37d41-dirty",
-  "checkout_commit": "2f818f1e9c2adad28401b9422d967831fac37d41-dirty",
+  "checkout_commit": "19d96c138daa66edc73c31683fb32d574784ee5d-dirty",
   "phases": [
     "gameplay_forward",
     "gameplay_deferred",
@@ -43,7 +43,7 @@
   "stand_in_tools": true,
   "skip_world_probes": true,
   "counts": {
-    "pass": 373,
+    "pass": 379,
     "fail": 0,
     "skip": 8,
     "info": 0,
@@ -184,7 +184,43 @@
       "data": null
     },
     {
+      "id": "unit.GooSettings.test_goo_source_reads_r_mblur",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.GooSettings.test_motion_blur_is_pinned_through_its_only_switch",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.GooSettings.test_problems",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.GpuInfo.test_engine_load_alone_is_labelled",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.GpuInfo.test_hybrid_laptop_renders_on_the_memory_holder",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
       "id": "unit.GpuInfo.test_luid_key_matches_counter_text",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.GpuInfo.test_memory",
       "status": "pass",
       "detail": null,
       "data": null
@@ -2236,7 +2272,7 @@
     {
       "id": "headless.fuzion.perf_lights_1.game_started_probe_active",
       "status": "pass",
-      "detail": "437 frames",
+      "detail": "617 frames",
       "data": null
     },
     {
@@ -2260,13 +2296,13 @@
     {
       "id": "headless.fuzion.perf_lights_1.the_render_path_draws_draw_calls_issued",
       "status": "pass",
-      "detail": "61577 indexed draws in 437 frames",
+      "detail": "86597 indexed draws in 617 frames",
       "data": null
     },
     {
       "id": "headless.fuzion.perf_lights_1.frame_times_measured_vsync_off",
       "status": "pass",
-      "detail": "300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
+      "detail": "480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
       "data": null
     },
     {
@@ -2278,7 +2314,7 @@
     {
       "id": "headless.fuzion.perf_lights_4.game_started_probe_active",
       "status": "pass",
-      "detail": "437 frames",
+      "detail": "617 frames",
       "data": null
     },
     {
@@ -2302,13 +2338,13 @@
     {
       "id": "headless.fuzion.perf_lights_4.the_render_path_draws_draw_calls_issued",
       "status": "pass",
-      "detail": "61577 indexed draws in 437 frames",
+      "detail": "86597 indexed draws in 617 frames",
       "data": null
     },
     {
       "id": "headless.fuzion.perf_lights_4.frame_times_measured_vsync_off",
       "status": "pass",
-      "detail": "300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
+      "detail": "480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
       "data": null
     },
     {
@@ -2320,7 +2356,7 @@
     {
       "id": "headless.fuzion.perf_lights_16.game_started_probe_active",
       "status": "pass",
-      "detail": "437 frames",
+      "detail": "617 frames",
       "data": null
     },
     {
@@ -2344,13 +2380,13 @@
     {
       "id": "headless.fuzion.perf_lights_16.the_render_path_draws_draw_calls_issued",
       "status": "pass",
-      "detail": "61577 indexed draws in 437 frames",
+      "detail": "86597 indexed draws in 617 frames",
       "data": null
     },
     {
       "id": "headless.fuzion.perf_lights_16.frame_times_measured_vsync_off",
       "status": "pass",
-      "detail": "300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
+      "detail": "480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
       "data": null
     },
     {
@@ -2794,7 +2830,7 @@
     {
       "id": "headless.stock.perf_lights_1.game_started_probe_active",
       "status": "pass",
-      "detail": "437 frames",
+      "detail": "617 frames",
       "data": null
     },
     {
@@ -2818,13 +2854,13 @@
     {
       "id": "headless.stock.perf_lights_1.the_render_path_draws_draw_calls_issued",
       "status": "pass",
-      "detail": "61577 indexed draws in 437 frames",
+      "detail": "86597 indexed draws in 617 frames",
       "data": null
     },
     {
       "id": "headless.stock.perf_lights_1.frame_times_measured_vsync_off",
       "status": "pass",
-      "detail": "300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
+      "detail": "480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
       "data": null
     },
     {
@@ -2836,7 +2872,7 @@
     {
       "id": "headless.stock.perf_lights_4.game_started_probe_active",
       "status": "pass",
-      "detail": "437 frames",
+      "detail": "617 frames",
       "data": null
     },
     {
@@ -2860,13 +2896,13 @@
     {
       "id": "headless.stock.perf_lights_4.the_render_path_draws_draw_calls_issued",
       "status": "pass",
-      "detail": "61577 indexed draws in 437 frames",
+      "detail": "86597 indexed draws in 617 frames",
       "data": null
     },
     {
       "id": "headless.stock.perf_lights_4.frame_times_measured_vsync_off",
       "status": "pass",
-      "detail": "300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
+      "detail": "480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
       "data": null
     },
     {
@@ -2878,7 +2914,7 @@
     {
       "id": "headless.stock.perf_lights_16.game_started_probe_active",
       "status": "pass",
-      "detail": "437 frames",
+      "detail": "617 frames",
       "data": null
     },
     {
@@ -2902,13 +2938,13 @@
     {
       "id": "headless.stock.perf_lights_16.the_render_path_draws_draw_calls_issued",
       "status": "pass",
-      "detail": "61577 indexed draws in 437 frames",
+      "detail": "86597 indexed draws in 617 frames",
       "data": null
     },
     {
       "id": "headless.stock.perf_lights_16.frame_times_measured_vsync_off",
       "status": "pass",
-      "detail": "300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
+      "detail": "480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames)",
       "data": null
     },
     {
@@ -2956,7 +2992,7 @@
     {
       "id": "c10.loader.irradiance.sh26_json_truncated",
       "status": "pass",
-      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json\" has 26 values, expected 27",
+      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45b/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json\" has 26 values, expected 27",
       "data": null
     },
     {
@@ -2968,7 +3004,7 @@
     {
       "id": "c10.loader.irradiance.sh_json_missing",
       "status": "pass",
-      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json\" has 0 values, expected 27",
+      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45b/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json\" has 0 values, expected 27",
       "data": null
     },
     {
@@ -2980,7 +3016,7 @@
     {
       "id": "c10.loader.irradiance.sh26_armpack_truncated",
       "status": "pass",
-      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm\" has 26 values, expected 27",
+      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45b/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm\" has 26 values, expected 27",
       "data": null
     },
     {

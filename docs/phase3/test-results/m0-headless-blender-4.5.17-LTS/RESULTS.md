@@ -1,12 +1,12 @@
 # Fuzion regression results - blender-4.5.17-LTS
 
-- Date (UTC): 2026-12-13T16:14:20+00:00
+- Date (UTC): 2026-12-13T17:51:08+00:00
 - Blender build: 4.5.17 LTS (no Goo Engine nodes)
 - Stock SDK copy: /tmp/claude-0/s/417775232687/scratchpad/final-v4-44/stock-sdk
-- Test code: Fuzion checkout 2f818f1e9c2adad28401b9422d967831fac37d41-dirty
+- Test code: Fuzion checkout 19d96c138daa66edc73c31683fb32d574784ee5d-dirty
 - Fuzion SDK: /tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-m0b (built from Fuzion commit 2f818f1e9c2adad28401b9422d967831fac37d41-dirty)
 - Phases: gameplay_forward, gameplay_deferred, gameplay_binary, materials, npr_twirl, lit_transfer, lit_states, perf_lights_1, perf_lights_4, perf_lights_16, identity_sun_forward, identity_sun_deferred, identity_point_forward, identity_point_deferred, identity_spot_forward, identity_spot_deferred, identity_points_forward, identity_points_deferred, identity_atlas_forward, identity_atlas_deferred; target krom; compile True; run False; headless True (stand-in shader/image tools); world probes off
-- Totals: **373 passed, 0 failed, 8 skipped, 33 expected failures (known stock defects), 0 informational**
+- Totals: **379 passed, 0 failed, 8 skipped, 33 expected failures (known stock defects), 0 informational**
 - Failures on the Fuzion SDK: **0**; on the stock reference: 0 (XFAIL = the stock copy shows a documented defect that Fuzion fixes)
 
 | Test | Result | Detail |
@@ -25,7 +25,13 @@
 | `unit.ExtensionPackage.test_glsl_snippet_is_pinned` | PASS |  |
 | `unit.ExtensionPackage.test_parse_twirl_emits_call_and_function` | PASS |  |
 | `unit.ExtensionPackage.test_register_material_nodes` | PASS |  |
+| `unit.GooSettings.test_goo_source_reads_r_mblur` | PASS |  |
+| `unit.GooSettings.test_motion_blur_is_pinned_through_its_only_switch` | PASS |  |
+| `unit.GooSettings.test_problems` | PASS |  |
+| `unit.GpuInfo.test_engine_load_alone_is_labelled` | PASS |  |
+| `unit.GpuInfo.test_hybrid_laptop_renders_on_the_memory_holder` | PASS |  |
 | `unit.GpuInfo.test_luid_key_matches_counter_text` | PASS |  |
+| `unit.GpuInfo.test_memory` | PASS |  |
 | `unit.GpuInfo.test_nvidia_smi` | PASS |  |
 | `unit.GpuInfo.test_summary` | PASS |  |
 | `unit.GpuInfo.test_typeperf` | PASS |  |
@@ -267,26 +273,26 @@
 | `headless.fuzion.lit_states.state_sun_turned` | PASS | Sun moved |
 | `headless.fuzion.lit_states.state_pose_held` | PASS | bone Arm held at 1.2000 rad = exported frame 9 |
 | `runtime.fuzion.perf_lights_1.khamake_compile_krom` | PASS |  |
-| `headless.fuzion.perf_lights_1.game_started_probe_active` | PASS | 437 frames |
+| `headless.fuzion.perf_lights_1.game_started_probe_active` | PASS | 617 frames |
 | `headless.fuzion.perf_lights_1.no_script_exceptions` | PASS |  |
 | `headless.fuzion.perf_lights_1.every_file_the_game_requested_exists` | PASS |  |
 | `headless.fuzion.perf_lights_1.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
-| `headless.fuzion.perf_lights_1.the_render_path_draws_draw_calls_issued` | PASS | 61577 indexed draws in 437 frames |
-| `headless.fuzion.perf_lights_1.frame_times_measured_vsync_off` | PASS | 300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
+| `headless.fuzion.perf_lights_1.the_render_path_draws_draw_calls_issued` | PASS | 86597 indexed draws in 617 frames |
+| `headless.fuzion.perf_lights_1.frame_times_measured_vsync_off` | PASS | 480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
 | `runtime.fuzion.perf_lights_4.khamake_compile_krom` | PASS |  |
-| `headless.fuzion.perf_lights_4.game_started_probe_active` | PASS | 437 frames |
+| `headless.fuzion.perf_lights_4.game_started_probe_active` | PASS | 617 frames |
 | `headless.fuzion.perf_lights_4.no_script_exceptions` | PASS |  |
 | `headless.fuzion.perf_lights_4.every_file_the_game_requested_exists` | PASS |  |
 | `headless.fuzion.perf_lights_4.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
-| `headless.fuzion.perf_lights_4.the_render_path_draws_draw_calls_issued` | PASS | 61577 indexed draws in 437 frames |
-| `headless.fuzion.perf_lights_4.frame_times_measured_vsync_off` | PASS | 300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
+| `headless.fuzion.perf_lights_4.the_render_path_draws_draw_calls_issued` | PASS | 86597 indexed draws in 617 frames |
+| `headless.fuzion.perf_lights_4.frame_times_measured_vsync_off` | PASS | 480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
 | `runtime.fuzion.perf_lights_16.khamake_compile_krom` | PASS |  |
-| `headless.fuzion.perf_lights_16.game_started_probe_active` | PASS | 437 frames |
+| `headless.fuzion.perf_lights_16.game_started_probe_active` | PASS | 617 frames |
 | `headless.fuzion.perf_lights_16.no_script_exceptions` | PASS |  |
 | `headless.fuzion.perf_lights_16.every_file_the_game_requested_exists` | PASS |  |
 | `headless.fuzion.perf_lights_16.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
-| `headless.fuzion.perf_lights_16.the_render_path_draws_draw_calls_issued` | PASS | 61577 indexed draws in 437 frames |
-| `headless.fuzion.perf_lights_16.frame_times_measured_vsync_off` | PASS | 300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
+| `headless.fuzion.perf_lights_16.the_render_path_draws_draw_calls_issued` | PASS | 86597 indexed draws in 617 frames |
+| `headless.fuzion.perf_lights_16.frame_times_measured_vsync_off` | PASS | 480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
 | `runtime.stock.gameplay_forward.khamake_compile_krom` | PASS |  |
 | `headless.stock.gameplay_forward.game_started_probe_active` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; returncode 0; the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report; script exception: TypeError: a.getFloat32 is not a function |
 | `headless.stock.gameplay_forward.no_script_exceptions` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; TypeError: a.getFloat32 is not a function |
@@ -360,26 +366,26 @@
 | `headless.stock.lit_states.state_sun_turned` | PASS | Sun moved |
 | `headless.stock.lit_states.state_pose_held` | PASS | bone Arm held at 1.2000 rad = exported frame 9 |
 | `runtime.stock.perf_lights_1.khamake_compile_krom` | PASS |  |
-| `headless.stock.perf_lights_1.game_started_probe_active` | PASS | 437 frames |
+| `headless.stock.perf_lights_1.game_started_probe_active` | PASS | 617 frames |
 | `headless.stock.perf_lights_1.no_script_exceptions` | PASS |  |
 | `headless.stock.perf_lights_1.every_file_the_game_requested_exists` | PASS |  |
 | `headless.stock.perf_lights_1.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
-| `headless.stock.perf_lights_1.the_render_path_draws_draw_calls_issued` | PASS | 61577 indexed draws in 437 frames |
-| `headless.stock.perf_lights_1.frame_times_measured_vsync_off` | PASS | 300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
+| `headless.stock.perf_lights_1.the_render_path_draws_draw_calls_issued` | PASS | 86597 indexed draws in 617 frames |
+| `headless.stock.perf_lights_1.frame_times_measured_vsync_off` | PASS | 480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
 | `runtime.stock.perf_lights_4.khamake_compile_krom` | PASS |  |
-| `headless.stock.perf_lights_4.game_started_probe_active` | PASS | 437 frames |
+| `headless.stock.perf_lights_4.game_started_probe_active` | PASS | 617 frames |
 | `headless.stock.perf_lights_4.no_script_exceptions` | PASS |  |
 | `headless.stock.perf_lights_4.every_file_the_game_requested_exists` | PASS |  |
 | `headless.stock.perf_lights_4.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
-| `headless.stock.perf_lights_4.the_render_path_draws_draw_calls_issued` | PASS | 61577 indexed draws in 437 frames |
-| `headless.stock.perf_lights_4.frame_times_measured_vsync_off` | PASS | 300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
+| `headless.stock.perf_lights_4.the_render_path_draws_draw_calls_issued` | PASS | 86597 indexed draws in 617 frames |
+| `headless.stock.perf_lights_4.frame_times_measured_vsync_off` | PASS | 480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
 | `runtime.stock.perf_lights_16.khamake_compile_krom` | PASS |  |
-| `headless.stock.perf_lights_16.game_started_probe_active` | PASS | 437 frames |
+| `headless.stock.perf_lights_16.game_started_probe_active` | PASS | 617 frames |
 | `headless.stock.perf_lights_16.no_script_exceptions` | PASS |  |
 | `headless.stock.perf_lights_16.every_file_the_game_requested_exists` | PASS |  |
 | `headless.stock.perf_lights_16.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
-| `headless.stock.perf_lights_16.the_render_path_draws_draw_calls_issued` | PASS | 61577 indexed draws in 437 frames |
-| `headless.stock.perf_lights_16.frame_times_measured_vsync_off` | PASS | 300 frames over 5 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
+| `headless.stock.perf_lights_16.the_render_path_draws_draw_calls_issued` | PASS | 86597 indexed draws in 617 frames |
+| `headless.stock.perf_lights_16.frame_times_measured_vsync_off` | PASS | 480 frames over 8 s at 1920x1080: mean 16.667 ms, p50 16.667, p95 16.667, p99 16.667, max 16.667 ms; GPU: headless run (simulated 1/60 s frames) |
 | `sdk.iron_source_compiled.fuzion` | PASS | Haxe compiled iron.data.WorldData/Data (Probe) only from /tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-m0b/armory/Sources in ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'lit_states', 'lit_transfer', 'npr_twirl', 'perf_lights_1', 'perf_lights_16', 'perf_lights_4'] |
 | `c10.krom_js_has_fix.fuzion` | PASS | Data.parseJsonSceneRaw compiled into krom.js of ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'lit_states', 'lit_transfer', 'npr_twirl', 'perf_lights_1', 'perf_lights_16', 'perf_lights_4'] |
 | `sdk.iron_source_compiled.stock` | PASS | Haxe compiled iron.data.WorldData/Data (Probe) only from /tmp/claude-0/s/417775232687/scratchpad/final-v4-44/stock-sdk/armory/Sources in ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'lit_states', 'lit_transfer', 'npr_twirl', 'perf_lights_1', 'perf_lights_16', 'perf_lights_4'] |
@@ -387,11 +393,11 @@
 | `c10.loader.rules_match_sceneformat` | PASS | patch converts exactly the 29 typed-array fields of SceneFormat.hx (unreferenced: ['TAnimationTransform.values']) |
 | `c10.loader.irradiance.sh27_json` | PASS | 27 coefficients equal the file (float32), padding 0 |
 | `c10.loader.irradiance.sh28_json_padded` | PASS | 27 coefficients equal the file (float32), padding 0 |
-| `c10.loader.irradiance.sh26_json_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json" has 26 values, expected 27 |
+| `c10.loader.irradiance.sh26_json_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45b/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json" has 26 values, expected 27 |
 | `c10.loader.irradiance.sh_json_non_number` | PASS | Scene data (JSON): "irradiance" holds a non-numeric value (x) |
-| `c10.loader.irradiance.sh_json_missing` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json" has 0 values, expected 27 |
+| `c10.loader.irradiance.sh_json_missing` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45b/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json" has 0 values, expected 27 |
 | `c10.loader.irradiance.sh27_armpack` | PASS | 27 coefficients equal the file (float32), padding 0 |
-| `c10.loader.irradiance.sh26_armpack_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm" has 26 values, expected 27 |
+| `c10.loader.irradiance.sh26_armpack_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/m0/suite-45b/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm" has 26 values, expected 27 |
 | `c10.loader.fuzion.scenes.gameplay_forward` | PASS | 20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load |
 | `c10.loader.fuzion.scenes.gameplay_deferred` | PASS | 20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load |
 | `c10.loader.fuzion.scenes.gameplay_binary` | PASS | 20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load |

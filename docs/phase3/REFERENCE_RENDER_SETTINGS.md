@@ -16,8 +16,14 @@ departs from what Goo shows by default.
   used, the value the scene had, Goo's default, and the reason.
 - If this Goo build lacks a setting, the setting is listed under
   `settings_missing`, and the check `parity.goo_settings.<scene>` fails.
-  The suite also requires a uniform world colour (see the last table). So a
-  deviation can never be skipped silently.
+  It also fails if a pinned setting reads back with a different value than
+  the one set. The suite also requires a uniform world colour (see the last
+  table). So a deviation can never be skipped silently.
+- The list holds only settings that exist in Goo 4.4.3 and that its legacy
+  EEVEE reads. The first Windows run failed on `eevee.use_motion_blur`, which
+  the list named by mistake: that setting was removed in Blender 4.2.
+  Motion blur was already off through `render.use_motion_blur`, the switch
+  Goo reads, so those renders were made under the documented conditions.
 - Shadow-map sizes come from the scene's Armory render path. The harness saves
   them into the scene (`scene["fuzion_armory"]`), and the Goo render uses
   those values. Both sides then use the same shadow resolution, whatever the
@@ -42,7 +48,8 @@ configuration). **Parity** is what the reference render uses.
 | Shadow cascade size | 1024 | Armory's `rp_shadowmap_cascade` (1024 by default) | as above | — | as above |
 | Sun cascade count | 4 | Armory's `rp_shadowmap_cascades` (4 by default) | as above | — | as above. Cascade split distances still differ; measured in M1. |
 | Ambient occlusion (GTAO) | Off | Off | — | — | Same as the default. Armory's SSAO is a different effect (Phase 5, compositing). |
-| Bloom, SSR, motion blur | Off | Off | — | — | Same as the default. If a project enables them, Armory's own versions are not exact (Phase 5). |
+| Bloom, SSR | Off | Off | — | — | Same as the default. If a project enables them, Armory's own versions are not exact (Phase 5). |
+| Motion blur (`render.use_motion_blur`) | Off | Off | — | — | Same as the default. This is Goo 4.4.3's only motion-blur switch: its legacy EEVEE blurs only when it is on (`scene->r.mode & R_MBLUR` in `gooengine/eevee_engine.cc` and `eevee_motion_blur.cc`). Blender 4.2 removed `eevee.use_motion_blur` and moves its value into this switch when an older file loads (`versioning_400.cc`), so there is no separate EEVEE setting to pin. If a project enables it, Armory's motion blur is not exact (Phase 5). |
 | Volumetric lights | **On** | Off | Parity scenes have no volumes; the setting only affects volumes | Lights scatter in volume materials | No volumes in Phase 3 (matrix row). |
 | Transparent film | Off | Off | Krom draws an opaque frame | — | Same as the default. |
 | Light threshold | 0.01 | **unchanged** | This setting is part of what Fuzion must reproduce: it sets each light's influence radius and smooth cut-off | Lights fade out smoothly at the distance where their power falls to the threshold | **Yes, from M1** (`fz_influence`). Recorded, not pinned. |

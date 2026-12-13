@@ -1363,7 +1363,9 @@ def exported_irradiance(build_dir):
 
 # Seconds after Krom starts at which the GPU it renders on is sampled (Windows).
 GPU_SAMPLE_AFTER_S = 1.5
-PERF_SECONDS = 4.0
+# Long enough for the GPU sample (nvidia-smi, then 3 one-second counter samples)
+# to fit inside the measured window; the plan's minimum is 4 s and 300 frames.
+PERF_SECONDS = 8.0
 PERF_WARMUP_SECONDS = 2.0
 
 
@@ -1564,8 +1566,15 @@ def run_krom():
     # OUT is emptied at the start of each phase, so cwd starts empty.
     cmd = [krom_path, path, path + '-resources'] + probe_args(probe_json, capture)
     log_path = os.path.join(OUT, 'krom.log')
-    proc = krom_runner.run(cmd, cwd, log_path, ARGS.run_timeout, done_file=done_file(probe_json, capture),
-                           gpu_sample_after=GPU_SAMPLE_AFTER_S)
+    if ARGS.phase.startswith('perf_lights_'):
+        # Sample the GPU inside the probe's frame-time window, not during loading or warm-up.
+        def window_open():
+            return (krom_runner.read_json(progress_json) or {}).get('last_event') == 'timing started'
+        proc = krom_runner.run(cmd, cwd, log_path, ARGS.run_timeout, done_file=done_file(probe_json, capture),
+                               gpu_sample_after=ARGS.run_timeout, gpu_sample_ready=window_open)
+    else:
+        proc = krom_runner.run(cmd, cwd, log_path, ARGS.run_timeout, done_file=done_file(probe_json, capture),
+                               gpu_sample_after=GPU_SAMPLE_AFTER_S)
     rc, stderr_txt = proc['returncode'], proc['stderr_txt']
     errors = krom_runner.script_errors(log_path, stderr_txt)
     game_log = krom_runner.read_text(probe_log) or krom_runner.read_text(log_path)

@@ -1,8 +1,9 @@
 # Fuzion Engine — Phase 3 implementation plan (Fuzion 0.2: NPR lighting)
 
 Status: **approved on 13 December 2026** (decisions D7–D12, §9, with the
-conditions recorded there). **M0 is implemented and awaits its Windows run**
-(`docs/phase3/M0_STATUS.md`); M1–M5 follow, each only after the previous
+conditions recorded there). **M0 is provisional:** its first Windows run had
+3 failures from one test-harness fault, now fixed, and awaits a retest
+(`docs/phase3/M0_STATUS.md`). M1–M5 follow, each only after the previous
 milestone's Windows run has 0 failures on the Fuzion SDK. Phase 2 is validated
 (`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
 does not block this phase (§8).
@@ -526,9 +527,14 @@ is meant to reproduce, and recorded with each render:
 - **Frame times**: vsync off, at least 300 frames and 4 s after a 2 s
   warm-up; mean, p50, p95, p99 and max per phase; 1, 4 and 16 point lights
   plus a shadowed sun; stock in M0, stock vs lit-node material in M5. Each
-  report names the GPU Krom used (measured from Windows' GPU counters, the
-  DXGI adapter list and `nvidia-smi`). The preferred target is the RTX 5070
-  Laptop GPU.
+  report names the GPU Krom used, sampled inside the timed window: the
+  adapter that holds Krom's GPU memory, from Windows' per-process counters
+  and the DXGI adapter list, with each adapter's engine load, the adapter
+  that drives the display, `nvidia-smi` and Krom's CPU load also recorded.
+  Engine load alone does not decide: on a hybrid laptop the integrated GPU
+  works for Krom too, copying each frame to the display (first M0 Windows
+  run, `M0_STATUS.md` §4.2). The preferred target is the RTX 5070 Laptop
+  GPU.
 
 ### 6.5 Regression
 
