@@ -668,13 +668,14 @@ def check_parity(args, res, reports, work, blender_info):
     return metrics
 
 
-def known_stock_defect(side, phase, rep, step_name, source='run'):
+def known_stock_defect(side, phase, rep, step_name, source='run', detail=None):
     """The documented stock defect a failed stock runtime step shows, or None.
 
     C10: the stock game crashed loading JSON scene data (every step of that
     run fails with it). C12: the physics check fails because the stock export
     put PhysBox at the last baked frame's height (only when the same report's
-    transform check found that)."""
+    transform check found that, and only when the check ran: a check the run
+    never reached is not explained by C12)."""
     if side != 'stock':
         return None
     run = (rep or {}).get(source) or {}
@@ -682,7 +683,8 @@ def known_stock_defect(side, phase, rep, step_name, source='run'):
     if phase in JSON_RUNTIME_PHASES and (run.get('c10_signature') or C10_SIGNATURE.search(errors)):
         first = krom_runner.first_error_line(errors)
         return f'known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): {first.strip()[:200]}'
-    if step_name.endswith(': physics_fall') and step_ok(rep, C12_STEP) is False:
+    if step_name.endswith(': physics_fall') and step_ok(rep, C12_STEP) is False and \
+            not (detail or '').startswith('not reached'):
         return f'{C12_TEXT}: {step_detail(rep, C12_STEP)}'
     return None
 
@@ -697,7 +699,8 @@ def check_runtime(res, reports):
                     headless = name.startswith('headless:')
                     slug = re.sub(r'[^a-z0-9]+', '_', name.lower().replace('runtime:', '').replace('headless:', '')).strip('_')
                     cid = f"{'headless' if headless else 'runtime'}.{side}.{phase}.{slug}"
-                    known = None if s['ok'] else known_stock_defect(side, phase, rep, name, 'headless' if headless else 'run')
+                    known = None if s['ok'] else known_stock_defect(side, phase, rep, name, 'headless' if headless else 'run',
+                                                                    s.get('detail'))
                     if not s['ok'] and known and not name.startswith('khamake compile'):
                         res.add(cid, 'xfail', f"{known}; {s.get('detail') or ''}".rstrip('; '))
                     else:
@@ -930,6 +933,12 @@ def main(argv=None):
 
     res = Results()
     print('== unit tests', flush=True)
+    # The Node.js unit tests use --node, else the Fuzion SDK's own Node.
+    sys.path.insert(0, os.path.join(HERE, 'iron_loader'))
+    import iron_loader
+    node = iron_loader.find_node(os.path.abspath(args.fuzion_sdk), args.node) if args.fuzion_sdk else args.node
+    if node:
+        os.environ['FUZION_NODE'] = os.path.abspath(node) if os.path.exists(node) else node
     unit_tests(res)
     if args.unit_only:
         c = res.counts()

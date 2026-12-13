@@ -645,13 +645,70 @@ class NodeScripts(unittest.TestCase):
                              (r'\.flat(Map)?\(', 'Array.flat (Node 11)'), (r'\bfromEntries\b', 'Object.fromEntries (Node 12)')):
                 self.assertNotRegex(code, bad, f'{os.path.basename(p)} uses {why}')
 
+    @staticmethod
+    def node():
+        import shutil
+        return os.environ.get('FUZION_NODE') or shutil.which('node')
+
+    def run_fake_game(self, js, *extra):
+        import json
+        import subprocess
+        node = self.node()
+        if not node:
+            self.skipTest('no Node.js (--node, the SDK\'s nodejs folder or PATH)')
+        tmp = tempfile.mkdtemp(prefix='fuzion-unit-headless-')
+        krom = os.path.join(tmp, 'krom')
+        os.makedirs(krom)
+        with open(os.path.join(krom, 'krom.js'), 'w') as f:
+            f.write(js)
+        report = os.path.join(tmp, 'report.json')
+        r = subprocess.run([node, os.path.join(HERE, 'headless_krom', 'headless_krom.js'), krom, report,
+                            '--frames', '50'] + list(extra), capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(report, encoding='utf-8') as f:
+            return json.load(f)
+
+    # A fake game that clears a w x h render target to 0xFF2060A0 (ARGB) and
+    # reads it into a buffer of `size` bytes, as Kha's Image does on Krom.
+    READ_GAME = (
+        'Krom.init("Fake", 320, 240);\n'
+        'var rt = Krom.createRenderTarget(%d, %d, 0, 0, 0);\n'
+        'var image = { renderTarget_: rt };\n'
+        'Krom.setCallback(function () {\n'
+        '  Krom.begin(image, null); Krom.clear(1, 0xFF2060A0, 0, 0); Krom.end();\n'
+        '  var buf = new ArrayBuffer(%d);\n'
+        '  Krom.getRenderTargetPixels(rt, buf);\n'
+        '  Krom.log("bytes " + Array.prototype.slice.call(new Uint8Array(buf)).join(","));\n'
+        '  Krom.requestShutdown();\n'
+        '});\n')
+
+    def test_headless_models_direct3d11_row_padding(self):
+        # Enough room: rows of 4 pixels take 256 bytes (16 pixel bytes, then padding).
+        rep = self.run_fake_game(self.READ_GAME % (4, 2, 600))
+        self.assertEqual(rep['native_errors'], [])
+        self.assertIsNone(rep['stopped'])
+        data = [int(x) for x in next(ln for ln in rep['log'] if ln.startswith('bytes '))[6:].split(',')]
+        self.assertEqual(data[:16], [0x20, 0x60, 0xA0, 0xFF] * 4)
+        self.assertEqual(data[16:256], [0xCD] * 240)
+        self.assertEqual(data[256:260], [0x20, 0x60, 0xA0, 0xFF])
+        self.assertEqual(data[512:], [0] * 88)  # past the copy: untouched
+        # Tight rows (as OpenGL): 4 x 4 x 4 bytes fit a 64-byte buffer.
+        rep = self.run_fake_game(self.READ_GAME % (4, 4, 64), '--row-pitch-align', '1')
+        self.assertEqual(rep['native_errors'], [])
+
+    def test_headless_stops_at_a_buffer_overrun(self):
+        # What Kha's Image.getPixels() does for a 4 x 4 target: a 64-byte buffer.
+        rep = self.run_fake_game(self.READ_GAME % (4, 4, 64))
+        self.assertEqual(len(rep['native_errors']), 1)
+        self.assertIn('copies 1024 bytes (256 per row) into a buffer of 64', rep['native_errors'][0])
+        self.assertIn('would corrupt its heap', rep['stopped'])
+
     def test_headless_runner_with_a_fake_game(self):
         import json
-        import shutil
         import subprocess
-        node = shutil.which('node')
+        node = self.node()
         if not node:
-            self.skipTest('no node on PATH')
+            self.skipTest('no Node.js (--node, the SDK\'s nodejs folder or PATH)')
         tmp = tempfile.mkdtemp(prefix='fuzion-unit-headless-')
         krom = os.path.join(tmp, 'krom')
         os.makedirs(krom)
@@ -686,6 +743,64 @@ class NodeScripts(unittest.TestCase):
         self.assertIn('boom at frame 3', rep['exceptions'][0])
         with open(out, encoding='utf-8') as f:
             self.assertEqual(f.read(), 'hi')
+
+
+class KromExit(unittest.TestCase):
+    def setUp(self):
+        import krom_runner
+        self.kr = krom_runner
+
+    def test_windows_crash_codes(self):
+        self.assertIn('STATUS_HEAP_CORRUPTION', self.kr.describe_returncode(0xC0000374))
+        self.assertIn('STATUS_ACCESS_VIOLATION', self.kr.describe_returncode(-1073741819))  # signed form
+        self.assertTrue(self.kr.crashed(0xC0000409))
+        self.assertIn('0xC0000999', self.kr.describe_returncode(0xC0000999))
+
+    def test_normal_and_runner_endings(self):
+        self.assertEqual(self.kr.describe_returncode(0), 'exit code 0 (Krom quit normally)')
+        self.assertFalse(self.kr.crashed(0))
+        self.assertEqual(self.kr.describe_returncode('stopped after the 120 s timeout'), 'stopped after the 120 s timeout')
+        self.assertFalse(self.kr.crashed('stopped after the 120 s timeout'))
+        self.assertEqual(self.kr.describe_returncode(3), 'exit code 3')
+
+    def test_read_json_tolerates_partial_files(self):
+        tmp = tempfile.mkdtemp(prefix='fuzion-unit-json-')
+        p = os.path.join(tmp, 'progress.json')
+        with open(p, 'w') as f:
+            f.write('{"frames": 3, "ste')
+        self.assertIsNone(self.kr.read_json(p))
+        self.assertIsNone(self.kr.read_json(p + '.missing'))
+        with open(p, 'w') as f:
+            f.write('{"frames": 3}')
+        self.assertEqual(self.kr.read_json(p), {'frames': 3})
+
+
+class ProbeSource(unittest.TestCase):
+    """engine/haxe/FuzionProbe.hx, the trait the harness puts into its test games."""
+
+    PATH = os.path.join(REPO, 'engine', 'haxe', 'FuzionProbe.hx')
+
+    def code_lines(self):
+        with open(self.PATH, encoding='utf-8') as f:
+            text = f.read()
+        text = re.sub(r'/\*\*.*?\*\*/', '', text, flags=re.S)  # doc comments
+        return [ln.split('//', 1)[0].rstrip() for ln in text.splitlines()]
+
+    def test_no_render_target_read_through_getpixels(self):
+        # Fuzion C13: Image.getPixels() gives Kinc's Direct3D 11 backend a buffer
+        # without room for row padding. Only the non-Krom fallback may use it.
+        lines = self.code_lines()
+        uses = [i for i, ln in enumerate(lines) if re.search(r'\.getPixels\(', ln)]
+        self.assertEqual(len(uses), 1, [lines[i] for i in uses])
+        self.assertEqual(lines[uses[0] - 1].strip(), '#else')
+        reads = [ln.strip() for ln in lines if 'Krom.getRenderTargetPixels(' in ln]
+        self.assertEqual(len(reads), 2)
+
+    def test_progress_and_final_result_files(self):
+        code = '\n'.join(self.code_lines())
+        self.assertIn('".progress.json"', code)
+        self.assertIn('saveText(probePath, haxe.Json.stringify(res))', code)
+        self.assertIn('".level2.json"', code)
 
 
 class ParityTools(unittest.TestCase):

@@ -90,7 +90,23 @@ invalidation deletes exported shaders during the export (H1,
     error becomes the step's detail. If the game does not start, the detail
     names the files Kha could not load, or the last line the game logged.
   - The capture must not be a single colour. `capture.ppm.diag.json` records
-    its min, max and mean, the attempts and a render-target read-back test.
+    its min, max and mean, the attempts, a render-target read-back test, and
+    how many bytes Krom copies per row (`row_bytes`, and `row_bytes_4px` for
+    C13).
+  - The probe never reads a render target with `getPixels()`: on Direct3D 11
+    that can overrun its buffer (C13). It reads into a buffer with room for
+    row padding and de-strides by the measured row size.
+  - The probe rewrites a progress file, `probe.json.progress.json` (or
+    `capture.ppm.progress.json`), after every step and every half second:
+    frames, game time, step reached, last event, irradiance and the checks
+    made so far. When Krom ends early, the checks it did make are taken from
+    there, and every check it never reached fails as `not reached`, with
+    how the run ended.
+  - Krom's exit code is decoded (Windows NTSTATUS codes such as
+    `0xC0000374 STATUS_HEAP_CORRUPTION`, POSIX signals). The step
+    `Krom quit by itself (exit code 0)` fails on any other ending: the probe
+    ends every run itself. On Windows, the crash dialog is switched off for
+    Krom so that a crash ends the run at once.
   - `report.json` records the Haxe classpaths of the build (`compile.iron_source`),
     which show where Iron was compiled from.
 

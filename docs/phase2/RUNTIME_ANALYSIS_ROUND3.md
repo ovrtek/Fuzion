@@ -148,6 +148,11 @@ exactly 50% identical pixels: the black half of the checker.
 - `runtime.<side>.<phase>.frame_captured` now fails when the captured frame
   is a single colour. The detail gives the frame's min, max and mean, and a
   render-target read-back self-test (`capture.ppm.diag.json`).
+
+  > **Correction (round 4).** This self-test read a 4×4 render target with
+  > `getPixels()`. On Direct3D 11 that read overruns its buffer when the
+  > driver pads rows (C13), and it most likely caused the early ends of your
+  > third run (H2). It has been replaced; see `RUNTIME_ANALYSIS_ROUND4.md`.
 - The probe retries a uniform capture up to six times, 0.25 s apart, before
   saving it.
 
