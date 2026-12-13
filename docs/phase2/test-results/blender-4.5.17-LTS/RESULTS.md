@@ -1,11 +1,11 @@
 # Fuzion regression results - blender-4.5.17-LTS
 
-- Date (UTC): 2026-12-13T07:37:26+00:00
+- Date (UTC): 2026-12-13T14:38:10+00:00
 - Blender build: 4.5.17 LTS (no Goo Engine nodes)
 - Stock SDK copy: /tmp/claude-0/s/417775232687/scratchpad/final-v4-45/stock-sdk
 - Fuzion SDK: /tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-v4 (Fuzion commit aa54109fce1bdf1a09e520c6abd931e427ef38fd-dirty)
 - Phases: gameplay_forward, gameplay_deferred, gameplay_binary, materials, npr_twirl; target krom; compile True; run False; headless True (stand-in shader/image tools); world probes off
-- Totals: **175 passed, 0 failed, 6 skipped, 19 expected failures (known stock defects), 0 informational**
+- Totals: **190 passed, 0 failed, 6 skipped, 33 expected failures (known stock defects), 0 informational**
 - Failures on the Fuzion SDK: **0**; on the stock reference: 0 (XFAIL = the stock copy shows a documented defect that Fuzion fixes)
 
 | Test | Result | Detail |
@@ -23,6 +23,9 @@
 | `unit.ExtensionPackage.test_parse_twirl_emits_call_and_function` | PASS |  |
 | `unit.ExtensionPackage.test_register_material_nodes` | PASS |  |
 | `unit.IronLoaderRules.test_rules` | PASS |  |
+| `unit.KromExit.test_normal_and_runner_endings` | PASS |  |
+| `unit.KromExit.test_read_json_tolerates_partial_files` | PASS |  |
+| `unit.KromExit.test_windows_crash_codes` | PASS |  |
 | `unit.KromLogs.test_asset_errors_lf_and_crlf` | PASS |  |
 | `unit.KromLogs.test_first_error_line_skips_the_source_excerpt` | PASS |  |
 | `unit.KromLogs.test_probe_lines_are_filtered_from_the_probe_log` | PASS |  |
@@ -30,7 +33,9 @@
 | `unit.KromRunner.test_probe_log_file_is_read` | PASS |  |
 | `unit.KromRunner.test_startup_exception_is_collected_and_krom_stopped_early` | PASS |  |
 | `unit.KromRunner.test_stdout_traces_on_linux` | PASS |  |
+| `unit.NodeScripts.test_headless_models_direct3d11_row_padding` | PASS |  |
 | `unit.NodeScripts.test_headless_runner_with_a_fake_game` | PASS |  |
+| `unit.NodeScripts.test_headless_stops_at_a_buffer_overrun` | PASS |  |
 | `unit.NodeScripts.test_no_syntax_newer_than_node_8` | PASS |  |
 | `unit.ParityTools.test_analytic_reference` | PASS |  |
 | `unit.ParityTools.test_metrics` | PASS |  |
@@ -40,6 +45,8 @@
 | `unit.PatchSeries.test_c10_patch_keeps_armpack_and_converts_json` | PASS |  |
 | `unit.PatchSeries.test_hook_calls_the_package_entry_point` | PASS |  |
 | `unit.PatchSeries.test_patches_touch_only_pinned_files` | PASS |  |
+| `unit.ProbeSource.test_no_render_target_read_through_getpixels` | PASS |  |
+| `unit.ProbeSource.test_progress_and_final_result_files` | PASS |  |
 | `unit.SceneTransformDiff.test_transform_only_and_real_differences` | PASS |  |
 | `unit.TwirlMaths.test_amount_zero_is_identity` | PASS |  |
 | `unit.TwirlMaths.test_centre_is_fixed_point` | PASS |  |
@@ -96,6 +103,7 @@
 | `headless.fuzion.gameplay_forward.game_started_probe_active` | PASS | 238 frames |
 | `headless.fuzion.gameplay_forward.no_script_exceptions` | PASS |  |
 | `headless.fuzion.gameplay_forward.every_file_the_game_requested_exists` | PASS |  |
+| `headless.fuzion.gameplay_forward.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.fuzion.gameplay_forward.the_render_path_draws_draw_calls_issued` | PASS | 11541 indexed draws in 238 frames |
 | `headless.fuzion.gameplay_forward.logic_nodes_on_init` | PASS |  |
 | `headless.fuzion.gameplay_forward.mouse_logic_node` | PASS |  |
@@ -111,6 +119,7 @@
 | `headless.fuzion.gameplay_deferred.game_started_probe_active` | PASS | 238 frames |
 | `headless.fuzion.gameplay_deferred.no_script_exceptions` | PASS |  |
 | `headless.fuzion.gameplay_deferred.every_file_the_game_requested_exists` | PASS |  |
+| `headless.fuzion.gameplay_deferred.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.fuzion.gameplay_deferred.the_render_path_draws_draw_calls_issued` | PASS | 12517 indexed draws in 238 frames |
 | `headless.fuzion.gameplay_deferred.logic_nodes_on_init` | PASS |  |
 | `headless.fuzion.gameplay_deferred.mouse_logic_node` | PASS |  |
@@ -126,6 +135,7 @@
 | `headless.fuzion.gameplay_binary.game_started_probe_active` | PASS | 238 frames |
 | `headless.fuzion.gameplay_binary.no_script_exceptions` | PASS |  |
 | `headless.fuzion.gameplay_binary.every_file_the_game_requested_exists` | PASS |  |
+| `headless.fuzion.gameplay_binary.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.fuzion.gameplay_binary.the_render_path_draws_draw_calls_issued` | PASS | 11541 indexed draws in 238 frames |
 | `headless.fuzion.gameplay_binary.logic_nodes_on_init` | PASS |  |
 | `headless.fuzion.gameplay_binary.mouse_logic_node` | PASS |  |
@@ -141,27 +151,45 @@
 | `headless.fuzion.npr_twirl.game_started_probe_active` | PASS | 242 frames |
 | `headless.fuzion.npr_twirl.no_script_exceptions` | PASS |  |
 | `headless.fuzion.npr_twirl.every_file_the_game_requested_exists` | PASS |  |
+| `headless.fuzion.npr_twirl.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.fuzion.npr_twirl.the_render_path_draws_draw_calls_issued` | PASS | 744 indexed draws in 242 frames |
 | `runtime.stock.gameplay_forward.khamake_compile_krom` | PASS |  |
-| `headless.stock.gameplay_forward.game_started_probe_active` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; returncode 0, 1800 frames, stopped after 1800 frames; script exception: TypeError: a.getFloat32 is not a function |
+| `headless.stock.gameplay_forward.game_started_probe_active` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; returncode 0; the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report; script exception: TypeError: a.getFloat32 is not a function |
 | `headless.stock.gameplay_forward.no_script_exceptions` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; TypeError: a.getFloat32 is not a function |
 | `headless.stock.gameplay_forward.every_file_the_game_requested_exists` | PASS |  |
+| `headless.stock.gameplay_forward.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.stock.gameplay_forward.the_render_path_draws_draw_calls_issued` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no draw call in 1800 frames: Iron's render path never became ready (a shader or other file it loads did not arrive) |
-| `headless.stock.gameplay_forward.logic_nodes_on_init` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function |
-| `headless.stock.gameplay_forward.mouse_logic_node` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function |
-| `headless.stock.gameplay_forward.scene_transition_to_level2` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function |
+| `headless.stock.gameplay_forward.logic_nodes_on_init` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no "FUZION_PROBE logic:init" line; the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.mouse_logic_node` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no "FUZION_PROBE input:mouse" line (the left-mouse logic node did not print); the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.character_movement` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.traits_keyboard` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.object_animation` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.skeletal_animation` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.logic_keyboard_spawn` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.physics_fall` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.logic_gamepad_impulse` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_forward.scene_transition_to_level2` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no Level2 report (probe.json.level2.json); the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
 | `runtime.stock.gameplay_deferred.khamake_compile_krom` | PASS |  |
-| `headless.stock.gameplay_deferred.game_started_probe_active` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; returncode 0, 1800 frames, stopped after 1800 frames; script exception: TypeError: a.getFloat32 is not a function |
+| `headless.stock.gameplay_deferred.game_started_probe_active` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; returncode 0; the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report; script exception: TypeError: a.getFloat32 is not a function |
 | `headless.stock.gameplay_deferred.no_script_exceptions` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; TypeError: a.getFloat32 is not a function |
 | `headless.stock.gameplay_deferred.every_file_the_game_requested_exists` | PASS |  |
+| `headless.stock.gameplay_deferred.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.stock.gameplay_deferred.the_render_path_draws_draw_calls_issued` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no draw call in 1800 frames: Iron's render path never became ready (a shader or other file it loads did not arrive) |
-| `headless.stock.gameplay_deferred.logic_nodes_on_init` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function |
-| `headless.stock.gameplay_deferred.mouse_logic_node` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function |
-| `headless.stock.gameplay_deferred.scene_transition_to_level2` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function |
+| `headless.stock.gameplay_deferred.logic_nodes_on_init` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no "FUZION_PROBE logic:init" line; the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.mouse_logic_node` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no "FUZION_PROBE input:mouse" line (the left-mouse logic node did not print); the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.character_movement` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.traits_keyboard` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.object_animation` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.skeletal_animation` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.logic_keyboard_spawn` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.physics_fall` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.logic_gamepad_impulse` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; not reached: the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
+| `headless.stock.gameplay_deferred.scene_transition_to_level2` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no Level2 report (probe.json.level2.json); the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report |
 | `runtime.stock.gameplay_binary.khamake_compile_krom` | PASS |  |
 | `headless.stock.gameplay_binary.game_started_probe_active` | PASS | 238 frames |
 | `headless.stock.gameplay_binary.no_script_exceptions` | PASS |  |
 | `headless.stock.gameplay_binary.every_file_the_game_requested_exists` | PASS |  |
+| `headless.stock.gameplay_binary.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.stock.gameplay_binary.the_render_path_draws_draw_calls_issued` | PASS | 11554 indexed draws in 238 frames |
 | `headless.stock.gameplay_binary.logic_nodes_on_init` | PASS |  |
 | `headless.stock.gameplay_binary.mouse_logic_node` | PASS |  |
@@ -174,9 +202,10 @@
 | `headless.stock.gameplay_binary.logic_gamepad_impulse` | PASS |  |
 | `headless.stock.gameplay_binary.scene_transition_to_level2` | PASS |  |
 | `runtime.stock.npr_twirl.khamake_compile_krom` | PASS |  |
-| `headless.stock.npr_twirl.game_started_probe_active` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: this.data.raw.ortho.getFloat32 is not a function; returncode 0, 1800 frames, stopped after 1800 frames; script exception: TypeError: this.data.raw.ortho.getFloat32 is not a function |
+| `headless.stock.npr_twirl.game_started_probe_active` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: this.data.raw.ortho.getFloat32 is not a function; returncode 0; the headless run stopped (stopped after 1800 frames) after 1800 frames; the probe wrote no progress report; script exception: TypeError: this.data.raw.ortho.getFloat32 is not a function |
 | `headless.stock.npr_twirl.no_script_exceptions` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: this.data.raw.ortho.getFloat32 is not a function; TypeError: this.data.raw.ortho.getFloat32 is not a function |
 | `headless.stock.npr_twirl.every_file_the_game_requested_exists` | PASS |  |
+| `headless.stock.npr_twirl.render_target_pixel_reads_fit_their_buffers_c13` | PASS |  |
 | `headless.stock.npr_twirl.the_render_path_draws_draw_calls_issued` | XFAIL | known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: this.data.raw.ortho.getFloat32 is not a function; no draw call in 1800 frames: Iron's render path never became ready (a shader or other file it loads did not arrive) |
 | `sdk.iron_source_compiled.fuzion` | PASS | Haxe compiled iron.data.WorldData/Data (Probe) only from /tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-v4/armory/Sources in ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'npr_twirl'] |
 | `c10.krom_js_has_fix.fuzion` | PASS | Data.parseJsonSceneRaw compiled into krom.js of ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'npr_twirl'] |
@@ -185,11 +214,11 @@
 | `c10.loader.rules_match_sceneformat` | PASS | patch converts exactly the 29 typed-array fields of SceneFormat.hx (unreferenced: ['TAnimationTransform.values']) |
 | `c10.loader.irradiance.sh27_json` | PASS | 27 coefficients equal the file (float32), padding 0 |
 | `c10.loader.irradiance.sh28_json_padded` | PASS | 27 coefficients equal the file (float32), padding 0 |
-| `c10.loader.irradiance.sh26_json_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/final-v5-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json" has 26 values, expected 27 |
+| `c10.loader.irradiance.sh26_json_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/final-r4b-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json" has 26 values, expected 27 |
 | `c10.loader.irradiance.sh_json_non_number` | PASS | Scene data (JSON): "irradiance" holds a non-numeric value (x) |
-| `c10.loader.irradiance.sh_json_missing` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/final-v5-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json" has 0 values, expected 27 |
+| `c10.loader.irradiance.sh_json_missing` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/final-r4b-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json" has 0 values, expected 27 |
 | `c10.loader.irradiance.sh27_armpack` | PASS | 27 coefficients equal the file (float32), padding 0 |
-| `c10.loader.irradiance.sh26_armpack_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/final-v5-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm" has 26 values, expected 27 |
+| `c10.loader.irradiance.sh26_armpack_truncated` | PASS | Probe "World": irradiance data "/tmp/claude-0/s/417775232687/scratchpad/final-r4b-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm" has 26 values, expected 27 |
 | `c10.loader.fuzion.scenes.gameplay_forward` | PASS | 20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load |
 | `c10.loader.fuzion.scenes.gameplay_deferred` | PASS | 20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load |
 | `c10.loader.fuzion.scenes.gameplay_binary` | PASS | 20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load |

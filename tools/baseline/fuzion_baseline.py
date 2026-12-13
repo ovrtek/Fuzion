@@ -1096,6 +1096,7 @@ def run_krom():
     probe_json = os.path.join(OUT, 'probe.json')
     capture = os.path.join(OUT, 'capture.ppm')
     probe_log = (probe_json if gameplay else capture) + '.log'
+    progress_json = (probe_json if gameplay else capture) + '.progress.json'
     cwd = os.path.join(OUT, 'krom-cwd')
     # OUT is emptied at the start of each phase, so cwd starts empty.
     cmd = [krom_path, path, path + '-resources']
@@ -1107,7 +1108,9 @@ def run_krom():
     rc, stderr_txt = proc['returncode'], proc['stderr_txt']
     errors = krom_runner.script_errors(log_path, stderr_txt)
     game_log = krom_runner.read_text(probe_log) or krom_runner.read_text(log_path)
-    run = {'command': cmd, 'cwd': cwd, 'returncode': rc, 'seconds': proc['seconds'], 'log': log_path,
+    run = {'kind': 'krom', 'command': cmd, 'cwd': cwd, 'returncode': rc, 'seconds': proc['seconds'], 'log': log_path,
+           'end': krom_runner.describe_returncode(rc), 'crashed': krom_runner.crashed(rc),
+           'progress': krom_runner.read_json(progress_json),
            'probe_log': probe_log if os.path.isfile(probe_log) else None,
            'probe_lines': krom_runner.probe_lines(log_path, probe_log)[:200],
            'asset_errors': krom_runner.asset_errors(game_log)[:50],
@@ -1117,12 +1120,11 @@ def run_krom():
            'capture': capture if os.path.isfile(capture) else None}
     for key, f in (('probe', probe_json), ('frame_timings', capture + '.json'), ('capture_diag', capture + '.diag.json')):
         if os.path.isfile(f):
-            with open(f, encoding='utf-8') as fh:
-                run[key] = json.load(fh)
+            run[key] = krom_runner.read_json(f)
     REPORT['run'] = run
     first_error_line = krom_runner.first_error_line(errors) or None
     started = 'FUZION_PROBE start' in '\n'.join(run['probe_lines'])
-    why = f'returncode {rc}; no probe output'
+    why = f'{run_end_text(run)}; no probe output'
     if first_error_line:
         why += f'; script exception: {first_error_line}'
     elif run['asset_errors']:
@@ -1138,33 +1140,101 @@ def run_krom():
         evaluate_gameplay('runtime: ', run, probe_json, build_dir)
     step('runtime: frame captured', run['capture'] is not None and not (run.get('capture_diag') or {}).get('uniform'),
          capture_detail(run))
+    # The probe ends every run itself (Krom.requestShutdown): from Level2 in
+    # gameplay phases, after --fuzion-seconds in capture-only phases. Any other
+    # end (a native crash, the runner's timeout) leaves the run unfinished.
+    step('runtime: Krom quit by itself (exit code 0)', rc == 0,
+         None if rc == 0 else run_end_text(run))
     return started
+
+
+# The gameplay checks FuzionProbe reports (engine/haxe/FuzionProbe.hx, runStep).
+PROBE_CHECKS = ('character_movement', 'traits_keyboard', 'object_animation', 'skeletal_animation',
+                'logic_keyboard_spawn', 'physics_fall', 'logic_gamepad_impulse')
+NOT_REACHED = 'not reached: '
+
+
+def run_end_text(run):
+    """How a run ended and how far the probe got: the detail for a step whose
+    runtime assertion never executed."""
+    if run.get('kind') == 'headless':
+        end = (f"the headless run stopped ({run['stopped']})" if run.get('stopped')
+               else 'the headless run ended when the game quit') + f" after {run.get('frames')} frames"
+    else:
+        rc = run.get('returncode')
+        desc = krom_runner.describe_returncode(rc)
+        end = f'Krom was {desc}' if isinstance(rc, str) or desc.startswith('killed') else f'Krom ended with {desc}'
+        if run.get('seconds') is not None:
+            end += f" after {run['seconds']} s"
+    parts = [end]
+    p = run.get('progress')
+    if p:
+        text = (f"the probe's last progress report: {p.get('frames')} frames, game time {p.get('game_time_s')} s, "
+                f"{p.get('real_time_s')} s after its first frame")
+        if p.get('steps'):
+            text += f", {p.get('step')} of {p.get('steps')} steps done"
+        if p.get('last_event'):
+            text += f", last event: {p['last_event']}"
+        parts.append(text)
+    else:
+        parts.append('the probe wrote no progress report')
+    last = (run.get('last_log_lines') or [None])[-1]
+    if last:
+        parts.append(f'last log line: {last[:160]}')
+    return '; '.join(parts)
 
 
 def capture_detail(run):
     diag = run.get('capture_diag') or {}
     if run.get('capture') is None:
-        return 'no capture written'
+        return 'no capture written; ' + run_end_text(run)
     if not diag:
         return None
     text = (f"{diag.get('width')}x{diag.get('height')}, attempt {diag.get('attempts')}, "
             f"rgba min {diag.get('min_rgba')} max {diag.get('max_rgba')} mean {diag.get('mean_rgba')}, "
             f"read-back test {diag.get('readback_test')}")
+    rb, r4 = diag.get('row_bytes'), diag.get('row_bytes_4px')
+    if rb:
+        text += f"; Krom copies {rb.get('copied')} bytes per {rb.get('width')}-pixel row (tight: {rb.get('tight')})"
+    if r4:
+        text += (f", {r4.get('copied')} per 4-pixel row (tight: 16; a 4x4 getPixels() overruns its buffer by "
+                 f"{r4.get('getpixels_overrun_4x4')} bytes: C13)")
     return ('uniform frame (nothing rendered or read back): ' + text) if diag.get('uniform') else text
 
 
 def evaluate_gameplay(prefix, run, probe_json, build_dir):
-    """Steps for the probe's gameplay results (real Krom or headless)."""
+    """Steps for the probe's gameplay results (real Krom or headless).
+
+    Every check the probe makes is listed, also when the run ended before the
+    probe got to it: such a step fails with "not reached" and how the run
+    ended. A check the probe made before the run ended counts: its result is
+    taken from the progress report when the final result file is missing."""
     lines = '\n'.join(run['probe_lines'])
-    step(prefix + 'logic nodes On Init', 'FUZION_PROBE logic:init' in lines)
-    step(prefix + 'mouse -> logic node', 'FUZION_PROBE input:mouse' in lines)
-    for c in (run.get('probe') or {}).get('checks', []):
-        step(f"{prefix}{c['id']}", c['ok'], None if c['ok'] else c['description'])
-    step(prefix + 'scene transition to Level2', os.path.isfile(probe_json + '.level2.json'))
+    probe = run.get('probe') or {}
+    progress = run.get('progress') or {}
+    end = run_end_text(run)
+    ok = 'FUZION_PROBE logic:init' in lines
+    step(prefix + 'logic nodes On Init', ok, None if ok else 'no "FUZION_PROBE logic:init" line; ' + end)
+    ok = 'FUZION_PROBE input:mouse' in lines
+    step(prefix + 'mouse -> logic node', ok,
+         None if ok else 'no "FUZION_PROBE input:mouse" line (the left-mouse logic node did not print); ' + end)
+    checks = probe.get('checks') if probe else progress.get('checks')
+    by_id = {c['id']: c for c in (checks or [])}
+    for cid in list(PROBE_CHECKS) + [c for c in by_id if c not in PROBE_CHECKS]:
+        c = by_id.get(cid)
+        if c is None:
+            step(f'{prefix}{cid}', False, NOT_REACHED + end)
+        else:
+            step(f'{prefix}{cid}', c['ok'], None if c['ok'] else c['description'])
+    ok = os.path.isfile(probe_json + '.level2.json')
+    step(prefix + 'scene transition to Level2', ok,
+         None if ok else f'no Level2 report ({os.path.basename(probe_json)}.level2.json); ' + end)
     irr_file, irr_expected = exported_irradiance(build_dir)
     if irr_file:
-        got = (run.get('probe') or {}).get('world_irradiance')
+        got = probe.get('world_irradiance') if probe else progress.get('world_irradiance')
         problems = irradiance_problems(irr_file, irr_expected, got)
+        if got is None:
+            problems = [problems[0] + '; ' + end]
         REPORT.setdefault('irradiance_check', {})[prefix.strip(': ')] = {
             'file': irr_file, 'exported': irr_expected, 'runtime': got}
         step(prefix + 'world irradiance equals the exported SH coefficients', not problems,
@@ -1223,10 +1293,12 @@ def run_headless():
         with open(report_path, encoding='utf-8') as f:
             hk = json.load(f)
     probe_log = (probe_json if gameplay else capture) + '.log'
-    run = {'command': cmd, 'returncode': rc, 'log': log_path,
+    run = {'kind': 'headless', 'command': cmd, 'returncode': rc, 'log': log_path,
            'probe_lines': krom_runner.probe_lines(log_path, probe_log)[:200],
            'frames': hk.get('frames'), 'stopped': hk.get('stopped'),
            'shutdown_requested': hk.get('shutdown_requested'),
+           'progress': krom_runner.read_json((probe_json if gameplay else capture) + '.progress.json'),
+           'native_errors': hk.get('native_errors', []), 'row_pitch_align': hk.get('row_pitch_align'),
            'missing_files': hk.get('missing_files', []), 'exceptions': hk.get('exceptions', []),
            'unimplemented_krom_calls': hk.get('unimplemented', []),
            'draw_calls': (hk.get('krom_calls') or {}).get('drawIndexedVertices', 0)}
@@ -1234,12 +1306,11 @@ def run_headless():
     run['script_errors'] = errors[:6000]
     run['c10_signature'] = bool(krom_runner.C10_SIGNATURE.search(errors))
     if os.path.isfile(probe_json):
-        with open(probe_json, encoding='utf-8') as f:
-            run['probe'] = json.load(f)
+        run['probe'] = krom_runner.read_json(probe_json)
     REPORT['headless'] = run
     started = 'FUZION_PROBE start' in '\n'.join(run['probe_lines'])
     first = krom_runner.first_error_line(errors) or None
-    why = f"returncode {rc}, {run['frames']} frames, {run['stopped'] or 'quit'}"
+    why = f"returncode {rc}; {run_end_text(run)}"
     if first:
         why += f'; script exception: {first}'
     if run['missing_files']:
@@ -1248,6 +1319,12 @@ def run_headless():
     step('headless: no script exceptions', not errors, first)
     step('headless: every file the game requested exists', not run['missing_files'],
          ', '.join(run['missing_files'][:20]) or None)
+    # Fuzion C13: a render-target read whose copy (RowPitch * height bytes on
+    # Direct3D 11) does not fit its buffer corrupts the native Krom's heap.
+    step('headless: render-target pixel reads fit their buffers (C13)', not run['native_errors'],
+         None if not run['native_errors'] else
+         f"{run['native_errors'][0]} (rows padded to {run['row_pitch_align']} bytes, as Direct3D 11 drivers do; "
+         'Krom would corrupt its heap here)')
     # Iron's RenderPath draws nothing until every shader it started loading
     # has loaded (RenderPath.ready). A shader file that never arrives leaves
     # every frame undrawn: a black window in Krom, with no exception.

@@ -12,17 +12,22 @@ folder inside the phase results, never the SDK's Krom folder):
   stdout as "Trace: <stack>";
 * a script exception during start-up leaves Krom running with a frozen
   (often black) window, so the runner stops it ERROR_GRACE_S seconds after
-  the first exception unless the probe's result file has appeared.
+  the first exception unless the probe's result file has appeared;
+* a native crash leaves no script exception: its exit code says what
+  happened (describe_returncode), and Windows' crash dialog, which would keep
+  a crashed Krom open until the timeout, is switched off for the run.
 
 It also reads the Haxe classpaths khamake used for a build, to show which
 Iron source a build compiled (Iron ships inside the SDK at
 armory/Sources/iron; a project's Libraries/iron or Libraries/armory folder
 would replace it).
 
-Written for Fuzion; MIT, see docs/PROVENANCE.md.
+Provenance: original Fuzion code (docs/PROVENANCE.md).
 """
+import json
 import os
 import re
+import signal
 import subprocess
 import time
 
@@ -40,6 +45,92 @@ def read_text(path):
         return ''
 
 
+# Windows exit codes (NTSTATUS) of processes that crashed.
+NTSTATUS = {
+    0xC0000005: 'STATUS_ACCESS_VIOLATION (native crash: invalid memory access)',
+    0xC0000374: 'STATUS_HEAP_CORRUPTION (native crash: the heap was corrupted)',
+    0xC0000409: 'STATUS_STACK_BUFFER_OVERRUN (native fail-fast: memory corruption detected)',
+    0xC00000FD: 'STATUS_STACK_OVERFLOW (native crash)',
+    0xC000001D: 'STATUS_ILLEGAL_INSTRUCTION (native crash)',
+    0xC0000094: 'STATUS_INTEGER_DIVIDE_BY_ZERO (native crash)',
+    0xC0000017: 'STATUS_NO_MEMORY (out of memory)',
+    0xC0000135: 'STATUS_DLL_NOT_FOUND (Krom could not start: a DLL is missing)',
+    0xC0000142: 'STATUS_DLL_INIT_FAILED (Krom could not start)',
+    0xC000013A: 'STATUS_CONTROL_C_EXIT (stopped with Ctrl+C or by closing the console)',
+    0xE06D7363: 'unhandled C++ exception (native crash)',
+    0x80000003: 'STATUS_BREAKPOINT (native crash: breakpoint or abort)',
+    0x40010004: 'DBG_TERMINATE_PROCESS (terminated)',
+}
+
+
+def describe_returncode(rc):
+    """A readable account of how Krom ended: 0, a Windows crash code, a POSIX
+    signal, another exit code, or the runner's own reason for stopping it."""
+    if isinstance(rc, str):
+        return rc
+    if rc is None:
+        return 'no exit code (still running?)'
+    if rc == 0:
+        return 'exit code 0 (Krom quit normally)'
+    if -128 < rc < 0 and os.name != 'nt':  # POSIX: killed by a signal
+        try:
+            return f'killed by signal {signal.Signals(-rc).name}'
+        except ValueError:
+            return f'killed by signal {-rc}'
+    u = rc & 0xFFFFFFFF
+    if u in NTSTATUS:
+        return f'exit code 0x{u:08X} {NTSTATUS[u]}'
+    if u >= 0xC0000000:
+        return f'exit code 0x{u:08X} (a Windows native crash code)'
+    return f'exit code {rc}'
+
+
+def crashed(rc):
+    """True when the exit code is a native crash (not a normal exit or the runner's stop)."""
+    if isinstance(rc, str) or rc is None or rc == 0:
+        return False
+    if -128 < rc < 0 and os.name != 'nt':
+        return -rc in (signal.SIGSEGV, signal.SIGABRT, signal.SIGBUS, signal.SIGILL, signal.SIGFPE)
+    return (rc & 0xFFFFFFFF) >= 0xC0000000 or (rc & 0xFFFFFFFF) in NTSTATUS
+
+
+def no_crash_dialogs():
+    """Windows: makes processes started from now on terminate on a crash
+    instead of waiting in Windows' crash dialog (the error mode is
+    inherited). Returns the previous mode for restore_error_mode, or None."""
+    if os.name != 'nt':
+        return None
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SEM_NOOPENFILEERRORBOX = 0x1, 0x2, 0x8000
+        old = k32.SetErrorMode(0)
+        k32.SetErrorMode(old | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX)
+        return old
+    except Exception:
+        return None
+
+
+def restore_error_mode(old):
+    if old is None or os.name != 'nt':
+        return
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetErrorMode(old)
+    except Exception:
+        pass
+
+
+def read_json(path):
+    """The JSON in path, or None when it is missing or unreadable (a run
+    that ended mid-write can leave a partial file)."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, poll=0.25):
     """Runs cmd in cwd with stdout/stderr to log_path. Returns a dict:
 
@@ -55,7 +146,11 @@ def run(cmd, cwd, log_path, timeout, done_file=None, error_grace=ERROR_GRACE_S, 
     with open(log_path, 'w', encoding='utf-8') as log:
         log.write(' '.join(cmd) + '\n\n')
         log.flush()
-        proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
+        old_mode = no_crash_dialogs()
+        try:
+            proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
+        finally:
+            restore_error_mode(old_mode)
         first_error = None
         while proc.poll() is None:
             now = time.time()

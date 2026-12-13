@@ -44,6 +44,20 @@ import kha.input.KeyCode;
 	told apart from a broken read-back. A uniform frame is retried on later
 	frames, up to 6 times.
 
+	Render-target pixels are never read through kha.Image.getPixels() (Fuzion
+	C13): Kinc's Direct3D 11 backend copies RowPitch * height bytes, RowPitch
+	being the driver's row size including padding, into a buffer that Kha
+	sizes as width * 4 * height bytes. When the driver pads rows, the copy runs
+	past the buffer and corrupts Krom's heap; Krom then dies later, without a
+	script exception. The probe measures how many bytes Krom copies per row and
+	reads into its own buffer, large enough for the padding (readTarget). The
+	diag file records the row sizes measured, including for a 4-pixel-wide
+	target, the size the round-3 probe's self-test used.
+
+	While it runs, the probe also writes <probe or capture file>.progress.json
+	(frames, game and real time, the step reached, results so far) after every
+	step and every half second, so a run that ends early shows how far it got.
+
 	The world's spherical-harmonics irradiance as Iron loaded it is reported
 	as "world_irradiance", for comparison with the exported file (Fuzion C10).
 
@@ -67,6 +81,11 @@ class FuzionProbe extends iron.Trait {
 
 	var captureTries = 0;
 	var authoredPhysZ = Math.NaN;
+	var frames = 0;
+	var realStart = -1.0;
+	var lastProgress = -1.0;
+	var progressPath: String = null;
+	var lastEvent: String = null;
 
 	// Shared by the AVTest and Level2 instances (one JavaScript runtime).
 	// No initializers: __init__ runs before Haxe assigns static initializers.
@@ -74,8 +93,18 @@ class FuzionProbe extends iron.Trait {
 	static var logPath: String;
 	static var logDirty: Int;
 	static var logHooked: Bool;
+	static var lastFlush: Float;
 	static inline var LOG_CAP = 4000;
 	static inline var CAPTURE_TRIES = 6;
+	// Seconds between log rewrites for ordinary lines (probe lines and asset
+	// errors are written at once): the log file is rewritten whole each time.
+	static inline var FLUSH_INTERVAL = 0.25;
+	static inline var PROGRESS_INTERVAL = 0.5;
+	// Bytes allowed past width * 4 per row, and after the last row, when
+	// reading render targets (driver row padding is far smaller).
+	static inline var ROW_SLACK = 4096;
+	static inline var READ_MARGIN = 65536;
+	static var STEP_TIMES = [0.2, 0.3, 0.8, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.5, 2.6, 2.9, 3.2, 3.4];
 
 	// Runs when krom.js loads, before Kha and Iron start, so that asset errors
 	// raised while the first scene loads are kept too.
@@ -111,6 +140,7 @@ class FuzionProbe extends iron.Trait {
 		readArgs();
 		if (probePath == null && capturePath == null) return;
 		if (logHooked != true) captureTraces();
+		progressPath = (probePath != null ? probePath : capturePath) + ".progress.json";
 		notifyOnInit(function() {
 			var name = Scene.active.raw.name;
 			// JSON builds name the scene "Level2.json", binary builds "Level2".
@@ -141,12 +171,15 @@ class FuzionProbe extends iron.Trait {
 		if (logLines.length >= LOG_CAP && !probeLine) return;
 		logLines.push(line);
 		logDirty++;
-		if (probeLine || line.indexOf("Could not") >= 0 || line.indexOf("rror") >= 0 || logDirty >= 25) flushLog();
+		// Ordinary lines are written by onRender at most every FLUSH_INTERVAL
+		// seconds (or here, every 200 lines, before rendering starts).
+		if (probeLine || line.indexOf("Could not") >= 0 || logDirty >= 200) flushLog();
 	}
 
 	static function flushLog() {
 		if (logLines == null || logPath == null) return;
 		logDirty = 0;
+		lastFlush = kha.Scheduler.realTime();
 		saveText(logPath, logLines.join("\n") + "\n");
 	}
 
@@ -164,12 +197,16 @@ class FuzionProbe extends iron.Trait {
 	function onRender(g: kha.graphics4.Graphics) {
 		var now = kha.Scheduler.time();
 		var real = kha.Scheduler.realTime();
-		if (t0 < 0) t0 = now;
+		if (t0 < 0) {
+			t0 = now;
+			realStart = real;
+		}
 		var t = now - t0;
+		frames++;
 		if (lastReal >= 0 && t > 0.5 && !finished) frameMs.push((real - lastReal) * 1000.0);
 		lastReal = real;
 
-		if (logDirty > 0) flushLog();
+		if (logDirty > 0 && !(real - lastFlush < FLUSH_INTERVAL)) flushLog();
 
 		if (isLevel2) {
 			if (t > 0.5 && !finished) {
@@ -184,6 +221,7 @@ class FuzionProbe extends iron.Trait {
 		if (capturePath != null && !captured && t > 1.0 + captureTries * 0.25) {
 			captureTries++;
 			captured = capture(captureTries == CAPTURE_TRIES);
+			writeProgress(t, kha.Scheduler.realTime(), captured ? "captured" : "capture attempt " + captureTries + " uniform");
 		}
 
 		if (probePath != null) {
@@ -192,16 +230,43 @@ class FuzionProbe extends iron.Trait {
 		else if (t > runSeconds && !finished) {
 			finished = true;
 			writeTimings(capturePath + ".json");
+			writeProgress(t, real, "finished");
 			shutdown();
 		}
+		if (!finished && !(real - lastProgress < PROGRESS_INTERVAL)) writeProgress(t, real, null);
+	}
+
+	// How far the probe got, rewritten after every step and every
+	// PROGRESS_INTERVAL seconds: shows where a run that ended early stopped.
+	function writeProgress(t: Float, real: Float, event: String) {
+		lastProgress = real;
+		if (event != null) lastEvent = event;
+		var p = {
+			frames: frames,
+			game_time_s: Math.round(t * 1000) / 1000,
+			real_time_s: Math.round((real - realStart) * 1000) / 1000,
+			step: stepIndex,
+			steps: probePath != null ? STEP_TIMES.length : 0,
+			next_step_at_s: probePath != null && stepIndex < STEP_TIMES.length ? STEP_TIMES[stepIndex] : null,
+			captured: captured,
+			capture_tries: captureTries,
+			last_event: lastEvent,
+			world_irradiance: Reflect.field(res, "world_irradiance"),
+			checks: Reflect.field(res, "checks")
+		};
+		saveText(progressPath, haxe.Json.stringify(p));
 	}
 
 	// One step per frame at most, so key down and key up land in different frames.
 	function runSteps(t: Float) {
-		var schedule = [0.2, 0.3, 0.8, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.5, 2.6, 2.9, 3.2, 3.4];
-		if (stepIndex >= schedule.length || t < schedule[stepIndex]) return;
+		if (stepIndex >= STEP_TIMES.length || t < STEP_TIMES[stepIndex]) return;
 		var s = stepIndex;
 		stepIndex++;
+		runStep(s);
+		writeProgress(t, kha.Scheduler.realTime(), "step " + s);
+	}
+
+	function runStep(s: Int) {
 		var kb = Input.getKeyboard();
 		var mouse = Input.getMouse();
 		var pad = Input.getGamepad(0);
@@ -335,10 +400,14 @@ class FuzionProbe extends iron.Trait {
 	function capture(last: Bool): Bool {
 		var w = iron.App.w();
 		var h = iron.App.h();
+		// Bytes per row as Krom copies them (see C13 in the class comment).
+		var row = measureRow(w);
+		var stride = row.rowBytes >= w * 4 ? row.rowBytes : w * 4;
 		var target = kha.Image.createRenderTarget(w, h, kha.graphics4.TextureFormat.RGBA32,
 			kha.graphics4.DepthStencilFormat.DepthOnly);
 		iron.RenderPath.active.renderFrame(target.g4);
-		var px = target.getPixels();
+		var px = readTarget(target, stride);
+		target.unload();
 		var flip = kha.Image.renderTargetsInvertedY();
 		var header = haxe.io.Bytes.ofString("P6\n" + w + " " + h + "\n255\n");
 		var out = haxe.io.Bytes.alloc(header.length + w * h * 3);
@@ -350,7 +419,7 @@ class FuzionProbe extends iron.Trait {
 		for (y in 0...h) {
 			var sy = flip ? (h - 1 - y) : y;
 			for (x in 0...w) {
-				var i = (sy * w + x) * 4;
+				var i = sy * stride + x * 4;
 				for (c in 0...4) {
 					var b = px.get(i + c);
 					if (b < mins[c]) mins[c] = b;
@@ -368,6 +437,8 @@ class FuzionProbe extends iron.Trait {
 			return false;
 		}
 		var n = Math.max(1, w * h);
+		// The size the round-3 probe's self-test read with getPixels() (4 x 4).
+		var row4 = measureRow(4);
 		var diag = {
 			attempts: captureTries,
 			width: w,
@@ -377,29 +448,62 @@ class FuzionProbe extends iron.Trait {
 			min_rgba: mins,
 			max_rgba: maxs,
 			mean_rgba: [for (c in 0...4) Math.round(sums[c] / n * 100) / 100],
-			readback_test: readbackTest()
+			readback_test: {expected_rgba: READBACK_RGBA, got: row.first},
+			row_bytes: {width: w, tight: w * 4, copied: row.rowBytes},
+			row_bytes_4px: {tight: 16, copied: row4.rowBytes,
+				getpixels_overrun_4x4: row4.rowBytes > 16 ? row4.rowBytes * 4 - 64 : 0}
 		};
 		#if kha_krom
 		Krom.fileSaveBytes(capturePath, out.getData());
 		#end
 		saveText(capturePath + ".diag.json", haxe.Json.stringify(diag));
-		trace("FUZION_PROBE captured " + capturePath + " " + w + "x" + h + " invertedY=" + flip + " uniform=" + uniform);
+		trace("FUZION_PROBE captured " + capturePath + " " + w + "x" + h + " invertedY=" + flip + " uniform=" + uniform
+			+ " row bytes " + row.rowBytes + " (tight " + (w * 4) + ")");
 		return true;
 	}
 
-	// Clears a small render target to a known colour and reads it back.
-	static function readbackTest(): Dynamic {
-		try {
-			var rt = kha.Image.createRenderTarget(4, 4, kha.graphics4.TextureFormat.RGBA32);
-			rt.g4.begin();
-			rt.g4.clear(kha.Color.fromBytes(0x20, 0x60, 0xA0, 0xFF));
-			rt.g4.end();
-			var p = rt.getPixels();
-			return {expected_rgba: [0x20, 0x60, 0xA0, 0xFF], got: [p.get(0), p.get(1), p.get(2), p.get(3)]};
+	static var READBACK_RGBA = [0x20, 0x60, 0xA0, 0xFF];
+
+	// Reads a render target into a buffer with room for stride + ROW_SLACK
+	// bytes per row, so a copy of RowPitch * height bytes always fits (C13).
+	static function readTarget(img: kha.Image, stride: Int): haxe.io.Bytes {
+		#if kha_krom
+		var b = haxe.io.Bytes.alloc((stride + ROW_SLACK) * img.height + READ_MARGIN);
+		Krom.getRenderTargetPixels(@:privateAccess img.renderTarget_, b.getData());
+		return b;
+		#else
+		return img.getPixels();
+		#end
+	}
+
+	// Measures how many bytes Krom copies for one row of an RGBA32 render
+	// target of width w: a one-row target, cleared to READBACK_RGBA, is read
+	// into buffers prefilled with two different sentinel bytes; the last byte
+	// that differs from its sentinel in either buffer ends the copy. Also
+	// returns the first pixel read, the read-back self-test.
+	static function measureRow(w: Int): {rowBytes: Int, first: Array<Int>} {
+		#if kha_krom
+		var rt = kha.Image.createRenderTarget(w, 1, kha.graphics4.TextureFormat.RGBA32);
+		rt.g4.begin();
+		rt.g4.clear(kha.Color.fromBytes(READBACK_RGBA[0], READBACK_RGBA[1], READBACK_RGBA[2], READBACK_RGBA[3]));
+		rt.g4.end();
+		var size = w * 4 + ROW_SLACK + READ_MARGIN;
+		var last = -1;
+		var first: Array<Int> = null;
+		for (sentinel in [0x5A, 0xA5]) {
+			var b = haxe.io.Bytes.alloc(size);
+			b.fill(0, size, sentinel);
+			Krom.getRenderTargetPixels(@:privateAccess rt.renderTarget_, b.getData());
+			var i = size - 1;
+			while (i >= 0 && b.get(i) == sentinel) i--;
+			if (i > last) last = i;
+			if (first == null) first = [b.get(0), b.get(1), b.get(2), b.get(3)];
 		}
-		catch (e: Dynamic) {
-			return {error: Std.string(e)};
-		}
+		rt.unload();
+		return {rowBytes: last + 1, first: first};
+		#else
+		return {rowBytes: w * 4, first: null};
+		#end
 	}
 
 	static function mapToObject(m: Map<String, Float>): Dynamic {

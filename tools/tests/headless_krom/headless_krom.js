@@ -1,7 +1,7 @@
 // Fuzion Engine - run a compiled Krom game (krom.js) under Node.js, without a GPU.
 //
 //   node headless_krom.js <krom dir> <report.json> [--frames N] [--seconds S]
-//        [-- <arguments the game sees after the Krom executable>]
+//        [--row-pitch-align BYTES] [-- <arguments the game sees after the Krom executable>]
 //
 // The game's JavaScript (Kha, Iron, Armory, the project's traits and logic
 // nodes, Ammo physics) runs unchanged in its own V8 context, as in Krom, with
@@ -16,6 +16,15 @@
 // (rendering, shader compilation, captured pixels, native errors, audio).
 // It is a diagnostic aid; the real Krom run stays the acceptance test.
 //
+// One native behaviour is modelled because it can kill Krom without a script
+// exception (Fuzion C13): Krom.getRenderTargetPixels copies RowPitch * height
+// bytes into the buffer it is given (Kinc's Direct3D 11 backend), RowPitch
+// being the row size rounded up by the driver. The stand-in rounds rows up to
+// --row-pitch-align bytes (default 256, as many Direct3D 11 drivers do; 1 =
+// tight rows, as OpenGL), fills cleared colours and padding (0xCD), and treats
+// a buffer smaller than the copy as the heap overrun it is on Windows: the
+// run stops there and the report names it under native_errors.
+//
 // The report lists every Krom call by name, file requests, log lines,
 // exceptions, frames run and whether the game asked to quit.
 //
@@ -28,7 +37,7 @@ var path = require('path');
 var vm = require('vm');
 
 function usage() {
-	process.stderr.write('usage: node headless_krom.js <krom dir> <report.json> [--frames N] [--seconds S] [-- game args]\n');
+	process.stderr.write('usage: node headless_krom.js <krom dir> <report.json> [--frames N] [--seconds S] [--row-pitch-align BYTES] [-- game args]\n');
 	process.exit(2);
 }
 
@@ -39,9 +48,11 @@ var reportPath = path.resolve(argv[1]);
 var maxFrames = 3000;
 var maxWallSeconds = 300;
 var gameArgs = [];
+var rowPitchAlign = 256;
 for (var i = 2; i < argv.length; i++) {
 	if (argv[i] === '--frames') maxFrames = parseInt(argv[++i], 10);
 	else if (argv[i] === '--seconds') maxWallSeconds = parseFloat(argv[++i]);
+	else if (argv[i] === '--row-pitch-align') rowPitchAlign = Math.max(1, parseInt(argv[++i], 10));
 	else if (argv[i] === '--') { gameArgs = argv.slice(i + 1); break; }
 	else usage();
 }
@@ -54,6 +65,9 @@ var report = {
 	shutdown_requested: false,
 	stopped: null,
 	exceptions: [],
+	native_errors: [],  // what would corrupt memory in the native Krom
+	crashed: null,      // the first of them: the run stops there
+	row_pitch_align: rowPitchAlign,
 	log: [],
 	files: [],          // {call, path, found}
 	missing_files: [],
@@ -111,6 +125,12 @@ var host = {
 		log('HEADLESS_KROM exception: ' + text);
 	},
 	shutdown: function() { report.shutdown_requested = true; },
+	rowPitchAlign: rowPitchAlign,
+	overrun: function(text) {
+		report.native_errors.push(text);
+		if (!report.crashed) report.crashed = text;
+		log('HEADLESS_KROM native buffer overrun: ' + text);
+	},
 	setWindow: function(w) { report.window = w; },
 	args: ['Krom', kromDir, kromDir + '-resources'].concat(gameArgs),
 	filesLocation: kromDir
@@ -123,6 +143,7 @@ var KROM_SOURCE = [
 	'var simTime = 0;',
 	'var win = { w: 1280, h: 720 };',
 	'var callbacks = {};',
+	'var current = null;',  // the render target between begin and end
 	'function toArrayBuffer(buf) {',
 	'  var ab = new ArrayBuffer(buf.length);',
 	'  new Uint8Array(ab).set(buf);',
@@ -219,11 +240,28 @@ var KROM_SOURCE = [
 	'  createTextureFromBytes: function(data, w, h) { return texture(w, h); },',
 	'  createTextureFromBytes3D: function(data, w, h, d) { var t = texture(w, h); t.depth = d; return t; },',
 	'  createTextureFromEncodedBytes: function(data) { var s = imageSize(new Uint8Array(data)); return texture(s[0], s[1]); },',
-	'  createRenderTarget: function(w, h) { return handle("rendertarget", { width: w, height: h }); },',
+	'  createRenderTarget: function(w, h) { return handle("rendertarget", { width: w, height: h, fill: 0 }); },',
+	'  begin: function(target) { current = target && target.renderTarget_ ? target.renderTarget_ : null; },',
+	'  end: function() { current = null; },',
+	'  clear: function(flags, color) { if ((flags & 1) && current) current.fill = color >>> 0; },',
 	'  createRenderTargetCubeMap: function(size) { return handle("rendertargetcube", { width: size, height: size }); },',
 	'  lockTexture: function(t) { return new ArrayBuffer(t.width * t.height * 16); },',
 	'  getTexturePixels: function(t) { return new ArrayBuffer(t.width * t.height * 16); },',
-	'  getRenderTargetPixels: function(rt, ab) { new Uint8Array(ab).fill(0); },',
+	'  getRenderTargetPixels: function(rt, ab) {',
+	'    var tight = rt.width * 4;',
+	'    var pitch = Math.ceil(tight / host.rowPitchAlign) * host.rowPitchAlign;',
+	'    var copy = pitch * rt.height;',
+	'    var u8 = new Uint8Array(ab);',
+	'    if (copy > u8.length) host.overrun("getRenderTargetPixels on a " + rt.width + "x" + rt.height +',
+	'      " render target copies " + copy + " bytes (" + pitch + " per row) into a buffer of " + u8.length);',
+	'    var c = rt.fill >>> 0;',
+	'    var px = [(c >>> 16) & 255, (c >>> 8) & 255, c & 255, c >>> 24];',
+	'    var n = Math.min(copy, u8.length);',
+	'    for (var i = 0; i < n; i++) {',
+	'      var x = i % pitch;',
+	'      u8[i] = x < tight ? px[x & 3] : 0xCD;',
+	'    }',
+	'  },',
 	'  createPipeline: function() { return handle("pipeline"); },',
 	'  getConstantLocation: function(p, name) { return handle("constant", { name: name }); },',
 	'  getTextureUnit: function(p, name) { return handle("textureunit", { name: name }); },',
@@ -301,6 +339,7 @@ catch (e) {
 
 var DT = 1 / 60;
 function step() {
+	if (report.crashed) return finish('stopped where the native Krom would corrupt its heap: ' + report.crashed);
 	if (report.shutdown_requested) return finish(null);
 	if (report.frames >= maxFrames) return finish('stopped after ' + maxFrames + ' frames');
 	if ((Date.now() - started) / 1000 > maxWallSeconds) return finish('stopped after ' + maxWallSeconds + ' s');
