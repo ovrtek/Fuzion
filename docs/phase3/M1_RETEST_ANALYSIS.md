@@ -16,7 +16,7 @@ provisional until a Windows retest reports 0 failures on the Fuzion SDK.
 |---|---|---|---|---|
 | `lit_s2r_atlas_deferred`: three changed states captured identical to the authored state; 20.6 mean ΔE_OK against Goo | **Runtime defect in stock Iron (new C14)**, not the test scene or the probe | `LightObject.updateClusters` computes cluster bounds from the camera's field of view. An orthographic camera has none, so every point and spot light was marked culled. With the shadow-map atlas, culled lights are removed from the light array: only the sun lit the scene, and none of the three changed lights reached the shaders | SDK patch **0010** | **Yes** (Iron runtime) |
 | `lit_s2r_rig_forward`: 5.25–5.50 % of pixels over threshold against Goo (limit 1 %) | **Fuzion shading differences** (2) plus **one test-scene setting** | (a) Goo shades a flat mesh with the face normals of the *deformed* mesh; GPU skinning rotated the rest normals per vertex. (b) Goo draws both sides of a face; Armory culls back faces by default, and the rig's open column shows its inside | Extension (`lighting.py`) and the rig scene (Two-Sided on); a new exporter notice | No (extension only) |
-| A generated vertex shader reads `wposition` before writing it (your ChatGPT lead) | **Genuine stock Armory defect (new C15)** | `make_mesh` writes `eyeDir = eye - wposition;` before `wposition = …` in every forward material's vertex shader | Avoided in lit-node materials (extension). **Not** patched for stock materials: needs your decision (§5) | No |
+| A generated vertex shader reads `wposition` before writing it (your ChatGPT lead) | **Genuine stock Armory defect (new C15)** | `make_mesh` writes `eyeDir = eye - wposition;` before `wposition = …` in every forward material's vertex shader | Avoided in lit-node materials (extension). **Not** patched for stock materials (decided, §5) | No |
 | Shadowed scenes, INFO only (`shadows_forward` up to 63 % over threshold, `shadowspot` 8.4 %, `shadowpoint` 8.2 %) | Not yet explained | — | The harness now writes Goo, Krom and difference side by side, so the next run shows where they differ | No |
 
 The rig failures and the atlas failures have different causes. Neither one
@@ -148,7 +148,8 @@ near −(far − near) and far +(far − near).
 - **The rig scene** now sets the body material's Armory Two-Sided on, to
   match Goo's Backface Culling off. This is a **test-scene condition**,
   documented in `REFERENCE_RENDER_SETTINGS.md`: Fuzion does not yet map
-  Goo's Backface Culling to Armory's Two-Sided automatically (§5).
+  Goo's Backface Culling to Armory's Two-Sided automatically; that mapping
+  is approved for M2 (§5).
 - **Exporter notice:** when a lit-node material's Backface Culling and
   Two-Sided disagree, the export log says so once and names the setting to
   change.
@@ -191,27 +192,22 @@ wposition = vec4(W * spos).xyz;    // …before it is written
   M1's Diffuse-only scenes were not affected by C15, but the Principled scene
   and every future Shader Info material would have been.
 - **Stock materials are not patched.** A fix changes the forward shaders of
-  existing projects, AV TEST included, so it needs your approval (§5). Until
-  then, the suite reports the affected shaders as informational
+  existing projects, AV TEST included. **Decided: no global stock patch**
+  (§5). The suite reports the affected shaders as informational
   (`c15.<side>.<scene>`), and C15 is tracked in the matrix.
 
-## 5. Decisions for you
+## 5. Decisions (made 13 December 2026)
 
-1. **Fix C15 in stock materials** (an SDK patch that writes `wposition`
-   before `eyeDir` in `make_mesh` and `make_finalize`)?
-   - Benefit: correct specular, Fresnel and reflections in forward
-     materials.
-   - Cost: AV TEST's forward materials would look different (their
-     highlights move). Goo-free projects would no longer be byte-identical to
-     stock in forward mode; the identity check would accept exactly that
-     reordering.
-   - Alternative: leave stock as it is and keep C15 tracked.
-2. **Map Goo's Backface Culling to Armory's Two-Sided automatically** for
-   lit-node materials (an exporter hook)?
-   - Benefit: open meshes look as in Goo without a manual setting.
-   - Cost: two-sided materials turn off back-face culling, which costs some
-     fill rate; it changes nothing for Goo-free projects.
-   - Alternative: keep the notice and set Two-Sided by hand.
+1. **C15 in stock materials: no global patch** (plan §9.2, D14). Stock
+   forward materials, AV TEST's included, keep their current behaviour. The
+   lit-node correction stays. C15 stays an outstanding issue in the matrix;
+   an opt-in correction may be proposed later, never on by default.
+2. **Backface Culling → two-sided drawing for lit-node materials: approved
+   for M2** (plan §9.2, D15), not part of this retest. Scope: lit-node
+   materials only; the authored setting decides; no global render setting
+   changes; tested in forward and deferred; frame-time cost measured. Until
+   then the rig scene sets Two-Sided itself and the exporter notes the
+   mismatch.
 
 ## 6. Shadowed scenes (INFO): not yet explained
 

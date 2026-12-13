@@ -461,7 +461,7 @@ only when its Windows run has 0 Fuzion failures.
 |---|---|---|---|---|
 | **M0** | Lighting test foundation | Colour transfer (§3.9); Goo reference-render settings for lit scenes (§6.3); analytic light references; light-animation and fixed-pose capture in the probe; vsync-off timing phase; identity corpus for every light mode | M | Grey ramp: Krom = Goo within 1/255; `fz_sphere_integral` within 1e-3 of Goo's table; Goo-free corpus byte-identical |
 | **M1** | Lit-node infrastructure + Shader to RGB | Patches A–C; light library; light export; Shader to RGB; `fz_forward` in deferred | L | Diffuse BSDF → Shader to RGB → Emission under sun, point and spot, forward and deferred, JSON and binary: Krom vs Goo within tolerance (§6.4), static, moving light and skinned |
-| **M2** | Shader Info + Toon BSDF | Five outputs; per-node groups; Self Shadows provisional (§3.5) | M | Each output as an image: Krom vs Goo and vs analytic; the Goo quirks in §1.1 reproduced; classic toon setups (Shader to RGB or Shader Info → constant ramp) within tolerance |
+| **M2** | Shader Info + Toon BSDF | Five outputs; per-node groups; Self Shadows provisional (§3.5); D13 (a) as patch 0011 (§9.1); Backface Culling → Two-Sided for lit-node materials (D15, §9.2) | M | Each output as an image: Krom vs Goo and vs analytic; the Goo quirks in §1.1 reproduced; classic toon setups (Shader to RGB or Shader Info → constant ramp) within tolerance |
 | **M3** | Light Groups + Light Info | Masks, shadow masks, masked materials lit by Fuzion; Light Info with animated light | M | Three lights × three materials with crossed groups; shadow-group scene; Light Info constant and animated |
 | **M4** | Shadow ID + Self Shadows | Patch E; ID layer; 4-tap compare | L | Self-shadow scene: an object shadowing itself and another; Self Shadows vs Goo; feature off = byte-identical shadow pass. **Needs D12.** |
 | **M5** | Phase 3 validation | NPR Antivirus-style test rig: skinned, toon material, moving sun and point light, gameplay checks still passing; frame times (vsync off) for stock vs lit-node materials at 1, 4 and 16 lights; matrix and docs | M | All lit scenes pass on Windows; gameplay phases still pass; frame-time report |
@@ -652,6 +652,85 @@ more lights than the cap), but does not lift it.
 in M2 as patch 0011. Until then, M1's scenes stay within 4 point/spot lights
 (the largest set, `lights`, has three plus a sun), and `perf_lights_16` is
 described as 16 lights of which 4 are lit.
+
+### 9.2 Decided after the first M1 Windows run (13 December 2026)
+
+**D14: C15 in stock materials. No global patch.** Stock Armory forward
+materials keep their current behaviour, including in AV TEST: the vertex
+shader still reads `wposition` before writing it. Lit-node materials keep
+their own per-fragment view vector, which avoids C15. C15 stays an
+outstanding compatibility issue in the matrix. An explicitly opt-in
+correction may be proposed later; it must not change stock projects by
+default.
+
+**D15: map Goo's Backface Culling to Armory's two-sided drawing, for
+lit-node materials only. Approved; built in M2**, not in the M1 retest build.
+Requirements:
+
+- Only materials on Fuzion's lit-node path. Goo-free projects and every
+  stock material are unchanged (identity scenes).
+- The authored setting decides: Backface Culling off → both sides drawn;
+  on → back faces culled.
+- No global render setting changes (not the render path's culling switch,
+  not other materials).
+- Forward and deferred scenes (`fz_forward`) are tested.
+- The frame-time cost is measured and documented.
+
+Design for M2, from the sources:
+
+- Goo's legacy EEVEE culls a material's back faces only when Backface
+  Culling is on (`eevee_materials.cc`, `MA_BL_CULL_BACKFACE`; hair is never
+  culled). Its shadow pass has no culling at all (`eevee_shadows.cc`), and it
+  ignores Blender's separate shadow setting (`use_backface_culling_shadow`):
+  objects cast shadows from both sides whatever the material says.
+- Armory culls back faces in every context, the shadow map included, unless
+  the material's Two-Sided is on (`exporter.py`: `override_context`
+  `cull_mode: none` for all contexts).
+- So for lit-node materials M2 will set the cull mode per context at export,
+  without changing the material's stored Armory properties:
+  - mesh and `fz_forward` contexts: `none` when Backface Culling is off,
+    Armory's own cull mode otherwise;
+  - shadow-map context: `none` always, to match Goo's shadow pass. This
+    differs from stock Armory only for open meshes; it is listed separately
+    in the matrix and measured.
+  - Armory's Two-Sided, if the author turned it on, is kept (never removed);
+    the exporter notes a conflict with Backface Culling on.
+- The back-face normal flip before the node graph (M1 retest) already
+  applies to any lit-node material drawn two-sided.
+- Not in D15: Blender's Show Backface (`show_transparent_back`) for blended
+  materials, which is a transparency setting, stays in the matrix (C.4).
+- **Performance:** with culling off, back faces of closed meshes are
+  rasterised and, where they are drawn before the front faces, shaded.
+  Expected cost: up to about twice the vertex and rasterisation work for
+  those meshes, and extra fragment shading on overdraw; the shadow map
+  draws both sides. M2 adds a frame-time scene (lit-node meshes, Backface
+  Culling on and off) and reports the difference.
+
+**D15 shadow behaviour approved (13 December 2026).** For lit-node (Goo-node)
+materials, Fuzion reproduces Goo:
+
+- camera pass (mesh and `fz_forward` contexts): the authored Backface
+  Culling setting decides;
+- shadow pass: both sides drawn, whatever Backface Culling says.
+
+Stock Armory materials keep their existing behaviour, and Goo-free projects,
+AV TEST included, stay unchanged (identity scenes).
+
+**M2 tests for D15**, each in forward and deferred projects:
+
+| Scene | Content | Checks |
+|---|---|---|
+| open mesh | An open lit-node mesh (no cap), Backface Culling off and on, under a shadowed sun and a shadowed point or spot light | Export: context cull modes as above; Krom vs Goo, camera view and shadows |
+| closed mesh | A closed lit-node mesh, Backface Culling off and on | Same; the shadow should not change with the setting, in Goo or Krom |
+| mixed | Lit-node and stock materials in one scene, both settings, each casting onto the other | Stock materials' contexts byte-identical to stock Armory; lit-node materials as above; Krom vs Goo |
+
+- **Goo vs Krom shadow comparisons:** `krom_vs_goo` with side-by-side
+  images for every state. Shadow edges keep the M2 `lit_shadows` tolerances
+  (PCF vs EEVEE filtering); the shadow's presence and shape must match.
+- **Performance:** frame times (VSync off, the RTX 5070 Laptop GPU as in M0)
+  for the same scene with Backface Culling on and off, forward and
+  deferred, reporting the camera-pass and shadow-pass difference separately
+  where the probe can time them, and the total otherwise.
 
 ---
 
