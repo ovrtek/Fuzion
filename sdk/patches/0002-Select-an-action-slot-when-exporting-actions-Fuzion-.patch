@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 03:27:54 +0000
+Subject: [PATCH 2/3] Select an action slot when exporting actions (Fuzion C2)
+
+Blender 4.4 introduced slotted actions. Assigning an action to an
+object only selects a slot automatically when one matches the object's
+last used slot identifier. Actions authored on another object, such as
+an action shared between rigs, were therefore baked and exported
+without a slot: they animate nothing and the exported animation was
+silently frozen in the rest pose.
+
+When exporting object and armature actions, select the slot used by the
+action's NLA strip (or the originally assigned slot for the active
+action), fall back to the first suitable slot with a warning, and
+restore the original action and slot afterwards. Blender versions
+without slotted actions keep the previous behaviour.
+---
+ armory/blender/arm/exporter.py | 68 ++++++++++++++++++++++++++++++++--
+ 1 file changed, 64 insertions(+), 4 deletions(-)
+
+diff --git a/armory/blender/arm/exporter.py b/armory/blender/arm/exporter.py
+index 0bd40aa..a143384 100644
+--- a/armory/blender/arm/exporter.py
++++ b/armory/blender/arm/exporter.py
+@@ -328,6 +328,60 @@ class ArmoryExporter:
+ 
+         return int(start), int(end)
+ 
++    @staticmethod
++    def assign_action(anim_data: bpy.types.AnimData, action: Optional[bpy.types.Action],
++                      owner_name: str, preferred_slot=None) -> None:
++        """Assigns `action` to `anim_data` and, on Blender versions with
++        slotted actions (4.4+), makes sure an action slot is selected.
++
++        Blender only selects a slot automatically if one matches the
++        owner's last used slot identifier. An action authored on another
++        object (e.g. an action shared between rigs) is then evaluated
++        without a slot, which animates nothing, so the exported or baked
++        animation silently ends up as the rest pose.
++        """
++        anim_data.action = action
++        if action is None or not hasattr(anim_data, 'action_slot'):
++            return
++
++        if preferred_slot is not None:
++            try:
++                anim_data.action_slot = preferred_slot
++            except (TypeError, ValueError, RuntimeError):
++                pass
++
++        if anim_data.action_slot is not None or len(action.slots) == 0:
++            return
++
++        suitable = list(anim_data.action_suitable_slots)
++        slot = suitable[0] if len(suitable) > 0 else action.slots[0]
++        try:
++            anim_data.action_slot = slot
++        except (TypeError, ValueError, RuntimeError):
++            log.warn(f'Object {owner_name} - Action "{action.name}" has no usable slot for this object, it will not be animated')
++            return
++        log.warn(f'Object {owner_name} - Action "{action.name}" has no slot for this object, using slot "{slot.identifier}"')
++
++    @staticmethod
++    def get_nla_strip_slots(anim_data: Optional[bpy.types.AnimData]) -> dict:
++        """Maps action names to the slot their NLA strip uses (Blender 4.4+)."""
++        slots = {}
++        if anim_data is None or not hasattr(anim_data, 'nla_tracks') or anim_data.nla_tracks is None:
++            return slots
++        for track in anim_data.nla_tracks:
++            if track.strips is None:
++                continue
++            for strip in track.strips:
++                slot = getattr(strip, 'action_slot', None)
++                if strip.action is not None and slot is not None and strip.action.name not in slots:
++                    slots[strip.action.name] = slot
++        return slots
++
++    @staticmethod
++    def get_action_slot(anim_data: bpy.types.AnimData):
++        """Returns the assigned action slot, or None on Blender versions without slotted actions."""
++        return getattr(anim_data, 'action_slot', None)
++
+     @staticmethod
+     def export_animation_track(fcurve: bpy.types.FCurve, frame_range: Tuple[int, int], target: str) -> Dict:
+         """This function exports a single animation track."""
+@@ -1066,12 +1120,15 @@ class ArmoryExporter:
+                             continue
+                         export_actions.append(strip.action)
+                 orig_action = action
++                orig_slot = self.get_action_slot(bobject.animation_data)
++                strip_slots = self.get_nla_strip_slots(bobject.animation_data)
+                 for a in export_actions:
+-                    bobject.animation_data.action = a
++                    preferred_slot = orig_slot if a == orig_action else strip_slots.get(a.name) if a is not None else None
++                    self.assign_action(bobject.animation_data, a, bobject.name, preferred_slot)
+                     self.export_object_transform(bobject, out_object)
+                 if len(export_actions) >= 2 and export_actions[0] is None: # No action assigned
+                     out_object['object_actions'].insert(0, 'null')
+-                bobject.animation_data.action = orig_action
++                self.assign_action(bobject.animation_data, orig_action, bobject.name, orig_slot)
+             else:
+                 self.export_object_transform(bobject, out_object)
+ 
+@@ -1137,6 +1194,8 @@ class ArmoryExporter:
+                 skelobj = bobject
+                 baked_actions = []
+                 orig_action = bobject.animation_data.action
++                orig_slot = self.get_action_slot(bobject.animation_data)
++                strip_slots = self.get_nla_strip_slots(bobject.animation_data)
+                 if bdata.arm_autobake and bobject.name not in bpy.context.collection.all_objects:
+                     clear_op.add('unlink')
+                     # Clone bobject and put it in the current scene so
+@@ -1148,7 +1207,8 @@ class ArmoryExporter:
+ 
+                 for action in export_actions:
+                     aname = arm.utils.safestr(arm.utils.asset_name(action))
+-                    skelobj.animation_data.action = action
++                    preferred_slot = orig_slot if action == orig_action else strip_slots.get(action.name)
++                    self.assign_action(skelobj.animation_data, action, bobject.name, preferred_slot)
+                     fp = self.get_meshes_file_path('action_' + armatureid + '_' + aname, compressed=ArmoryExporter.compress_enabled)
+                     assets.add(fp)
+                     if not bdata.arm_cached or not os.path.exists(fp):
+@@ -1202,7 +1262,7 @@ class ArmoryExporter:
+                 out_object['relative_bone_constraints'] = bdata.arm_relative_bone_constraints
+ 
+                 # Restore settings
+-                skelobj.animation_data.action = orig_action
++                self.assign_action(skelobj.animation_data, orig_action, bobject.name, orig_slot)
+                 for a in baked_actions:
+                     bpy.data.actions.remove(a, do_unlink=True)
+                 if 'unlink' in clear_op:

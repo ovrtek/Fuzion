@@ -1,0 +1,439 @@
+{
+  "label": "blender-4.4.0",
+  "date": "2026-12-13T03:58:11+00:00",
+  "blender": {
+    "version": [
+      4,
+      4,
+      0
+    ],
+    "version_string": "4.4.0",
+    "goo": false
+  },
+  "stock_sdk": "/tmp/claude-0/s/417775232687/scratchpad/stock-sdk",
+  "fuzion_sdk": "/tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk",
+  "fuzion_commit": "83c3ae0f79e742ca496db7e679d585992a1b8afd-dirty",
+  "phases": [
+    "gameplay_forward",
+    "gameplay_deferred",
+    "materials",
+    "npr_twirl"
+  ],
+  "target": "krom",
+  "compile": false,
+  "run": false,
+  "skip_world_probes": true,
+  "counts": {
+    "pass": 44,
+    "fail": 0,
+    "skip": 3,
+    "info": 0
+  },
+  "perf": {},
+  "parity": {
+    "parity.twirl.glsl_fuzion_vs_analytic": {
+      "width": 512,
+      "height": 512,
+      "delta_e_ok_mean": 0.0,
+      "delta_e_ok_p95": 0.0,
+      "delta_e_ok_max": 0.0,
+      "threshold": 2.0,
+      "pixels_over_threshold_pct": 0.0,
+      "ssim_lightness": 1.0,
+      "identical_pixels_pct": 100.0
+    },
+    "parity.twirl.sensitivity_stock_differs": {
+      "width": 512,
+      "height": 512,
+      "delta_e_ok_mean": 50.0,
+      "delta_e_ok_p95": 100.0,
+      "delta_e_ok_max": 100.0,
+      "threshold": 2.0,
+      "pixels_over_threshold_pct": 50.0,
+      "ssim_lightness": 0.23019,
+      "identical_pixels_pct": 50.0
+    },
+    "parity.twirl.glsl_goo_nodes_vs_fuzion": {
+      "width": 512,
+      "height": 512,
+      "delta_e_ok_mean": 0.0,
+      "delta_e_ok_p95": 0.0,
+      "delta_e_ok_max": 0.0,
+      "threshold": 2.0,
+      "pixels_over_threshold_pct": 0.0,
+      "ssim_lightness": 1.0,
+      "identical_pixels_pct": 100.0
+    },
+    "parity.twirl.glsl_goo_nodes_vs_analytic": {
+      "width": 512,
+      "height": 512,
+      "delta_e_ok_mean": 0.0,
+      "delta_e_ok_p95": 0.0,
+      "delta_e_ok_max": 0.0,
+      "threshold": 2.0,
+      "pixels_over_threshold_pct": 0.0,
+      "ssim_lightness": 1.0,
+      "identical_pixels_pct": 100.0
+    }
+  },
+  "cases": [
+    {
+      "id": "unit.ExtensionPackage.test_glsl_snippet_is_pinned",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ExtensionPackage.test_parse_twirl_emits_call_and_function",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ExtensionPackage.test_register_material_nodes",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ParityTools.test_analytic_reference",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ParityTools.test_metrics",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ParityTools.test_png_and_ppm_round_trip",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ParityTools.test_png_decoder_handles_all_filters",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.PatchSeries.test_hook_calls_the_package_entry_point",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.PatchSeries.test_patches_touch_only_pinned_files",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.TwirlMaths.test_amount_zero_is_identity",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.TwirlMaths.test_centre_is_fixed_point",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.TwirlMaths.test_rotation_form_equals_goo_polar_form",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "sdk.fuzion_built_from_these_patches",
+      "status": "pass",
+      "detail": "3 patches match sdk/patches",
+      "data": null
+    },
+    {
+      "id": "sdk.fuzion_extension_current",
+      "status": "pass",
+      "detail": "armory/blender/fuzion_armory matches engine/fuzion_armory",
+      "data": null
+    },
+    {
+      "id": "export.fuzion.gameplay_forward",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.fuzion.gameplay_deferred",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.fuzion.materials",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.fuzion.npr_twirl",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.stock.gameplay_forward",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.stock.gameplay_deferred",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.stock.materials",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.stock.npr_twirl",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "c1.fixed.gameplay_forward",
+      "status": "pass",
+      "detail": "Armory player UI draws in the game-running state",
+      "data": null
+    },
+    {
+      "id": "c1.reproduced_on_stock.gameplay_forward",
+      "status": "pass",
+      "detail": "UILayout.operator(): error with keyword argument \"icon\" - enum \"SEQUENCE_COLOR_01\" not found; UILayout.operator(): error with keyword argument \"icon\" - enum \"SEQUENCE_COLOR_01\" not found",
+      "data": null
+    },
+    {
+      "id": "c1.fixed.gameplay_deferred",
+      "status": "pass",
+      "detail": "Armory player UI draws in the game-running state",
+      "data": null
+    },
+    {
+      "id": "c1.reproduced_on_stock.gameplay_deferred",
+      "status": "pass",
+      "detail": "UILayout.operator(): error with keyword argument \"icon\" - enum \"SEQUENCE_COLOR_01\" not found; UILayout.operator(): error with keyword argument \"icon\" - enum \"SEQUENCE_COLOR_01\" not found",
+      "data": null
+    },
+    {
+      "id": "c2.fixed.gameplay_forward",
+      "status": "pass",
+      "detail": "baked peak angles {'action_AV_Rig_AV_Attack.json': 1.2, 'action_AV_Rig_AV_Idle.json': 0.3, 'action_AV_Rig_AV_Shared_Dodge.json': -0.9, 'action_CrateAction.json': None}",
+      "data": {
+        "action_AV_Rig_AV_Attack.json": 1.2,
+        "action_AV_Rig_AV_Idle.json": 0.3,
+        "action_AV_Rig_AV_Shared_Dodge.json": -0.9,
+        "action_CrateAction.json": null
+      }
+    },
+    {
+      "id": "c2.reproduced_on_stock.gameplay_forward",
+      "status": "pass",
+      "detail": "AV_Shared_Dodge: expected peak -0.9 rad, got 0.0 (1 distinct frames)",
+      "data": null
+    },
+    {
+      "id": "c2.fixed.gameplay_deferred",
+      "status": "pass",
+      "detail": "baked peak angles {'action_AV_Rig_AV_Attack.json': 1.2, 'action_AV_Rig_AV_Idle.json': 0.3, 'action_AV_Rig_AV_Shared_Dodge.json': -0.9, 'action_CrateAction.json': None}",
+      "data": {
+        "action_AV_Rig_AV_Attack.json": 1.2,
+        "action_AV_Rig_AV_Idle.json": 0.3,
+        "action_AV_Rig_AV_Shared_Dodge.json": -0.9,
+        "action_CrateAction.json": null
+      }
+    },
+    {
+      "id": "c2.reproduced_on_stock.gameplay_deferred",
+      "status": "pass",
+      "detail": "AV_Shared_Dodge: expected peak -0.9 rad, got 0.0 (1 distinct frames)",
+      "data": null
+    },
+    {
+      "id": "regression.identical_output.gameplay_forward",
+      "status": "pass",
+      "detail": "62 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json']",
+      "data": {
+        "differences": [
+          "build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json"
+        ]
+      }
+    },
+    {
+      "id": "regression.identical_output.gameplay_deferred",
+      "status": "pass",
+      "detail": "64 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json']",
+      "data": {
+        "differences": [
+          "build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json"
+        ]
+      }
+    },
+    {
+      "id": "regression.identical_output.materials",
+      "status": "pass",
+      "detail": "348 files compared; differences limited to none: none",
+      "data": {
+        "differences": []
+      }
+    },
+    {
+      "id": "regression.identical_output.npr_twirl",
+      "status": "pass",
+      "detail": "45 files compared; differences limited to Twirl material and its mesh: ['build_fuzion_baseline/compiled/Assets/meshes/mesh_TwirlPlane.json', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_data.json', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.frag.glsl', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.vert.glsl']",
+      "data": {
+        "differences": [
+          "build_fuzion_baseline/compiled/Assets/meshes/mesh_TwirlPlane.json",
+          "build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_data.json",
+          "build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.frag.glsl",
+          "build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.vert.glsl"
+        ]
+      }
+    },
+    {
+      "id": "regression.material_coverage",
+      "status": "pass",
+      "detail": "no node lost support; improved: none; Fuzion status counts {'cannot_instantiate': 1, 'accepted': 66, 'unsupported': 26, 'no_outputs': 1, 'accepted_with_warnings': 2}",
+      "data": {
+        "improved": [],
+        "counts": {
+          "cannot_instantiate": 1,
+          "accepted": 66,
+          "unsupported": 26,
+          "no_outputs": 1,
+          "accepted_with_warnings": 2
+        }
+      }
+    },
+    {
+      "id": "npr.twirl.fuzion_translates",
+      "status": "pass",
+      "detail": "node FuzionTestTwirl (python_stand_in); shaders ['NPR_Twirl_Mat_mesh.frag.glsl']",
+      "data": null
+    },
+    {
+      "id": "npr.twirl.stock_rejects",
+      "status": "pass",
+      "detail": "stock Armory reports the node as not supported",
+      "data": null
+    },
+    {
+      "id": "parity.twirl.glsl_fuzion_vs_analytic",
+      "status": "pass",
+      "detail": "Armory-generated vert+frag on llvmpipe (LLVM 20.1.2, 256 bits): identical pixels 100.0%, mean dE_OK 0.0, over-threshold 0.0%, SSIM 1.0",
+      "data": {
+        "width": 512,
+        "height": 512,
+        "delta_e_ok_mean": 0.0,
+        "delta_e_ok_p95": 0.0,
+        "delta_e_ok_max": 0.0,
+        "threshold": 2.0,
+        "pixels_over_threshold_pct": 0.0,
+        "ssim_lightness": 1.0,
+        "identical_pixels_pct": 100.0
+      }
+    },
+    {
+      "id": "parity.twirl.sensitivity_stock_differs",
+      "status": "pass",
+      "detail": "differs as expected: identical pixels 50.0%, mean dE_OK 50.0, over-threshold 50.0%, SSIM 0.23019",
+      "data": {
+        "width": 512,
+        "height": 512,
+        "delta_e_ok_mean": 50.0,
+        "delta_e_ok_p95": 100.0,
+        "delta_e_ok_max": 100.0,
+        "threshold": 2.0,
+        "pixels_over_threshold_pct": 50.0,
+        "ssim_lightness": 0.23019,
+        "identical_pixels_pct": 50.0
+      }
+    },
+    {
+      "id": "parity.twirl.glsl_goo_nodes_vs_fuzion",
+      "status": "pass",
+      "detail": "Goo Engine's node_twirl/node_tex_checker vs Fuzion, same GPU: identical pixels 100.0%, mean dE_OK 0.0, over-threshold 0.0%, SSIM 1.0",
+      "data": {
+        "width": 512,
+        "height": 512,
+        "delta_e_ok_mean": 0.0,
+        "delta_e_ok_p95": 0.0,
+        "delta_e_ok_max": 0.0,
+        "threshold": 2.0,
+        "pixels_over_threshold_pct": 0.0,
+        "ssim_lightness": 1.0,
+        "identical_pixels_pct": 100.0
+      }
+    },
+    {
+      "id": "parity.twirl.glsl_goo_nodes_vs_analytic",
+      "status": "pass",
+      "detail": "identical pixels 100.0%, mean dE_OK 0.0, over-threshold 0.0%, SSIM 1.0",
+      "data": {
+        "width": 512,
+        "height": 512,
+        "delta_e_ok_mean": 0.0,
+        "delta_e_ok_p95": 0.0,
+        "delta_e_ok_max": 0.0,
+        "threshold": 2.0,
+        "pixels_over_threshold_pct": 0.0,
+        "ssim_lightness": 1.0,
+        "identical_pixels_pct": 100.0
+      }
+    },
+    {
+      "id": "parity.twirl.krom_vs_analytic",
+      "status": "skip",
+      "detail": "no Krom capture (run with --compile --run on a desktop)",
+      "data": null
+    },
+    {
+      "id": "parity.twirl.goo_render_vs_analytic",
+      "status": "skip",
+      "detail": "no --goo-render requested",
+      "data": null
+    },
+    {
+      "id": "sdk.fuzion_copy_intact_after_run",
+      "status": "pass",
+      "detail": "git status clean; toolchain files present",
+      "data": null
+    },
+    {
+      "id": "sdk.stock_copy_intact_after_run",
+      "status": "pass",
+      "detail": "git status clean; toolchain files present",
+      "data": null
+    },
+    {
+      "id": "sdk.original_unchanged",
+      "status": "pass",
+      "detail": "3052 files: paths, sizes and mtimes unchanged",
+      "data": null
+    },
+    {
+      "id": "runtime",
+      "status": "skip",
+      "detail": "compile/run not requested (needs the complete Kha toolchain and a desktop session)",
+      "data": null
+    }
+  ]
+}

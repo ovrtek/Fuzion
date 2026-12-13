@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fuzion Engine - Phase 1 baseline launcher.
+# Fuzion Engine - baseline launcher (export stage; optional Krom compile + run).
 #
 # Runs fuzion_baseline.py for every phase against either a Blender/Goo Engine
 # binary or a Python interpreter that has the `bpy` module installed.
@@ -11,10 +11,15 @@
 #
 #   tools/baseline/run_baseline.sh --python /path/to/venv/bin/python \
 #       --sdk /path/to/ArmorySDK-copy --out ./baseline-results
+#
+# Optional: --phases "gameplay_forward npr_twirl"  --target krom|html5
+#           --compile (khamake build)  --run (also start Krom with the probe)
+#           --run-timeout SECONDS  --skip-world-probes
+# For stock-versus-Fuzion regression testing use tools/tests/run_tests.py.
 set -euo pipefail
 
 BLENDER="" PY="" SDK="" OUT="" EXTRA=()
-PHASES="gameplay_forward gameplay_deferred materials"
+PHASES="gameplay_forward gameplay_deferred materials npr_twirl"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --blender) BLENDER="$2"; shift 2 ;;
@@ -23,6 +28,10 @@ while [[ $# -gt 0 ]]; do
     --out)     OUT="$2"; shift 2 ;;
     --phases)  PHASES="$2"; shift 2 ;;
     --skip-world-probes) EXTRA+=(--skip-world-probes); shift ;;
+    --compile) EXTRA+=(--compile); shift ;;
+    --run)     EXTRA+=(--run); shift ;;
+    --target)  EXTRA+=(--target "$2"); shift 2 ;;
+    --run-timeout) EXTRA+=(--run-timeout "$2"); shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done

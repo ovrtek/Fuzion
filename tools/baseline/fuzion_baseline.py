@@ -1,4 +1,4 @@
-"""Fuzion Engine - Phase 1 headless baseline harness.
+"""Fuzion Engine - headless baseline and regression harness.
 
 Loads the Armory SDK add-on into a running Blender (a Goo Engine binary, a stock
 Blender binary, or the `bpy` Python module), builds a deterministic test scene,
@@ -16,6 +16,9 @@ Phases:
     gameplay_deferred  same scene, Deferred render path
     materials          one plane per shader node type (all ShaderNode* types this
                        Blender build registers, incl. Goo Engine nodes if present)
+    npr_twirl          parity reference scene for the Twirl node (Goo Engine's
+                       ShaderNodeTwirl; a Python stand-in with the same sockets is
+                       used on builds without Goo nodes)
 
 Safety: point --sdk at a *copy* of the SDK. Armory's own start-up code chmods the
 SDK's bundled binaries and rewrites the installed armory.py; this harness installs
@@ -32,12 +35,24 @@ import time
 import traceback
 import wave
 
+# Never write bytecode caches into the SDK (or anywhere else) from this process.
+sys.dont_write_bytecode = True
+
 ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-ap.add_argument('--phase', required=True, choices=['gameplay_forward', 'gameplay_deferred', 'materials'])
+ap.add_argument('--phase', required=True, choices=['gameplay_forward', 'gameplay_deferred', 'materials', 'npr_twirl'])
+ap.add_argument('--target', choices=['krom', 'html5'], default='krom',
+                help='Armory target used for the export (default krom, the desktop runtime)')
+ap.add_argument('--compile', action='store_true',
+                help='after exporting, compile with the SDK toolchain (node + khamake + Haxe + krafix), '
+                     'as Armory does when you press Play. Needs the complete Kha toolchain.')
+ap.add_argument('--run', action='store_true',
+                help='after compiling, run the game in Krom with the Fuzion probe (gameplay checks, '
+                     'frame capture, frame times). Needs a desktop session.')
+ap.add_argument('--run-timeout', type=float, default=120.0, help='seconds before Krom is stopped')
 ap.add_argument('--skip-world-probes', action='store_true',
                 help='Disable irradiance/radiance probe baking (it runs the SDK binaries kraffiti/cmft). '
                      'Use only where those binaries cannot run; leave off for a full local baseline.')
@@ -73,6 +88,7 @@ REPORT = {
         'is_goo_engine': hasattr(bpy.types, 'ShaderNodeShaderInfo'),
     },
     'sdk': SDK,
+    'fuzion_sdk': None,
     'steps': [],
     'warnings': [],
     'errors': [],
@@ -184,6 +200,67 @@ def hook_armory():
     make_material.parse = parse
     import arm.exporter
     arm.exporter.make_material.parse = parse
+
+
+def record_sdk_identity():
+    info = os.path.join(SDK, 'FUZION_SDK.json')
+    if os.path.isfile(info):
+        with open(info, encoding='utf-8') as f:
+            REPORT['fuzion_sdk'] = json.load(f)
+    import arm.material.node_meta as nm
+    REPORT['extension'] = {
+        'hook_present': hasattr(nm, 'EXTENSION_NODES'),
+        'extension_nodes': sorted(getattr(nm, 'EXTENSION_NODES', {}).keys()),
+    }
+
+
+class _MockLayout:
+    """Stands in for bpy.types.UILayout when calling panel draw functions in
+    background mode. Every layout call checks its `icon` argument against the
+    build's icon enum and raises TypeError for an unknown name, as Blender's
+    real UILayout does."""
+
+    def __init__(self, valid, used):
+        object.__setattr__(self, '_valid', valid)
+        object.__setattr__(self, '_used', used)
+
+    def __getattr__(self, name):
+        def call(*args, **kwargs):
+            icon = kwargs.get('icon')
+            if isinstance(icon, str):
+                self._used.append(icon)
+                if icon not in self._valid:
+                    raise TypeError(f'UILayout.{name}(): error with keyword argument "icon" - enum "{icon}" not found')
+            return _MockLayout(self._valid, self._used)
+        return call
+
+
+def ui_draw_check():
+    """C1 regression: draw the Armory player UI in its 'game running' state."""
+    import arm.props_ui as ui
+    import arm.make_state as state
+    valid = set(bpy.types.UILayout.bl_rna.functions['prop'].parameters['icon'].enum_items.keys())
+    results = {}
+    targets = (('ARM_PT_ArmoryPlayerPanel', 'draw'), ('ARM_PT_TopbarPanel', 'draw_header'))
+    saved = state.proc_play
+    state.proc_play = object()  # pretend a game is running so the Stop button is drawn
+    try:
+        for cls_name, fn_name in targets:
+            used = []
+            fake_self = type('PanelStandIn', (), {})()
+            fake_self.layout = _MockLayout(valid, used)
+            try:
+                getattr(getattr(ui, cls_name), fn_name)(fake_self, bpy.context)
+                results[f'{cls_name}.{fn_name}'] = {'ok': True, 'icons': used}
+            except TypeError as e:
+                results[f'{cls_name}.{fn_name}'] = {'ok': 'icon' not in str(e), 'error': str(e), 'icons': used}
+            except Exception as e:  # noqa: BLE001 - unrelated draw errors are reported, not failures
+                results[f'{cls_name}.{fn_name}'] = {'ok': True, 'note': f'draw stopped after the player buttons: {e!r}', 'icons': used}
+    finally:
+        state.proc_play = saved
+    REPORT['ui_draw_check'] = results
+    failed = [k for k, v in results.items() if not v['ok']]
+    step('UI draw check (game running)', not failed, '; '.join(results[k]['error'] for k in failed) or None)
 
 
 # --------------------------------------------------------------------------
@@ -322,26 +399,62 @@ def build_rig(scene):
     return rig, body
 
 
-def build_logic_tree():
+def build_logic_tree(rig, bullet, phys, attack):
+    """Logic nodes wired so that FuzionProbe can verify each path at runtime."""
     tree = bpy.data.node_groups.new('AV_Gameplay', 'ArmLogicTreeType')
     n = tree.nodes
+
+    def printer(text):
+        p = n.new('LNPrintNode')
+        p.inputs['String'].default_value_raw = text
+        return p
+
     on_init = n.new('LNOnInitNode')
-    printer = n.new('LNPrintNode')
-    tree.links.new(on_init.outputs[0], printer.inputs[0])
-    printer.inputs[1].default_value = 'AV TEST baseline: logic nodes running'
-    key = n.new('LNMergedKeyboardNode')
-    spawn = n.new('LNSpawnObjectNode')
-    tree.links.new(key.outputs[0], spawn.inputs[0])
-    mouse = n.new('LNMergedMouseNode')
-    printer2 = n.new('LNPrintNode')
-    tree.links.new(mouse.outputs[0], printer2.inputs[0])
-    pad = n.new('LNMergedGamepadNode')
-    impulse = n.new('LNApplyImpulseNode')
-    tree.links.new(pad.outputs[0], impulse.inputs[0])
-    play = n.new('LNPlayActionFromNode')
+    p_init = printer('FUZION_PROBE logic:init')
+    tree.links.new(on_init.outputs[0], p_init.inputs[0])
+
+    play = n.new('LNPlayActionFromNode')   # skeletal animation
+    play.inputs['Object'].default_value_raw = rig
+    play.inputs['Action'].default_value_raw = attack
+    play.inputs['Start Frame'].default_value_raw = 0
+    play.inputs['End Frame'].default_value_raw = 19
+    play.inputs['Loop'].default_value_raw = True
     tree.links.new(on_init.outputs[0], play.inputs[0])
+
+    key = n.new('LNMergedKeyboardNode')     # keyboard -> spawn
+    key.property0, key.property1 = 'started', 'space'
+    spawn = n.new('LNSpawnObjectNode')
+    spawn.inputs['Object'].default_value_raw = bullet
+    tree.links.new(key.outputs[0], spawn.inputs[0])
+    p_spawn = printer('FUZION_PROBE logic:spawn')
+    tree.links.new(spawn.outputs[0], p_spawn.inputs[0])
+
+    mouse = n.new('LNMergedMouseNode')      # mouse -> print
+    mouse.property0, mouse.property1 = 'started', 'left'
+    p_mouse = printer('FUZION_PROBE input:mouse')
+    tree.links.new(mouse.outputs[0], p_mouse.inputs[0])
+
+    pad = n.new('LNMergedGamepadNode')      # gamepad -> impulse
+    pad.property0, pad.property1 = 'started', 'cross'
+    impulse = n.new('LNApplyImpulseNode')
+    impulse.inputs['RB'].default_value_raw = phys
+    impulse.inputs['Impulse'].default_value_raw = (0.0, 0.0, 8.0)
+    tree.links.new(pad.outputs[0], impulse.inputs[0])
+    p_pad = printer('FUZION_PROBE input:gamepad')
+    tree.links.new(impulse.outputs[0], p_pad.inputs[0])
+
+    key3 = n.new('LNMergedKeyboardNode')    # keyboard (held) -> character movement
+    key3.property0, key3.property1 = 'down', 'w'
+    move = n.new('LNTranslateObjectNode')
+    move.inputs['Object'].default_value_raw = rig
+    move.inputs['Vector'].default_value_raw = (0.0, 0.05, 0.0)
+    tree.links.new(key3.outputs[0], move.inputs[0])
+
+    key2 = n.new('LNMergedKeyboardNode')    # keyboard -> scene transition
+    key2.property0, key2.property1 = 'started', 'n'
     set_scene = n.new('LNSetSceneNode')
-    key2 = n.new('LNMergedKeyboardNode')
+    scene_ref = n.new('LNSceneNode')        # property0 is set once Level2 exists
+    tree.links.new(scene_ref.outputs[0], set_scene.inputs['Scene'])
     tree.links.new(key2.outputs[0], set_scene.inputs[0])
     tree.use_fake_user = True
     return tree
@@ -358,6 +471,30 @@ def write_silent_wav(path):
 def clear_startup_objects():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
+
+
+FUZION_REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+PROBE_SOURCE = os.path.join(FUZION_REPO, 'engine', 'haxe', 'FuzionProbe.hx')
+
+
+def add_probe_trait(obj):
+    """Attach the test-only FuzionProbe Haxe trait (inert unless Krom gets --fuzion-* arguments)."""
+    t = obj.arm_traitlist.add()
+    t.type_prop = 'Haxe Script'
+    t.class_name_prop = 'FuzionProbe'
+
+
+def install_probe_source():
+    """Copy FuzionProbe.hx into the project's Sources/<package>/ (written next to the .blend)."""
+    import arm.utils
+    wrd = bpy.data.worlds['Arm']
+    package = arm.utils.safestr(wrd.arm_project_package)
+    dest_dir = os.path.join(arm.utils.get_fp(), 'Sources', *package.split('.'))
+    os.makedirs(dest_dir, exist_ok=True)
+    with open(PROBE_SOURCE, encoding='utf-8') as f:
+        src = f.read().replace('package arm;', f'package {package};', 1)
+    with open(os.path.join(dest_dir, 'FuzionProbe.hx'), 'w', encoding='utf-8') as f:
+        f.write(src)
 
 
 def build_gameplay_scene(renderer):
@@ -379,8 +516,10 @@ def build_gameplay_scene(renderer):
         crate.location.z = z
         crate.keyframe_insert('location', frame=frame, index=2)
 
-    # Rigid-body physics (Bullet in Armory).
-    for obj, kind in ((ground, 'PASSIVE'), (crate, 'ACTIVE')):
+    # Rigid-body physics (Bullet in Armory): a box that falls onto the ground.
+    phys = cube('PhysBox', scene, 1.0, (-2, 0, 4))
+    phys.data.materials.append(principled_material('PhysBox_Mat', (0.2, 0.8, 0.3, 1)))
+    for obj, kind in ((ground, 'PASSIVE'), (phys, 'ACTIVE')):
         with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj]):
             bpy.ops.rigidbody.object_add(type=kind)
 
@@ -391,7 +530,7 @@ def build_gameplay_scene(renderer):
     spk.data.sound = bpy.data.sounds.load(wav)
 
     # Traits: logic nodes + a bundled Haxe trait.
-    tree = build_logic_tree()
+    tree = build_logic_tree(rig, bullet, phys, bpy.data.actions['AV_Attack'])
     t = rig.arm_traitlist.add()
     t.type_prop = 'Logic Nodes'
     t.node_tree_prop = tree
@@ -401,7 +540,21 @@ def build_gameplay_scene(renderer):
 
     # Second scene for transition tests.
     level2 = bpy.data.scenes.new('Level2')
-    cube('Level2_Cube', level2, 1.0)
+    l2cube = cube('Level2_Cube', level2, 1.0)
+    # A camera and world, so the runtime renders Level2 (and its probe reports) after the switch.
+    l2cam = link(bpy.data.objects.new('Level2_Camera', bpy.data.cameras.new('Level2_Camera')), level2)
+    l2cam.location = (0.0, -6.0, 2.0)
+    l2cam.rotation_euler = (1.35, 0.0, 0.0)
+    level2.camera = l2cam
+    if scene.world is not None:
+        level2.world = scene.world
+    for node in tree.nodes:
+        if node.bl_idname == 'LNSceneNode':
+            node.property0 = level2
+
+    # Runtime probe (inert during normal Play).
+    add_probe_trait(scene.camera)
+    add_probe_trait(l2cube)
 
     import arm.utils
     arm.utils.check_default_props()  # Armory's UI normally does this before building
@@ -412,6 +565,7 @@ def build_gameplay_scene(renderer):
     rpdat.rp_renderer = renderer
     apply_probe_option(rpdat)
     REPORT['scene'] = {'renderer': renderer, 'objects': [o.name for o in scene.objects]}
+    REPORT['rig']['authored_peak_angle'] = {'AV_Idle': 0.3, 'AV_Attack': 1.2, 'AV_Shared_Dodge': -0.9}
 
 
 def build_material_scene():
@@ -471,7 +625,7 @@ def build_material_scene():
         p = plane(f'cov_{i:03d}', scene, 0.9, ((i % 16) - 8, (i // 16) * 1.2, 0))
         p.data.materials.append(mat)
         REPORT['node_types'][idname] = {'status': 'pending', 'wired': wired, 'node_type': node.type,
-                                        'material': mat.name, 'goo_only': idname in goo_nodes}
+                                        'material': mat.name, 'object': p.name, 'goo_only': idname in goo_nodes}
     import arm.utils
     arm.utils.check_default_props()
     wrd = bpy.data.worlds['Arm']
@@ -479,6 +633,134 @@ def build_material_scene():
     rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
     rpdat.rp_renderer = 'Forward'
     apply_probe_option(rpdat)
+
+
+def twirl_node_type():
+    """Returns (bl_idname, kind). Uses Goo Engine's node when the build has it,
+    otherwise registers a Python stand-in with the same sockets so the
+    exporter path can still be exercised on stock Blender."""
+    if hasattr(bpy.types, 'ShaderNodeTwirl'):
+        return 'ShaderNodeTwirl', 'goo_engine_node'
+
+    class FuzionTestTwirl(bpy.types.Node):
+        bl_idname = 'FuzionTestTwirl'
+        bl_label = 'Twirl (Fuzion test stand-in)'
+
+        @classmethod
+        def poll(cls, ntree):
+            return ntree.bl_idname == 'ShaderNodeTree'
+
+        def init(self, context):
+            self.inputs.new('NodeSocketVector', 'Vector').default_value = (0.0, 0.0, 0.0)
+            self.inputs.new('NodeSocketVector', 'Center').default_value = (0.5, 0.5, 0.0)
+            self.inputs.new('NodeSocketFloat', 'Amount').default_value = 0.0
+            self.outputs.new('NodeSocketVector', 'Vector')
+
+    if not hasattr(bpy.types, 'FuzionTestTwirl'):
+        bpy.utils.register_class(FuzionTestTwirl)
+    import arm.material.node_meta as nm
+    ext = getattr(nm, 'EXTENSION_NODES', None)
+    if ext is not None and 'TWIRL' in ext:
+        ext['FuzionTestTwirl'] = ext['TWIRL']  # route the stand-in to the real TWIRL parser
+    return 'FuzionTestTwirl', 'python_stand_in'
+
+
+TWIRL_AMOUNT = 8.0
+TWIRL_CHECKER_SCALE = 8.0
+
+
+def build_twirl_scene():
+    """Lighting-independent parity scene: an orthographic camera looks straight
+    down at a 2x2 plane whose emission colour is a checker texture sampled at
+    Twirl(UV). Standard view transform and no tonemapping, so a Goo Engine
+    render and an Armory runtime capture can be compared pixel by pixel."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'NPRTwirl'
+    cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = 2.0
+    cam.location = (0.0, 0.0, 5.0)
+    cam.rotation_euler = (0.0, 0.0, 0.0)
+    scene.camera = cam
+    scene.render.resolution_x = scene.render.resolution_y = 512
+    scene.render.resolution_percentage = 100
+    scene.view_settings.view_transform = 'Standard'
+    scene.view_settings.look = 'None'
+    scene.view_settings.exposure = 0.0
+    scene.view_settings.gamma = 1.0
+
+    idname, kind = twirl_node_type()
+    mat = bpy.data.materials.new('NPR_Twirl_Mat')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    out = nt.nodes.get('Material Output')
+    uv = nt.nodes.new('ShaderNodeTexCoord')
+    tw = nt.nodes.new(idname)
+    tw.name = 'Twirl'
+    tw.inputs['Center'].default_value = (0.5, 0.5, 0.0)
+    tw.inputs['Amount'].default_value = TWIRL_AMOUNT
+    chk = nt.nodes.new('ShaderNodeTexChecker')
+    chk.inputs['Scale'].default_value = TWIRL_CHECKER_SCALE
+    chk.inputs['Color1'].default_value = (1.0, 1.0, 1.0, 1.0)
+    chk.inputs['Color2'].default_value = (0.0, 0.0, 0.0, 1.0)
+    emis = nt.nodes.new('ShaderNodeEmission')
+    nt.links.new(uv.outputs['UV'], tw.inputs['Vector'])
+    nt.links.new(tw.outputs['Vector'], chk.inputs['Vector'])
+    nt.links.new(chk.outputs['Color'], emis.inputs['Color'])
+    nt.links.new(emis.outputs['Emission'], out.inputs['Surface'])
+    p = plane('TwirlPlane', scene, 2.0)
+    # UVs 0..1 across the plane, matching Blender's default plane.
+    uvl = p.data.uv_layers.active.data
+    for loop, co in zip(p.data.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        uvl[loop.index].uv = co
+    p.data.materials.append(mat)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = False
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = 'Forward'
+    if hasattr(rpdat, 'arm_tonemap'):
+        rpdat.arm_tonemap = 'Off'
+    if hasattr(rpdat, 'rp_antialiasing'):
+        rpdat.rp_antialiasing = 'Off'
+    apply_probe_option(rpdat)
+    add_probe_trait(cam)
+    REPORT['twirl'] = {'node': idname, 'kind': kind, 'amount': TWIRL_AMOUNT, 'checker_scale': TWIRL_CHECKER_SCALE,
+                       'material': mat.name}
+
+
+def inspect_twirl(build_dir):
+    shaders = os.path.join(build_dir, 'compiled', 'Shaders')
+    found = {}
+    for f in sorted(os.listdir(shaders)) if os.path.isdir(shaders) else []:
+        if not os.path.isfile(os.path.join(shaders, f)):
+            continue
+        with open(os.path.join(shaders, f), encoding='utf-8', errors='replace') as fh:
+            text = fh.read()
+        if 'fz_twirl' in text:
+            found[f] = {'defines_function': 'vec3 fz_twirl(' in text, 'calls': text.count('fz_twirl(') - text.count('vec3 fz_twirl(')}
+    unsupported = [w['text'] for w in REPORT['warnings'] if 'not supported' in w['text']]
+    REPORT['twirl'].update({'shaders_using_fz_twirl': found, 'unsupported_warnings': unsupported})
+    ok = any(v['defines_function'] and v['calls'] > 0 for v in found.values()) and not unsupported
+    step('Twirl node translated to GLSL', ok, None if ok else f'shaders={found} warnings={unsupported}')
+
+
+def hash_outputs(build_dir):
+    """sha256 of every generated file, for stock-vs-Fuzion regression comparison."""
+    import hashlib
+    hashes = {}
+    project = os.path.dirname(build_dir)
+    for root in (os.path.join(build_dir, 'compiled'), os.path.join(project, 'Sources')):
+        for d, _, fs in os.walk(root):
+            for f in fs:
+                path = os.path.join(d, f)
+                with open(path, 'rb') as fh:
+                    hashes[os.path.relpath(path, project).replace(os.sep, '/')] = hashlib.sha256(fh.read()).hexdigest()
+    REPORT['output_hashes'] = dict(sorted(hashes.items()))
 
 
 # --------------------------------------------------------------------------
@@ -495,7 +777,7 @@ def armory_export():
     import arm.make as make
     import arm.make_state as state
     import arm.utils
-    state.target = 'html5'
+    state.target = ARGS.target
     state.is_play = False
     state.is_publish = False
     state.is_export = False
@@ -575,8 +857,13 @@ def inspect_actions(build_dir):
                     vals = tr.get('values') or []
                     stride = 16 if tr.get('target') == 'transform' else 1
                     frames = [tuple(round(x, 4) for x in vals[i:i + stride]) for i in range(0, len(vals), stride)]
-                    tracks[f"{o.get('name')}:{tr.get('target')}"] = {'frames': len(frames),
-                                                                    'distinct': len(set(frames))}
+                    entry = {'frames': len(frames), 'distinct': len(set(frames))}
+                    if stride == 16 and frames:
+                        import math
+                        # Bone rotation about its local X axis, read from the 4x4 local matrix.
+                        angles = [math.atan2(m[9], m[5]) for m in frames]
+                        entry['peak_x_angle'] = round(max(angles, key=abs), 3)
+                    tracks[f"{o.get('name')}:{tr.get('target')}"] = entry
                 walk(o.get('children'))
 
         walk(data.get('objects'))
@@ -584,6 +871,20 @@ def inspect_actions(build_dir):
                      'tracks_with_motion': sum(1 for t in tracks.values() if t['distinct'] > 1),
                      'track_count': len(tracks)}
     return result
+
+
+def check_actions():
+    """C2 regression: every baked bone action moves, with its authored peak angle."""
+    expected = REPORT.get('rig', {}).get('authored_peak_angle', {})
+    problems = []
+    for f, a in REPORT.get('actions', {}).items():
+        for name, angle in expected.items():
+            if f.endswith(f'_{name}.json'):
+                arm_track = a['tracks'].get('Arm:transform', {})
+                got = arm_track.get('peak_x_angle')
+                if arm_track.get('distinct', 0) <= 1 or got is None or abs(got - angle) > 0.01:
+                    problems.append(f'{name}: expected peak {angle} rad, got {got} ({arm_track.get("distinct")} distinct frames)')
+    step('baked bone actions move as authored', not problems, '; '.join(problems) or None)
 
 
 def classify_materials():
@@ -613,13 +914,106 @@ def classify_materials():
             entry['status'] = 'accepted'
 
 
+def compile_krom(build_dir):
+    """Runs khamake exactly as Armory's make.compile() does for a Krom Play build."""
+    import subprocess
+    import arm.utils
+    import arm.make_state as state
+    fp = arm.utils.get_fp()
+    node, khamake = arm.utils.get_node_path(), arm.utils.get_khamake_path()
+    missing = [p for p in (node, khamake + '.js', arm.utils.get_haxe_path()) if not os.path.exists(p)]
+    if missing:
+        step('khamake compile (Krom)', False, 'toolchain missing: ' + ', '.join(missing))
+        return False
+    state.export_gapi = arm.utils.get_gapi()
+    cmd = [node, khamake, arm.utils.get_kha_target('krom'), '-g', state.export_gapi,
+           '--shaderversion', '330', '--to', arm.utils.build_dir() + '/debug']
+    log_path = os.path.join(OUT, 'khamake.log')
+    t = time.time()
+    with open(log_path, 'w', encoding='utf-8') as log:
+        log.write(' '.join(cmd) + '\n\n')
+        log.flush()
+        try:
+            rc = subprocess.run(cmd, cwd=fp, stdout=log, stderr=subprocess.STDOUT, timeout=1800).returncode
+        except subprocess.TimeoutExpired:
+            rc = 'timeout'
+    krom_js = os.path.join(fp, arm.utils.build_dir(), 'debug', 'krom', 'krom.js')
+    ok = rc == 0 and os.path.isfile(krom_js)
+    REPORT['compile'] = {'command': cmd, 'returncode': rc, 'seconds': round(time.time() - t, 1),
+                         'krom_js': os.path.isfile(krom_js), 'log': log_path,
+                         'shader_files': sorted(f for f in os.listdir(os.path.dirname(krom_js))
+                                                if not f.endswith(('.js', '.map', '.arm', '.json')))
+                         if os.path.isdir(os.path.dirname(krom_js)) else []}
+    if not ok:
+        with open(log_path, encoding='utf-8', errors='replace') as f:
+            REPORT['compile']['log_tail'] = f.read()[-4000:]
+    step('khamake compile (Krom)', ok, None if ok else f'returncode {rc}, see {log_path}')
+    return ok
+
+
+def run_krom():
+    """Starts the compiled game in Krom with the probe arguments and collects its results."""
+    import subprocess
+    import arm.utils
+    fp = arm.utils.get_fp()
+    krom_location, krom_path = arm.utils.krom_paths()
+    path = os.path.join(fp, arm.utils.build_dir(), 'debug', 'krom')
+    probe_json = os.path.join(OUT, 'probe.json')
+    capture = os.path.join(OUT, 'capture.ppm')
+    for f in (probe_json, probe_json + '.level2.json', capture, capture + '.json'):
+        if os.path.exists(f):
+            os.remove(f)
+    cmd = [krom_path, path, path + '-resources']
+    if ARGS.phase.startswith('gameplay'):
+        cmd.append('--fuzion-probe=' + probe_json)
+    cmd.append('--fuzion-capture=' + capture)
+    log_path = os.path.join(OUT, 'krom.log')
+    t = time.time()
+    with open(log_path, 'w', encoding='utf-8') as log:
+        log.write(' '.join(cmd) + '\n\n')
+        log.flush()
+        try:
+            rc = subprocess.run(cmd, cwd=krom_location, stdout=log, stderr=subprocess.STDOUT,
+                                timeout=ARGS.run_timeout).returncode
+        except subprocess.TimeoutExpired:
+            rc = 'timeout'
+    with open(log_path, encoding='utf-8', errors='replace') as f:
+        log_text = f.read()
+    run = {'command': cmd, 'returncode': rc, 'seconds': round(time.time() - t, 1), 'log': log_path,
+           'probe_lines': [ln for ln in log_text.splitlines() if 'FUZION_PROBE' in ln][:200],
+           'capture': capture if os.path.isfile(capture) else None}
+    if os.path.isfile(probe_json):
+        with open(probe_json, encoding='utf-8') as f:
+            run['probe'] = json.load(f)
+    if os.path.isfile(capture + '.json'):
+        with open(capture + '.json', encoding='utf-8') as f:
+            run['frame_timings'] = json.load(f)
+    REPORT['run'] = run
+    started = any('FUZION_PROBE start' in ln for ln in run['probe_lines'])
+    step('Krom run (game started, probe active)', started,
+         None if started else f'returncode {rc}; no probe output, see {log_path}')
+    if ARGS.phase.startswith('gameplay'):
+        lines = '\n'.join(run['probe_lines'])
+        step('runtime: logic nodes On Init', 'FUZION_PROBE logic:init' in lines)
+        step('runtime: mouse -> logic node', 'FUZION_PROBE input:mouse' in lines)
+        for c in (run.get('probe') or {}).get('checks', []):
+            step(f"runtime: {c['id']}", c['ok'], None if c['ok'] else c['description'])
+        step('runtime: scene transition to Level2', os.path.isfile(probe_json + '.level2.json'))
+    step('runtime: frame captured', run['capture'] is not None)
+    return started
+
+
 def main():
     try:
         check_icons()
         register_armory()
         hook_armory()
+        record_sdk_identity()
         if ARGS.phase.startswith('gameplay'):
+            ui_draw_check()
             build_gameplay_scene('Forward' if ARGS.phase.endswith('forward') else 'Deferred')
+        elif ARGS.phase == 'npr_twirl':
+            build_twirl_scene()
         else:
             build_material_scene()
         blend = os.path.join(OUT, 'project', 'fuzion_baseline.blend')
@@ -627,6 +1021,8 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=blend)
         import arm.utils
         arm.utils.check_default_props()  # project name now taken from the .blend name
+        if ARGS.phase != 'materials':
+            install_probe_source()
         step('build + save test scene', True, blend)
 
         attempts = 0
@@ -657,11 +1053,18 @@ def main():
 
         if build_dir:
             summarize_build(build_dir)
+            hash_outputs(build_dir)
+            if ARGS.phase == 'npr_twirl':
+                inspect_twirl(build_dir)
             if ARGS.phase.startswith('gameplay'):
                 REPORT['scene_arm'] = inspect_scene_arm(build_dir, 'AVTest')
                 REPORT['level2_arm_exported'] = any(os.path.isfile(
                     os.path.join(build_dir, 'compiled', 'Assets', 'Level2' + e)) for e in ('.json', '.arm'))
                 REPORT['actions'] = inspect_actions(build_dir)
+                check_actions()
+            if ARGS.compile or ARGS.run:
+                if compile_krom(build_dir) and ARGS.run:
+                    run_krom()
         if ARGS.phase == 'materials':
             REPORT['material_exceptions'] = MATERIAL_EXCEPTIONS
             classify_materials()

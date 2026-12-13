@@ -1,0 +1,110 @@
+# Fuzion SDK: patch series and fork workflow
+
+Decision D2: Fuzion keeps its Armory changes in a separate, version-controlled
+copy of ArmorySDK-2026-2, plus a modular extension package. The original SDK
+installation and the AV TEST setup are never modified.
+
+## Contents
+
+| File | Purpose |
+|---|---|
+| `BASE.json` | Identity of the upstream base: armory_legacy tag `26.02`, commit `36cb9e3e`, Kha `32a9716b`. Also the sha256 of every file the patches touch, the paths a usable SDK must contain, and the toolchain paths. |
+| `patches/0001-Fix-Armory-stop-button-icon-on-Blender-4.4-Fuzion-C1.patch` | **C1.** `armory/blender/arm/props_ui.py`: the player panel and top bar use `SEQUENCE_COLOR_01` up to 4.5; Blender 4.4 already renamed it to `STRIP_COLOR_01`. The gate changes from `< (4, 5, 0)` to `< (4, 4, 0)`. 1 file, +4/−2. |
+| `patches/0002-Select-an-action-slot-when-exporting-actions-Fuzion-.patch` | **C2.** `armory/blender/arm/exporter.py`. Details below the table. 1 file, +64/−4. |
+| `patches/0003-Add-a-material-node-extension-point-Fuzion-hook.patch` | **Extension point.** `armory/blender/arm/material/node_meta.py` and `cycles.py`. Details below the table. 2 files, +44/−4. |
+
+**Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
+
+- Adds `assign_action()`, which tries the slot the object originally used.
+- Falls back to the NLA strip's slot, then a suitable slot, then the action's first slot, and logs a warning when it falls back.
+- Restores the original action and slot afterwards.
+- Changes nothing on Blender versions without slots.
+
+**Patch 0003 (extension point).** It adds:
+
+- `EXTENSION_NODES`, `register_extension_node()` (which refuses to override Armory's own nodes) and `is_extension_node()`.
+- Code that loads the `fuzion_armory` package when Armory's node table loads.
+- Extension nodes accepted in the three `supported_node_types` checks in `cycles.py`.
+
+Without the package the patch does nothing.
+
+The extension package itself is `engine/fuzion_armory/`. It is installed into
+the fork as `armory/blender/fuzion_armory/`.
+
+All patches are `git format-patch` files: author "Fuzion Engine", zero commit
+hash. The code is original Fuzion work under the Armory exporter's GPL-2.0;
+see `docs/PROVENANCE.md`.
+
+## Build a Fuzion SDK
+
+```bash
+python3 tools/sdk/make_fuzion_sdk.py --source /path/to/ArmorySDK-2026-2 --dest /path/to/FuzionSDK
+```
+
+What the builder does:
+
+1. Checks that the source looks like ArmorySDK-2026-2. It prints a note for
+   every patched file that differs from upstream 26.02, and for any required
+   path that is missing.
+2. Copies the SDK. The source is only read: its file list, sizes and
+   modification times are compared before and after the copy. Python caches
+   and the source's own `.git` are skipped.
+3. Initialises git in the copy:
+   - `armory.py` and `armory/` are tracked
+   - toolchain folders (Kha, Krom, lib, nodejs, …) are git-ignored, but
+     every file is recorded in `FUZION_SDK_MANIFEST.tsv` (path, size, sha256)
+4. Commits the base, applies each patch with `git am` (one commit each),
+   installs `fuzion_armory`, and writes `FUZION_SDK.json` (source, base,
+   Fuzion commit, patch hashes).
+
+Requires Python 3.8+ and git. Disk space: one full copy of the SDK.
+
+Other modes:
+
+| Command | Use |
+|---|---|
+| `make_fuzion_sdk.py --dest SDK --verify [--deep]` | Check a copy. Tracked files must be unchanged since the last commit, and every toolchain file present with its recorded size (`--deep`: also its sha256). |
+| `make_fuzion_sdk.py --dest SDK --update-extension` | After changing `engine/fuzion_armory`, reinstall it and commit |
+| `make_fuzion_sdk.py --source ORIG --dest STOCK --stock` | Unpatched, version-controlled copy: the "stock" side of the regression tests |
+
+If a patch does not apply, for example because your installed SDK differs from
+26.02, the builder stops at that patch and leaves the copy for inspection.
+Upgrading the base needs your authorization (engineering rule 2).
+
+## Use it without disturbing AV TEST
+
+```bash
+python3 tools/sdk/fuzion_profile.py --blender /path/to/goo-engine/blender --sdk /path/to/FuzionSDK --profile /path/to/fuzion-profile -- /path/to/AV_TEST-copy/av_test.blend
+```
+
+The launcher:
+
+- gives Goo Engine separate user folders (`BLENDER_USER_*` under `--profile`)
+- sets Armory's `ARMSDK` variable to the Fuzion SDK; Armory checks this
+  before its own preference and before a project-local `armsdk` folder
+
+Your normal Goo Engine profile, which AV TEST uses with the original SDK, is
+not touched.
+
+On first run, the launcher enables Armory in the new profile and saves that
+profile's preferences. `--print-env sh|powershell|cmd` prints the variables,
+if you prefer your own shortcut.
+
+Open a copy or a separate branch of AV TEST in this profile. Armory writes
+build folders next to the `.blend`, and saving can change the file.
+
+## Check the toolchain
+
+```bash
+python3 tools/sdk/check_toolchain.py --sdk /path/to/ArmorySDK-2026-2 --run-versions
+```
+
+This is read-only. It lists, for your OS, the files Armory needs to compile
+and run a Krom build:
+
+- Kha, khamake, Haxe and its standard library
+- krafix and kraffiti
+- node, Krom and cmft
+
+It runs `haxe --version` and `node --version` from the SDK, then prints
+`Complete toolchain: YES/NO`.
