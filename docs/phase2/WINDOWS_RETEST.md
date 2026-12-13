@@ -1,5 +1,9 @@
 # Windows retest, round 4: the Phase 2 runtime baseline
 
+> **Passed on 13 December 2026:** 265 passed, 0 failed, 0 failures on the
+> Fuzion SDK (`test-results/goo-4.4.3-windows-round4/`). Kept as the
+> procedure for reproducing the Phase 2 validation.
+
 Exact PowerShell steps to:
 
 - take this round's fixes, all in the test harness and its probe:

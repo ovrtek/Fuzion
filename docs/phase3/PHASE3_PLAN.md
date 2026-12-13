@@ -1,0 +1,646 @@
+# Fuzion Engine — Phase 3 implementation plan (Fuzion 0.2: NPR lighting)
+
+Status: **approved on 13 December 2026** (decisions D7–D12, §9, with the
+conditions recorded there). **M0 is implemented and awaits its Windows run**
+(`docs/phase3/M0_STATUS.md`); M1–M5 follow, each only after the previous
+milestone's Windows run has 0 failures on the Fuzion SDK. Phase 2 is validated
+(`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
+does not block this phase (§8).
+
+Phase 3 delivers, in this order:
+
+1. **The NPR lighting infrastructure**: lighting results available inside
+   the material graph, in Goo Engine's light units, in forward and deferred
+   projects (D1).
+2. **Shader to RGB.**
+3. **Shader Info**: Diffuse Shading, Cast Shadows, Self Shadows, Ambient
+   Lighting, Half-Lambert.
+4. **Light Groups**: lighting masks, shadow masks and per-node groups.
+5. Then **Light Info**, **Toon BSDF**, and **Shadow ID** (the separation of
+   self-shadows), as in the Phase 1 roadmap.
+
+Each feature gets a reference scene, a Goo Engine render, a Krom capture, a
+parity measurement, a moving-light variant and a skinned variant before it is
+called implemented. That is the same standard Twirl met in Phase 2.
+
+Everything below comes from reading the sources: Goo Engine 4.4.3
+(`source/blender/draw/engines/gooengine/`, `source/blender/gpu/shaders/material/`)
+and Armory 26.02 (`armory/blender/arm/material/`, `armory/Shaders/std/`,
+`armory/Sources/iron/`). File references are to those trees.
+
+---
+
+## 1. What the sources show
+
+### 1.1 How Goo lights a material
+
+Goo renders with EEVEE Legacy, a forward renderer. Every BSDF node evaluates
+lighting where it sits in the graph, so a node's output already contains
+light. That is what Shader to RGB and Shader Info read.
+
+**Per-light data** (`eevee_lights.cc`, `eevee_light_setup`):
+
+- `l_color` = light colour × energy × a *shape factor* that converts the
+  light's power to radiance (`light_shape_radiance_get`):
+
+  | Light | Shape factor |
+  |---|---|
+  | Point, spot | `1 / (4π r² · π)`, r = light radius |
+  | Sun | `(1/π) · (1 + 1/r²)`, r = tan(angle / 2) |
+  | Area | `(1/π) / area` |
+
+- `l_diff`, `l_spec`: the light's Diffuse and Specular factors.
+- `light_group_bits[4]`: the light's groups.
+- Point and spot lights use **soft falloff by default** (`LA_USE_SOFT_FALLOFF`
+  in `DNA_light_defaults.h`), which makes them disk lights.
+
+**Diffuse term per light** (`lights_lib.glsl`, `light_diffuse`). With
+`I(cosθ, f)` the horizon-clipped sphere integral (a lookup table in EEVEE)
+and d the distance to the light, the diffuse radiance a light delivers is:
+
+| Light | Diffuse radiance (before shadows) |
+|---|---|
+| Point/spot, soft falloff (default) | `C·E · I(N·L, r²/(d²+r²)) / (4π² (d² + r²))` |
+| Point/spot, soft falloff off, outside the sphere | `C·E · I(N·L, r²/d²) / (4π² d²)` |
+| Sun | `C·E · I(N·L, r²/(1+r²)) / π` |
+| Area | LTC integral of the quad or disk |
+
+For small lights `I(cosθ, f)` is close to `max(cosθ, 0)`.
+
+**Visibility per light** (`light_attenuation`, `light_shadowing`):
+
+- light-group test (none shared → 0)
+- spot cone (`spot_attenuation`, a smoothstep on the cone ellipse)
+- back side of spot and area lights
+- a distance window (`distance_attenuation`, influence radius from the
+  scene's light threshold, default 0.01)
+- shadow map, gated by the material's shadow groups
+- contact shadows (screen-space ray march), separately
+
+**Shader to RGB** (`gpu_shader_material_shader_to_rgba.glsl`) returns the
+closure's accumulated radiance and `1 − transmittance`. For a Diffuse BSDF
+that radiance is
+`albedo × (Σ l_color·l_diff·visibility·diffuse + world diffuse × AO)`
+(`closure_eval_diffuse_lib.glsl`).
+
+**Shader Info** (`closure_eval_surface_lib.glsl`, `calc_shader_info`) loops
+over every light in its groups and returns:
+
+| Output | Computed as | Notable |
+|---|---|---|
+| Diffuse Shading | `Σ l_color·l_diff·light_diffuse` | **No visibility at all**: no shadows, no spot cone, no distance window. Area lights are masked to their front side. |
+| Cast Shadows | `1 − Σ(1 − vis·contact)·w / max(Σw, 1)`, `w = max(l_color)·l_diff` | `vis` includes the spot cone and distance window, so outside a spot's cone counts as shadow. Only lights in the shadow groups contribute. |
+| Self Shadows | same weighting, shadow test with the Shadow ID check inverted | only shadows the object casts on itself |
+| Ambient Lighting | world diffuse lighting at N | |
+| Half-Lambert | `Σ (0.5·N·L + 0.5)` over the lights | a **sum**, not an average; no cone, no shadows |
+
+These behaviours look like accidents but are what Goo renders, and toon
+materials are tuned against them. Fuzion reproduces them as they are.
+
+**Light groups** (`DNA_light_defaults.h`, `DNA_material_defaults.h`,
+`rna_material.cc`, `rna_light.cc`, `rna_nodetree.cc`):
+
+- `Light.light_group_bits`, `Material.light_group_bits`,
+  `Material.light_group_shadow_bits` and, on a Shader Info node with
+  `use_own_light_groups`, the node's own pair. All are four 32-bit integers,
+  default `{0, 0, 0, 1}`, readable from Python.
+- A light lights a material only when their bits share a bit. This applies
+  to **all** lighting of the material, not only Shader Info.
+- Shadows from a light reach a material only when the light shares a bit
+  with the material's shadow groups.
+
+### 1.2 How Armory lights a material
+
+**After the graph, not inside it.** `cycles.parse_shader_input` reduces a
+shader socket to eight GLSL expressions: base colour, roughness, metallic,
+occlusion, specular, opacity, IOR and emission. `make_mesh.make_forward_base`
+then writes the lighting code after the graph.
+
+**Light sources**, three mutually exclusive modes (`make_renderpath.py`):
+
+| Mode | When | Shader data |
+|---|---|---|
+| `_Sun` | a sun exists (one is used) | `sunCol`, `sunDir`, cascaded shadow map |
+| `_SinglePoint` | exactly one point or spot light, no shadow atlas | `pointPos`, `pointCol`, spot uniforms |
+| `_Clusters` | more than one, or atlas on | `lightsArray` (3 × vec4 per light), `clustersData` texture |
+
+Clustered lights are culled per cluster at the radius
+`sqrt(strength / 0.004)` (`LightObject.getRadius`), with no smooth window.
+
+**Light units** (`exporter.py`, `export_light`; `light.glsl`, `math.glsl`):
+
+| Light | Armory | Goo (same light, small radius) | Goo ÷ Armory |
+|---|---|---|---|
+| Sun | `C·E·0.325 · max(N·L,0)` | `C·E/π · I` | 0.979 |
+| Point, spot | `C·E·0.01 · max(N·L,0) / d²` | `C·E · I / (4π² (d² + r²))` | **≈ 2.53** at d ≫ r |
+
+So the same point light is about **2.5 times brighter** in Goo than in
+Armory. Shader Info's Diffuse Shading is usually fed into a colour ramp with
+fixed thresholds, so these numbers must match Goo's, not Armory's.
+
+**Deferred is Armory's default renderer** (`props_renderpath.py`: `rp_renderer`
+default `Deferred`). Blended materials already use forward shading in a
+deferred project: `make_mesh.make` builds them with `make_forward`, and
+`RenderPathDeferred.hx` draws the `blend` context into `tex` after the
+lighting pass and the sky.
+
+**Uniform hooks exist.** `iron.object.Uniforms` has `external*Links`
+arrays, so new per-frame uniforms need no change to Iron's uniform code.
+Light arrays are filled in `LightObject.updateLightsArray`.
+
+**Colour output** (`compositor_pass.frag.glsl`): the "None" tonemapper applies
+`pow(c, 1/2.2)`; with tonemapping Off the compositor applies no curve.
+Blender's Standard view transform applies the piecewise sRGB curve. Twirl's exact parity in
+Phase 2 only involved 0 and 1, where all three agree. **Mid-tones have not
+been compared yet**, and lit features are mostly mid-tones (C9, §3.9).
+
+---
+
+## 2. Scope
+
+**In Phase 3**
+
+| Item | Target |
+|---|---|
+| Lit-node infrastructure | Forward projects and deferred projects (forward pass, D1); sun, single point/spot, clustered lights; Krom first (D4) |
+| Shader to RGB | Exact for Diffuse, Emission, Toon (→ Diffuse) and their Mix/Add Shader combinations; approximate for specular; Transparent and Holdout classified from measurement |
+| Shader Info | All five outputs, material and per-node light groups |
+| Light Groups | Lighting and shadow masks on every material that needs them |
+| Light Info | Colour, Power, Perceptual Power, updating with animated lights |
+| Toon BSDF | Maps to Diffuse, as Goo does |
+| Shadow ID and Self Shadows | ID layer in the shadow pass; last milestone, separate approval (D12) |
+| Colour transfer (C9 part) | Exact sRGB output for the Standard view transform |
+| Tests | Reference scenes, Goo renders, Krom captures, analytic references, moving-light and skinned variants, vsync-off frame times |
+
+**Not in Phase 3**, kept in the compatibility matrix with their phase:
+
+- several shadowed suns (C8, Phase 5); Fuzion uses Armory's one sun
+- contact shadows (Goo's screen-space ray march); not implemented
+- Goo's soft shadows (random sampling accumulated over many render samples);
+  Armory's PCF is used, parity measured with shadow edges reported apart
+- irradiance volumes and reflection probes inside Shader to RGB
+- area lights in the light loop beyond Armory's own LTC area light
+- Screenspace Info, Curvature, Set Depth, procedural nodes (Phase 4)
+- outlines, transparency settings, compositing (Phase 5)
+
+---
+
+## 3. Design
+
+### 3.1 Lit-node materials
+
+The exporter marks a material **lit-node** when its graph contains Shader
+to RGB or Shader Info, or when light groups change how it is lit (§3.6).
+Every other material is exported exactly as today.
+
+For a lit-node material:
+
+- The graph is parsed as usual; the new nodes emit calls into the Fuzion
+  light library (§3.2).
+- Its surface output still gets lighting after the graph, but from the Fuzion
+  light library instead of Armory's, so light groups and Goo's units apply to
+  the whole material. A graph that ends in Emission (the usual toon setup)
+  gets no lighting after the graph, as in Goo.
+- In a deferred project it is drawn in a forward pass (§3.7).
+
+Detection is a pure function of the material and the scene's lights, run
+once per export, with a unit test per rule.
+
+### 3.2 The Fuzion light library (`fz_lighting.glsl`)
+
+A GLSL include, emitted only into lit-node materials. Planned interface:
+
+```glsl
+struct FzLight {          // one light, evaluated at a surface point
+    vec3  L;              // direction to the light
+    float dist;
+    vec3  radiance;       // l_color * l_diff, Goo units
+    float diffuse;        // light_diffuse(): Goo's per-type diffuse term
+    float atten;          // cone, back side, distance window
+    float shadow;         // shadow-map visibility, shadow groups applied
+    float weight;         // max(l_color) * l_diff, for Cast Shadows
+    bool  inGroups;       // light groups vs the material's or node's groups
+};
+
+int    fz_light_count();
+FzLight fz_light(int i, vec3 P, vec3 N, ivec4 groups, ivec4 shadowGroups);
+float  fz_sphere_integral(float cosTheta, float formFactor);
+vec3   fz_ambient(vec3 N);
+```
+
+- **One loop over every light**, sun first, then point and spot lights,
+  without cluster culling, capped at `rp_max_lights` (16 by default). That is
+  Goo's behaviour: it evaluates every light. The cost is linear in the light
+  count; it is measured in M5 (D8).
+- **Light sources.** The loop reads Armory's existing data in all three modes
+  (`_Sun`, `_SinglePoint`, `_Clusters`), plus a Fuzion array with the extra
+  per-light values Goo needs (§3.3).
+- **Shadows.** It calls Armory's own shadow functions (`std/shadows.glsl`:
+  cascades, cube maps, the atlas variants) so shadow maps, bias and filtering
+  stay Armory's. Only the place where the result is used changes.
+- **Units.** `radiance` and `diffuse` follow Goo's formulas in §1.1.
+- **Sphere integral.** `fz_sphere_integral` is the horizon-clipped sphere
+  form factor, written from the published closed-form solution, not copied
+  from EEVEE's code or table (D3, §11). **M0 measured it:**
+  - Goo's 64 × 64 table holds this closed form at its nodes (within 1.9e-6).
+  - But Goo reads the table with bilinear filtering, and between the nodes
+    that differs from the exact curve by up to 2.0e-2.
+  - Fuzion therefore evaluates the closed form at the same nodes and
+    interpolates the same way. The result is within 2.7e-4 of Goo's lookup,
+    executed on a GPU (target 1e-3).
+  - It costs four closed-form evaluations per light. If M1 or M5 shows this
+    is too slow, the same values can be computed once into a 64 × 64 texture
+    at load time.
+- **Ambient.** Armory's spherical-harmonic irradiance (`shIrradiance`), scaled
+  so that a uniform world colour c gives c, as in Goo. The scale is measured,
+  not assumed. **Moved from M0 to M1:** it needs a lit material under a
+  uniform world in both engines, which only exists from M1.
+
+### 3.3 Light data
+
+**Exporter** (new fields in each light's data):
+
+| Field | Source |
+|---|---|
+| `fz_color` | `color × energy × Goo shape factor` (§1.1) |
+| `fz_diff`, `fz_spec` | `diffuse_factor`, `specular_factor` |
+| `fz_radius`, `fz_soft_falloff`, `fz_type` | light radius or sun angle, `use_soft_falloff`, sphere/disk/sun/area |
+| `fz_influence` | Goo's influence radius: custom distance, or from the light threshold |
+| `fz_groups` | `light_group_bits` (four integers) |
+
+Armory's own fields are unchanged, so stock materials see the same lights as
+before.
+
+**Runtime**: `LightObject.updateLightsArray` fills a parallel
+`fzLightsArray` in the **same loop**, so both arrays always list the same
+lights in the same order. The sun and the single point light get Fuzion
+uniforms the same way. Animated lights (position, colour, energy) update every
+frame, as Armory's do. This needs an SDK patch (§4); doing it from outside
+`LightObject` would mean re-implementing its culling order, which is fragile.
+
+**Scene format**: the new fields are optional in `TLightData`
+(`SceneFormat.hx`) and in the C10 field table, and read from JSON and
+ArmPack alike. Scenes without them load as before.
+
+### 3.4 Shader to RGB
+
+- **Parse.** The parser calls `cycles.parse_shader_input` on its Shader input,
+  which returns the eight surface expressions of the incoming shader. That
+  call overwrites the parser's current output state, so the Fuzion parser
+  saves and restores `state.out_*` around it. Otherwise a Shader to RGB
+  feeding, for example, a Principled BSDF's roughness would erase that
+  Principled BSDF's colour.
+- **Evaluate.** It emits `fz_shade(surface, P, N, V, groups, shadowGroups)`:
+  - Diffuse: `albedo × (Σ radiance·diffuse·atten·shadow + ambient × AO)`,
+    Goo's diffuse closure
+  - Emission added unchanged
+  - Specular: Armory's GGX (`specularBRDF`) scaled by Goo's units; close to
+    Goo's, not identical
+  - Alpha: the incoming opacity
+- **Output** Color and Alpha, as ordinary RGB and float values the rest of
+  the graph can use (ramps, maths, mix).
+
+Exact for Diffuse, Emission, Toon (as Diffuse) and mixes of those. Specular
+parts (Principled, Glossy) are approximate (D10). Transparent and Holdout
+inputs are measured in M1 and classified from the result, because Armory
+represents them differently from Goo's closures.
+
+### 3.5 Shader Info
+
+One parser emits a call to an `fz_shader_info(P, N, groups, shadowGroups)`
+function that runs the light loop once and fills the five outputs, using the
+formulas in §1.1 as they are, including:
+
+- Diffuse Shading ignores shadows, spot cones and distance;
+- Cast Shadows counts a spot's outside-cone area and the distance window as
+  shadow;
+- Half-Lambert is a sum over lights.
+
+Inputs: Position and Normal sockets (defaults: world position and normal).
+With `use_own_light_groups`, the node's bits are written as constants.
+
+**Self Shadows before Shadow ID exists** (until M4): the output equals Cast
+Shadows, and the exporter warns once per material. That matches Goo whenever
+the object only shadows itself.
+
+### 3.6 Light groups
+
+- **Masking** happens in `fz_light`: `inGroups` and the shadow-group test,
+  exactly as Goo's `light_attenuation` and `light_shadowing`.
+- **Which materials need it.** A material needs masking when, for some light
+  in the scene, its groups share no bit with the light's (the light must not
+  light it) or its shadow groups share none with a shadow-casting light's. With
+  the defaults (`{0,0,0,1}` everywhere) nothing changes and no material
+  switches to lit-node mode.
+- **A masked material is lit by the Fuzion library**, in Goo's units (D7, D11),
+  including in deferred projects (forward pass). A deferred G-buffer cannot
+  carry per-material masks, as the Phase 1 report noted.
+- **Bits are static.** Goo stores them as plain properties, not animatable,
+  so they are compile-time constants per material and per-light data per
+  light.
+
+### 3.7 Deferred projects (D1)
+
+- Lit-node materials in a deferred project get a new mesh context,
+  `fz_forward`, built with Armory's forward builder plus the Fuzion library.
+  Their `shadowmap` context is unchanged, so they still cast shadows.
+- `RenderPathDeferred.hx` draws `fz_forward` into `tex`, after the deferred
+  lighting and the sky and before `blend`, with depth test and depth write on.
+  This is the same place and target Armory already uses for blended materials.
+  It needs an SDK patch, compiled in only when a project has lit-node
+  materials (a khafile define, e.g. `rp_fuzion_forward`).
+- **What those materials do not get in deferred**: screen-space effects that
+  read the G-buffer (SSAO, SSR, SS shadows) do not see them. Goo's legacy
+  engine is forward-only, so this matches the reference. It will be listed in
+  the matrix.
+
+### 3.8 Light Info and Toon BSDF
+
+- **Light Info**: Goo captures the light's values when the shader compiles.
+  Fuzion binds the light by name to a uniform updated every frame, so an
+  animated light updates. Identical for constant lights; for animated lights
+  it is an improvement, and the difference will be documented.
+  Perceptual Power is computed as in Goo, from sRGB to CIE L*.
+- **Toon BSDF**: parsed as a Diffuse BSDF, which is exactly what Goo's legacy
+  engine does (`gpu_shader_material_toon.glsl`, "Fallback to diffuse").
+
+### 3.9 Colour transfer (part of C9)
+
+Without an exact output transfer, no lit feature can pass parity in
+mid-tones. M0 adds:
+
+- a Fuzion compositor option that applies the piecewise sRGB curve;
+- a parity scene with a grey ramp from 0 to 1, rendered by Goo and captured in
+  Krom, which must match within one 8-bit step.
+
+**Changed during M0:** the option is a new tonemap choice, "Standard (sRGB)"
+(SDK patch 0006). It is **not** selected automatically from the view
+transform, as first planned. An automatic mapping would change the output of
+every existing project that happens to use the Standard view transform. That
+would contradict §3.10 (no change for projects without Goo nodes) and override
+the tonemap the user chose. The Standard option is appended to the end of the
+tonemap list, so the tonemap stored in existing `.blend` files is unchanged.
+With Post Process enabled, Armory picks the tonemapper at run time, so the
+exporter warns that Standard is not applied there. A later convenience (for
+example, a warning when the view transform is Standard but the tonemap is not)
+can be added without changing any output.
+
+AgX and Filmic stay in Phase 5.
+
+### 3.10 No change for projects without Goo nodes
+
+Every addition is emitted only when used. A project with no lit-node material
+compiles to byte-identical shaders and identical scene data, apart from the
+optional new light fields; the existing `regression.identical_output` test
+enforces that. The corpus grows to cover each light mode: sun only, one point,
+several points, spot, shadow atlas on and off, forward and deferred.
+
+**One documented exception (M0).** Armory copies its compositor shader source
+into every build, so that file carries patch 0006's inactive
+`#ifdef _CToneStandard` block in every project. The identity test accepts it
+only if removing exactly that block gives the stock file byte for byte and
+`_CToneStandard` is not defined. The preprocessor drops the block before
+compilation, so it cannot change what the GPU runs; compiled GPU shader
+binaries are not part of the comparison. Later patches that change shared
+shader sources get the same kind of narrow, checked allowance or are emitted
+only when used.
+
+---
+
+## 4. Planned SDK patches and Fuzion files
+
+**SDK patches** (in the fork, D2; each one small, upstream-shaped, with its
+touched files' upstream hashes pinned as today). They are lettered here and
+get numbers after the existing series (0001–0005, and the C13 fix if it lands
+first) when they are written:
+
+| Patch | Files | Change |
+|---|---|---|
+| A | `LightObject.hx`, `SceneFormat.hx`, C10 field table | Parallel `fzLightsArray` and sun/single-light data, filled in the same loop; optional light fields |
+| B | `make_mesh.py` | Two hook points: lit-node surface lighting, and the `fz_forward` context |
+| C | `RenderPathDeferred.hx` | Draw `fz_forward` after deferred lighting, under `rp_fuzion_forward` |
+| D | `compositor_pass.frag.glsl`, `make_renderpath.py` | sRGB output for the Standard view transform (C9 part) |
+| E (M4, D12) | shadow-map pass and `make_depth.py` | Shadow ID layer |
+
+**Fuzion package** (`engine/fuzion_armory`, installed into the SDK copy as
+today):
+
+- `nodes/shader_to_rgb.py`, `nodes/shader_info.py`, `nodes/light_info.py`,
+  and a Toon BSDF mapping
+- `lighting.py`: lit-node detection and light-group rules
+- `export_lights.py`: the new light fields
+- `glsl/fz_lighting.glsl`, `glsl/fz_shader_info.glsl`, `glsl/fz_shade.glsl`
+- Haxe: `fuzion/LightLinks.hx` (uniform links), kept in the build only when
+  lit-node materials exist
+
+---
+
+## 5. Milestones
+
+Each milestone ends with the full suite here (headless, Linux) and **one run on
+your Windows machine** with the existing procedure. A milestone is complete
+only when its Windows run has 0 Fuzion failures.
+
+| # | Milestone | Main work | Size | Acceptance |
+|---|---|---|---|---|
+| **M0** | Lighting test foundation | Colour transfer (§3.9); Goo reference-render settings for lit scenes (§6.3); analytic light references; light-animation and fixed-pose capture in the probe; vsync-off timing phase; identity corpus for every light mode | M | Grey ramp: Krom = Goo within 1/255; `fz_sphere_integral` within 1e-3 of Goo's table; Goo-free corpus byte-identical |
+| **M1** | Lit-node infrastructure + Shader to RGB | Patches A–C; light library; light export; Shader to RGB; `fz_forward` in deferred | L | Diffuse BSDF → Shader to RGB → Emission under sun, point and spot, forward and deferred, JSON and binary: Krom vs Goo within tolerance (§6.4), static, moving light and skinned |
+| **M2** | Shader Info + Toon BSDF | Five outputs; per-node groups; Self Shadows provisional (§3.5) | M | Each output as an image: Krom vs Goo and vs analytic; the Goo quirks in §1.1 reproduced; classic toon setups (Shader to RGB or Shader Info → constant ramp) within tolerance |
+| **M3** | Light Groups + Light Info | Masks, shadow masks, masked materials lit by Fuzion; Light Info with animated light | M | Three lights × three materials with crossed groups; shadow-group scene; Light Info constant and animated |
+| **M4** | Shadow ID + Self Shadows | Patch E; ID layer; 4-tap compare | L | Self-shadow scene: an object shadowing itself and another; Self Shadows vs Goo; feature off = byte-identical shadow pass. **Needs D12.** |
+| **M5** | Phase 3 validation | NPR Antivirus-style test rig: skinned, toon material, moving sun and point light, gameplay checks still passing; frame times (vsync off) for stock vs lit-node materials at 1, 4 and 16 lights; matrix and docs | M | All lit scenes pass on Windows; gameplay phases still pass; frame-time report |
+
+Sizes as in the Phase 1 report: S up to 3 days, M 1–2 weeks, L 2–4 weeks.
+
+Running alongside, not blocking: §8.
+
+---
+
+## 6. Test plan
+
+### 6.1 Scenes
+
+Generated by the harness, like today's phases, each with a Goo render and a
+Krom capture of the same camera and frame:
+
+| Scene | Contents | Milestone |
+|---|---|---|
+| `lit_transfer` | Emission grey ramp, 0–1 in 32 steps | M0 |
+| `lit_s2r_sun`, `lit_s2r_point`, `lit_s2r_spot` | Sphere and plane, Diffuse → Shader to RGB → Emission, uniform world colour | M1 |
+| `lit_s2r_mix` | Diffuse/Emission/Transparent mixes, and a Principled for the approximate case | M1 |
+| `lit_info_outputs` | One material per Shader Info output, sun + point + spot | M2 |
+| `lit_shadows` | Cast Shadows from a sun (cascades) and a point light (cube map) | M2 |
+| `lit_toon` | Shader to RGB → constant Color Ramp; Shader Info Half-Lambert → ramp; OKLab-free | M2 |
+| `lit_groups` | Three lights in different groups, three materials with crossed lighting and shadow groups, one Shader Info with own groups | M3 |
+| `lit_light_info` | Light Info driving an emission, constant and animated light | M3 |
+| `lit_self_shadow` | A torus shadowing itself next to a box | M4 |
+| `lit_rig` | Skinned rig with a toon material, playing an action, moving light | M1–M5 |
+
+**Variants** for every lit scene: forward and deferred renderer; JSON and
+binary scene data where loading differs; and three captures per scene:
+
+- static
+- with the light moved to three positions
+- for `lit_rig` and the skinned variants, the action frozen at three fixed
+  frames
+
+The probe sets these states itself (new probe steps), and Goo renders the
+same frames.
+
+### 6.2 References
+
+Three images per state, as for Twirl:
+
+- **Goo render**: Goo Engine 4.4.3, legacy engine (`BLENDER_EEVEE`), the
+  settings in §6.3;
+- **Krom capture** on Direct3D 11;
+- **analytic reference**: a NumPy evaluation of the §1.1 formulas for
+  unshadowed scenes (sphere and plane, known normals). This tells which of
+  the two renderers drifted when they disagree.
+
+### 6.3 Goo reference-render settings
+
+Approved as the definition of equivalent scene conditions, provided they are
+documented, applied the same way every time and do not hide real differences.
+`docs/phase3/REFERENCE_RENDER_SETTINGS.md` lists each setting with Goo's
+default, the reason, and every deviation from Goo's default look; the suite
+fails if a setting cannot be applied. Chosen so that Goo renders what Fuzion
+is meant to reproduce, and recorded with each render:
+
+- Standard view transform, Look None, exposure 0, gamma 1, dither 0
+- render samples 1 and film filter size 0, so no accumulation or film filter
+- soft shadows off (`use_soft_shadows`); contact shadows off on every light
+- shadow cube and cascade sizes and cascade count equal to Armory's settings
+- AO, SSR, bloom, motion blur and volumetrics off
+- uniform world colour, so ambient lighting is exact on both sides
+
+### 6.4 Metrics and tolerances
+
+- Existing metrics: mean ΔE_OK × 100 ≤ 1.0, at most 1% of pixels over 2,
+  SSIM reported.
+- **Shadow edges**: a band of ±3 pixels around shadow boundaries in the Goo
+  render is measured separately and reported, with its own looser threshold
+  (PCF footprints differ; §7).
+- **Toon thresholds**: for constant ramps, the share of pixels on the wrong
+  side of a threshold is reported; target below 0.5% outside shadow edges.
+- **Frame times**: vsync off, at least 300 frames and 4 s after a 2 s
+  warm-up; mean, p50, p95, p99 and max per phase; 1, 4 and 16 point lights
+  plus a shadowed sun; stock in M0, stock vs lit-node material in M5. Each
+  report names the GPU Krom used (measured from Windows' GPU counters, the
+  DXGI adapter list and `nvidia-smi`). The preferred target is the RTX 5070
+  Laptop GPU.
+
+### 6.5 Regression
+
+Unchanged and extended:
+
+- Goo-free byte identity for every light mode (§3.10);
+- the Phase 2 gameplay phases, Twirl and the C1/C2/C10/C12 checks on every
+  run;
+- unit tests for detection rules, light-field export, the parser
+  state save/restore and the sphere integral.
+
+---
+
+## 7. Expected parity
+
+| Feature | Expected | Why |
+|---|---|---|
+| Shader Info Diffuse Shading, Half-Lambert | **Exact** within float precision | Same formulas, same units; no shadows involved |
+| Shader Info Ambient | **Exact** for uniform worlds; close otherwise | Armory's 9-coefficient SH vs EEVEE's world probe |
+| Shader to RGB of Diffuse, Emission and mixes | **Exact** away from shadow edges | Same light model |
+| Cast Shadows, shadowed Shader to RGB | **Close**; shadow edges differ | Armory's PCF vs EEVEE's hardware-compare filtering; bias differs |
+| Light Groups | **Exact** | Bit tests |
+| Light Info | **Exact** for constant lights | |
+| Shader to RGB with specular | **Approximate** | Armory's GGX vs EEVEE's LTC-based specular |
+| Self Shadows (M4) | **Close** | Shadow-map layout and bias differ from Goo's |
+| Soft shadows, contact shadows | **Not reproduced** in Phase 3 | §2 |
+
+The compatibility matrix will be updated from measured results, not from
+this table.
+
+---
+
+## 8. Alongside Phase 3
+
+- **AV TEST on the Fuzion SDK**: open a copy in the Fuzion profile, press
+  Play, and run the C13 check (`WINDOWS_RETEST.md` §10). Before M1 if
+  possible, so AV TEST's real content informs M1.
+- **Gameplay scene**: add a navmesh and agent, a HUD, a character controller,
+  audio playback and object removal, with probe checks. Independent of
+  lighting.
+- **C13**: the Kha patch recommended in `RUNTIME_ANALYSIS_ROUND4.md` §5,
+  whenever you decide; Phase 3 does not need it, because the probe's captures already avoid the
+  overrun.
+
+---
+
+## 9. Decisions (approved 13 December 2026)
+
+All six were approved, with these conditions:
+
+- **D7**: Goo's units; matching Goo's NPR look takes priority over consistency
+  with stock materials.
+- **D8**: up to 16 lights, measured at 1, 4 and 16. Lights past the cap must
+  not be dropped silently: the exporter reports them (M1).
+- **D9**: patches kept reproducible and documented; original installations
+  untouched.
+- **D10**: Diffuse and Emission must reach exact parity. Principled and Glossy
+  approximations are interim and stay documented as limitations, never marked
+  equivalent.
+- **D11**: approved as recommended.
+- **D12**: in Phase 3, implemented last, with regression tests and
+  performance measurements.
+- §6.3: approved as described there. GPU: RTX 5070 Laptop GPU (preferred
+  target) and Intel Graphics.
+- After each milestone: 0 failures on the Fuzion SDK; C13 tracked separately.
+
+The table below is the original proposal.
+
+| # | Decision | Recommendation | Benefits | Risks | Alternatives |
+|---|---|---|---|---|---|
+| **D7** | Light units in lit-node materials | **Goo's units** (§1.2) | Toon thresholds and Shader Info values match Goo; reference renders are comparable | A point light looks about 2.5× brighter on lit-node materials than on stock Armory materials in the same scene | (a) Armory's units: consistent with stock materials, but no Goo parity. (b) Goo's units for every material in a project via a project setting: consistent, but changes existing materials' look; could be added later as an option. |
+| **D8** | Which lights a lit-node material evaluates | **Every light, no cluster culling**, up to `rp_max_lights` | Goo's behaviour; no light pops at cluster boundaries | Cost grows with the light count; measured in M5 | Armory's clusters: cheaper, but lights beyond Armory's cluster radius would be missing from Shader Info |
+| **D9** | SDK patches A–D (§4) | **Approve** | Light data stays index-aligned; deferred pass and hooks are small and isolated | Four more patches to maintain against upstream | Do everything from the extension: re-implements Armory's light culling order and render path outside them; fragile |
+| **D10** | Scope of Shader to RGB | **Exact for diffuse-type closures, approximate specular** | Covers the usual toon graphs exactly | Principled-based graphs differ in highlights | Port EEVEE's LTC specular clean-room: L effort; could follow in Phase 5 |
+| **D11** | Materials with light groups but no Goo nodes | **Lit by the Fuzion library in a forward pass**, Goo's units | Goo semantics for light groups on any material | Such materials change look compared with stock Armory lighting (D7) | Mask Armory's own lighting instead: keeps Armory's units, but needs deeper changes to Armory's light loops and still no deferred support |
+| **D12** | Shadow ID (M4) | **Approve now; implement last** | Completes Self Shadows | Changes the shadow pass for projects that use it (an extra R32F target); WebGL needs an extension (D4: HTML5 secondary) | Defer Shadow ID to Phase 5 and keep Self Shadows = Cast Shadows with a warning |
+
+Also needed from you:
+
+- whether the reference-render settings in §6.3 are acceptable as the
+  definition of "equivalent scene conditions";
+- your GPU model (the run showed a 128-byte row pitch, which suggests the
+  vendor), for the performance report.
+
+---
+
+## 10. Risks
+
+| Risk | Effect | Mitigation |
+|---|---|---|
+| Armory's shadow functions differ by configuration (atlas, single atlas, cube, cascades) | Many code paths for `fz_light` | Each configuration in the identity corpus and in at least one lit scene; unsupported combinations rejected at export with a message |
+| Uniform count limits with 16 lights and the extra array | Shader compile failures on some drivers | Two vec4 per light (32 for 16 lights); measured on your GPU in M1 |
+| `fz_forward` pass ordering with blended and translucent materials | Sorting artefacts in deferred projects | Drawn before `blend`, depth written; a mixed scene in the M1 tests |
+| Shader size and compile time | Build time | Library emitted only where used; compile times recorded per phase |
+| Skinned meshes in the forward pass | Wrong pose or normals | `lit_rig` from M1 onward |
+| Goo reference renders differ by settings not yet found | False failures | Analytic references show which side drifted; settings recorded with each render |
+| GPL boundary (D3) | Licensing | §11 |
+
+---
+
+## 11. Licensing and provenance (D3)
+
+- Goo's GLSL and C++ are GPL. **No Goo or EEVEE code is copied into runtime
+  shaders.** The formulas in §1.1 are reimplemented from their mathematical
+  description, and the sphere integral from its published closed form.
+- The author of this plan **has read** the Goo and EEVEE sources it cites
+  (that is where §1.1 comes from). The new GLSL will therefore be independent
+  rewrites, not clean-room work, exactly as `docs/PROVENANCE.md` records for
+  `fz_twirl.glsl`. Each new GLSL file gets its own provenance entry saying
+  which Goo files were read, and goes into the legal review listed there.
+- Armory's own shader functions (zlib) are called, not copied.
+- Exporter code that reads Goo properties is part of the exporter, which is
+  GPL like Armory's.
+- As you noted, this does not on its own settle commercial licensing; the
+  repository still has no LICENSE file (your decision).

@@ -14,6 +14,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0003-Add-a-material-node-extension-point-Fuzion-hook.patch` | **Extension point.** `armory/blender/arm/material/node_meta.py` and `cycles.py`. Details below the table. 2 files, +44/−4. |
 | `patches/0004-Load-JSON-scene-data-into-typed-arrays-Fuzion-C10.patch` | **C10.** Iron runtime: `armory/Sources/iron/data/Data.hx` and `WorldData.hx`. Details below the table. 2 files, +97/−3. |
 | `patches/0005-Restore-the-scene-frame-after-exporting-bone-actions-Fuzion-C12.patch` | **C12.** `armory/blender/arm/exporter.py`. Details below the table. 1 file, +6. |
+| `patches/0006-Add-a-Standard-sRGB-output-transform-Fuzion-C9.patch` | **C9 (Phase 3 M0).** `armory/blender/arm/props_renderpath.py`, `make_renderpath.py` and `armory/Shaders/compositor_pass/compositor_pass.frag.glsl`. Details below the table. 3 files, +13/−1. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -57,10 +58,21 @@ Patch 0005 saves the frame before the armature's actions are baked and
 restores it right after. It changes nothing for scenes without baked armature
 actions. The analysis is in `docs/phase2/RUNTIME_ANALYSIS_ROUND3.md` §4.
 
+**Patch 0006 (C9).** Adds the tonemap option "Standard (sRGB)" to Armory's
+render path. The compositor then applies Blender's Standard view transform:
+clip to 0..1 and the piecewise sRGB curve. Armory's "None" applies
+`pow(c, 1/2.2)`, up to 9 8-bit steps off near black, and "Off" writes linear
+values. The option is appended to the end of the list, so tonemaps stored in
+existing `.blend` files keep their meaning. Nothing changes unless a project
+selects it: the new shader block is inside `#ifdef _CToneStandard`. With Post
+Process on, Armory chooses the tonemapper at run time, so the exporter warns
+that Standard is not applied there. See `docs/phase3/PHASE3_PLAN.md` §3.9.
+
 All patches are `git format-patch` files: author "Fuzion Engine", zero commit
 hash. Patches 0001–0003 and 0005 are original Fuzion work under the Armory
-exporter's GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence. See
-`docs/PROVENANCE.md`.
+exporter's GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence.
+Patch 0006 changes the exporter (GPL-2.0) and Armory's compositor shader (zlib).
+See `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a
 new one. `make_fuzion_sdk.py` refuses an existing destination, so build into

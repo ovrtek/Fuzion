@@ -1,5 +1,14 @@
 # Phase 2 runtime analysis, round 4: the real-Krom stalls
 
+> **Confirmed by your fourth run** (13 December 2026; round-4 test code `bb5e81b`, merged into `main` as `9aec513`):
+> 265 passed, 0 failed, 0 failures on the Fuzion SDK. Every Krom run reached
+> its end and quit with exit code 0, including stock `gameplay_binary`. Your
+> driver copies **128 bytes per row** for a 4-pixel-wide render target
+> (16 tight), so the round-3 self-test wrote **448 bytes** past its buffer
+> (the estimates below assumed 256-byte rows). C13 is therefore confirmed on
+> your GPU and remains outstanding (§5). Results:
+> `test-results/goo-4.4.3-windows-round4/`.
+
 Input: your Windows run of 13 December 2026 (Fuzion `d448c46`, Fuzion SDK
 `C:\Fuzion\FuzionSDK-c12`, Goo Engine 4.4.3). It had 201 passed and 14 failed,
 of which 10 were on the Fuzion SDK.

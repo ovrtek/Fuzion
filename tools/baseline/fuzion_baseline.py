@@ -22,6 +22,17 @@ Phases:
     npr_twirl          parity reference scene for the Twirl node (Goo Engine's
                        ShaderNodeTwirl; a Python stand-in with the same sockets is
                        used on builds without Goo nodes)
+    lit_transfer       colour-transfer parity scene (Phase 3 M0): an emission grey
+                       ramp, 0..1 and 0..0.05 in 32 steps, Standard view transform;
+                       the Fuzion SDK's "Standard (sRGB)" tonemap, else "Off"
+    lit_states         probe states (Phase 3 M0): lights moved, recoloured and
+                       dimmed, a sun turned, a skinned action held at a frame; one
+                       capture and one runtime report per state
+    perf_lights_N      frame times with VSync off (N = 1, 4, 16 point lights plus
+                       a shadowed sun; Deferred, 1920x1080), stock materials
+    identity_<L>_<R>   export-only scenes for the stock-vs-Fuzion byte-identity
+                       corpus: lights L = sun, point, spot, points, atlas
+                       (shadow-map atlas on), renderer R = forward, deferred
 
 Safety: point --sdk at a *copy* of the SDK. Armory's own start-up code chmods the
 SDK's bundled binaries and rewrites the installed armory.py; this harness installs
@@ -46,8 +57,12 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-ap.add_argument('--phase', required=True,
-                choices=['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl'])
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas')
+PERF_LIGHT_COUNTS = (1, 4, 16)
+PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
+           'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
+          + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')])
+ap.add_argument('--phase', required=True, choices=PHASES)
 ap.add_argument('--target', choices=['krom', 'html5'], default='krom',
                 help='Armory target used for the export (default krom, the desktop runtime)')
 ap.add_argument('--compile', action='store_true',
@@ -756,6 +771,256 @@ def build_twirl_scene():
                        'material': mat.name}
 
 
+TRANSFER_COLUMNS = 32
+TRANSFER_LOW_SCALE = 0.05
+
+
+def math_node(nt, op, a=None, b=None, value_b=None):
+    n = nt.nodes.new('ShaderNodeMath')
+    n.operation = op
+    if a is not None:
+        nt.links.new(a, n.inputs[0])
+    if b is not None:
+        nt.links.new(b, n.inputs[1])
+    elif value_b is not None:
+        n.inputs[1].default_value = value_b
+    return n
+
+
+def set_tonemap_standard(rpdat):
+    """The Fuzion SDK's "Standard (sRGB)" tonemap (patch 0006) where it exists, else "Off"
+    (stock Armory has no output transform matching Blender's Standard view)."""
+    items = [i.identifier for i in rpdat.bl_rna.properties['arm_tonemap'].enum_items]
+    rpdat.arm_tonemap = 'Standard' if 'Standard' in items else 'Off'
+    return rpdat.arm_tonemap
+
+
+def parity_camera(scene, name='Camera'):
+    """Orthographic camera looking straight down at a 2x2 area: 512x512, Standard view."""
+    cam = link(bpy.data.objects.new(name, bpy.data.cameras.new(name)), scene)
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = 2.0
+    cam.location = (0.0, 0.0, 5.0)
+    cam.rotation_euler = (0.0, 0.0, 0.0)
+    scene.camera = cam
+    scene.render.resolution_x = scene.render.resolution_y = 512
+    scene.render.resolution_percentage = 100
+    scene.view_settings.view_transform = 'Standard'
+    scene.view_settings.look = 'None'
+    scene.view_settings.exposure = 0.0
+    scene.view_settings.gamma = 1.0
+    return cam
+
+
+def unit_uv_plane(name, scene):
+    p = plane(name, scene, 2.0)
+    uvl = p.data.uv_layers.active.data
+    for loop, co in zip(p.data.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        uvl[loop.index].uv = co
+    return p
+
+
+def build_transfer_scene():
+    """Colour-transfer parity scene: emission = a grey value per patch, no
+    lighting involved. Top half (v > 0.5): linear i/31 for column i of 32;
+    bottom half: 0.05 * i/31, where Armory's gamma 2.2 and the sRGB curve
+    differ most. Pixels are compared at patch centres."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'LitTransfer'
+    cam = parity_camera(scene)
+    mat = bpy.data.materials.new('Transfer_Mat')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    out = nt.nodes.get('Material Output')
+    uv = nt.nodes.new('ShaderNodeTexCoord')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(uv.outputs['UV'], sep.inputs[0])
+    col = math_node(nt, 'FLOOR', math_node(nt, 'MULTIPLY', sep.outputs['X'], value_b=float(TRANSFER_COLUMNS)).outputs[0])
+    full = math_node(nt, 'DIVIDE', col.outputs[0], value_b=float(TRANSFER_COLUMNS - 1))
+    low = math_node(nt, 'MULTIPLY', full.outputs[0], value_b=TRANSFER_LOW_SCALE)
+    top = math_node(nt, 'GREATER_THAN', sep.outputs['Y'], value_b=0.5)
+    span = math_node(nt, 'SUBTRACT', full.outputs[0], low.outputs[0])
+    value = math_node(nt, 'ADD', low.outputs[0], math_node(nt, 'MULTIPLY', top.outputs[0], span.outputs[0]).outputs[0])
+    emis = nt.nodes.new('ShaderNodeEmission')
+    emis.inputs['Strength'].default_value = 1.0
+    nt.links.new(value.outputs[0], emis.inputs['Color'])
+    nt.links.new(emis.outputs['Emission'], out.inputs['Surface'])
+    unit_uv_plane('TransferPlane', scene).data.materials.append(mat)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = True  # binary scene data: the stock reference runs too (C10 is JSON-only)
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = 'Forward'
+    tonemap = set_tonemap_standard(rpdat)
+    if hasattr(rpdat, 'rp_antialiasing'):
+        rpdat.rp_antialiasing = 'Off'
+    apply_probe_option(rpdat)
+    add_probe_trait(cam)
+    REPORT['transfer'] = {'columns': TRANSFER_COLUMNS, 'low_scale': TRANSFER_LOW_SCALE, 'tonemap': tonemap,
+                          'material': mat.name, 'resolution': [512, 512]}
+
+
+def to_iron_quat(euler):
+    """Blender XYZ Euler -> quaternion in Iron's (x, y, z, w) order."""
+    import mathutils
+    q = mathutils.Euler(euler, 'XYZ').to_quaternion()
+    return [q.x, q.y, q.z, q.w]
+
+
+def build_states_scene():
+    """Scene for the probe's states: a skinned rig, a cube and a ground lit by a
+    sun and a point light. The states (STATES_SPEC) move, recolour and dim the
+    point light, turn the sun, and hold the rig's AV_Attack action at a frame."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'LitStates'
+    cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+    cam.location = (0.0, -7.0, 2.5)
+    cam.rotation_euler = (1.3, 0.0, 0.0)
+    scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = 640, 360
+    scene.render.resolution_percentage = 100
+    sun = link(bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')), scene)
+    sun.rotation_euler = (0.7, 0.2, 0.4)
+    sun.data.energy = 2.0
+    point = link(bpy.data.objects.new('Point', bpy.data.lights.new('Point', 'POINT')), scene)
+    point.location = (2.0, -2.0, 2.0)
+    point.data.energy = 400.0
+    ground = plane('Ground', scene, 12)
+    ground.data.materials.append(principled_material('Ground_Mat', (0.5, 0.5, 0.5, 1)))
+    crate = cube('Crate', scene, 1.0, (1.5, 0.5, 0.5))
+    crate.data.materials.append(principled_material('Crate_Mat', (0.7, 0.5, 0.2, 1)))
+    rig, body = build_rig(scene)
+    rig.location = (-1.0, 0.0, 0.0)
+    add_probe_trait(cam)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = True  # binary scene data: the stock reference runs too (C10 is JSON-only)
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = 'Forward'
+    apply_probe_option(rpdat)
+    REPORT['states_spec'] = states_spec()
+    REPORT['scene'] = {'renderer': 'Forward', 'objects': [o.name for o in scene.objects]}
+
+
+STATES_FILE = 'fuzion_states.json'
+STATE_HOLD = {'object': 'AV_Frame', 'action': 'AV_Attack', 'frame_index': 9, 'bone': 'Arm'}
+
+
+def states_spec():
+    return {'settle_frames': 3, 'states': [
+        {'name': 'authored'},
+        {'name': 'point_moved', 'objects': {'Point': {'loc': [-2.5, -1.5, 1.5]}}},
+        {'name': 'point_recoloured', 'lights': {'Point': {'color': [1.0, 0.25, 0.1], 'strength_scale': 0.5}}},
+        {'name': 'sun_turned', 'objects': {'Sun': {'rot': to_iron_quat((0.2, -0.6, 1.2))}}},
+        {'name': 'pose_held', 'actions': {STATE_HOLD['object']: {
+            'action': STATE_HOLD['action'], 'frame_index': STATE_HOLD['frame_index'], 'bone': STATE_HOLD['bone']}}},
+    ]}
+
+
+def build_perf_scene(n_lights):
+    """Frame-time scene: 25 cubes on a ground plane, a shadowed sun and
+    n_lights point lights without shadows in a ring; Deferred, 1920x1080,
+    VSync off. Stock (Principled) materials: the baseline later lit-node
+    materials are measured against."""
+    import math
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'PerfLights'
+    cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+    cam.location = (0.0, -16.0, 9.0)
+    cam.rotation_euler = (1.05, 0.0, 0.0)
+    scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.render.resolution_percentage = 100
+    sun = link(bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')), scene)
+    sun.rotation_euler = (0.7, 0.2, 0.4)
+    sun.data.energy = 2.0
+    for i in range(n_lights):
+        a = 2.0 * math.pi * i / n_lights
+        lamp = link(bpy.data.objects.new(f'Point_{i:02d}', bpy.data.lights.new(f'Point_{i:02d}', 'POINT')), scene)
+        lamp.location = (6.0 * math.cos(a), 6.0 * math.sin(a), 2.0)
+        lamp.data.energy = 300.0
+        lamp.data.use_shadow = False
+    ground = plane('Ground', scene, 40)
+    ground.data.materials.append(principled_material('Ground_Mat', (0.4, 0.4, 0.4, 1)))
+    mat = principled_material('Cube_Mat', (0.6, 0.6, 0.65, 1))
+    for i in range(25):
+        c = cube(f'Cube_{i:02d}', scene, 1.0, ((i % 5) * 2.5 - 5.0, (i // 5) * 2.5 - 5.0, 0.5))
+        c.data.materials.append(mat)
+    add_probe_trait(cam)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = True  # binary scene data: the stock reference runs too (C10 is JSON-only)
+    wrd.arm_vsync = False
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = 'Deferred'
+    apply_probe_option(rpdat)
+    REPORT['perf_scene'] = {'point_lights': n_lights, 'point_light_shadows': False, 'sun_shadows': True,
+                            'cubes': 25, 'renderer': 'Deferred', 'resolution': [1920, 1080], 'vsync': False,
+                            'max_lights': getattr(rpdat, 'rp_max_lights', None),
+                            'shadowmap_atlas': getattr(rpdat, 'rp_shadowmap_atlas', None)}
+
+
+def build_identity_scene(lights, renderer):
+    """A Goo-free scene for the byte-identity corpus, one Armory light mode each:
+    sun only; one point light (_SinglePoint); one spot light (_SinglePoint, spot);
+    three point lights (_Clusters); sun, points and spot with the shadow-map
+    atlas on (_Clusters, atlas)."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'Identity'
+    cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+    cam.location = (0.0, -10.0, 5.0)
+    cam.rotation_euler = (1.1, 0.0, 0.0)
+    scene.camera = cam
+    ground = plane('Ground', scene, 20)
+    ground.data.materials.append(principled_material('Ground_Mat', (0.4, 0.4, 0.4, 1)))
+    c = cube('Crate', scene, 1.0, (0.0, 0.0, 0.5))
+    c.data.materials.append(principled_material('Crate_Mat', (0.7, 0.5, 0.2, 1)))
+
+    def add(name, kind, loc=None, rot=None, energy=None):
+        o = link(bpy.data.objects.new(name, bpy.data.lights.new(name, kind)), scene)
+        if loc:
+            o.location = loc
+        if rot:
+            o.rotation_euler = rot
+        if energy:
+            o.data.energy = energy
+        return o
+
+    if lights in ('sun', 'atlas'):
+        add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
+    if lights == 'point':
+        add('Point', 'POINT', loc=(2, -2, 3), energy=500)
+    if lights in ('spot', 'atlas'):
+        add('Spot', 'SPOT', loc=(-2, -2, 4), rot=(0.5, 0.0, 0.0), energy=800)
+    if lights in ('points', 'atlas'):
+        for i, loc in enumerate(((2, -2, 3), (-3, 1, 2), (1, 3, 2.5))):
+            add(f'Point_{i}', 'POINT', loc=loc, energy=400)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = False
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = renderer.capitalize()
+    if lights == 'atlas':
+        rpdat.rp_shadowmap_atlas = True
+    apply_probe_option(rpdat)
+    REPORT['identity'] = {'lights': lights, 'renderer': rpdat.rp_renderer,
+                          'shadowmap_atlas': getattr(rpdat, 'rp_shadowmap_atlas', None),
+                          'light_objects': [o.name for o in scene.objects if o.type == 'LIGHT']}
+
+
 def inspect_twirl(build_dir):
     shaders = os.path.join(build_dir, 'compiled', 'Shaders')
     found = {}
@@ -789,6 +1054,25 @@ def hash_outputs(build_dir):
 # --------------------------------------------------------------------------
 # 5. Run Armory's export stage (no khamake / Haxe / shader compiler).
 # --------------------------------------------------------------------------
+def record_armory_render_settings():
+    """Saves the Armory render-path values a Goo reference render must match
+    into the scene (scene["fuzion_armory"], a JSON string), so that
+    tools/parity/goo_reference_render.py can read them without the Armory
+    add-on: shadow-map sizes and cascade count, renderer, tonemap."""
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    values = {}
+    for key, prop in (('shadowmap_cube', 'rp_shadowmap_cube'), ('shadowmap_cascade', 'rp_shadowmap_cascade'),
+                      ('shadowmap_cascades', 'rp_shadowmap_cascades'), ('renderer', 'rp_renderer'),
+                      ('tonemap', 'arm_tonemap'), ('shadows', 'rp_shadows')):
+        if hasattr(rpdat, prop):
+            values[key] = getattr(rpdat, prop)
+    bpy.context.scene['fuzion_armory'] = json.dumps(values, sort_keys=True)
+    REPORT['armory_render_settings'] = values
+
+
 def apply_probe_option(rpdat):
     if ARGS.skip_world_probes:
         rpdat.arm_irradiance = False
@@ -1077,6 +1361,185 @@ def exported_irradiance(build_dir):
     return None, None
 
 
+# Seconds after Krom starts at which the GPU it renders on is sampled (Windows).
+GPU_SAMPLE_AFTER_S = 1.5
+PERF_SECONDS = 4.0
+PERF_WARMUP_SECONDS = 2.0
+
+
+def probe_args(probe_json, capture):
+    """FuzionProbe's arguments for this phase (engine/haxe/FuzionProbe.hx)."""
+    if ARGS.phase.startswith('gameplay'):
+        return ['--fuzion-probe=' + probe_json, '--fuzion-capture=' + capture]
+    args = ['--fuzion-capture=' + capture]
+    if ARGS.phase == 'lit_states':
+        args.append('--fuzion-states=' + STATES_FILE)
+    if ARGS.phase.startswith('perf_lights_'):
+        args += [f'--fuzion-perf-seconds={PERF_SECONDS:g}', f'--fuzion-warmup-seconds={PERF_WARMUP_SECONDS:g}']
+    return args
+
+
+def done_file(probe_json, capture):
+    if ARGS.phase.startswith('gameplay'):
+        return probe_json
+    if ARGS.phase == 'lit_states':
+        return capture + '.states.json'
+    if ARGS.phase.startswith('perf_lights_'):
+        return capture + '.perf.json'
+    return capture
+
+
+def write_states_file(build_dir):
+    """The probe's states, as a blob next to krom.js (loaded with Iron's Data.getBlob)."""
+    path = os.path.join(build_dir, 'debug', 'krom', STATES_FILE)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(REPORT['states_spec'], f, indent=1)
+    REPORT['states_file'] = path
+
+
+def held_frame(build_dir):
+    """The exported track values of the bone the pose_held state holds: the
+    reference for the runtime pose (frame number, and rotation about the
+    bone's X axis, atan2(row 2 col 1, row 1 col 1) of the row-major matrix)."""
+    import math
+    assets = os.path.join(build_dir, 'compiled', 'Assets', 'meshes')
+    for f in sorted(os.listdir(assets)) if os.path.isdir(assets) else []:
+        if not (f.startswith('action_') and STATE_HOLD['action'] in f):
+            continue
+        data = load_scene_data(os.path.join(assets, f))
+        stack = list(data.get('objects') or [])
+        while stack:
+            o = stack.pop()
+            stack += list(o.get('children') or [])
+            if o.get('name') != STATE_HOLD['bone']:
+                continue
+            for tr in (o.get('anim') or {}).get('tracks', []):
+                if tr.get('target') != 'transform':
+                    continue
+                vals, frames, k = list(tr.get('values') or []), list(tr.get('frames') or []), STATE_HOLD['frame_index']
+                m = vals[k * 16:(k + 1) * 16]
+                if len(m) < 16:
+                    return {'file': f, 'error': f'track has {len(vals) // 16} frames'}
+                return {'file': f, 'frame_index': k, 'frame_number': frames[k] if k < len(frames) else None,
+                        'frames': len(frames), 'first_frame': frames[0] if frames else None,
+                        'angle_x': math.atan2(m[9], m[5]), 'matrix': m}
+    return {'error': f'no exported action named like {STATE_HOLD["action"]} with a track for bone {STATE_HOLD["bone"]}'}
+
+
+def read_ppm_rgb(path):
+    import numpy as np
+    with open(path, 'rb') as f:
+        data = f.read()
+    parts, pos = [], 0
+    while len(parts) < 4:
+        while data[pos:pos + 1].isspace():
+            pos += 1
+        start = pos
+        while not data[pos:pos + 1].isspace():
+            pos += 1
+        parts.append(data[start:pos])
+    w, h = int(parts[1]), int(parts[2])
+    return np.frombuffer(data[pos + 1:pos + 1 + w * h * 3], dtype=np.uint8).reshape(h, w, 3)
+
+
+def evaluate_states(prefix, run, capture, images):
+    """One step per state: the runtime holds the requested values (and, in
+    Krom, the state's capture differs from the authored one)."""
+    import math
+    spec = REPORT.get('states_spec') or {}
+    rep_ = run.get('states')
+    end = run_end_text(run)
+    if rep_ is None:
+        step(prefix + 'probe states recorded', False, f'no {os.path.basename(capture)}.states.json; ' + end)
+        return
+    step(prefix + 'probe states recorded', not rep_.get('error') and len(rep_.get('states') or []) == len(spec.get('states') or []),
+         rep_.get('error') or f"{len(rep_.get('states') or [])} of {len(spec.get('states') or [])} states")
+    by_name = {r['name']: r for r in rep_.get('states') or []}
+    hold = REPORT.get('state_hold') or {}
+    base = None
+    if images and by_name.get('authored', {}).get('capture'):
+        try:
+            base = read_ppm_rgb(by_name['authored']['capture'])
+        except OSError:
+            base = None
+    for st in spec.get('states') or []:
+        name = st['name']
+        r = by_name.get(name)
+        if r is None:
+            step(f'{prefix}state {name}', False, NOT_REACHED + end)
+            continue
+        problems = list(r.get('problems') or [])
+        notes = []
+        for obj, want in (st.get('objects') or {}).items():
+            got = (r.get('objects') or {}).get(obj)
+            if got is None:
+                problems.append(f'{obj}: not reported')
+                continue
+            if 'loc' in want and any(abs(a - b) > 1e-4 for a, b in zip(got['world_loc'], want['loc'])):
+                problems.append(f"{obj}: at {got['world_loc']}, requested {want['loc']}")
+            if 'rot' in want and abs(sum(a * b for a, b in zip(got['rot'], want['rot']))) < 1 - 1e-6:
+                problems.append(f"{obj}: rotation {got['rot']}, requested {want['rot']}")
+            notes.append(f'{obj} moved')
+        for light, want in (st.get('lights') or {}).items():
+            got = (r.get('lights') or {}).get(light)
+            if got is None:
+                problems.append(f'{light}: not reported')
+                continue
+            if 'color' in want and any(abs(a - f32(b)) > 1e-6 for a, b in zip(got['color'], want['color'])):
+                problems.append(f"{light}: colour {got['color']}, requested {want['color']}")
+            if 'strength_scale' in want:
+                exp = got['authored_strength'] * want['strength_scale']
+                if not math.isclose(got['strength'], exp, rel_tol=1e-5, abs_tol=1e-9):
+                    problems.append(f"{light}: strength {got['strength']}, expected {exp}")
+            notes.append(f'{light} colour/strength set')
+        for obj, want in (st.get('actions') or {}).items():
+            got = (r.get('actions') or {}).get(obj) or {}
+            if got.get('error') or not got:
+                problems.append(f"{obj}: {got.get('error') or 'no bone report'}")
+                continue
+            if got.get('frame_index') != want['frame_index'] or not got.get('paused'):
+                problems.append(f"{obj}: frame index {got.get('frame_index')} (paused {got.get('paused')}), "
+                                f"requested {want['frame_index']}")
+            ref = hold.get('angle_x')
+            if ref is None:
+                problems.append(f"no exported reference pose: {hold.get('error')}")
+            elif not isinstance(got.get('angle_x'), (int, float)):
+                problems.append(f"{obj}: bone {want['bone']} has no finite rotation "
+                                f"(angle {got.get('angle_x')!r}; NaN reads back as null)")
+            elif abs(got['angle_x'] - ref) > 1e-4:
+                problems.append(f"{obj}: bone {want['bone']} at {got['angle_x']:.5f} rad, exported frame "
+                                f"{want['frame_index']} holds {ref:.5f} rad")
+            else:
+                notes.append(f"bone {want['bone']} held at {got['angle_x']:.4f} rad = exported frame {want['frame_index']}")
+        if images and name != 'authored':
+            path = r.get('capture')
+            if not path or not os.path.isfile(path) or base is None:
+                problems.append('no capture for this state or for the authored state')
+            else:
+                img = read_ppm_rgb(path)
+                changed = float((img != base).any(axis=2).mean()) * 100 if img.shape == base.shape else 100.0
+                r['changed_pixels_pct'] = round(changed, 3)
+                if changed < 0.1:
+                    problems.append(f'the capture is identical to the authored one ({changed:.3f}% of pixels differ)')
+                else:
+                    notes.append(f'{changed:.1f}% of pixels changed')
+        step(f'{prefix}state {name}', not problems, '; '.join(problems) if problems else ('; '.join(notes) or 'captured'))
+
+
+def evaluate_perf(prefix, run):
+    perf = run.get('perf')
+    if not perf:
+        step(prefix + 'frame times measured (VSync off)', False, 'no perf report; ' + run_end_text(run))
+        return
+    import gpu_info
+    gpu = gpu_info.summary(run.get('gpu')) if run.get('kind') == 'krom' else 'headless run (simulated 1/60 s frames)'
+    ok = perf.get('frames', 0) >= 300
+    step(prefix + 'frame times measured (VSync off)', ok,
+         f"{perf.get('frames')} frames over {perf.get('seconds')} s at {perf.get('width')}x{perf.get('height')}: "
+         f"mean {perf.get('mean_ms', 0):.3f} ms, p50 {perf.get('p50_ms', 0):.3f}, p95 {perf.get('p95_ms', 0):.3f}, "
+         f"p99 {perf.get('p99_ms', 0):.3f}, max {perf.get('max_ms', 0):.3f} ms; GPU: {gpu}")
+
+
 def run_krom():
     """Starts the compiled game in Krom with the probe arguments and collects its results.
 
@@ -1099,12 +1562,10 @@ def run_krom():
     progress_json = (probe_json if gameplay else capture) + '.progress.json'
     cwd = os.path.join(OUT, 'krom-cwd')
     # OUT is emptied at the start of each phase, so cwd starts empty.
-    cmd = [krom_path, path, path + '-resources']
-    if gameplay:
-        cmd.append('--fuzion-probe=' + probe_json)
-    cmd.append('--fuzion-capture=' + capture)
+    cmd = [krom_path, path, path + '-resources'] + probe_args(probe_json, capture)
     log_path = os.path.join(OUT, 'krom.log')
-    proc = krom_runner.run(cmd, cwd, log_path, ARGS.run_timeout, done_file=probe_json if gameplay else capture)
+    proc = krom_runner.run(cmd, cwd, log_path, ARGS.run_timeout, done_file=done_file(probe_json, capture),
+                           gpu_sample_after=GPU_SAMPLE_AFTER_S)
     rc, stderr_txt = proc['returncode'], proc['stderr_txt']
     errors = krom_runner.script_errors(log_path, stderr_txt)
     game_log = krom_runner.read_text(probe_log) or krom_runner.read_text(log_path)
@@ -1117,8 +1578,10 @@ def run_krom():
            'last_log_lines': krom_runner.last_lines(probe_log if os.path.isfile(probe_log) else log_path),
            'script_errors': errors[:6000],
            'c10_signature': bool(krom_runner.C10_SIGNATURE.search(errors)),
-           'capture': capture if os.path.isfile(capture) else None}
-    for key, f in (('probe', probe_json), ('frame_timings', capture + '.json'), ('capture_diag', capture + '.diag.json')):
+           'capture': capture if os.path.isfile(capture) else None,
+           'gpu': proc.get('gpu')}
+    for key, f in (('probe', probe_json), ('frame_timings', capture + '.json'), ('capture_diag', capture + '.diag.json'),
+                   ('states', capture + '.states.json'), ('perf', capture + '.perf.json')):
         if os.path.isfile(f):
             run[key] = krom_runner.read_json(f)
     REPORT['run'] = run
@@ -1140,6 +1603,10 @@ def run_krom():
         evaluate_gameplay('runtime: ', run, probe_json, build_dir)
     step('runtime: frame captured', run['capture'] is not None and not (run.get('capture_diag') or {}).get('uniform'),
          capture_detail(run))
+    if ARGS.phase == 'lit_states':
+        evaluate_states('runtime: ', run, capture, images=True)
+    if ARGS.phase.startswith('perf_lights_'):
+        evaluate_perf('runtime: ', run)
     # The probe ends every run itself (Krom.requestShutdown): from Level2 in
     # gameplay phases, after --fuzion-seconds in capture-only phases. Any other
     # end (a native crash, the runner's timeout) leaves the run unfinished.
@@ -1278,8 +1745,8 @@ def run_headless():
     probe_json = os.path.join(out, 'probe.json')
     capture = os.path.join(out, 'capture.ppm')
     report_path = os.path.join(out, 'report.json')
-    game_args = (['--fuzion-probe=' + probe_json] if gameplay else []) + ['--fuzion-capture=' + capture]
-    cmd = [node, HEADLESS_RUNNER, path, report_path, '--frames', '1800', '--seconds', '300', '--'] + game_args
+    cmd = [node, HEADLESS_RUNNER, path, report_path, '--frames', '1800', '--seconds', '300', '--'] + \
+        probe_args(probe_json, capture)
     log_path = os.path.join(out, 'headless.log')
     with open(log_path, 'w', encoding='utf-8') as log:
         log.write(' '.join(cmd) + '\n\n')
@@ -1334,6 +1801,13 @@ def run_headless():
          '(a shader or other file it loads did not arrive)')
     if gameplay:
         evaluate_gameplay('headless: ', run, probe_json, build_dir)
+    for key, f in (('states', capture + '.states.json'), ('perf', capture + '.perf.json')):
+        if os.path.isfile(f):
+            run[key] = krom_runner.read_json(f)
+    if ARGS.phase == 'lit_states':
+        evaluate_states('headless: ', run, capture, images=False)
+    if ARGS.phase.startswith('perf_lights_'):
+        evaluate_perf('headless: ', run)
     return started
 
 
@@ -1348,14 +1822,24 @@ def main():
             build_gameplay_scene('Deferred' if ARGS.phase == 'gameplay_deferred' else 'Forward')
         elif ARGS.phase == 'npr_twirl':
             build_twirl_scene()
+        elif ARGS.phase == 'lit_transfer':
+            build_transfer_scene()
+        elif ARGS.phase == 'lit_states':
+            build_states_scene()
+        elif ARGS.phase.startswith('perf_lights_'):
+            build_perf_scene(int(ARGS.phase.rsplit('_', 1)[1]))
+        elif ARGS.phase.startswith('identity_'):
+            _, lights, renderer = ARGS.phase.split('_')
+            build_identity_scene(lights, renderer)
         else:
             build_material_scene()
+        record_armory_render_settings()
         blend = os.path.join(OUT, 'project', 'fuzion_baseline.blend')
         os.makedirs(os.path.dirname(blend), exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=blend)
         import arm.utils
         arm.utils.check_default_props()  # project name now taken from the .blend name
-        if ARGS.phase != 'materials':
+        if ARGS.phase != 'materials' and not ARGS.phase.startswith('identity_'):
             install_probe_source()
         step('build + save test scene', True, blend)
 
@@ -1402,8 +1886,12 @@ def main():
                     os.path.join(build_dir, 'compiled', 'Assets', 'Level2' + e)) for e in ('.json', '.arm'))
                 REPORT['actions'] = inspect_actions(build_dir)
                 check_actions()
-            if ARGS.compile or ARGS.run or ARGS.headless:
+            if ARGS.phase == 'lit_states':
+                REPORT['state_hold'] = held_frame(build_dir)
+            if (ARGS.compile or ARGS.run or ARGS.headless) and not ARGS.phase.startswith('identity_'):
                 if compile_krom(build_dir):
+                    if ARGS.phase == 'lit_states':
+                        write_states_file(build_dir)
                     if ARGS.headless:
                         run_headless()
                     if ARGS.run:

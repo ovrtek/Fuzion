@@ -76,7 +76,15 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'baseline'))
 import make_fuzion_sdk  # noqa: E402
 import krom_runner  # noqa: E402
 
-ALL_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
+LIT_PHASES = ('lit_transfer', 'lit_states')
+PERF_LIGHT_COUNTS = (1, 4, 16)
+PERF_PHASES = tuple(f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS)
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas')
+IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
+ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
+              + LIT_PHASES + PERF_PHASES + IDENTITY_PHASES)
+# Export-only phases: no khamake build, no Krom or headless run.
+EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES
 GAMEPLAY_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary')
 # Phases whose scene data is JSON ("Binary Scene Data" off): stock Krom builds
 # of these crash while loading the world (C10).
@@ -89,6 +97,14 @@ ALLOWED_GAMEPLAY_DIFFS = (re.compile(r'compiled/Assets/meshes/action_.*AV_Shared
 # render metadata (the .blend path, date, render times) into JPEG comment
 # segments, so two exports never match byte for byte; the image data must.
 ENVMAP_JPEG = re.compile(r'compiled/Assets/envmaps/[^/]+\.jpe?g$')
+# C9 (sdk/patches/0006): the compositor shader gains an #ifdef _CToneStandard
+# block that is inactive unless the Standard tonemap is chosen; lit_transfer
+# chooses it (stock has no such option and falls back to Off), so there
+# compiled.inc also gains that one define.
+COMPOSITOR_SHADER = re.compile(r'(^|/)compiled/Shaders/compositor_pass\.frag\.glsl$')
+COMPILED_INC = re.compile(r'(^|/)compiled/Shaders/compiled\.inc$')
+C9_BLOCK = re.compile(r'[ \t]*#ifdef _CToneStandard\r?\n.*?#endif[^\n]*\n', re.S)
+C9_DEFINE = re.compile(r'#define _CToneStandard[^\n]*\n')
 # Exported scene files (compiled/Assets/<scene>.json|.arm); with the C12 fix
 # only object transforms may differ from stock's.
 SCENE_FILE = re.compile(r'(^|/)compiled/Assets/[^/]+\.(json|arm)$')
@@ -477,6 +493,30 @@ def transforms_only(stock_project, fuzion_project, rel):
     return moved or None
 
 
+def c9_only(stock_project, fuzion_project, rel, define_allowed=False):
+    """How a file differs from stock when the only difference is C9 (patch 0006),
+    else None. The compositor shader may differ by the #ifdef _CToneStandard
+    block alone; compiled.inc by the _CToneStandard define alone, and only where
+    the scene selects the Standard tonemap (define_allowed)."""
+    if COMPOSITOR_SHADER.search(rel):
+        pattern, what = C9_BLOCK, 'only the inactive _CToneStandard block added'
+    elif COMPILED_INC.search(rel) and define_allowed:
+        pattern, what = C9_DEFINE, 'only #define _CToneStandard added (stock falls back to Off)'
+    else:
+        return None
+    try:
+        with open(os.path.join(stock_project, rel), 'rb') as f:
+            stock = f.read().decode('utf-8')
+        with open(os.path.join(fuzion_project, rel), 'rb') as f:
+            fuzion = f.read().decode('utf-8')
+    except (OSError, UnicodeDecodeError):
+        return None
+    stripped, n = pattern.subn('', fuzion, count=1)
+    if n == 1 and stripped == stock and not pattern.search(stock):
+        return what
+    return None
+
+
 def check_identical(res, reports):
     if 'stock' not in reports:
         return
@@ -485,16 +525,19 @@ def check_identical(res, reports):
         if not st or not fz or 'output_hashes' not in st or 'output_hashes' not in fz:
             res.add(f'regression.identical_output.{phase}', 'skip', 'export did not complete on both SDKs')
             continue
-        if phase.startswith('gameplay'):
+        rigged = phase.startswith('gameplay') or phase == 'lit_states'  # scenes with the AV_Rig armature
+        if rigged:
             allowed, why = list(ALLOWED_GAMEPLAY_DIFFS), 'C2 action file'
         elif phase == 'materials':
             allowed, improved = improved_node_files(st, fz)
             why = f'files of newly supported nodes {improved}' if improved else 'none'
-        else:  # npr_twirl: everything except the Twirl material and the mesh it shades
+        elif phase == 'npr_twirl':  # everything except the Twirl material and the mesh it shades
             mat = (fz.get('twirl') or {}).get('material', 'NPR_Twirl_Mat')
             allowed = [re.compile(r'compiled/Shaders/' + re.escape(mat) + '_'),
                        re.compile(r'compiled/Assets/meshes/mesh_TwirlPlane\.')]
             why = 'Twirl material and its mesh'
+        else:  # lit_transfer, perf_lights_*, identity_*: Goo-free, no Fuzion fix applies
+            allowed, why = [], 'none'
         hs, hf = st['output_hashes'], fz['output_hashes']
         diff = sorted(k for k in set(hs) | set(hf) if hs.get(k) != hf.get(k))
         unexpected = [k for k in diff if not any(p.search(k) for p in allowed)]
@@ -504,8 +547,15 @@ def check_identical(res, reports):
             if fields is not None:
                 metadata_only[k] = fields
         unexpected = [k for k in unexpected if k not in metadata_only]
+        c9 = {}
+        for k in [k for k in unexpected if k in hs and k in hf]:
+            what = c9_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
+                           define_allowed=phase == 'lit_transfer')
+            if what:
+                c9[k] = what
+        unexpected = [k for k in unexpected if k not in c9]
         moved = {}
-        if phase.startswith('gameplay'):
+        if rigged:
             for k in [k for k in unexpected if SCENE_FILE.search(k) and k in hs and k in hf]:
                 names = transforms_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k)
                 if names:
@@ -515,14 +565,18 @@ def check_identical(res, reports):
         if metadata_only:
             note = ('; env maps identical except Blender\'s JPEG comment metadata ('
                     + ', '.join(f'{k.rsplit("/", 1)[-1]}: {", ".join(v)}' for k, v in metadata_only.items()) + ')')
+        if c9:
+            note += ('; identical except the C9 Standard output transform ('
+                     + ', '.join(f'{k.rsplit("/", 1)[-1]}: {v}' for k, v in c9.items()) + ')')
         if moved:
             note += ('; scene files identical except C12 object transforms ('
                      + ', '.join(f'{k.rsplit("/", 1)[-1]}: {", ".join(v)}' for k, v in moved.items()) + ')')
         res.check(f'regression.identical_output.{phase}', not unexpected,
                   f'{len(hf)} files compared; differences limited to {why}: '
-                  f'{[k for k in diff if k not in metadata_only and k not in moved] or "none"}{note}',
+                  f'{[k for k in diff if k not in metadata_only and k not in moved and k not in c9] or "none"}{note}',
                   f'unexpected differences: {unexpected[:20]}{note}',
-                  data={'differences': diff, 'envmap_metadata_only': metadata_only, 'c12_transforms_only': moved})
+                  data={'differences': diff, 'envmap_metadata_only': metadata_only, 'c12_transforms_only': moved,
+                        'c9_only': c9})
 
 
 def check_material_coverage(res, reports):
@@ -705,8 +759,10 @@ def check_runtime(res, reports):
                         res.add(cid, 'xfail', f"{known}; {s.get('detail') or ''}".rstrip('; '))
                     else:
                         res.check(cid, s['ok'], s.get('detail'), s.get('detail'))
-            timings = ((rep or {}).get('run') or {}).get('frame_timings') or \
-                (((rep or {}).get('run') or {}).get('probe') or {}).get('frame_timings')
+            run = (rep or {}).get('run') or {}
+            if phase in PERF_PHASES:
+                continue  # reported below, with VSync off
+            timings = run.get('frame_timings') or (run.get('probe') or {}).get('frame_timings')
             if timings:
                 perf.setdefault(phase, {})[side] = timings
     for phase, sides in perf.items():
@@ -714,7 +770,198 @@ def check_runtime(res, reports):
                          f"p95 {t.get('p95_ms', 0):.2f} ms, max {t.get('max_ms', 0):.2f} ms ({t.get('width')}x{t.get('height')})"
                          for side, t in sorted(sides.items()))
         res.add(f'perf.{phase}', 'info', desc + ' - vsync-limited, informational', data=sides)
+    perf.update(check_perf_lights(res, reports))
+    check_gpu(res, reports)
     return perf
+
+
+def check_perf_lights(res, reports):
+    """Frame times with VSync off at 1, 4 and 16 point lights (plus a shadowed
+    sun), stock vs Fuzion, from real Krom runs only: headless frame times are
+    simulated. Informational: no pass mark is set for frame times in M0."""
+    import gpu_info
+    out = {}
+    for phase in PERF_PHASES:
+        sides = {}
+        for side, by_phase in reports.items():
+            rep = by_phase.get(phase) or {}
+            run = rep.get('run') or {}
+            if run.get('perf'):
+                sides[side] = dict(run['perf'], gpu=gpu_info.summary(run.get('gpu')),
+                                   scene=rep.get('perf_scene'))
+        if not sides:
+            continue
+        out[phase] = sides
+        desc = '; '.join(f"{side}: mean {t.get('mean_ms', 0):.3f} ms, p50 {t.get('p50_ms', 0):.3f}, "
+                         f"p95 {t.get('p95_ms', 0):.3f}, p99 {t.get('p99_ms', 0):.3f}, max {t.get('max_ms', 0):.3f} ms "
+                         f"over {t.get('frames')} frames ({t.get('width')}x{t.get('height')})"
+                         for side, t in sorted(sides.items()))
+        gpus = sorted({t['gpu'] for t in sides.values()})
+        res.add(f'perf.{phase}', 'info', f'{desc}; VSync off; GPU: {" | ".join(gpus)}', data=sides)
+    return out
+
+
+def check_gpu(res, reports):
+    """Which adapter Krom rendered on, from every real Krom run that was sampled
+    (Windows: GPU Engine counters by process, DXGI adapter names, nvidia-smi).
+    Informational: the adapter is a property of the test machine."""
+    import gpu_info
+    seen = {}
+    for side, by_phase in reports.items():
+        for phase, rep in by_phase.items():
+            run = (rep or {}).get('run') or {}
+            if run.get('kind') == 'krom' or 'gpu' in run:
+                seen.setdefault(gpu_info.summary(run.get('gpu')), []).append(f'{side}/{phase}')
+    if not seen:
+        return
+    adapters = {s.split(' (')[0] for s in seen if not s.startswith(('GPU not identified', 'adapter '))}
+    text = '; '.join(f'{summary} [{len(runs)} runs: {", ".join(runs[:4])}{" ..." if len(runs) > 4 else ""}]'
+                     for summary, runs in sorted(seen.items()))
+    if len(adapters) > 1:
+        text = 'Krom did not use the same adapter in every run: ' + text
+    res.add('runtime.gpu', 'info', text, data={k: v for k, v in seen.items()})
+
+
+def check_transfer(args, res, reports, work, blender_info):
+    """C9 colour transfer (lit_transfer): every grey patch of the Krom capture,
+    and of the Goo Engine render, within one 8-bit step of Blender's Standard
+    view transform (exact sRGB). The stock capture (tonemap Off, linear output)
+    must not pass: it shows the check can fail."""
+    fz = reports.get('fuzion', {}).get('lit_transfer')
+    if not fz:
+        return None
+    try:
+        import numpy  # noqa: F401
+        import parity_lib
+        import references
+    except ImportError:
+        res.add('parity.transfer', 'skip', 'numpy not installed for the test runner')
+        return None
+    pdir = os.path.join(work, 'parity')
+    os.makedirs(pdir, exist_ok=True)
+    parity_lib.write_png(os.path.join(pdir, 'transfer_analytic.png'), references.lit_transfer(512, 512))
+    tf = fz.get('transfer') or {}
+    if tf.get('tonemap') != 'Standard':
+        res.add('parity.transfer.fuzion_tonemap_standard', 'fail',
+                f"the Fuzion export used tonemap {tf.get('tonemap')!r}, not Standard (patch 0006 missing?)")
+    else:
+        res.add('parity.transfer.fuzion_tonemap_standard', 'pass', 'lit_transfer exported with tonemap Standard (sRGB)')
+    out = {}
+
+    def judge(cid, image_path, expect_ok=True, note=''):
+        r = references.compare_transfer(parity_lib.read_image(image_path))
+        out[cid] = r
+        w = r['worst'] or {}
+        text = (f"{note}max error {r['max_error_steps']:.1f} steps (tolerance {r['tolerance_steps']:.0f}) at "
+                f"{w.get('half')} column {w.get('column')} (linear {w.get('linear', 0):.5f}); "
+                f"{r['patches_over_tolerance']} of 64 patches over")
+        if expect_ok:
+            res.check(cid, r['ok'], text, text, data=r)
+        else:
+            res.check(cid, not r['ok'], 'differs as expected: ' + text, 'unexpectedly within tolerance: ' + text, data=r)
+
+    for side in ('fuzion', 'stock'):
+        rep = reports.get(side, {}).get('lit_transfer') or {}
+        capture = (rep.get('run') or {}).get('capture')
+        cid = 'parity.transfer.krom_vs_standard' if side == 'fuzion' else 'parity.transfer.sensitivity_stock_differs'
+        if capture and os.path.isfile(capture):
+            judge(cid, capture, expect_ok=side == 'fuzion',
+                  note='Krom capture: ' if side == 'fuzion' else 'stock Krom capture (tonemap Off): ')
+        elif side == 'fuzion':
+            res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+    if args.goo_render:
+        png = goo_render(args, fz, work, blender_info, 'transfer')
+        if isinstance(png, str):
+            judge('parity.transfer.goo_render_vs_standard', png, note='Goo Engine render: ')
+            fz_cap = (fz.get('run') or {}).get('capture')
+            if fz_cap and os.path.isfile(fz_cap):
+                g = references.transfer_patches(parity_lib.read_image(png))
+                k = references.transfer_patches(parity_lib.read_image(fz_cap))
+                worst = max(abs(g[0] - k[0]).max(), abs(g[1] - k[1]).max())
+                res.check('parity.transfer.krom_vs_goo_render', worst <= 1.0,
+                          f'every patch within {worst:.1f} steps of the Goo Engine render',
+                          f'a patch is {worst:.1f} steps from the Goo Engine render',
+                          data={'goo': [x.tolist() for x in g], 'krom': [x.tolist() for x in k]})
+        else:
+            res.add('parity.transfer.goo_render_vs_standard', 'fail' if png else 'skip',
+                    'no Goo Engine render' if png is None else png[1])
+    else:
+        res.add('parity.transfer.goo_render_vs_standard', 'skip', 'no --goo-render requested')
+    return out
+
+
+def check_goo_states(args, res, reports, work, blender_info):
+    """Goo Engine references for the lit_states scene: every state of the
+    probe's states file rendered by Goo with the pinned settings. M0 only
+    checks that each state renders and was applied without problems; the
+    comparison with Krom starts with lit-node materials in M1 (stock Armory
+    lighting is not expected to match Goo's)."""
+    fz = reports.get('fuzion', {}).get('lit_states')
+    if not fz or not args.goo_render:
+        return
+    states = fz.get('states_file')
+    if not states or not os.path.isfile(states):
+        res.add('parity.states.goo_renders', 'skip', 'no states file (the lit_states build did not complete)')
+        return
+    ppm = goo_render(args, fz, work, blender_info, 'states', extra=('--states', states))
+    if ppm is None:
+        res.add('parity.states.goo_renders', 'skip', '--goo-render needs --blender pointing at Goo Engine')
+        return
+    if not isinstance(ppm, str):
+        res.add('parity.states.goo_renders', 'fail', ppm[1])
+        return
+    with open(ppm[:-len('.ppm')] + '.json', encoding='utf-8') as f:
+        info = json.load(f)
+    done = info.get('states') or []
+    bad = [f"{d['name']}: {'; '.join(d['problems'])}" for d in done if d.get('problems')]
+    missing = [d['name'] for d in done if not os.path.isfile(d.get('ppm') or '')]
+    wanted = len((fz.get('states_spec') or {}).get('states') or [])
+    res.check('parity.states.goo_renders', not bad and not missing and len(done) == wanted,
+              f"{len(done)} states rendered by Goo Engine ({', '.join(d['name'] + (' frame ' + str(d['frame']) if d['frame'] is not None else '') for d in done)}); "
+              'references for M1, not compared in M0',
+              f'{len(done)} of {wanted} states rendered; problems: {bad or "none"}; missing images: {missing or "none"}',
+              data={'states': done, 'settings_missing': info.get('settings_missing')})
+
+
+def check_goo_settings(res, work):
+    """Every Goo reference render records its pinned settings; a setting the
+    build lacks is a failure, so a deviation can never be silently skipped."""
+    pdir = os.path.join(work, 'parity')
+    if not os.path.isdir(pdir):
+        return
+    for f in sorted(os.listdir(pdir)):
+        if not f.endswith('_goo_render.png.json'):
+            continue
+        with open(os.path.join(pdir, f), encoding='utf-8') as fh:
+            info = json.load(fh)
+        name = f[:-len('_goo_render.png.json')]
+        changed = [x['setting'] for x in info.get('settings', []) if x.get('pinned', True)
+                   and x.get('goo_default') is not None and x['value'] != x['goo_default']]
+        world = info.get('world') or {}
+        res.check(f'parity.goo_settings.{name}', not info.get('settings_missing') and world.get('uniform', True),
+                  f"pinned as documented; differs from Goo's defaults in: {', '.join(sorted(set(changed))) or 'nothing'}; "
+                  f"world uniform: {world.get('uniform')}",
+                  f"settings this build lacks: {info.get('settings_missing')}; world uniform: {world.get('uniform')} "
+                  f"{world.get('detail', '')}", data={'settings': info.get('settings'), 'world': world})
+
+
+def goo_render(args, rep, work, blender_info, name, extra=()):
+    """Renders the phase's saved .blend with Goo Engine (tools/parity/goo_reference_render.py).
+    Returns the .ppm path, None when not possible, or ('fail', text)."""
+    if not (args.blender and blender_info.get('goo')):
+        return None
+    pdir = os.path.join(work, 'parity')
+    blend = os.path.join(os.path.dirname(rep['build_dir']), 'fuzion_baseline.blend')
+    png = os.path.join(pdir, f'{name}_goo_render.png')
+    env = isolated_env(os.path.join(work, '_isolated_profile', 'goo_render'))
+    cmd = blender_cmd(args, os.path.join(REPO, 'tools', 'parity', 'goo_reference_render.py'),
+                      ['--out', png, *extra], blend=blend)
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=1800)
+    with open(os.path.join(pdir, f'{name}_goo_render.log'), 'w', encoding='utf-8') as f:
+        f.write(r.stdout + r.stderr)
+    if os.path.isfile(png + '.ppm'):
+        return png + '.ppm'
+    return ('fail', (r.stdout + r.stderr)[-500:])
 
 
 def check_c10_runtime(res, reports):
@@ -781,7 +1028,7 @@ def check_iron_loader(args, res, reports, sides, out_root):
     for side, sdk in sides:
         dirs = {}
         for phase, rep in reports.get(side, {}).items():
-            if rep and rep.get('build_dir') and phase != 'materials':
+            if rep and rep.get('build_dir') and phase not in EXPORT_ONLY_PHASES:
                 d = os.path.join(rep['build_dir'], 'compiled')
                 if os.path.isdir(d):
                     dirs[phase] = d
@@ -879,7 +1126,8 @@ def write_markdown(path, summary, res):
         f"- Blender build: {summary['blender']['version_string']} "
         f"({'Goo Engine' if summary['blender']['goo'] else 'no Goo Engine nodes'})",
         f"- Stock SDK copy: {summary.get('stock_sdk') or 'not used'}",
-        f"- Fuzion SDK: {summary['fuzion_sdk']} (Fuzion commit {summary.get('fuzion_commit')})",
+        f"- Test code: Fuzion checkout {summary.get('checkout_commit') or 'unknown'}",
+        f"- Fuzion SDK: {summary['fuzion_sdk']} (built from Fuzion commit {summary.get('fuzion_commit')})",
         f"- Phases: {', '.join(summary['phases'])}; target {summary['target']}; "
         f"compile {summary['compile']}; run {summary['run']}; headless {summary.get('headless')}"
         f"{' (stand-in shader/image tools)' if summary.get('stand_in_tools') else ''}; world probes "
@@ -900,6 +1148,22 @@ def write_markdown(path, summary, res):
 
 
 # --------------------------------------------------------------------------
+def checkout_commit():
+    """The commit of this Fuzion checkout (the test code that ran), with
+    '-dirty' when tracked files differ from it; None outside git."""
+    repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        head = subprocess.run(['git', '-C', repo, 'rev-parse', 'HEAD'], capture_output=True,
+                              text=True, timeout=30)
+        if head.returncode != 0:
+            return None
+        dirty = subprocess.run(['git', '-C', repo, 'status', '--porcelain', '--untracked-files=no'],
+                               capture_output=True, text=True, timeout=60)
+        return head.stdout.strip() + ('-dirty' if dirty.stdout.strip() else '')
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group()
@@ -917,8 +1181,8 @@ def main(argv=None):
     ap.add_argument('--run', action='store_true', help='also run each compiled build in Krom with the probe')
     ap.add_argument('--run-timeout', type=float, default=120.0)
     ap.add_argument('--phase-timeout', type=float, default=3600.0)
-    ap.add_argument('--goo-render', action='store_true', help='render a Goo Engine reference of npr_twirl (needs --blender = Goo)')
-    ap.add_argument('--goo-source', help='Goo Engine source checkout, for the node-GLSL cross-check')
+    ap.add_argument('--goo-render', action='store_true', help='render Goo Engine references of npr_twirl, lit_transfer and the lit_states states (needs --blender = Goo)')
+    ap.add_argument('--goo-source', help='Goo Engine source checkout, read at test time only: the Twirl node-GLSL cross-check and the sphere-integral table')
     ap.add_argument('--gl-python', help='interpreter with moderngl for glsl_exec_check.py (default: this one)')
     ap.add_argument('--headless', action='store_true',
                     help='also run each compiled build under Node.js with a stand-in Krom (no GPU; implies --compile)')
@@ -939,6 +1203,12 @@ def main(argv=None):
     node = iron_loader.find_node(os.path.abspath(args.fuzion_sdk), args.node) if args.fuzion_sdk else args.node
     if node:
         os.environ['FUZION_NODE'] = os.path.abspath(node) if os.path.exists(node) else node
+    # The light-model tests compare with Goo's own table when a Goo source checkout
+    # is given, and run the runtime GLSL with the moderngl interpreter.
+    if args.goo_source:
+        os.environ['FUZION_GOO_SOURCE'] = os.path.abspath(args.goo_source)
+    if args.gl_python:
+        os.environ['FUZION_GL_PYTHON'] = args.gl_python
     unit_tests(res)
     if args.unit_only:
         c = res.counts()
@@ -976,7 +1246,7 @@ def main(argv=None):
     for side, sdk in sides:
         for phase in phases:
             reports.setdefault(side, {})[phase] = run_harness(args, sdk, os.path.join(out_root, side), phase,
-                                                             compile_run=phase != 'materials')
+                                                             compile_run=phase not in EXPORT_ONLY_PHASES)
 
     print('== checks', flush=True)
     check_exports(res, reports)
@@ -990,6 +1260,11 @@ def main(argv=None):
     check_c10_runtime(res, reports)
     check_iron_loader(args, res, reports, sides, out_root)
     parity = check_parity(args, res, reports, out_root, blender) or {}
+    transfer = check_transfer(args, res, reports, out_root, blender)
+    if transfer:
+        parity['transfer'] = transfer
+    check_goo_states(args, res, reports, out_root, blender)
+    check_goo_settings(res, out_root)
 
     for side, sdk in sides:
         problems = make_fuzion_sdk.verify(sdk)
@@ -1017,6 +1292,7 @@ def main(argv=None):
         'stock_sdk': stock_sdk,
         'fuzion_sdk': fuzion_sdk,
         'fuzion_commit': info.get('fuzion_commit'),
+        'checkout_commit': checkout_commit(),
         'phases': phases,
         'target': args.target,
         'compile': args.compile,
