@@ -1,0 +1,26 @@
+{
+  "reference": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\lit_s2r_atlas_deferred_goo_render.authored.png.ppm",
+  "test": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\fuzion\\lit_s2r_atlas_deferred\\capture.ppm.authored.ppm",
+  "ok": false,
+  "reasons": [
+    "mean dE_OK 18.5199 > 1.0",
+    "99.073% of pixels over dE_OK 2.0 (limit 1.0%)"
+  ],
+  "metrics": {
+    "width": 512,
+    "height": 512,
+    "delta_e_ok_mean": 18.5199,
+    "delta_e_ok_p95": 32.6269,
+    "delta_e_ok_max": 42.1159,
+    "threshold": 2.0,
+    "pixels_over_threshold_pct": 99.073,
+    "ssim_lightness": 0.93112,
+    "identical_pixels_pct": 0.3017
+  },
+  "criteria": {
+    "max_mean_delta_e_ok": 1.0,
+    "max_pixels_over_threshold_pct": 1.0,
+    "min_ssim_lightness": null
+  },
+  "diff_image": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\s2r\\lit_s2r_atlas_deferred.krom_vs_goo.authored.diff.png"
+}

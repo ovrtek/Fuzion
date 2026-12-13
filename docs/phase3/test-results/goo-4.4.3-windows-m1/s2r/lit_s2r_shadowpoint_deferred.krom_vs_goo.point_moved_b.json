@@ -1,0 +1,25 @@
+{
+  "reference": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\lit_s2r_shadowpoint_deferred_goo_render.point_moved_b.png.ppm",
+  "test": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\fuzion\\lit_s2r_shadowpoint_deferred\\capture.ppm.point_moved_b.ppm",
+  "ok": false,
+  "reasons": [
+    "8.157% of pixels over dE_OK 2.0 (limit 1.0%)"
+  ],
+  "metrics": {
+    "width": 512,
+    "height": 512,
+    "delta_e_ok_mean": 0.5457,
+    "delta_e_ok_p95": 2.6881,
+    "delta_e_ok_max": 35.9497,
+    "threshold": 2.0,
+    "pixels_over_threshold_pct": 8.157,
+    "ssim_lightness": 0.96091,
+    "identical_pixels_pct": 37.5317
+  },
+  "criteria": {
+    "max_mean_delta_e_ok": 1.0,
+    "max_pixels_over_threshold_pct": 1.0,
+    "min_ssim_lightness": null
+  },
+  "diff_image": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\s2r\\lit_s2r_shadowpoint_deferred.krom_vs_goo.point_moved_b.diff.png"
+}

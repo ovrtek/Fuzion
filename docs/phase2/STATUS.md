@@ -1,8 +1,8 @@
 # Fuzion Engine — Phase 2 status (Fuzion 0.1 Foundation)
 
 > **Phase 3 has started** (approved 13 December 2026). M0 is validated
-> (`docs/phase3/M0_STATUS.md`); M1 is implemented and waits for its Windows
-> run (`docs/phase3/M1_STATUS.md`); plan: `docs/phase3/PHASE3_PLAN.md`. This
+> (`docs/phase3/M0_STATUS.md`); M1's first Windows run had 4 failures, now
+> fixed, and M1 waits for its retest (`docs/phase3/M1_STATUS.md`); plan: `docs/phase3/PHASE3_PLAN.md`. This
 > file stays the record of Phase 2. C13 remains outstanding (§9).
 
 Status: **Phase 2 foundation validated on Windows** (13 December 2026).

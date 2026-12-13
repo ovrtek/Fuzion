@@ -106,7 +106,9 @@ def render(build, scene_name, context, uniforms, width, height):
         P = ortho(l, r, b, t, cam_data['near_plane'], cam_data['far_plane'])
     else:
         P = perspective(cam_data['fov'], width / height, cam_data['near_plane'], cam_data['far_plane'])
-    eye = row_major(cam['transform']['values'])[:3, 3]
+    cam_world = row_major(cam['transform']['values'])
+    eye = cam_world[:3, 3]
+    look = -cam_world[:3, 2] / np.linalg.norm(cam_world[:3, 2])  # Iron's _cameraLook
 
     try:
         ctx = moderngl.create_standalone_context(require=450, backend='egl') if sys.platform.startswith('linux') \
@@ -143,6 +145,7 @@ def render(build, scene_name, context, uniforms, width, height):
         mesh = load_data(os.path.join(assets, 'meshes', os.path.splitext(mesh_file)[0]))['mesh_datas'][0]
         W = row_major(obj['transform']['values'])
         for name, value in (('WVP', P @ V @ W), ('W', W), ('N', np.linalg.inv(W[:3, :3]).T), ('eye', eye),
+                            ('fzEyeLook', look), ('fzProj', P),
                             ('posUnpack', mesh.get('scale_pos', 1.0)), ('texUnpack', mesh.get('scale_tex', 1.0))):
             set_uniform(prog, name, value)
         for name, value in uniforms.items():

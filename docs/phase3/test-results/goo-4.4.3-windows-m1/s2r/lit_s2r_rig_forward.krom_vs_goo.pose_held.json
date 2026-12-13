@@ -1,0 +1,25 @@
+{
+  "reference": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\lit_s2r_rig_forward_goo_render.pose_held.png.ppm",
+  "test": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\fuzion\\lit_s2r_rig_forward\\capture.ppm.pose_held.ppm",
+  "ok": false,
+  "reasons": [
+    "5.4093% of pixels over dE_OK 2.0 (limit 1.0%)"
+  ],
+  "metrics": {
+    "width": 640,
+    "height": 360,
+    "delta_e_ok_mean": 0.7412,
+    "delta_e_ok_p95": 3.4122,
+    "delta_e_ok_max": 41.3614,
+    "threshold": 2.0,
+    "pixels_over_threshold_pct": 5.4093,
+    "ssim_lightness": 0.98639,
+    "identical_pixels_pct": 80.8555
+  },
+  "criteria": {
+    "max_mean_delta_e_ok": 1.0,
+    "max_pixels_over_threshold_pct": 1.0,
+    "min_ssim_lightness": null
+  },
+  "diff_image": "C:\\Fuzion\\TestResults-m1\\goo-4.4.3-Goo-Engine\\parity\\s2r\\lit_s2r_rig_forward.krom_vs_goo.pose_held.diff.png"
+}
