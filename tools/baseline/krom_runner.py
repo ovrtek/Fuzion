@@ -86,11 +86,44 @@ def script_errors(log_path, stderr_txt):
 
 
 def probe_lines(log_path, probe_log):
-    """FUZION_PROBE lines: the probe's own log file if it wrote one, else stdout."""
-    from_file = [ln for ln in read_text(probe_log).splitlines() if ln.strip()]
-    if from_file:
-        return from_file
-    return [ln for ln in read_text(log_path).splitlines() if 'FUZION_PROBE' in ln]
+    """FUZION_PROBE lines: from the probe's own log file if it wrote one (it
+    holds every line the game logged), else from stdout."""
+    text = read_text(probe_log)
+    source = text if text.strip() else read_text(log_path)
+    return [ln for ln in source.splitlines() if 'FUZION_PROBE' in ln]
+
+
+# Kha reports a failed asset load only through trace(), e.g.
+#   Sources/iron/data/Data.hx:510: {
+#   	url : Ground_Mat_data.json,
+#   	error : Could not load blob(s)
+#   }
+# and the load's callback never runs, so a missing file stalls scene loading
+# without a script exception.
+ASSET_ERROR = re.compile(r'url\s*:\s*(.*?),\s*\n\s*error\s*:\s*(Could not load[^\n]*)')
+
+
+ERROR_LINE = re.compile(r'\b[A-Za-z]*(Error|Exception)\b')
+
+
+def first_error_line(text):
+    """The line that names the error in an exception text, else its first line.
+
+    A script exception's text can start with a location and the source line
+    (Node.js prints "krom.js:5152", the line, a caret, then the error), so
+    the first line alone does not say what went wrong."""
+    lines = [ln.strip() for ln in (text or '').splitlines() if ln.strip()]
+    return next((ln for ln in lines if ERROR_LINE.search(ln) and not ln.startswith('at ')), lines[0] if lines else '')
+
+
+def asset_errors(text):
+    """[(url, error)] for every failed Kha asset load in a log text."""
+    return [(m.group(1).strip(), m.group(2).strip()) for m in ASSET_ERROR.finditer(text or '')]
+
+
+def last_lines(path, n=5):
+    """The last n non-empty lines of a text file."""
+    return [ln for ln in read_text(path).splitlines() if ln.strip()][-n:]
 
 
 def hxml_classpaths(hxml_path):

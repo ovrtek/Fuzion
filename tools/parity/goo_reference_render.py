@@ -90,9 +90,16 @@ def pin_settings(scene, engine, samples, report):
                         ('use_ssr', False), ('use_motion_blur', False), ('use_volumetric_lights', False)):
         if ee is not None and hasattr(ee, attr):
             setattr(ee, attr, value)
+    # Blender dithers 8-bit output by default (dither_intensity 1.0): black pixels
+    # become 0 or 1 at random. That is invisible but, near black, it is a large
+    # OKLab difference (one sRGB step above 0 is dE_OK x100 = 6.7), and neither
+    # the analytic reference nor Krom dithers. Parity renders are not dithered.
+    if hasattr(scene.render, 'dither_intensity'):
+        scene.render.dither_intensity = 0.0
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.color_mode = 'RGB'
     scene.render.image_settings.color_depth = '8'
+    report['dither_intensity'] = getattr(scene.render, 'dither_intensity', None)
     report['engine'] = engine
     report['samples'] = samples
     report['view_transform'] = scene.view_settings.view_transform

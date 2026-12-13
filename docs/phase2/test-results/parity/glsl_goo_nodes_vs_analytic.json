@@ -1,6 +1,6 @@
 {
-  "reference": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/twirl_analytic.png",
-  "test": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/twirl_glsl_goo_nodes.ppm",
+  "reference": "/tmp/claude-0/s/417775232687/scratchpad/final-v5-44/blender-4.4.0/parity/twirl_analytic.png",
+  "test": "/tmp/claude-0/s/417775232687/scratchpad/final-v5-44/blender-4.4.0/parity/twirl_glsl_goo_nodes.ppm",
   "ok": true,
   "reasons": [],
   "metrics": {
@@ -19,5 +19,5 @@
     "max_pixels_over_threshold_pct": 1.0,
     "min_ssim_lightness": null
   },
-  "diff_image": "/tmp/claude-0/s/417775232687/scratchpad/final44/blender-4.4.0/parity/glsl_goo_nodes_vs_analytic.diff.png"
+  "diff_image": "/tmp/claude-0/s/417775232687/scratchpad/final-v5-44/blender-4.4.0/parity/glsl_goo_nodes_vs_analytic.diff.png"
 }

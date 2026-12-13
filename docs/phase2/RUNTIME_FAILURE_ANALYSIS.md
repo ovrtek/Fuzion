@@ -15,6 +15,10 @@ This analyses the Windows test run of 13 December 2026 (Fuzion commit
 - **Not yet verified**: the Krom run on Windows. It needs your rerun
   (`WINDOWS_RETEST.md`). Until that passes, the runtime baseline is not
   confirmed and Phase 3 does not start.
+- **Update after your second run:** the fix took effect (the Twirl build
+  started without the crash), but the gameplay builds hung on a test-harness
+  defect. That run, the harness fix and the new C12 fix are analysed in
+  `RUNTIME_ANALYSIS_ROUND3.md`.
 
 ## 1. What each failure was
 

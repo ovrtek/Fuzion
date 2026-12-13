@@ -57,6 +57,17 @@ ap.add_argument('--run', action='store_true',
                 help='after compiling, run the game in Krom with the Fuzion probe (gameplay checks, '
                      'frame capture, frame times). Needs a desktop session.')
 ap.add_argument('--run-timeout', type=float, default=120.0, help='seconds before Krom is stopped')
+ap.add_argument('--headless', action='store_true',
+                help='after compiling, also run the game\'s JavaScript under Node.js with a stand-in Krom '
+                     '(tools/tests/headless_krom): scene loading, traits, logic nodes, physics, animation, '
+                     'every file the game requests. No GPU or desktop needed; does not replace --run.')
+ap.add_argument('--node', help='Node.js for khamake and the headless run (default: the SDK\'s)')
+ap.add_argument('--haxe', help='Haxe directory for khamake (default: <Kha>/Tools/<platform>)')
+ap.add_argument('--kha', help='Kha directory for khamake (default: <SDK>/Kha)')
+ap.add_argument('--stand-in-tools', action='store_true',
+                help='compile with stand-ins for krafix, kraffiti and the ogg encoder that copy their input '
+                     '(tools/tests/headless_krom/stand_in_tool.py): the build is good for --headless only, '
+                     'not for Krom. Linux and macOS only.')
 ap.add_argument('--skip-world-probes', action='store_true',
                 help='Disable irradiance/radiance probe baking (it runs the SDK binaries kraffiti/cmft). '
                      'Use only where those binaries cannot run; leave off for a full local baseline.')
@@ -67,6 +78,7 @@ SCENE_BINARY = ARGS.phase == 'gameplay_binary'
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import armpack_read  # noqa: E402  (reads binary .arm scene data like iron.system.ArmPack)
 import krom_runner  # noqa: E402  (starts Krom, collects stderr.txt and the probe log)
+import export_check  # noqa: E402  (every file an exported scene refers to exists)
 
 SDK = os.path.abspath(ARGS.sdk)
 OUT = os.path.abspath(os.path.join(ARGS.out, ARGS.phase))
@@ -785,6 +797,7 @@ def apply_probe_option(rpdat):
 
 
 def armory_export():
+    import arm.assets as assets
     import arm.make as make
     import arm.make_state as state
     import arm.utils
@@ -796,7 +809,18 @@ def armory_export():
     fp = arm.utils.get_fp()
     os.chdir(fp)
     os.makedirs(os.path.join('Sources', arm.utils.safestr(wrd.arm_project_package)), exist_ok=True)
-    make.export_data(fp, arm.utils.get_sdk_path())
+    # Armory's Play, Build and Publish operators switch cache invalidation off
+    # for the whole build (props_ui.py: assets.invalidate_enabled = False).
+    # Without that, setting a render-path property during export (the
+    # exporter sets rpdat.arm_skin_max_bones for every scene) deletes
+    # compiled/Shaders mid-export: a second scene then removes the material
+    # shaders the first one wrote, and Iron waits for them forever (Fuzion H1).
+    previous = assets.invalidate_enabled
+    assets.invalidate_enabled = False
+    try:
+        make.export_data(fp, arm.utils.get_sdk_path())
+    finally:
+        assets.invalidate_enabled = previous
     return arm.utils.get_fp_build()
 
 
@@ -840,6 +864,9 @@ def inspect_scene_arm(build_dir, scene_name):
     def walk(objs):
         for o in objs or []:
             entry = {'type': o.get('type'), 'traits': [t.get('class_name') for t in o.get('traits', []) or []]}
+            values = list((o.get('transform') or {}).get('values') or [])
+            if len(values) == 16:  # row-major 4x4 (ArmoryExporter.write_matrix): translation in 3, 7, 11
+                entry['loc'] = [round(float(values[i]), 5) for i in (3, 7, 11)]
             if o.get('anim'):
                 entry['anim'] = {k: (len(v) if isinstance(v, list) else v) for k, v in o['anim'].items()
                                  if k in ('tracks', 'begin', 'end', 'has_delta')}
@@ -890,6 +917,29 @@ def inspect_actions(build_dir):
     return result
 
 
+def check_transforms(scene_arm):
+    """C12: each object's exported location equals its location in the scene.
+
+    Exporting an armature's bone actions steps the scene through every action
+    frame; stock Armory restores the frame only after all objects are
+    written, so objects exported after the armature carry the pose of the last
+    baked frame (PhysBox, authored at z = 4, came out at z = 0.94). After the
+    export the scene is back on its own frame, so Blender's matrix_local is
+    the reference."""
+    problems, compared = [], {}
+    for name, entry in (scene_arm.get('objects') or {}).items():
+        ob = bpy.data.objects.get(name)
+        if ob is None or 'loc' not in entry or entry.get('type') != 'mesh_object':
+            continue
+        want = [round(x, 5) for x in ob.matrix_local.to_translation()]
+        compared[name] = {'exported': entry['loc'], 'scene': want}
+        if any(abs(a - b) > 1e-4 for a, b in zip(entry['loc'], want)):
+            problems.append(f'{name}: exported at {entry["loc"]}, scene has {want}')
+    REPORT['transform_check'] = compared
+    step('exported object transforms match the scene (C12)', bool(compared) and not problems,
+         '; '.join(problems) if problems else f'{len(compared)} mesh objects at their scene positions')
+
+
 def check_actions():
     """C2 regression: every baked bone action moves, with its authored peak angle."""
     expected = REPORT.get('rig', {}).get('authored_peak_angle', {})
@@ -938,13 +988,24 @@ def compile_krom(build_dir):
     import arm.make_state as state
     fp = arm.utils.get_fp()
     node, khamake = arm.utils.get_node_path(), arm.utils.get_khamake_path()
-    missing = [p for p in (node, khamake + '.js', arm.utils.get_haxe_path()) if not os.path.exists(p)]
+    haxe = arm.utils.get_haxe_path()
+    if ARGS.node:
+        node = os.path.abspath(ARGS.node)
+    if ARGS.kha:
+        khamake = os.path.join(os.path.abspath(ARGS.kha), 'make')
+    if ARGS.haxe:
+        haxe = os.path.abspath(ARGS.haxe)
+    missing = [p for p in (node, khamake + '.js', haxe) if not os.path.exists(p)]
     if missing:
         step('khamake compile (Krom)', False, 'toolchain missing: ' + ', '.join(missing))
         return False
     state.export_gapi = arm.utils.get_gapi()
     cmd = [node, khamake, arm.utils.get_kha_target('krom'), '-g', state.export_gapi,
            '--shaderversion', '330', '--to', arm.utils.build_dir() + '/debug']
+    if ARGS.haxe:
+        cmd += ['--haxe', os.path.abspath(ARGS.haxe)]
+    if ARGS.stand_in_tools:
+        cmd += stand_in_tool_args()
     log_path = os.path.join(OUT, 'khamake.log')
     t = time.time()
     with open(log_path, 'w', encoding='utf-8') as log:
@@ -969,6 +1030,28 @@ def compile_krom(build_dir):
             REPORT['compile']['log_tail'] = f.read()[-4000:]
     step('khamake compile (Krom)', ok, None if ok else f'returncode {rc}, see {log_path}')
     return ok
+
+
+STAND_IN_TOOL = os.path.join(FUZION_REPO, 'tools', 'tests', 'headless_krom', 'stand_in_tool.py')
+
+
+def stand_in_tool_args():
+    """khamake options that replace krafix, kraffiti and the ogg encoder with
+    stand_in_tool.py (shell wrappers: khamake spawns these without a shell)."""
+    if os.name == 'nt':
+        raise RuntimeError('--stand-in-tools needs a POSIX shell (Linux or macOS)')
+    d = os.path.join(OUT, 'stand-in-tools')
+    os.makedirs(d, exist_ok=True)
+    paths = {}
+    for tool in ('krafix', 'kraffiti', 'ogg'):
+        p = os.path.join(d, tool)
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(f'#!/bin/sh\nexec "{sys.executable}" -I "{STAND_IN_TOOL}" {tool} "$@"\n')
+        os.chmod(p, 0o755)
+        paths[tool] = p
+    HARNESS_NOTES.append('compiled with stand-in shader/image/sound tools: the build is for --headless only')
+    return ['--krafix', paths['krafix'], '--kraffiti', paths['kraffiti'],
+            '--ogg', paths['ogg'] + ' {in} -o {out} --quiet']
 
 
 def krom_js_markers(krom_js):
@@ -1001,7 +1084,8 @@ def run_krom():
     Krom folder as Armory's Play does: on Windows, Krom writes script
     exceptions to stderr.txt in its working folder, and its console output
     never reaches a redirected log (Kinc logs with WriteConsoleW), so the probe
-    also writes its lines to <probe>.log. Nothing is written into the SDK.
+    also writes everything the game logs to <probe>.log. Nothing is written
+    into the SDK.
     """
     import arm.utils
     fp = arm.utils.get_fp()
@@ -1022,55 +1106,157 @@ def run_krom():
     proc = krom_runner.run(cmd, cwd, log_path, ARGS.run_timeout, done_file=probe_json if gameplay else capture)
     rc, stderr_txt = proc['returncode'], proc['stderr_txt']
     errors = krom_runner.script_errors(log_path, stderr_txt)
+    game_log = krom_runner.read_text(probe_log) or krom_runner.read_text(log_path)
     run = {'command': cmd, 'cwd': cwd, 'returncode': rc, 'seconds': proc['seconds'], 'log': log_path,
            'probe_log': probe_log if os.path.isfile(probe_log) else None,
            'probe_lines': krom_runner.probe_lines(log_path, probe_log)[:200],
+           'asset_errors': krom_runner.asset_errors(game_log)[:50],
+           'last_log_lines': krom_runner.last_lines(probe_log if os.path.isfile(probe_log) else log_path),
            'script_errors': errors[:6000],
            'c10_signature': bool(krom_runner.C10_SIGNATURE.search(errors)),
            'capture': capture if os.path.isfile(capture) else None}
-    if os.path.isfile(probe_json):
-        with open(probe_json, encoding='utf-8') as f:
-            run['probe'] = json.load(f)
-    if os.path.isfile(capture + '.json'):
-        with open(capture + '.json', encoding='utf-8') as f:
-            run['frame_timings'] = json.load(f)
+    for key, f in (('probe', probe_json), ('frame_timings', capture + '.json'), ('capture_diag', capture + '.diag.json')):
+        if os.path.isfile(f):
+            with open(f, encoding='utf-8') as fh:
+                run[key] = json.load(fh)
     REPORT['run'] = run
-    first_error_line = next((ln for ln in errors.splitlines() if ln.strip()), None)
-    lines = '\n'.join(run['probe_lines'])
-    started = 'FUZION_PROBE start' in lines
-    step('Krom run (game started, probe active)', started,
-         None if started else f'returncode {rc}; no probe output'
-         + (f'; script exception: {first_error_line}' if first_error_line else f', see {log_path}'))
+    first_error_line = krom_runner.first_error_line(errors) or None
+    started = 'FUZION_PROBE start' in '\n'.join(run['probe_lines'])
+    why = f'returncode {rc}; no probe output'
+    if first_error_line:
+        why += f'; script exception: {first_error_line}'
+    elif run['asset_errors']:
+        why += '; files the game could not load: ' + ', '.join(u for u, _ in run['asset_errors'][:8])
+    elif run['last_log_lines']:
+        why += f'; last log line: {run["last_log_lines"][-1][:200]} (see {probe_log})'
+    else:
+        why += f', see {log_path}'
+    step('Krom run (game started, probe active)', started, None if started else why)
     step('runtime: no script exceptions', not errors,
          None if not errors else (first_error_line or '') + f' (full text: {stderr_txt} / {log_path})')
     if gameplay:
-        step('runtime: logic nodes On Init', 'FUZION_PROBE logic:init' in lines)
-        step('runtime: mouse -> logic node', 'FUZION_PROBE input:mouse' in lines)
-        for c in (run.get('probe') or {}).get('checks', []):
-            step(f"runtime: {c['id']}", c['ok'], None if c['ok'] else c['description'])
-        step('runtime: scene transition to Level2', os.path.isfile(probe_json + '.level2.json'))
-        irr_file, irr_expected = exported_irradiance(build_dir)
-        if irr_file:
-            got = (run.get('probe') or {}).get('world_irradiance')
-            problems = []
-            if got is None:
-                problems.append('the probe reported no world irradiance')
-            elif len(got) != 28:
-                problems.append(f'{len(got)} floats at runtime, expected 28')
-            elif len(irr_expected) < 27:
-                problems.append(f'{irr_file} holds {len(irr_expected)} coefficients')
-            else:
-                import math
-                for i in range(27):
-                    if not math.isclose(got[i], f32(irr_expected[i]), rel_tol=1e-6, abs_tol=1e-12):
-                        problems.append(f'coefficient {i}: runtime {got[i]}, file {irr_expected[i]}')
-                        break
-                if got[27] != 0:
-                    problems.append(f'padding float is {got[27]}')
-            REPORT['irradiance_check'] = {'file': irr_file, 'exported': irr_expected, 'runtime': got}
-            step('runtime: world irradiance equals the exported SH coefficients', not problems,
-                 f'{irr_file}: 27 coefficients + padding' if not problems else '; '.join(problems))
-    step('runtime: frame captured', run['capture'] is not None)
+        evaluate_gameplay('runtime: ', run, probe_json, build_dir)
+    step('runtime: frame captured', run['capture'] is not None and not (run.get('capture_diag') or {}).get('uniform'),
+         capture_detail(run))
+    return started
+
+
+def capture_detail(run):
+    diag = run.get('capture_diag') or {}
+    if run.get('capture') is None:
+        return 'no capture written'
+    if not diag:
+        return None
+    text = (f"{diag.get('width')}x{diag.get('height')}, attempt {diag.get('attempts')}, "
+            f"rgba min {diag.get('min_rgba')} max {diag.get('max_rgba')} mean {diag.get('mean_rgba')}, "
+            f"read-back test {diag.get('readback_test')}")
+    return ('uniform frame (nothing rendered or read back): ' + text) if diag.get('uniform') else text
+
+
+def evaluate_gameplay(prefix, run, probe_json, build_dir):
+    """Steps for the probe's gameplay results (real Krom or headless)."""
+    lines = '\n'.join(run['probe_lines'])
+    step(prefix + 'logic nodes On Init', 'FUZION_PROBE logic:init' in lines)
+    step(prefix + 'mouse -> logic node', 'FUZION_PROBE input:mouse' in lines)
+    for c in (run.get('probe') or {}).get('checks', []):
+        step(f"{prefix}{c['id']}", c['ok'], None if c['ok'] else c['description'])
+    step(prefix + 'scene transition to Level2', os.path.isfile(probe_json + '.level2.json'))
+    irr_file, irr_expected = exported_irradiance(build_dir)
+    if irr_file:
+        got = (run.get('probe') or {}).get('world_irradiance')
+        problems = irradiance_problems(irr_file, irr_expected, got)
+        REPORT.setdefault('irradiance_check', {})[prefix.strip(': ')] = {
+            'file': irr_file, 'exported': irr_expected, 'runtime': got}
+        step(prefix + 'world irradiance equals the exported SH coefficients', not problems,
+             f'{irr_file}: 27 coefficients + padding' if not problems else '; '.join(problems))
+
+
+def irradiance_problems(irr_file, irr_expected, got):
+    import math
+    if got is None:
+        return ['the probe reported no world irradiance']
+    if len(got) != 28:
+        return [f'{len(got)} floats at runtime, expected 28']
+    if len(irr_expected) < 27:
+        return [f'{irr_file} holds {len(irr_expected)} coefficients']
+    for i in range(27):
+        if not math.isclose(got[i], f32(irr_expected[i]), rel_tol=1e-6, abs_tol=1e-12):
+            return [f'coefficient {i}: runtime {got[i]}, file {irr_expected[i]}']
+    if got[27] != 0:
+        return [f'padding float is {got[27]}']
+    return []
+
+
+HEADLESS_RUNNER = os.path.join(FUZION_REPO, 'tools', 'tests', 'headless_krom', 'headless_krom.js')
+
+
+def run_headless():
+    """Runs the compiled krom.js under Node.js with a stand-in Krom (no GPU).
+
+    Shows whether scene loading, traits, logic nodes, input, physics,
+    animation and the scene switch work at the JavaScript level, and every
+    file the game asks for. Rendering is not modelled: no frame is checked.
+    """
+    import subprocess
+    import arm.utils
+    build_dir = os.path.join(arm.utils.get_fp(), arm.utils.build_dir())
+    path = os.path.join(build_dir, 'debug', 'krom')
+    node = os.path.abspath(ARGS.node) if ARGS.node else arm.utils.get_node_path()
+    gameplay = ARGS.phase.startswith('gameplay')
+    out = os.path.join(OUT, 'headless')
+    os.makedirs(out, exist_ok=True)
+    probe_json = os.path.join(out, 'probe.json')
+    capture = os.path.join(out, 'capture.ppm')
+    report_path = os.path.join(out, 'report.json')
+    game_args = (['--fuzion-probe=' + probe_json] if gameplay else []) + ['--fuzion-capture=' + capture]
+    cmd = [node, HEADLESS_RUNNER, path, report_path, '--frames', '1800', '--seconds', '300', '--'] + game_args
+    log_path = os.path.join(out, 'headless.log')
+    with open(log_path, 'w', encoding='utf-8') as log:
+        log.write(' '.join(cmd) + '\n\n')
+        log.flush()
+        try:
+            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=600).returncode
+        except subprocess.TimeoutExpired:
+            rc = 'timeout'
+    hk = {}
+    if os.path.isfile(report_path):
+        with open(report_path, encoding='utf-8') as f:
+            hk = json.load(f)
+    probe_log = (probe_json if gameplay else capture) + '.log'
+    run = {'command': cmd, 'returncode': rc, 'log': log_path,
+           'probe_lines': krom_runner.probe_lines(log_path, probe_log)[:200],
+           'frames': hk.get('frames'), 'stopped': hk.get('stopped'),
+           'shutdown_requested': hk.get('shutdown_requested'),
+           'missing_files': hk.get('missing_files', []), 'exceptions': hk.get('exceptions', []),
+           'unimplemented_krom_calls': hk.get('unimplemented', []),
+           'draw_calls': (hk.get('krom_calls') or {}).get('drawIndexedVertices', 0)}
+    errors = '\n'.join(run['exceptions'])
+    run['script_errors'] = errors[:6000]
+    run['c10_signature'] = bool(krom_runner.C10_SIGNATURE.search(errors))
+    if os.path.isfile(probe_json):
+        with open(probe_json, encoding='utf-8') as f:
+            run['probe'] = json.load(f)
+    REPORT['headless'] = run
+    started = 'FUZION_PROBE start' in '\n'.join(run['probe_lines'])
+    first = krom_runner.first_error_line(errors) or None
+    why = f"returncode {rc}, {run['frames']} frames, {run['stopped'] or 'quit'}"
+    if first:
+        why += f'; script exception: {first}'
+    if run['missing_files']:
+        why += '; missing files: ' + ', '.join(run['missing_files'][:8])
+    step('headless: game started (probe active)', started, why if not started else f"{run['frames']} frames")
+    step('headless: no script exceptions', not errors, first)
+    step('headless: every file the game requested exists', not run['missing_files'],
+         ', '.join(run['missing_files'][:20]) or None)
+    # Iron's RenderPath draws nothing until every shader it started loading
+    # has loaded (RenderPath.ready). A shader file that never arrives leaves
+    # every frame undrawn: a black window in Krom, with no exception.
+    step('headless: the render path draws (draw calls issued)', run['draw_calls'] > 0,
+         f"{run['draw_calls']} indexed draws in {run['frames']} frames" if run['draw_calls'] else
+         f"no draw call in {run['frames']} frames: Iron's render path never became ready "
+         '(a shader or other file it loads did not arrive)')
+    if gameplay:
+        evaluate_gameplay('headless: ', run, probe_json, build_dir)
     return started
 
 
@@ -1125,17 +1311,26 @@ def main():
         if build_dir:
             summarize_build(build_dir)
             hash_outputs(build_dir)
+            checked, missing = export_check.missing_references(build_dir)
+            REPORT['export_references'] = {'checked': checked, 'missing': missing}
+            step('exported data complete (every referenced file exists)', checked > 0 and not missing,
+                 f'{checked} references, all present' if checked and not missing
+                 else f'{len(missing)} of {checked} missing: ' + '; '.join(missing[:12]))
             if ARGS.phase == 'npr_twirl':
                 inspect_twirl(build_dir)
             if ARGS.phase.startswith('gameplay'):
                 REPORT['scene_arm'] = inspect_scene_arm(build_dir, 'AVTest')
+                check_transforms(REPORT['scene_arm'])
                 REPORT['level2_arm_exported'] = any(os.path.isfile(
                     os.path.join(build_dir, 'compiled', 'Assets', 'Level2' + e)) for e in ('.json', '.arm'))
                 REPORT['actions'] = inspect_actions(build_dir)
                 check_actions()
-            if ARGS.compile or ARGS.run:
-                if compile_krom(build_dir) and ARGS.run:
-                    run_krom()
+            if ARGS.compile or ARGS.run or ARGS.headless:
+                if compile_krom(build_dir):
+                    if ARGS.headless:
+                        run_headless()
+                    if ARGS.run:
+                        run_krom()
         if ARGS.phase == 'materials':
             REPORT['material_exceptions'] = MATERIAL_EXCEPTIONS
             classify_materials()

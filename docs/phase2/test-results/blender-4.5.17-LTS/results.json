@@ -1,6 +1,6 @@
 {
   "label": "blender-4.5.17-LTS",
-  "date": "2026-12-13T06:28:48+00:00",
+  "date": "2026-12-13T07:37:26+00:00",
   "blender": {
     "version": [
       4,
@@ -11,8 +11,8 @@
     "goo": false
   },
   "stock_sdk": "/tmp/claude-0/s/417775232687/scratchpad/final-v4-45/stock-sdk",
-  "fuzion_sdk": "/tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-v3",
-  "fuzion_commit": "3cf65a9aa6a11d824db3e96f30f8b4ecde656b05",
+  "fuzion_sdk": "/tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-v4",
+  "fuzion_commit": "aa54109fce1bdf1a09e520c6abd931e427ef38fd-dirty",
   "phases": [
     "gameplay_forward",
     "gameplay_deferred",
@@ -21,15 +21,17 @@
     "npr_twirl"
   ],
   "target": "krom",
-  "compile": false,
+  "compile": true,
   "run": false,
+  "headless": true,
+  "stand_in_tools": true,
   "skip_world_probes": true,
   "counts": {
-    "pass": 75,
+    "pass": 175,
     "fail": 0,
     "skip": 6,
     "info": 0,
-    "xfail": 3
+    "xfail": 19
   },
   "fuzion_failures": 0,
   "stock_failures": 0,
@@ -94,6 +96,12 @@
       "data": null
     },
     {
+      "id": "unit.C12Patch.test_patch_restores_the_frame_and_adds_lines_only",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
       "id": "unit.EnvmapMetadata.test_comment_only_difference_is_explained",
       "status": "pass",
       "detail": null,
@@ -107,6 +115,24 @@
     },
     {
       "id": "unit.EnvmapMetadata.test_volatile_stamp_fields_only",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ExportCheck.test_binary_references_get_the_arm_extension",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ExportCheck.test_complete_tree",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.ExportCheck.test_missing_shader_data_and_world_shader",
       "status": "pass",
       "detail": null,
       "data": null
@@ -136,6 +162,24 @@
       "data": null
     },
     {
+      "id": "unit.KromLogs.test_asset_errors_lf_and_crlf",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.KromLogs.test_first_error_line_skips_the_source_excerpt",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.KromLogs.test_probe_lines_are_filtered_from_the_probe_log",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
       "id": "unit.KromRunner.test_iron_source_from_khamake_hxml",
       "status": "pass",
       "detail": null,
@@ -155,6 +199,18 @@
     },
     {
       "id": "unit.KromRunner.test_stdout_traces_on_linux",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.NodeScripts.test_headless_runner_with_a_fake_game",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "unit.NodeScripts.test_no_syntax_newer_than_node_8",
       "status": "pass",
       "detail": null,
       "data": null
@@ -208,6 +264,12 @@
       "data": null
     },
     {
+      "id": "unit.SceneTransformDiff.test_transform_only_and_real_differences",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
       "id": "unit.TwirlMaths.test_amount_zero_is_identity",
       "status": "pass",
       "detail": null,
@@ -228,7 +290,7 @@
     {
       "id": "sdk.fuzion_built_from_these_patches",
       "status": "pass",
-      "detail": "4 patches match sdk/patches",
+      "detail": "5 patches match sdk/patches",
       "data": null
     },
     {
@@ -244,9 +306,21 @@
       "data": null
     },
     {
+      "id": "export.fuzion.gameplay_forward.references_complete",
+      "status": "pass",
+      "detail": "62 references, all present",
+      "data": null
+    },
+    {
       "id": "export.fuzion.gameplay_deferred",
       "status": "pass",
       "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.fuzion.gameplay_deferred.references_complete",
+      "status": "pass",
+      "detail": "66 references, all present",
       "data": null
     },
     {
@@ -256,9 +330,21 @@
       "data": null
     },
     {
+      "id": "export.fuzion.gameplay_binary.references_complete",
+      "status": "pass",
+      "detail": "62 references, all present",
+      "data": null
+    },
+    {
       "id": "export.fuzion.materials",
       "status": "pass",
       "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.fuzion.materials.references_complete",
+      "status": "pass",
+      "detail": "606 references, all present",
       "data": null
     },
     {
@@ -268,9 +354,21 @@
       "data": null
     },
     {
+      "id": "export.fuzion.npr_twirl.references_complete",
+      "status": "pass",
+      "detail": "22 references, all present",
+      "data": null
+    },
+    {
       "id": "export.stock.gameplay_forward",
       "status": "pass",
       "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.stock.gameplay_forward.references_complete",
+      "status": "pass",
+      "detail": "62 references, all present",
       "data": null
     },
     {
@@ -280,9 +378,21 @@
       "data": null
     },
     {
+      "id": "export.stock.gameplay_deferred.references_complete",
+      "status": "pass",
+      "detail": "66 references, all present",
+      "data": null
+    },
+    {
       "id": "export.stock.gameplay_binary",
       "status": "pass",
       "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.stock.gameplay_binary.references_complete",
+      "status": "pass",
+      "detail": "62 references, all present",
       "data": null
     },
     {
@@ -292,9 +402,21 @@
       "data": null
     },
     {
+      "id": "export.stock.materials.references_complete",
+      "status": "pass",
+      "detail": "606 references, all present",
+      "data": null
+    },
+    {
       "id": "export.stock.npr_twirl",
       "status": "pass",
       "detail": null,
+      "data": null
+    },
+    {
+      "id": "export.stock.npr_twirl.references_complete",
+      "status": "pass",
+      "detail": "22 references, all present",
       "data": null
     },
     {
@@ -385,51 +507,475 @@
       "data": null
     },
     {
+      "id": "c12.fixed.gameplay_forward",
+      "status": "pass",
+      "detail": "5 mesh objects at their scene positions",
+      "data": {
+        "Ground": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "AV_Frame": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Crate": {
+          "exported": [
+            2.0,
+            0.0,
+            3.0
+          ],
+          "scene": [
+            2.0,
+            0.0,
+            3.0
+          ]
+        },
+        "Bullet": {
+          "exported": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            -10.0
+          ]
+        },
+        "PhysBox": {
+          "exported": [
+            -2.0,
+            0.0,
+            4.0
+          ],
+          "scene": [
+            -2.0,
+            0.0,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "c12.reproduced_on_stock.gameplay_forward",
+      "status": "pass",
+      "detail": "Crate: exported at [2.0, 0.0, 3.72529], scene has [2.0, 0.0, 3.0]; PhysBox: exported at [-2.0, 0.0, 0.94253], scene has [-2.0, 0.0, 4.0]",
+      "data": {
+        "Ground": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "AV_Frame": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Crate": {
+          "exported": [
+            2.0,
+            0.0,
+            3.72529
+          ],
+          "scene": [
+            2.0,
+            0.0,
+            3.0
+          ]
+        },
+        "Bullet": {
+          "exported": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            -10.0
+          ]
+        },
+        "PhysBox": {
+          "exported": [
+            -2.0,
+            0.0,
+            0.94253
+          ],
+          "scene": [
+            -2.0,
+            0.0,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "c12.fixed.gameplay_deferred",
+      "status": "pass",
+      "detail": "5 mesh objects at their scene positions",
+      "data": {
+        "Ground": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "AV_Frame": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Crate": {
+          "exported": [
+            2.0,
+            0.0,
+            3.0
+          ],
+          "scene": [
+            2.0,
+            0.0,
+            3.0
+          ]
+        },
+        "Bullet": {
+          "exported": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            -10.0
+          ]
+        },
+        "PhysBox": {
+          "exported": [
+            -2.0,
+            0.0,
+            4.0
+          ],
+          "scene": [
+            -2.0,
+            0.0,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "c12.reproduced_on_stock.gameplay_deferred",
+      "status": "pass",
+      "detail": "Crate: exported at [2.0, 0.0, 3.72529], scene has [2.0, 0.0, 3.0]; PhysBox: exported at [-2.0, 0.0, 0.94253], scene has [-2.0, 0.0, 4.0]",
+      "data": {
+        "Ground": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "AV_Frame": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Crate": {
+          "exported": [
+            2.0,
+            0.0,
+            3.72529
+          ],
+          "scene": [
+            2.0,
+            0.0,
+            3.0
+          ]
+        },
+        "Bullet": {
+          "exported": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            -10.0
+          ]
+        },
+        "PhysBox": {
+          "exported": [
+            -2.0,
+            0.0,
+            0.94253
+          ],
+          "scene": [
+            -2.0,
+            0.0,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "c12.fixed.gameplay_binary",
+      "status": "pass",
+      "detail": "5 mesh objects at their scene positions",
+      "data": {
+        "Ground": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "AV_Frame": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Crate": {
+          "exported": [
+            2.0,
+            0.0,
+            3.0
+          ],
+          "scene": [
+            2.0,
+            0.0,
+            3.0
+          ]
+        },
+        "Bullet": {
+          "exported": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            -10.0
+          ]
+        },
+        "PhysBox": {
+          "exported": [
+            -2.0,
+            0.0,
+            4.0
+          ],
+          "scene": [
+            -2.0,
+            0.0,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "c12.reproduced_on_stock.gameplay_binary",
+      "status": "pass",
+      "detail": "Crate: exported at [2.0, 0.0, 3.72529], scene has [2.0, 0.0, 3.0]; PhysBox: exported at [-2.0, 0.0, 0.94253], scene has [-2.0, 0.0, 4.0]",
+      "data": {
+        "Ground": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "AV_Frame": {
+          "exported": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "Crate": {
+          "exported": [
+            2.0,
+            0.0,
+            3.72529
+          ],
+          "scene": [
+            2.0,
+            0.0,
+            3.0
+          ]
+        },
+        "Bullet": {
+          "exported": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "scene": [
+            0.0,
+            0.0,
+            -10.0
+          ]
+        },
+        "PhysBox": {
+          "exported": [
+            -2.0,
+            0.0,
+            0.94253
+          ],
+          "scene": [
+            -2.0,
+            0.0,
+            4.0
+          ]
+        }
+      }
+    },
+    {
       "id": "regression.identical_output.gameplay_forward",
       "status": "pass",
-      "detail": "62 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json']",
+      "detail": "80 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json']; scene files identical except C12 object transforms (AVTest.json: Crate, PhysBox)",
       "data": {
         "differences": [
+          "build_fuzion_baseline/compiled/Assets/AVTest.json",
           "build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json"
         ],
-        "envmap_metadata_only": {}
+        "envmap_metadata_only": {},
+        "c12_transforms_only": {
+          "build_fuzion_baseline/compiled/Assets/AVTest.json": [
+            "Crate",
+            "PhysBox"
+          ]
+        }
       }
     },
     {
       "id": "regression.identical_output.gameplay_deferred",
       "status": "pass",
-      "detail": "64 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json']",
+      "detail": "82 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json']; scene files identical except C12 object transforms (AVTest.json: Crate, PhysBox)",
       "data": {
         "differences": [
+          "build_fuzion_baseline/compiled/Assets/AVTest.json",
           "build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.json"
         ],
-        "envmap_metadata_only": {}
+        "envmap_metadata_only": {},
+        "c12_transforms_only": {
+          "build_fuzion_baseline/compiled/Assets/AVTest.json": [
+            "Crate",
+            "PhysBox"
+          ]
+        }
       }
     },
     {
       "id": "regression.identical_output.gameplay_binary",
       "status": "pass",
-      "detail": "62 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.arm']",
+      "detail": "80 files compared; differences limited to C2 action file: ['build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.arm']; scene files identical except C12 object transforms (AVTest.arm: Crate, PhysBox)",
       "data": {
         "differences": [
+          "build_fuzion_baseline/compiled/Assets/AVTest.arm",
           "build_fuzion_baseline/compiled/Assets/meshes/action_AV_Rig_AV_Shared_Dodge.arm"
         ],
-        "envmap_metadata_only": {}
+        "envmap_metadata_only": {},
+        "c12_transforms_only": {
+          "build_fuzion_baseline/compiled/Assets/AVTest.arm": [
+            "Crate",
+            "PhysBox"
+          ]
+        }
       }
     },
     {
       "id": "regression.identical_output.materials",
       "status": "pass",
-      "detail": "351 files compared; differences limited to none: none",
+      "detail": "354 files compared; differences limited to none: none",
       "data": {
         "differences": [],
-        "envmap_metadata_only": {}
+        "envmap_metadata_only": {},
+        "c12_transforms_only": {}
       }
     },
     {
       "id": "regression.identical_output.npr_twirl",
       "status": "pass",
-      "detail": "45 files compared; differences limited to Twirl material and its mesh: ['build_fuzion_baseline/compiled/Assets/meshes/mesh_TwirlPlane.json', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_data.json', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.frag.glsl', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.vert.glsl']",
+      "detail": "48 files compared; differences limited to Twirl material and its mesh: ['build_fuzion_baseline/compiled/Assets/meshes/mesh_TwirlPlane.json', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_data.json', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.frag.glsl', 'build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.vert.glsl']",
       "data": {
         "differences": [
           "build_fuzion_baseline/compiled/Assets/meshes/mesh_TwirlPlane.json",
@@ -437,7 +983,8 @@
           "build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.frag.glsl",
           "build_fuzion_baseline/compiled/Shaders/NPR_Twirl_Mat_mesh.vert.glsl"
         ],
-        "envmap_metadata_only": {}
+        "envmap_metadata_only": {},
+        "c12_transforms_only": {}
       }
     },
     {
@@ -468,6 +1015,546 @@
       "data": null
     },
     {
+      "id": "runtime.fuzion.gameplay_forward.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.game_started_probe_active",
+      "status": "pass",
+      "detail": "238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.no_script_exceptions",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.the_render_path_draws_draw_calls_issued",
+      "status": "pass",
+      "detail": "11541 indexed draws in 238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.logic_nodes_on_init",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.mouse_logic_node",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.character_movement",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.traits_keyboard",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.object_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.skeletal_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.logic_keyboard_spawn",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.physics_fall",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.logic_gamepad_impulse",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_forward.scene_transition_to_level2",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "runtime.fuzion.gameplay_deferred.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.game_started_probe_active",
+      "status": "pass",
+      "detail": "238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.no_script_exceptions",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.the_render_path_draws_draw_calls_issued",
+      "status": "pass",
+      "detail": "12517 indexed draws in 238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.logic_nodes_on_init",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.mouse_logic_node",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.character_movement",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.traits_keyboard",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.object_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.skeletal_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.logic_keyboard_spawn",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.physics_fall",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.logic_gamepad_impulse",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_deferred.scene_transition_to_level2",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "runtime.fuzion.gameplay_binary.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.game_started_probe_active",
+      "status": "pass",
+      "detail": "238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.no_script_exceptions",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.the_render_path_draws_draw_calls_issued",
+      "status": "pass",
+      "detail": "11541 indexed draws in 238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.logic_nodes_on_init",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.mouse_logic_node",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.character_movement",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.traits_keyboard",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.object_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.skeletal_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.logic_keyboard_spawn",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.physics_fall",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.logic_gamepad_impulse",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.gameplay_binary.scene_transition_to_level2",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "runtime.fuzion.npr_twirl.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.npr_twirl.game_started_probe_active",
+      "status": "pass",
+      "detail": "242 frames",
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.npr_twirl.no_script_exceptions",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.npr_twirl.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.fuzion.npr_twirl.the_render_path_draws_draw_calls_issued",
+      "status": "pass",
+      "detail": "744 indexed draws in 242 frames",
+      "data": null
+    },
+    {
+      "id": "runtime.stock.gameplay_forward.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_forward.game_started_probe_active",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; returncode 0, 1800 frames, stopped after 1800 frames; script exception: TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_forward.no_script_exceptions",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_forward.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_forward.the_render_path_draws_draw_calls_issued",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no draw call in 1800 frames: Iron's render path never became ready (a shader or other file it loads did not arrive)",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_forward.logic_nodes_on_init",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_forward.mouse_logic_node",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_forward.scene_transition_to_level2",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "runtime.stock.gameplay_deferred.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_deferred.game_started_probe_active",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; returncode 0, 1800 frames, stopped after 1800 frames; script exception: TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_deferred.no_script_exceptions",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_deferred.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_deferred.the_render_path_draws_draw_calls_issued",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function; no draw call in 1800 frames: Iron's render path never became ready (a shader or other file it loads did not arrive)",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_deferred.logic_nodes_on_init",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_deferred.mouse_logic_node",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_deferred.scene_transition_to_level2",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: a.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "runtime.stock.gameplay_binary.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.game_started_probe_active",
+      "status": "pass",
+      "detail": "238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.no_script_exceptions",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.the_render_path_draws_draw_calls_issued",
+      "status": "pass",
+      "detail": "11554 indexed draws in 238 frames",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.logic_nodes_on_init",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.mouse_logic_node",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.character_movement",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.traits_keyboard",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.object_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.skeletal_animation",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.logic_keyboard_spawn",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.physics_fall",
+      "status": "xfail",
+      "detail": "known stock defect C12 (objects exported after an animated armature carry the last baked frame; fixed by sdk/patches/0005): Crate: exported at [2.0, 0.0, 3.72529], scene has [2.0, 0.0, 3.0]; PhysBox: exported at [-2.0, 0.0, 0.94253], scene has [-2.0, 0.0, 4.0]; PhysBox fell from its authored height and rests above Ground",
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.logic_gamepad_impulse",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.gameplay_binary.scene_transition_to_level2",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "runtime.stock.npr_twirl.khamake_compile_krom",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.npr_twirl.game_started_probe_active",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: this.data.raw.ortho.getFloat32 is not a function; returncode 0, 1800 frames, stopped after 1800 frames; script exception: TypeError: this.data.raw.ortho.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.npr_twirl.no_script_exceptions",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: this.data.raw.ortho.getFloat32 is not a function; TypeError: this.data.raw.ortho.getFloat32 is not a function",
+      "data": null
+    },
+    {
+      "id": "headless.stock.npr_twirl.every_file_the_game_requested_exists",
+      "status": "pass",
+      "detail": null,
+      "data": null
+    },
+    {
+      "id": "headless.stock.npr_twirl.the_render_path_draws_draw_calls_issued",
+      "status": "xfail",
+      "detail": "known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): TypeError: this.data.raw.ortho.getFloat32 is not a function; no draw call in 1800 frames: Iron's render path never became ready (a shader or other file it loads did not arrive)",
+      "data": null
+    },
+    {
+      "id": "sdk.iron_source_compiled.fuzion",
+      "status": "pass",
+      "detail": "Haxe compiled iron.data.WorldData/Data (Probe) only from /tmp/claude-0/s/417775232687/scratchpad/fuzion-sdk-v4/armory/Sources in ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'npr_twirl']",
+      "data": null
+    },
+    {
+      "id": "c10.krom_js_has_fix.fuzion",
+      "status": "pass",
+      "detail": "Data.parseJsonSceneRaw compiled into krom.js of ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'npr_twirl']",
+      "data": null
+    },
+    {
+      "id": "sdk.iron_source_compiled.stock",
+      "status": "pass",
+      "detail": "Haxe compiled iron.data.WorldData/Data (Probe) only from /tmp/claude-0/s/417775232687/scratchpad/final-v4-45/stock-sdk/armory/Sources in ['gameplay_binary', 'gameplay_deferred', 'gameplay_forward', 'npr_twirl']",
+      "data": null
+    },
+    {
+      "id": "c10.krom_js_has_fix.stock",
+      "status": "pass",
+      "detail": "stock krom.js has no C10 loader",
+      "data": null
+    },
+    {
       "id": "c10.loader.rules_match_sceneformat",
       "status": "pass",
       "detail": "patch converts exactly the 29 typed-array fields of SceneFormat.hx (unreferenced: ['TAnimationTransform.values'])",
@@ -488,7 +1575,7 @@
     {
       "id": "c10.loader.irradiance.sh26_json_truncated",
       "status": "pass",
-      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/final-v4-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json\" has 26 values, expected 27",
+      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/final-v5-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_json_truncated_irradiance.json\" has 26 values, expected 27",
       "data": null
     },
     {
@@ -500,7 +1587,7 @@
     {
       "id": "c10.loader.irradiance.sh_json_missing",
       "status": "pass",
-      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/final-v4-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json\" has 0 values, expected 27",
+      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/final-v5-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh_json_missing_irradiance.json\" has 0 values, expected 27",
       "data": null
     },
     {
@@ -512,31 +1599,31 @@
     {
       "id": "c10.loader.irradiance.sh26_armpack_truncated",
       "status": "pass",
-      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/final-v4-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm\" has 26 values, expected 27",
+      "detail": "Probe \"World\": irradiance data \"/tmp/claude-0/s/417775232687/scratchpad/final-v5-45/blender-4.5.17-LTS/iron_loader/fuzion/fixtures/sh26_armpack_truncated_irradiance.arm\" has 26 values, expected 27",
       "data": null
     },
     {
       "id": "c10.loader.fuzion.scenes.gameplay_forward",
       "status": "pass",
-      "detail": "14 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
+      "detail": "20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
       "data": null
     },
     {
       "id": "c10.loader.fuzion.scenes.gameplay_deferred",
       "status": "pass",
-      "detail": "14 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
+      "detail": "20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
       "data": null
     },
     {
       "id": "c10.loader.fuzion.scenes.gameplay_binary",
       "status": "pass",
-      "detail": "14 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
+      "detail": "20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
       "data": null
     },
     {
       "id": "c10.loader.fuzion.scenes.npr_twirl",
       "status": "pass",
-      "detail": "4 exported files through Data.getSceneRaw: 12 typed-array fields hold the file's values, 2 object transforms load",
+      "detail": "5 exported files through Data.getSceneRaw: 12 typed-array fields hold the file's values, 2 object transforms load",
       "data": null
     },
     {
@@ -554,25 +1641,25 @@
     {
       "id": "c10.loader.stock.scenes.gameplay_forward",
       "status": "xfail",
-      "detail": "known stock defect C10: 12/14 files fail, e.g. AVTest.json: .camera_datas[0].clear_color: TypeError: a.getFloat32 is not a function; .gravity: TypeError: a.getFloat32 is not a function; .groups[0].instance_offset: TypeError: a.getFloat32 is not a function; .light_datas[0].color: TypeError: a.getFloat32 is not a function (+23 more); Level2.json: ",
+      "detail": "known stock defect C10: 12/20 files fail, e.g. AVTest.json: .camera_datas[0].clear_color: TypeError: a.getFloat32 is not a function; .gravity: TypeError: a.getFloat32 is not a function; .groups[0].instance_offset: TypeError: a.getFloat32 is not a function; .light_datas[0].color: TypeError: a.getFloat32 is not a function (+23 more); Level2.json: ",
       "data": null
     },
     {
       "id": "c10.loader.stock.scenes.gameplay_deferred",
       "status": "xfail",
-      "detail": "known stock defect C10: 12/14 files fail, e.g. AVTest.json: .camera_datas[0].clear_color: TypeError: a.getFloat32 is not a function; .gravity: TypeError: a.getFloat32 is not a function; .groups[0].instance_offset: TypeError: a.getFloat32 is not a function; .light_datas[0].color: TypeError: a.getFloat32 is not a function (+23 more); Level2.json: ",
+      "detail": "known stock defect C10: 12/20 files fail, e.g. AVTest.json: .camera_datas[0].clear_color: TypeError: a.getFloat32 is not a function; .gravity: TypeError: a.getFloat32 is not a function; .groups[0].instance_offset: TypeError: a.getFloat32 is not a function; .light_datas[0].color: TypeError: a.getFloat32 is not a function (+23 more); Level2.json: ",
       "data": null
     },
     {
       "id": "c10.loader.stock.scenes.gameplay_binary",
       "status": "pass",
-      "detail": "14 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
+      "detail": "20 exported files through Data.getSceneRaw: 78 typed-array fields hold the file's values, 19 object transforms load",
       "data": null
     },
     {
       "id": "c10.loader.stock.scenes.npr_twirl",
       "status": "xfail",
-      "detail": "known stock defect C10: 2/4 files fail, e.g. NPRTwirl.json: .camera_datas[0].clear_color: TypeError: a.getFloat32 is not a function; .camera_datas[0].ortho: TypeError: a.getFloat32 is not a function; .gravity: TypeError: a.getFloat32 is not a function; .groups[0].instance_offset: TypeError: a.getFloat32 is not a function (+5 more); mesh_TwirlP",
+      "detail": "known stock defect C10: 2/5 files fail, e.g. NPRTwirl.json: .camera_datas[0].clear_color: TypeError: a.getFloat32 is not a function; .camera_datas[0].ortho: TypeError: a.getFloat32 is not a function; .gravity: TypeError: a.getFloat32 is not a function; .groups[0].instance_offset: TypeError: a.getFloat32 is not a function (+5 more); mesh_TwirlP",
       "data": null
     },
     {
@@ -672,7 +1759,7 @@
     {
       "id": "runtime",
       "status": "skip",
-      "detail": "compile/run not requested (needs the complete Kha toolchain and a desktop session)",
+      "detail": "Krom run not requested (needs the complete Kha toolchain and a desktop session); headless runs above",
       "data": null
     }
   ]

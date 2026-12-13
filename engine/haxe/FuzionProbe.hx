@@ -31,10 +31,18 @@ import kha.input.KeyCode;
 	Input is injected through Iron's own (private) input listeners, the same
 	entry points Kha's real device callbacks use.
 
-	Every trace line containing FUZION_PROBE (this trait's and the logic
-	nodes' Print output) is also written to <probe file>.log (or
-	<capture file>.log): on Windows, Krom's console output never reaches a
-	redirected log, because Kinc writes it with WriteConsoleW.
+	Every line the game logs through Krom.log from script start-up on (this
+	trait's FUZION_PROBE lines, the logic nodes' Print output, Kha's asset
+	errors such as "Could not load blob(s)") is also written to
+	<probe file>.log (or <capture file>.log): on Windows, Krom's console
+	output never reaches a redirected log, because Kinc writes it with
+	WriteConsoleW, and a missing asset otherwise leaves no trace at all.
+
+	The capture also records <capture file>.diag.json: pixel statistics of the
+	captured frame and a read-back self-test (a render target cleared to a
+	known colour and read back), so a uniform (e.g. all-black) capture can be
+	told apart from a broken read-back. A uniform frame is retried on later
+	frames, up to 6 times.
 
 	The world's spherical-harmonics irradiance as Iron loaded it is reported
 	as "world_irradiance", for comparison with the exported file (Fuzion C10).
@@ -57,35 +65,89 @@ class FuzionProbe extends iron.Trait {
 	var v: Map<String, Float> = new Map();
 	var isLevel2 = false;
 
+	var captureTries = 0;
+	var authoredPhysZ = Math.NaN;
+
 	// Shared by the AVTest and Level2 instances (one JavaScript runtime).
-	static var logLines: Array<String> = null;
-	static var logPath: String = null;
+	// No initializers: __init__ runs before Haxe assigns static initializers.
+	static var logLines: Array<String>;
+	static var logPath: String;
+	static var logDirty: Int;
+	static var logHooked: Bool;
+	static inline var LOG_CAP = 4000;
+	static inline var CAPTURE_TRIES = 6;
+
+	// Runs when krom.js loads, before Kha and Iron start, so that asset errors
+	// raised while the first scene loads are kept too.
+	static function __init__() {
+		#if kha_krom
+		var path: String = null;
+		for (i in 0...Krom.getArgCount()) {
+			var a = Krom.getArg(i);
+			if (StringTools.startsWith(a, "--fuzion-probe=")) path = a.substr(15);
+			else if (path == null && StringTools.startsWith(a, "--fuzion-capture=")) path = a.substr(17);
+		}
+		if (path == null) return;
+		logPath = path + ".log";
+		logLines = [];
+		logDirty = 0;
+		try {
+			var original: Dynamic = js.Syntax.code("Krom.log");
+			var hook = function(s: Dynamic) {
+				appendLog(Std.string(s));
+				js.Syntax.code("{0}.call(Krom, {1})", original, s);
+			};
+			js.Syntax.code("Krom.log = {0}", hook);
+			logHooked = true;
+		}
+		catch (e: Dynamic) {
+			logHooked = false;
+		}
+		#end
+	}
 
 	public function new() {
 		super();
 		readArgs();
 		if (probePath == null && capturePath == null) return;
-		captureTraces();
+		if (logHooked != true) captureTraces();
 		notifyOnInit(function() {
-			isLevel2 = Scene.active.raw.name == "Level2";
-			trace("FUZION_PROBE start scene=" + Scene.active.raw.name + " object=" + object.name);
+			var name = Scene.active.raw.name;
+			// JSON builds name the scene "Level2.json", binary builds "Level2".
+			isLevel2 = name == "Level2" || StringTools.startsWith(name, "Level2.");
+			trace("FUZION_PROBE start scene=" + name + " object=" + object.name);
 		});
 		notifyOnRender(onRender);
 	}
 
+	// Fallback when Krom.log could not be wrapped: keeps the trace output only.
 	function captureTraces() {
-		if (logLines != null) return;
-		logLines = [];
-		logPath = (probePath != null ? probePath : capturePath) + ".log";
+		if (logLines == null) {
+			logLines = [];
+			logDirty = 0;
+			logPath = (probePath != null ? probePath : capturePath) + ".log";
+		}
+		logHooked = true;
 		var previous = haxe.Log.trace;
 		haxe.Log.trace = function(v: Dynamic, ?infos: haxe.PosInfos) {
-			var line = Std.string(v);
-			if (line.indexOf("FUZION_PROBE") >= 0) {
-				logLines.push(line);
-				saveText(logPath, logLines.join("\n") + "\n");
-			}
+			appendLog(Std.string(v));
 			previous(v, infos);
 		};
+	}
+
+	static function appendLog(line: String) {
+		if (logLines == null) return;
+		var probeLine = line.indexOf("FUZION_PROBE") >= 0;
+		if (logLines.length >= LOG_CAP && !probeLine) return;
+		logLines.push(line);
+		logDirty++;
+		if (probeLine || line.indexOf("Could not") >= 0 || line.indexOf("rror") >= 0 || logDirty >= 25) flushLog();
+	}
+
+	static function flushLog() {
+		if (logLines == null || logPath == null) return;
+		logDirty = 0;
+		saveText(logPath, logLines.join("\n") + "\n");
 	}
 
 	function readArgs() {
@@ -107,6 +169,8 @@ class FuzionProbe extends iron.Trait {
 		if (lastReal >= 0 && t > 0.5 && !finished) frameMs.push((real - lastReal) * 1000.0);
 		lastReal = real;
 
+		if (logDirty > 0) flushLog();
+
 		if (isLevel2) {
 			if (t > 0.5 && !finished) {
 				finished = true;
@@ -117,9 +181,9 @@ class FuzionProbe extends iron.Trait {
 			return;
 		}
 
-		if (capturePath != null && !captured && t > 1.0) {
-			captured = true;
-			capture();
+		if (capturePath != null && !captured && t > 1.0 + captureTries * 0.25) {
+			captureTries++;
+			captured = capture(captureTries == CAPTURE_TRIES);
 		}
 
 		if (probePath != null) {
@@ -145,6 +209,7 @@ class FuzionProbe extends iron.Trait {
 			case 0:
 				record("start");
 				recordIrradiance();
+				authoredPhysZ = authoredZ("PhysBox");
 			case 1:
 				@:privateAccess kb.downListener(KeyCode.R);
 				@:privateAccess kb.downListener(KeyCode.W);
@@ -157,7 +222,6 @@ class FuzionProbe extends iron.Trait {
 				check("traits_keyboard", "Crate rotated while R was held (SimpleRotateObject)", v["start_crate_rot"] != v["after_crate_rot"]);
 				check("object_animation", "Crate location changed (object action)", Math.abs(v["start_crate_z"] - v["after_crate_z"]) > 1e-4);
 				check("skeletal_animation", "Bone Arm of AV_Frame changed over time", v["start_bone"] != v["after_bone"] && !Math.isNaN(v["after_bone"]));
-				check("physics_fall", "PhysBox fell and rests above Ground", v["after_phys_z"] < v["start_phys_z"] - 0.5 && v["after_phys_z"] > 0.2);
 			case 4: @:privateAccess kb.downListener(KeyCode.Space);
 			case 5: @:privateAccess kb.upListener(KeyCode.Space);
 			case 6:
@@ -167,6 +231,13 @@ class FuzionProbe extends iron.Trait {
 			case 8: @:privateAccess mouse.upListener(0, Std.int(iron.App.w() / 2), Std.int(iron.App.h() / 2));
 			case 9:
 				record("before_impulse");
+				// Iron's first frame after loading advances the clock by the whole
+				// loading time (Time.lastTime starts at 0), so the box may already
+				// have landed at step 0: compare with its authored height instead.
+				v["authored_phys_z"] = authoredPhysZ;
+				check("physics_fall", "PhysBox fell from its authored height and rests above Ground",
+					v["after_phys_z"] < authoredPhysZ - 0.5 && v["after_phys_z"] > 0.2
+					&& Math.abs(v["before_impulse_phys_z"] - v["after_phys_z"]) < 0.05);
 				@:privateAccess pad.buttonListener(0, 1.0); // 0 = cross
 			case 10: @:privateAccess pad.buttonListener(0, 0.0);
 			case 11:
@@ -199,6 +270,12 @@ class FuzionProbe extends iron.Trait {
 		var bullets = 0;
 		for (o in Scene.active.getChildren(true)) if (StringTools.startsWith(o.name, "Bullet")) bullets++;
 		v[prefix + "_bullets"] = bullets;
+	}
+
+	function authoredZ(name: String): Float {
+		var o = Scene.active.getChild(name);
+		if (o == null || o.raw == null || o.raw.transform == null) return Math.NaN;
+		return iron.math.Mat4.fromFloat32Array(o.raw.transform.values).getLoc().z;
 	}
 
 	function recordIrradiance() {
@@ -253,7 +330,9 @@ class FuzionProbe extends iron.Trait {
 		if (path != null) saveText(path, haxe.Json.stringify(timings));
 	}
 
-	function capture() {
+	// Renders one frame into a render target and saves it. Returns false when
+	// the frame is uniform and another try is left.
+	function capture(last: Bool): Bool {
 		var w = iron.App.w();
 		var h = iron.App.h();
 		var target = kha.Image.createRenderTarget(w, h, kha.graphics4.TextureFormat.RGBA32,
@@ -265,19 +344,62 @@ class FuzionProbe extends iron.Trait {
 		var out = haxe.io.Bytes.alloc(header.length + w * h * 3);
 		out.blit(0, header, 0, header.length);
 		var o = header.length;
+		var mins = [255, 255, 255, 255];
+		var maxs = [0, 0, 0, 0];
+		var sums = [0.0, 0.0, 0.0, 0.0];
 		for (y in 0...h) {
 			var sy = flip ? (h - 1 - y) : y;
 			for (x in 0...w) {
 				var i = (sy * w + x) * 4;
+				for (c in 0...4) {
+					var b = px.get(i + c);
+					if (b < mins[c]) mins[c] = b;
+					if (b > maxs[c]) maxs[c] = b;
+					sums[c] += b;
+				}
 				out.set(o++, px.get(i));
 				out.set(o++, px.get(i + 1));
 				out.set(o++, px.get(i + 2));
 			}
 		}
+		var uniform = mins[0] == maxs[0] && mins[1] == maxs[1] && mins[2] == maxs[2];
+		if (uniform && !last) {
+			trace("FUZION_PROBE capture attempt " + captureTries + " uniform rgba=" + mins.join(","));
+			return false;
+		}
+		var n = Math.max(1, w * h);
+		var diag = {
+			attempts: captureTries,
+			width: w,
+			height: h,
+			inverted_y: flip,
+			uniform: uniform,
+			min_rgba: mins,
+			max_rgba: maxs,
+			mean_rgba: [for (c in 0...4) Math.round(sums[c] / n * 100) / 100],
+			readback_test: readbackTest()
+		};
 		#if kha_krom
 		Krom.fileSaveBytes(capturePath, out.getData());
 		#end
-		trace("FUZION_PROBE captured " + capturePath + " " + w + "x" + h + " invertedY=" + flip);
+		saveText(capturePath + ".diag.json", haxe.Json.stringify(diag));
+		trace("FUZION_PROBE captured " + capturePath + " " + w + "x" + h + " invertedY=" + flip + " uniform=" + uniform);
+		return true;
+	}
+
+	// Clears a small render target to a known colour and reads it back.
+	static function readbackTest(): Dynamic {
+		try {
+			var rt = kha.Image.createRenderTarget(4, 4, kha.graphics4.TextureFormat.RGBA32);
+			rt.g4.begin();
+			rt.g4.clear(kha.Color.fromBytes(0x20, 0x60, 0xA0, 0xFF));
+			rt.g4.end();
+			var p = rt.getPixels();
+			return {expected_rgba: [0x20, 0x60, 0xA0, 0xFF], got: [p.get(0), p.get(1), p.get(2), p.get(3)]};
+		}
+		catch (e: Dynamic) {
+			return {error: Std.string(e)};
+		}
 	}
 
 	static function mapToObject(m: Map<String, Float>): Dynamic {
@@ -293,6 +415,7 @@ class FuzionProbe extends iron.Trait {
 	}
 
 	static function shutdown() {
+		flushLog();
 		#if kha_krom
 		Krom.requestShutdown();
 		#end

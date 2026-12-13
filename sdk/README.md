@@ -13,6 +13,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0002-Select-an-action-slot-when-exporting-actions-Fuzion-.patch` | **C2.** `armory/blender/arm/exporter.py`. Details below the table. 1 file, +64/−4. |
 | `patches/0003-Add-a-material-node-extension-point-Fuzion-hook.patch` | **Extension point.** `armory/blender/arm/material/node_meta.py` and `cycles.py`. Details below the table. 2 files, +44/−4. |
 | `patches/0004-Load-JSON-scene-data-into-typed-arrays-Fuzion-C10.patch` | **C10.** Iron runtime: `armory/Sources/iron/data/Data.hx` and `WorldData.hx`. Details below the table. 2 files, +97/−3. |
+| `patches/0005-Restore-the-scene-frame-after-exporting-bone-actions-Fuzion-C12.patch` | **C12.** `armory/blender/arm/exporter.py`. Details below the table. 1 file, +6. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -47,9 +48,18 @@ typed arrays, so Krom and HTML5 crash at the first one. That is
 
 The full analysis is in `docs/phase2/RUNTIME_FAILURE_ANALYSIS.md`.
 
+**Patch 0005 (C12).** `write_bone_matrices()` bakes an armature's actions by
+stepping the scene through every frame, and stock Armory restores the frame
+only after the whole scene is written. Every object exported after the
+armature is then written at the last baked frame: rigid bodies at their
+simulated position, animated or constrained objects at that frame's pose.
+Patch 0005 saves the frame before the armature's actions are baked and
+restores it right after. It changes nothing for scenes without baked armature
+actions. The analysis is in `docs/phase2/RUNTIME_ANALYSIS_ROUND3.md` §4.
+
 All patches are `git format-patch` files: author "Fuzion Engine", zero commit
-hash. Patches 0001–0003 are original Fuzion work under the Armory exporter's
-GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence. See
+hash. Patches 0001–0003 and 0005 are original Fuzion work under the Armory
+exporter's GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence. See
 `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a

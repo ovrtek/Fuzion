@@ -1,6 +1,7 @@
 // Fuzion Engine test prelude: the part of Krom's native API that Iron's
 // data loaders reach (Krom.loadBlob), served from disk for Node.js.
 // Any other Krom call fails loudly so the test never silently skips work.
+// Keep this file to syntax Node.js 8.9 understands.
 'use strict';
 const fs = require('fs');
 
@@ -20,7 +21,9 @@ const implemented = {
 	},
 };
 
-globalThis.Krom = new Proxy(implemented, {
+// The SDKs bundle old Node.js builds (ArmorySDK 26.02: v10.13.0 on Windows,
+// v8.9.3 on Linux), which have no `globalThis` (Node 12+): use `global`.
+global.Krom = new Proxy(implemented, {
 	get(target, key) {
 		if (key in target) return target[key];
 		return () => { throw new Error('Krom.' + String(key) + ' is not available in the Iron loader test'); };
