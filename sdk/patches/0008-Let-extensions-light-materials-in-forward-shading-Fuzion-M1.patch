@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Let extensions light materials in forward shading (Fuzion M1)
+
+make_mesh calls two extension hooks (node_meta.EXTENSION_HOOKS):
+
+- 'forward_context': in a deferred project, a material the extension
+  claims is built with the forward builder into a context named
+  'fz_forward' with one colour target, instead of the G-buffer 'mesh'
+  context. RenderPathDeferred draws that context after the deferred
+  lighting (next patch). As Armory does for its 'blend' context, the
+  material's 'mesh' render pass then takes that name everywhere: the
+  shader files (make_shader.write_shader), the material's context
+  (exporter) and the instancing normal rotation (make_inst).
+- 'forward_lighting': in make_forward_base, after the node graph, the
+  extension may write the material's lighting (vVec, dotNV, direct,
+  indirect) itself.
+
+Without an installed extension both hooks return their defaults and
+material export is unchanged.
+---
+ armory/blender/arm/exporter.py             |  3 +++
+ armory/blender/arm/material/make_inst.py   |  2 +-
+ armory/blender/arm/material/make_mesh.py   | 20 +++++++++++++++++++-
+ armory/blender/arm/material/make_shader.py |  3 +++
+ 4 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/armory/blender/arm/exporter.py b/armory/blender/arm/exporter.py
+index 05f9ffc..e4a62bf 100644
+--- a/armory/blender/arm/exporter.py
++++ b/armory/blender/arm/exporter.py
+@@ -2418,6 +2418,9 @@ Make sure the mesh only has tris/quads.""")
+             for con in o['contexts']: # TODO: blend context
+                 if con['name'] == 'mesh' and material.arm_blending:
+                     con['name'] = 'blend'
++                # Extension forward pass of a deferred project (Fuzion, make_mesh.make)
++                elif con['name'] == 'mesh' and any(c['name'] == 'fz_forward' for c in sd['contexts']):
++                    con['name'] = 'fz_forward'
+ 
+             if (material.export_tangents != tang_export) or \
+                (material.export_uvs != uv_export) or \
+diff --git a/armory/blender/arm/material/make_inst.py b/armory/blender/arm/material/make_inst.py
+index a3d77f2..eca2170 100644
+--- a/armory/blender/arm/material/make_inst.py
++++ b/armory/blender/arm/material/make_inst.py
+@@ -14,7 +14,7 @@ def inst_pos(con, vert):
+         vert.write('    croty * srotz * srotx + sroty * crotx, -crotz * srotx, -sroty * srotz * srotx + croty * crotx')
+         vert.write(');')
+         vert.write('spos.xyz = mirot * spos.xyz;')
+-        if (con.data['name'] == 'mesh' or con.data['name'] == 'translucent' or con.data['name'] == 'refraction') and vert.contains('wnormal'):
++        if (con.data['name'] in ('mesh', 'fz_forward') or con.data['name'] == 'translucent' or con.data['name'] == 'refraction') and vert.contains('wnormal'):
+             vert.write('wnormal = normalize(N * mirot * vec3(nor.xy, pos.w));')
+ 
+ 
+diff --git a/armory/blender/arm/material/make_mesh.py b/armory/blender/arm/material/make_mesh.py
+index e00b5ae..f44a905 100644
+--- a/armory/blender/arm/material/make_mesh.py
++++ b/armory/blender/arm/material/make_mesh.py
+@@ -11,6 +11,7 @@ import arm.material.make_particle as make_particle
+ import arm.material.make_cluster as make_cluster
+ import arm.material.make_finalize as make_finalize
+ import arm.material.make_attrib as make_attrib
++import arm.material.node_meta as node_meta
+ import arm.material.shader as shader
+ import arm.utils
+ 
+@@ -24,6 +25,7 @@ if arm.is_reload(__name__):
+     make_cluster = arm.reload_module(make_cluster)
+     make_finalize = arm.reload_module(make_finalize)
+     make_attrib = arm.reload_module(make_attrib)
++    node_meta = arm.reload_module(node_meta)
+     shader = arm.reload_module(shader)
+     arm.utils = arm.reload_module(arm.utils)
+ else:
+@@ -74,10 +76,19 @@ def make(context_id, rpasses):
+     if '_gbuffer2' in wrd.world_defs:
+         con['color_attachments'].append(attachment_format)
+ 
++    # Extension hook (Fuzion): a material the extension lights itself is drawn
++    # with forward lighting; in a deferred project, in its own 'fz_forward'
++    # pass after the deferred lighting (RenderPathDeferred)
++    fz_forward = (rid == 'Deferred' and not blend and not particle and rpdat.arm_material_model == 'Full'
++                  and node_meta.call_extension_hook('forward_context', mat, default=False))
++    if fz_forward:
++        con['name'] = 'fz_forward'
++        con['color_attachments'] = [attachment_format]
++
+     con_mesh = mat_state.data.add_context(con)
+     mat_state.con_mesh = con_mesh
+ 
+-    if rid == 'Forward' or blend:
++    if rid == 'Forward' or blend or fz_forward:
+         if rpdat.arm_material_model == 'Mobile':
+             make_forward_mobile(con_mesh)
+         elif rpdat.arm_material_model == 'Solid':
+@@ -556,6 +567,8 @@ def make_forward(con_mesh):
+             mrt = 1
+         if rpdat.rp_ss_refraction or rpdat.arm_voxelgi_refract:
+             mrt = 2
++        if con_mesh.data['name'] == 'fz_forward':
++            mrt = 0  # Extension forward pass of a deferred project: one target
+         if mrt != 0:
+             # Store light gbuffer for post-processing
+             frag.add_out(f'vec4 fragColor[{mrt}+1]')
+@@ -613,6 +626,11 @@ def make_forward_base(con_mesh, parse_opacity=False, transluc_pass=False):
+         # TODO: Fade out fragments near depth buffer here
+         return
+ 
++    # Extension hook (Fuzion): the extension writes the lighting (vVec, dotNV,
++    # direct, indirect) of materials it lights itself
++    if node_meta.call_extension_hook('forward_lighting', con_mesh, parse_opacity, default=False):
++        return
++
+     frag.write_attrib('vec3 vVec = normalize(eyeDir);')
+     frag.write_attrib('float dotNV = max(dot(n, vVec), 0.0);')
+ 
+diff --git a/armory/blender/arm/material/make_shader.py b/armory/blender/arm/material/make_shader.py
+index 4126ff6..d02b673 100644
+--- a/armory/blender/arm/material/make_shader.py
++++ b/armory/blender/arm/material/make_shader.py
+@@ -146,6 +146,9 @@ def write_shader(rel_path: str, shader: Shader, ext: str, rpass: str, matname: s
+     # TODO: blend context
+     if rpass == 'mesh' and mat_state.material.arm_blending:
+         rpass = 'blend'
++    # Extension forward pass of a deferred project (Fuzion, make_mesh.make)
++    if rpass == 'mesh' and shader.context.data['name'] == 'fz_forward':
++        rpass = 'fz_forward'
+ 
+     file_ext = '.glsl'
+     if shader.noprocessing:
+-- 
+2.43.0
+

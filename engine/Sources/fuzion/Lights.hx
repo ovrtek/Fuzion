@@ -1,0 +1,205 @@
+package fuzion;
+
+import iron.RenderPath;
+import iron.Scene;
+import iron.data.MaterialData;
+import iron.data.SceneFormat.TLightData;
+import iron.math.Vec4;
+import iron.object.LightObject;
+import iron.object.Object;
+import kha.arrays.Float32Array;
+
+/**
+	Fuzion Engine: light data in Goo Engine's units for lit-node materials
+	(docs/phase3/PHASE3_PLAN.md, sections 3.2 and 3.3).
+
+	Armory's own light uniforms (sunCol, pointCol, lightsArray: colour times
+	strength, positions, directions) are used as they are. This class adds,
+	per light, what Goo's lighting needs on top of them, as computed by the
+	exporter (engine/fuzion_armory/lights.py):
+
+	  diff, spec   radiance per unit of Armory colour * strength, for the
+	               diffuse and specular terms (Goo's shape power over Armory's
+	               strength scale, times the light's Diffuse/Specular factor)
+	  radius       Goo's shading radius (sun: tan(angle / 2))
+	  soft         soft falloff: the light is a disk facing the point
+	  1 / R^2      R = Goo's influence radius, recomputed every frame from the
+	               current colour and strength, so animated lights follow
+	  spot blend   Goo's cone blend, (1 - cos(size / 2)) * blend
+
+	Uniforms (links):
+	  _fzSunData      vec4  diff, radius, spec, 0                (the sun)
+	  _fzPointData    vec4  diff, radius, soft, 1 / R^2          (single point/spot)
+	  _fzPointData2   vec4  spot blend, spec, 0, 0
+	  _fzLightsArray  vec4[maxLights * 2], same layout as the two above, at the
+	                  same index as LightObject.lightsArray (clustered lights)
+	  _fzLightCount   int   lights in _fzLightsArray this frame
+	  _fzWorldAmbient vec4  rgb: a uniform world's colour * strength, w: 1 when
+	                  the active world has one (else 0: use Armory's probe)
+
+	Compiled in only with the rp_fuzion_lights define, which the exporter adds
+	when a project has lit-node materials.
+
+	Provenance: original Fuzion code; see docs/PROVENANCE.md.
+**/
+class Lights {
+
+	public static var lightsArray: Float32Array = null;
+	public static var count = 0;
+
+	static var registered = false;
+	static var warnedCap = false;
+	static var warnedData = new Map<String, Bool>();
+	static var vec = new Vec4();
+
+	// Blender's defaults, used only for a light exported without Fuzion data
+	static inline var DEFAULT_RADIUS = 0.001; // Goo: max(0.001, radius), radius 0 by default
+	static inline var DEFAULT_SUN_RADIUS = 0.0045902; // tan(0.526 deg / 2)
+
+	public static function register() {
+		if (registered) return;
+		registered = true;
+		if (iron.object.Uniforms.externalVec4Links == null) iron.object.Uniforms.externalVec4Links = [];
+		if (iron.object.Uniforms.externalFloatsLinks == null) iron.object.Uniforms.externalFloatsLinks = [];
+		if (iron.object.Uniforms.externalIntLinks == null) iron.object.Uniforms.externalIntLinks = [];
+		iron.object.Uniforms.externalVec4Links.push(vec4Link);
+		iron.object.Uniforms.externalFloatsLinks.push(floatsLink);
+		iron.object.Uniforms.externalIntLinks.push(intLink);
+	}
+
+	// --- Values per light --------------------------------------------------
+
+	static function data(l: LightObject): TLightData {
+		var d = l.data.raw;
+		if (d.fz_diff == null && !warnedData.exists(d.name)) {
+			warnedData.set(d.name, true);
+			trace('Fuzion: light data "${d.name}" has no Fuzion light values; using Blender defaults (re-export the project)');
+		}
+		return d;
+	}
+
+	public static function radius(d: TLightData): Float {
+		return d.fz_radius != null ? d.fz_radius : (d.type == "sun" ? DEFAULT_SUN_RADIUS : DEFAULT_RADIUS);
+	}
+
+	public static function diffScale(d: TLightData): Float {
+		if (d.fz_diff != null) return d.fz_diff;
+		var r = radius(d);
+		// Goo shape power over Armory's strength scale, diffuse factor 1
+		return d.type == "sun" ? (1.0 + 1.0 / (r * r)) / Math.PI / 0.325 : 1.0 / (4.0 * Math.PI * Math.PI * r * r) / 0.01;
+	}
+
+	public static function specScale(d: TLightData): Float {
+		return d.fz_spec != null ? d.fz_spec : diffScale(d);
+	}
+
+	public static function soft(d: TLightData): Float {
+		return (d.fz_soft == null || d.fz_soft) ? 1.0 : 0.0;
+	}
+
+	public static function invSqrInfluence(d: TLightData): Float {
+		var r2: Float;
+		if (d.fz_cutoff != null && d.fz_cutoff > 0.0) {
+			r2 = d.fz_cutoff * d.fz_cutoff;
+		}
+		else {
+			// Goo: R^2 = max(colour) * |energy / 100| * max(diff, spec) / threshold;
+			// fz_infl holds everything but max(colour) * |strength|
+			var c = d.color;
+			var maxc = Math.max(c[0], Math.max(c[1], c[2]));
+			var infl = d.fz_infl != null ? d.fz_infl : 1.0 / (100.0 * 0.01 * 0.01);
+			r2 = Math.max(1e-16, maxc * Math.abs(d.strength) * infl);
+		}
+		return 1.0 / Math.max(1e-4, r2);
+	}
+
+	public static function spotBlend(d: TLightData): Float {
+		if (d.type != "spot") return 0.0;
+		if (d.fz_spot_blend != null) return d.fz_spot_blend;
+		// Armory stores blend / 10 and cos(size / 2)
+		return (1.0 - d.spot_size) * d.spot_blend * 10.0;
+	}
+
+	#if arm_clusters
+	// --- Clustered lights (called from LightObject.updateLightsArray) ------
+
+	public static function writeClusterLight(i: Int, l: LightObject) {
+		if (lightsArray == null) lightsArray = new Float32Array(LightObject.getMaxLights() * 8);
+		var d = data(l);
+		var o = i * 8;
+		lightsArray[o    ] = diffScale(d);
+		lightsArray[o + 1] = radius(d);
+		lightsArray[o + 2] = soft(d);
+		lightsArray[o + 3] = invSqrInfluence(d);
+		lightsArray[o + 4] = spotBlend(d);
+		lightsArray[o + 5] = specScale(d);
+		lightsArray[o + 6] = 0.0;
+		lightsArray[o + 7] = 0.0;
+	}
+
+	public static function setClusterCount(n: Int) {
+		count = n;
+		if (!warnedCap) {
+			var eligible = 0;
+			for (l in Scene.active.lights) {
+				if (l.visible && l.data.raw.strength != 0.0 && l.data.raw.type != "sun") eligible++;
+			}
+			if (eligible > LightObject.getMaxLights()) {
+				warnedCap = true;
+				trace('Fuzion: $eligible point/spot lights are on, but at most ${LightObject.getMaxLights()} are lit (Render Path > Max Lights); the others are ignored');
+			}
+		}
+	}
+
+	#end
+
+	// --- Uniform links -----------------------------------------------------
+
+	static function vec4Link(object: Object, mat: MaterialData, link: String): Vec4 {
+		switch (link) {
+			case "_fzSunData": {
+				var sun = RenderPath.active.sun;
+				if (sun == null) { vec.set(0, 0, 0, 0); return vec; }
+				var d = data(sun);
+				vec.set(diffScale(d), radius(d), specScale(d), 0.0);
+				return vec;
+			}
+			case "_fzPointData": {
+				var point = RenderPath.active.point;
+				if (point == null) { vec.set(0, 0, 0, 0); return vec; }
+				var d = data(point);
+				vec.set(diffScale(d), radius(d), soft(d), invSqrInfluence(d));
+				return vec;
+			}
+			case "_fzWorldAmbient": {
+				var w = Scene.active.world;
+				if (w == null || w.raw.fz_ambient_r == null) vec.set(0, 0, 0, 0);
+				else vec.set(w.raw.fz_ambient_r, w.raw.fz_ambient_g, w.raw.fz_ambient_b, 1.0);
+				return vec;
+			}
+			case "_fzPointData2": {
+				var point = RenderPath.active.point;
+				if (point == null) { vec.set(0, 0, 0, 0); return vec; }
+				var d = data(point);
+				vec.set(spotBlend(d), specScale(d), 0.0, 0.0);
+				return vec;
+			}
+		}
+		return null;
+	}
+
+	static function floatsLink(object: Object, mat: MaterialData, link: String): Float32Array {
+		#if arm_clusters
+		if (link == "_fzLightsArray") {
+			if (lightsArray == null) lightsArray = new Float32Array(LightObject.getMaxLights() * 8);
+			return lightsArray;
+		}
+		#end
+		return null;
+	}
+
+	static function intLink(object: Object, mat: MaterialData, link: String): Null<Int> {
+		if (link == "_fzLightCount") return count;
+		return null;
+	}
+}

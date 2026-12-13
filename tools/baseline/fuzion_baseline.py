@@ -33,6 +33,11 @@ Phases:
     identity_<L>_<R>   export-only scenes for the stock-vs-Fuzion byte-identity
                        corpus: lights L = sun, point, spot, points, atlas
                        (shadow-map atlas on), renderer R = forward, deferred
+    lit_s2r_<L>_<R>    Shader to RGB parity scenes (Phase 3 M1): a sphere on a
+                       plane, Diffuse BSDF -> Shader to RGB -> Emission, uniform
+                       world, no shadows; L = sun, point, spot, lights (all
+                       four: Armory's clustered mode); R = forward (JSON scene
+                       data), deferred (binary); probe states move the lights
 
 Safety: point --sdk at a *copy* of the SDK. Armory's own start-up code chmods the
 SDK's bundled binaries and rewrites the installed armory.py; this harness installs
@@ -59,9 +64,17 @@ ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.p
 ap.add_argument('--out', required=True, help='Results directory (created)')
 IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas')
 PERF_LIGHT_COUNTS = (1, 4, 16)
+S2R_PHASE_LIGHTS = ('sun', 'point', 'spot', 'lights')
+# Shadowed and skinned Shader to RGB variants, one renderer each
+S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2r_shadowspot_forward',
+                    'lit_s2r_shadowpoint_deferred', 'lit_s2r_rig_forward',
+                    # Diffuse/Emission mixes (exact) and a Principled BSDF (approximate, D10)
+                    'lit_s2r_mix_forward', 'lit_s2r_mix_deferred', 'lit_s2r_principled_forward')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
-          + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')])
+          + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')]
+          + [f'lit_s2r_{lights}_{r}' for lights in S2R_PHASE_LIGHTS for r in ('forward', 'deferred')]
+          + list(S2R_EXTRA_PHASES))
 ap.add_argument('--phase', required=True, choices=PHASES)
 ap.add_argument('--target', choices=['krom', 'html5'], default='krom',
                 help='Armory target used for the export (default krom, the desktop runtime)')
@@ -235,6 +248,25 @@ def hook_armory():
             CURRENT_MATERIAL[0] = None
 
     make_material.parse = parse
+    if is_s2r_phase() and tuple(bpy.app.version) == (4, 4, 0):
+        # C7 (Phase 1 report): bpy 4.4.0 alone reports the Diffuse BSDF node's
+        # type as DIFFUSE_BSDF instead of BSDF_DIFFUSE (fixed in Blender 4.4.1,
+        # so not in Goo Engine 4.4.3), and Armory then skips the node. The
+        # Shader to RGB scenes need Diffuse BSDF, so on this one test build the
+        # harness parses it as Armory parses BSDF_DIFFUSE.
+        import arm.material.cycles as cycles
+        import arm.material.cycles_nodes.nodes_shader as nodes_shader
+        orig_parse_shader = cycles.parse_shader
+
+        def parse_shader(node, socket):
+            if node.type == 'DIFFUSE_BSDF':
+                cycles.state.reset_outs()
+                nodes_shader.parse_bsdfdiffuse(node, socket, cycles.state)
+                return cycles.state.get_outs()
+            return orig_parse_shader(node, socket)
+
+        cycles.parse_shader = parse_shader
+        HARNESS_NOTES.append('bpy 4.4.0: Diffuse BSDF parsed as BSDF_DIFFUSE (C7, a Blender 4.4.0 bug fixed in 4.4.1)')
     import arm.exporter
     arm.exporter.make_material.parse = parse
 
@@ -1021,6 +1053,414 @@ def build_identity_scene(lights, renderer):
                           'light_objects': [o.name for o in scene.objects if o.type == 'LIGHT']}
 
 
+# --------------------------------------------------------------------------
+# Phase 3 M1: Shader to RGB scenes (lit-node materials).
+# --------------------------------------------------------------------------
+S2R_LIGHT_SETS = ('sun', 'point', 'spot', 'lights')
+S2R_WORLD = (0.04, 0.05, 0.07)
+S2R_SPHERE = {'center': (0.0, 0.0, 0.0), 'radius': 0.6, 'segments': 128, 'rings': 64}
+S2R_ALBEDO = {'S2R_Sphere_Mat': (0.8, 0.6, 0.4), 'S2R_Plane_Mat': (0.5, 0.5, 0.5)}
+# The closure each lit-node material feeds into Shader to RGB, per light set
+# (default: a Diffuse BSDF of S2R_ALBEDO). 'mix': Mix Shader of the Diffuse
+# BSDF (input 1) and an Emission (input 2) by fac; 'add': Add Shader of the
+# two; 'principled': a Principled BSDF (base colour S2R_ALBEDO).
+S2R_SHADERS = {
+    'mix': {'S2R_Sphere_Mat': {'shader': 'mix', 'fac': 0.3, 'emission': (0.9, 0.2, 0.1), 'strength': 1.5},
+            'S2R_Plane_Mat': {'shader': 'add', 'emission': (0.02, 0.04, 0.08), 'strength': 1.0}},
+    'principled': {'S2R_Sphere_Mat': {'shader': 'principled', 'roughness': 0.4, 'metallic': 0.0}},
+}
+# Every light: kind, colour, energy (W, or W/m^2 for a sun), radius (point/spot)
+# or angle (sun, radians), location, rotation (XYZ Euler), spot size and blend.
+S2R_LIGHTS = {
+    'Sun': {'kind': 'SUN', 'color': (1.0, 0.95, 0.9), 'energy': 2.0, 'angle': 0.00918,
+            'rotation': (0.55, 0.0, 0.9)},
+    'Point': {'kind': 'POINT', 'color': (1.0, 1.0, 1.0), 'energy': 40.0, 'radius': 0.1,
+              'location': (0.7, -0.5, 1.4)},
+    'Point2': {'kind': 'POINT', 'color': (0.3, 0.6, 1.0), 'energy': 25.0, 'radius': 0.25,
+               'location': (-0.8, 0.6, 0.9), 'soft_falloff': False},
+    'Spot': {'kind': 'SPOT', 'color': (1.0, 0.8, 0.6), 'energy': 120.0, 'radius': 0.05,
+             'location': (-0.3, -0.9, 1.8), 'rotation': (0.45, 0.0, -0.3),
+             'spot_size': 0.9, 'spot_blend': 0.35},
+}
+S2R_SET_LIGHTS = {'sun': ('Sun',), 'point': ('Point',), 'spot': ('Spot',),
+                  'lights': ('Sun', 'Point', 'Point2', 'Spot'),
+                  'shadows': ('Sun', 'Point', 'Point2', 'Spot'), 'atlas': ('Sun', 'Point', 'Point2', 'Spot'),
+                  'shadowspot': ('Sun', 'Spot'), 'shadowpoint': ('Point',), 'rig': ('Sun', 'Point'),
+                  'mix': ('Sun', 'Point', 'Point2', 'Spot'), 'principled': ('Sun', 'Point')}
+# Shadowed sets (Armory's shadow maps and filtering; "close" to Goo, not exact,
+# plan section 7): which light mode and shadow-map layout each one covers.
+S2R_SHADOW_SETS = {
+    'shadows': {'cascades': '4', 'atlas': False},      # CSM sun + clustered point/spot cube and spot maps
+    'atlas': {'cascades': '4', 'atlas': True},         # the same through the shadow-map atlas
+    'shadowspot': {'cascades': '1', 'atlas': False},   # single-cascade sun + one spot (_SinglePoint, _Spot)
+    'shadowpoint': {'cascades': '4', 'atlas': False},  # one point light, cube map (_SinglePoint)
+}
+# Probe states: each moves or changes the lights of the set (plan 6.1: static
+# and with the light moved to three positions).
+S2R_STATES = {
+    'sun': [{'name': 'sun_turned_a', 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}},
+            {'name': 'sun_turned_b', 'objects': {'Sun': {'rot': (0.25, -0.35, 2.0)}}},
+            {'name': 'sun_recoloured', 'lights': {'Sun': {'color': [0.4, 0.7, 1.0], 'strength_scale': 1.5}}}],
+    'point': [{'name': 'point_moved_a', 'objects': {'Point': {'loc': (-0.6, 0.4, 1.0)}}},
+              {'name': 'point_moved_b', 'objects': {'Point': {'loc': (0.2, 0.9, 0.7)}}},
+              {'name': 'point_moved_c', 'objects': {'Point': {'loc': (0.9, 0.0, 2.2)}}}],
+    'spot': [{'name': 'spot_moved_a', 'objects': {'Spot': {'loc': (0.5, -0.4, 1.5)}}},
+             {'name': 'spot_turned', 'objects': {'Spot': {'rot': (-0.35, 0.25, 0.0)}}},
+             {'name': 'spot_recoloured', 'lights': {'Spot': {'color': [0.5, 1.0, 0.5], 'strength_scale': 0.6}}}],
+    'lights': [{'name': 'point_moved', 'objects': {'Point': {'loc': (-0.2, -0.8, 1.1)}}},
+               {'name': 'spot_moved', 'objects': {'Spot': {'loc': (0.6, 0.3, 1.6)}}},
+               {'name': 'point2_recoloured', 'lights': {'Point2': {'color': [1.0, 0.3, 0.2], 'strength_scale': 2.0}}}],
+}
+
+
+S2R_STATES['shadows'] = S2R_STATES['atlas'] = S2R_STATES['lights']
+S2R_STATES['shadowspot'] = S2R_STATES['spot']
+S2R_STATES['shadowpoint'] = S2R_STATES['point']
+S2R_STATES['mix'] = S2R_STATES['lights']
+S2R_STATES['principled'] = [
+    {'name': 'point_moved_a', 'objects': {'Point': {'loc': (-0.6, 0.4, 1.0)}}},
+    {'name': 'point_moved_c', 'objects': {'Point': {'loc': (0.9, 0.0, 2.2)}}},
+    {'name': 'sun_turned_a', 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}},
+]
+# Skinned rig: every state holds AV_Attack at STATE_HOLD's frame (the authored
+# state plays AV_Idle, so only held states are compared with Goo Engine)
+S2R_STATES['rig'] = [
+    {'name': 'pose_held', 'actions': {'AV_Frame': 'hold'}},
+    {'name': 'pose_held_point_moved', 'actions': {'AV_Frame': 'hold'}, 'objects': {'Point': {'loc': (-1.2, -1.0, 1.6)}}},
+    {'name': 'pose_held_sun_turned', 'actions': {'AV_Frame': 'hold'}, 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}},
+]
+
+
+def is_s2r_phase(phase=None):
+    return (phase or ARGS.phase).startswith('lit_s2r_')
+
+
+def phase_has_states(phase=None):
+    phase = phase or ARGS.phase
+    return phase == 'lit_states' or is_s2r_phase(phase)
+
+
+def uv_sphere(name, scene, radius, segments, rings, loc=(0.0, 0.0, 0.0)):
+    """A smooth UV sphere built from explicit vertex and face lists. Blender's
+    bmesh.ops.create_uvsphere gives the same vertices but a different face
+    order on every run, so its export would differ from run to run and the
+    stock-vs-Fuzion byte comparison could not hold."""
+    import math
+    verts = [(0.0, 0.0, radius)]
+    for i in range(1, rings):
+        theta = math.pi * i / rings
+        z, r = radius * math.cos(theta), radius * math.sin(theta)
+        for j in range(segments):
+            phi = 2.0 * math.pi * j / segments
+            verts.append((r * math.cos(phi), r * math.sin(phi), z))
+    verts.append((0.0, 0.0, -radius))
+    bottom = len(verts) - 1
+
+    def ring(i, j):  # vertex j of ring i (1 .. rings - 1)
+        return 1 + (i - 1) * segments + j % segments
+    faces = [(0, ring(1, j), ring(1, j + 1)) for j in range(segments)]
+    for i in range(1, rings - 1):
+        faces += [(ring(i, j), ring(i + 1, j), ring(i + 1, j + 1), ring(i, j + 1)) for j in range(segments)]
+    faces += [(ring(rings - 1, j + 1), ring(rings - 1, j), bottom) for j in range(segments)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    for p in me.polygons:
+        p.use_smooth = True
+    me.validate()
+    me.update()
+    o = link(bpy.data.objects.new(name, me), scene)
+    o.location = loc
+    return o
+
+
+def shader_to_rgb_material(name, albedo, spec=None):
+    """<closure> -> Shader to RGB -> Emission (strength 1) -> output: the
+    Shader to RGB colour is what the camera sees. The closure is a Diffuse
+    BSDF (roughness 0) of the albedo, or what spec (S2R_SHADERS) asks for."""
+    spec = spec or {'shader': 'diffuse'}
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    out = nt.nodes.get('Material Output')
+    s2r = nt.nodes.new('ShaderNodeShaderToRGB')
+    if spec['shader'] == 'principled':
+        bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+        bsdf.inputs['Base Color'].default_value = (*albedo, 1.0)
+        bsdf.inputs['Roughness'].default_value = spec['roughness']
+        bsdf.inputs['Metallic'].default_value = spec['metallic']
+        closure = bsdf.outputs['BSDF']
+    else:
+        diff = nt.nodes.new('ShaderNodeBsdfDiffuse')
+        diff.inputs['Color'].default_value = (*albedo, 1.0)
+        diff.inputs['Roughness'].default_value = 0.0
+        closure = diff.outputs['BSDF']
+        if spec['shader'] in ('mix', 'add'):
+            emis_in = nt.nodes.new('ShaderNodeEmission')
+            emis_in.inputs['Color'].default_value = (*spec['emission'], 1.0)
+            emis_in.inputs['Strength'].default_value = spec['strength']
+            if spec['shader'] == 'mix':
+                comb = nt.nodes.new('ShaderNodeMixShader')
+                comb.inputs['Fac'].default_value = spec['fac']
+                nt.links.new(closure, comb.inputs[1])
+                nt.links.new(emis_in.outputs['Emission'], comb.inputs[2])
+            else:
+                comb = nt.nodes.new('ShaderNodeAddShader')
+                nt.links.new(closure, comb.inputs[0])
+                nt.links.new(emis_in.outputs['Emission'], comb.inputs[1])
+            closure = comb.outputs['Shader']
+    emis = nt.nodes.new('ShaderNodeEmission')
+    emis.inputs['Strength'].default_value = 1.0
+    nt.links.new(closure, s2r.inputs['Shader'])
+    nt.links.new(s2r.outputs['Color'], emis.inputs['Color'])
+    nt.links.new(emis.outputs['Emission'], out.inputs['Surface'])
+    return mat
+
+
+def s2r_material_record(albedo, spec=None):
+    """What the analytic reference needs of a lit-node material: radiance =
+    diffuse_albedo * (light + world) + emission, or None when there is no
+    exact reference (a Principled BSDF: specular, D10)."""
+    spec = spec or {'shader': 'diffuse'}
+    if spec['shader'] == 'principled':
+        return {'shader': 'principled', 'exact': False, 'albedo': list(albedo), 'roughness': spec['roughness'],
+                'metallic': spec['metallic']}
+    emission = [0.0, 0.0, 0.0]
+    weight = 1.0
+    if spec['shader'] in ('mix', 'add'):
+        e = [c * spec['strength'] for c in spec['emission']]
+        if spec['shader'] == 'mix':  # fac weighs input 2 (the Emission)
+            weight = 1.0 - spec['fac']
+            e = [c * spec['fac'] for c in e]
+        emission = e
+    return {'shader': spec['shader'], 'exact': True, 'diffuse_albedo': [c * weight for c in albedo],
+            'emission': emission}
+
+
+def uniform_world(scene, color):
+    world = bpy.data.worlds.new('S2R_World')
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get('Background')
+    bg.inputs['Color'].default_value = (*color, 1.0)
+    bg.inputs['Strength'].default_value = 1.0
+    scene.world = world
+    return world
+
+
+def light_record(o):
+    """A light as the analytic reference needs it, from the Blender object."""
+    m = o.matrix_world
+    d = o.data
+    rec = {'name': o.name, 'kind': d.type, 'color': list(d.color), 'energy': d.energy,
+           'diffuse_factor': d.diffuse_factor, 'specular_factor': d.specular_factor,
+           'position': list(m.translation),
+           'forward': list(-(m.to_3x3().col[2]).normalized()),
+           'right': list(m.to_3x3().col[0].normalized()), 'up': list(m.to_3x3().col[1].normalized()),
+           'scale': list(o.scale)}
+    if d.type == 'SUN':
+        rec['sun_angle'] = d.angle
+        rec['direction'] = rec['forward']
+    else:
+        rec['radius'] = d.shadow_soft_size
+        rec['soft_falloff'] = bool(getattr(d, 'use_soft_falloff', True))
+        if getattr(d, 'use_custom_distance', False):
+            rec['custom_distance'] = d.cutoff_distance
+    if d.type == 'SPOT':
+        rec['spot_size'] = d.spot_size
+        rec['spot_blend'] = d.spot_blend
+    return rec
+
+
+def set_parity_render_path(rpdat, renderer):
+    """Render-path settings of the parity scenes: no anti-aliasing and no
+    screen-space effects (which Goo's reference render has off too, plan 6.3),
+    Standard (sRGB) output, and no shadows in the exact scenes."""
+    rpdat.rp_renderer = renderer
+    tonemap = set_tonemap_standard(rpdat)
+    for prop, value in (('rp_antialiasing', 'Off'), ('rp_ssgi', 'Off'), ('rp_ssr', False), ('rp_bloom', False),
+                        ('rp_motionblur', 'Off'), ('rp_volumetriclight', False), ('rp_shadows', False)):
+        if hasattr(rpdat, prop):
+            setattr(rpdat, prop, value)
+    return tonemap
+
+
+def build_s2r_scene(lights, renderer):
+    """Shader to RGB parity scene (Phase 3 M1): an orthographic camera looks
+    straight down at a smooth sphere on a plane, both lit-node materials
+    (Diffuse BSDF -> Shader to RGB -> Emission), under a uniform world colour
+    and the light set (sun, point, spot, or all of them: Armory's clustered
+    mode). Forward exports JSON scene data, Deferred binary (ArmPack), so both
+    loaders are covered.
+
+    Without shadows (sun, point, spot, lights) the scene is the exact case of
+    plan section 7 and has an analytic reference. The shadowed sets
+    (S2R_SHADOW_SETS) cover Armory's shadow-map code paths in lit-node
+    materials; Goo's shadows are expected to be close, not exact. The rig set
+    replaces the sphere with the skinned AV rig (build_rig) seen through a
+    perspective camera, with its action held at a frame."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'LitS2R'
+    shadowed = lights in S2R_SHADOW_SETS
+    if lights == 'rig':
+        cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+        cam.location = (0.0, -5.5, 2.4)
+        cam.rotation_euler = (1.25, 0.0, 0.0)
+        scene.camera = cam
+        scene.render.resolution_x, scene.render.resolution_y = 640, 360
+        scene.render.resolution_percentage = 100
+        for attr, value in (('view_transform', 'Standard'), ('look', 'None'), ('exposure', 0.0), ('gamma', 1.0)):
+            setattr(scene.view_settings, attr, value)
+    else:
+        cam = parity_camera(scene)
+    uniform_world(scene, S2R_WORLD)
+    ground = plane('S2R_Plane', scene, 4.0 if lights != 'rig' else 12.0)
+    shaders = S2R_SHADERS.get(lights, {})
+    ground.data.materials.append(shader_to_rgb_material('S2R_Plane_Mat', S2R_ALBEDO['S2R_Plane_Mat'],
+                                                        shaders.get('S2R_Plane_Mat')))
+    rig_info = None
+    if lights == 'rig':
+        rig, body = build_rig(scene)
+        rig.location = (-0.9, 0.4, 0.0)
+        body.data.materials.clear()
+        body.data.materials.append(shader_to_rgb_material('S2R_Sphere_Mat', S2R_ALBEDO['S2R_Sphere_Mat']))
+        # Armory always skins with dual quaternions (std/skinning.glsl); Blender's
+        # matching option is the Armature modifier's Preserve Volume. Without it
+        # Blender blends linearly and the joints deform differently.
+        body.modifiers['Armature'].use_deform_preserve_volume = True
+        rig_info = {'object': body.name, 'preserve_volume': True, 'hold': dict(STATE_HOLD)}
+    else:
+        sphere = uv_sphere('S2R_Sphere', scene, S2R_SPHERE['radius'], S2R_SPHERE['segments'], S2R_SPHERE['rings'],
+                           S2R_SPHERE['center'])
+        sphere.data.materials.append(shader_to_rgb_material('S2R_Sphere_Mat', S2R_ALBEDO['S2R_Sphere_Mat'],
+                                                            shaders.get('S2R_Sphere_Mat')))
+    objs = []
+    for name in S2R_SET_LIGHTS[lights]:
+        spec = S2R_LIGHTS[name]
+        o = link(bpy.data.objects.new(name, bpy.data.lights.new(name, spec['kind'])), scene)
+        o.data.color = spec['color']
+        o.data.energy = spec['energy']
+        o.data.use_shadow = shadowed
+        if hasattr(o.data, 'use_contact_shadow'):
+            o.data.use_contact_shadow = False
+        if spec['kind'] == 'SUN':
+            o.data.angle = spec['angle']
+        else:
+            o.data.shadow_soft_size = spec['radius']
+            o.data.use_soft_falloff = spec.get('soft_falloff', True)
+            o.location = spec['location']
+        if 'rotation' in spec:
+            o.rotation_euler = spec['rotation']
+        if spec['kind'] == 'SPOT':
+            o.data.spot_size = spec['spot_size']
+            o.data.spot_blend = spec['spot_blend']
+        objs.append(o)
+    add_probe_trait(cam)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = renderer == 'deferred'
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    tonemap = set_parity_render_path(rpdat, renderer.capitalize())
+    shadow_settings = None
+    if shadowed:
+        rpdat.rp_shadows = True
+        rpdat.rp_shadowmap_cascades = S2R_SHADOW_SETS[lights]['cascades']
+        rpdat.rp_shadowmap_atlas = S2R_SHADOW_SETS[lights]['atlas']
+        shadow_settings = {'cascades': rpdat.rp_shadowmap_cascades, 'atlas': rpdat.rp_shadowmap_atlas,
+                           'cube': rpdat.rp_shadowmap_cube, 'cascade': rpdat.rp_shadowmap_cascade}
+    apply_probe_option(rpdat)
+    bpy.context.view_layer.update()
+
+    # Probe states, with Iron quaternions for rotations
+    states = [{'name': 'authored'}]
+    for st in S2R_STATES[lights]:
+        st = json.loads(json.dumps(st))
+        for obj in (st.get('objects') or {}).values():
+            if 'rot' in obj:
+                obj['rot'] = to_iron_quat(obj['rot'])
+        for obj, hold in list((st.get('actions') or {}).items()):
+            if hold == 'hold':
+                st['actions'][obj] = {k: STATE_HOLD[k] for k in ('action', 'frame_index', 'bone')}
+        states.append(st)
+    REPORT['states_spec'] = {'settle_frames': 3, 'states': states}
+
+    # What the analytic reference needs, per state, from Blender's own objects
+    def record():
+        bpy.context.view_layer.update()
+        return [light_record(o) for o in objs]
+    per_state = {'authored': record()}
+    saved = {o.name: (o.location.copy(), o.rotation_euler.copy(), o.data.color.copy(), o.data.energy) for o in objs}
+    for st in S2R_STATES[lights]:
+        for name, want in (st.get('objects') or {}).items():
+            o = bpy.data.objects[name]
+            if 'loc' in want:
+                o.location = want['loc']
+            if 'rot' in want:
+                o.rotation_euler = want['rot']
+        for name, want in (st.get('lights') or {}).items():
+            o = bpy.data.objects[name]
+            if 'color' in want:
+                o.data.color = want['color']
+            if 'strength_scale' in want:
+                o.data.energy = o.data.energy * want['strength_scale']
+        per_state[st['name']] = record()
+        for o in objs:
+            loc, rot, col, energy = saved[o.name]
+            o.location, o.rotation_euler, o.data.color, o.data.energy = loc, rot, col, energy
+    bpy.context.view_layer.update()
+    threshold = getattr(scene.eevee, 'light_threshold', 0.01)
+    REPORT['s2r'] = {'lights': lights, 'renderer': renderer.capitalize(), 'binary_scene_data': wrd.arm_minimize,
+                     'tonemap': tonemap, 'world': list(S2R_WORLD), 'sphere': dict(S2R_SPHERE),
+                     'albedo': {k: list(v) for k, v in S2R_ALBEDO.items()}, 'light_threshold': threshold,
+                     'camera': {'ortho_scale': 2.0 if lights != 'rig' else None, 'location': list(cam.location),
+                                'resolution': [scene.render.resolution_x, scene.render.resolution_y]},
+                     'shadows': shadow_settings, 'rig': rig_info,
+                     'closures': {k: s2r_material_record(v, shaders.get(k)) for k, v in S2R_ALBEDO.items()},
+                     # Exact case of plan section 7: no shadows, known geometry, no specular
+                     'analytic': not shadowed and lights != 'rig'
+                                 and all(s2r_material_record(v, shaders.get(k))['exact'] for k, v in S2R_ALBEDO.items()),
+                     'states': per_state, 'materials': sorted(S2R_ALBEDO)}
+
+
+def inspect_s2r(build_dir):
+    """The exported scene carries Fuzion's light and world fields, and the
+    lit-node materials' shaders call the Fuzion light library."""
+    shaders = os.path.join(build_dir, 'compiled', 'Shaders')
+    found = {}
+    for f in sorted(os.listdir(shaders)) if os.path.isdir(shaders) else []:
+        if f.startswith('S2R_') and re.search(r'_(mesh|fz_forward)\.frag\.glsl$', f):
+            with open(os.path.join(shaders, f), encoding='utf-8', errors='replace') as fh:
+                text = fh.read()
+            found[f] = {'fz_shade_calls': text.count('fz_shade(') - text.count('vec3 fz_shade('),
+                        'fz_direct': 'void fz_direct(' in text}
+    REPORT['s2r']['shaders'] = found
+    unsupported = [w['text'] for w in REPORT['warnings'] if 'not supported' in w['text']]
+    REPORT['s2r']['unsupported_warnings'] = unsupported
+    ok = len(found) >= 2 and all(v['fz_shade_calls'] > 0 and v['fz_direct'] for v in found.values()) and not unsupported
+    step('Shader to RGB translated to GLSL (fz_shade)', ok, None if ok else f'shaders={found} warnings={unsupported}')
+    scene_file = None
+    for ext in ('.json', '.arm'):
+        p = os.path.join(build_dir, 'compiled', 'Assets', 'LitS2R' + ext)
+        if os.path.isfile(p):
+            scene_file = p
+    if scene_file is None:
+        step('Fuzion light and world fields exported', False, 'no LitS2R scene file')
+        return
+    data = load_scene_data(scene_file)
+    lights = {l['name']: {k: v for k, v in l.items() if k.startswith('fz_')} for l in data.get('light_datas') or []}
+    worlds = {w['name']: {k: v for k, v in w.items() if k.startswith('fz_')} for w in data.get('world_datas') or []}
+    REPORT['s2r']['exported_light_fields'] = lights
+    REPORT['s2r']['exported_world_fields'] = worlds
+    missing = [n for n, f in lights.items() if not {'fz_radius', 'fz_diff', 'fz_spec', 'fz_infl'} <= set(f)]
+    world_ok = any({'fz_ambient_r', 'fz_ambient_g', 'fz_ambient_b'} <= set(f) for f in worlds.values())
+    ok = bool(lights) and not missing and world_ok
+    step('Fuzion light and world fields exported', ok,
+         f'{len(lights)} lights, world ambient {world_ok}' if ok else
+         f'lights without Fuzion fields: {missing or "none"}; world ambient exported: {world_ok}; lights {lights}')
+
+
 def inspect_twirl(build_dir):
     shaders = os.path.join(build_dir, 'compiled', 'Shaders')
     found = {}
@@ -1374,7 +1814,7 @@ def probe_args(probe_json, capture):
     if ARGS.phase.startswith('gameplay'):
         return ['--fuzion-probe=' + probe_json, '--fuzion-capture=' + capture]
     args = ['--fuzion-capture=' + capture]
-    if ARGS.phase == 'lit_states':
+    if phase_has_states():
         args.append('--fuzion-states=' + STATES_FILE)
     if ARGS.phase.startswith('perf_lights_'):
         args += [f'--fuzion-perf-seconds={PERF_SECONDS:g}', f'--fuzion-warmup-seconds={PERF_WARMUP_SECONDS:g}']
@@ -1384,7 +1824,7 @@ def probe_args(probe_json, capture):
 def done_file(probe_json, capture):
     if ARGS.phase.startswith('gameplay'):
         return probe_json
-    if ARGS.phase == 'lit_states':
+    if phase_has_states():
         return capture + '.states.json'
     if ARGS.phase.startswith('perf_lights_'):
         return capture + '.perf.json'
@@ -1612,7 +2052,7 @@ def run_krom():
         evaluate_gameplay('runtime: ', run, probe_json, build_dir)
     step('runtime: frame captured', run['capture'] is not None and not (run.get('capture_diag') or {}).get('uniform'),
          capture_detail(run))
-    if ARGS.phase == 'lit_states':
+    if phase_has_states():
         evaluate_states('runtime: ', run, capture, images=True)
     if ARGS.phase.startswith('perf_lights_'):
         evaluate_perf('runtime: ', run)
@@ -1769,7 +2209,7 @@ def run_headless():
         with open(report_path, encoding='utf-8') as f:
             hk = json.load(f)
     probe_log = (probe_json if gameplay else capture) + '.log'
-    run = {'kind': 'headless', 'command': cmd, 'returncode': rc, 'log': log_path,
+    run = {'kind': 'headless', 'command': cmd, 'returncode': rc, 'log': log_path, 'report': report_path,
            'probe_lines': krom_runner.probe_lines(log_path, probe_log)[:200],
            'frames': hk.get('frames'), 'stopped': hk.get('stopped'),
            'shutdown_requested': hk.get('shutdown_requested'),
@@ -1813,7 +2253,7 @@ def run_headless():
     for key, f in (('states', capture + '.states.json'), ('perf', capture + '.perf.json')):
         if os.path.isfile(f):
             run[key] = krom_runner.read_json(f)
-    if ARGS.phase == 'lit_states':
+    if phase_has_states():
         evaluate_states('headless: ', run, capture, images=False)
     if ARGS.phase.startswith('perf_lights_'):
         evaluate_perf('headless: ', run)
@@ -1840,6 +2280,9 @@ def main():
         elif ARGS.phase.startswith('identity_'):
             _, lights, renderer = ARGS.phase.split('_')
             build_identity_scene(lights, renderer)
+        elif is_s2r_phase():
+            _, _, lights, renderer = ARGS.phase.split('_')
+            build_s2r_scene(lights, renderer)
         else:
             build_material_scene()
         record_armory_render_settings()
@@ -1888,6 +2331,8 @@ def main():
                  else f'{len(missing)} of {checked} missing: ' + '; '.join(missing[:12]))
             if ARGS.phase == 'npr_twirl':
                 inspect_twirl(build_dir)
+            if is_s2r_phase():
+                inspect_s2r(build_dir)
             if ARGS.phase.startswith('gameplay'):
                 REPORT['scene_arm'] = inspect_scene_arm(build_dir, 'AVTest')
                 check_transforms(REPORT['scene_arm'])
@@ -1895,11 +2340,11 @@ def main():
                     os.path.join(build_dir, 'compiled', 'Assets', 'Level2' + e)) for e in ('.json', '.arm'))
                 REPORT['actions'] = inspect_actions(build_dir)
                 check_actions()
-            if ARGS.phase == 'lit_states':
+            if ARGS.phase in ('lit_states', 'lit_s2r_rig_forward'):
                 REPORT['state_hold'] = held_frame(build_dir)
             if (ARGS.compile or ARGS.run or ARGS.headless) and not ARGS.phase.startswith('identity_'):
                 if compile_krom(build_dir):
-                    if ARGS.phase == 'lit_states':
+                    if phase_has_states():
                         write_states_file(build_dir)
                     if ARGS.headless:
                         run_headless()

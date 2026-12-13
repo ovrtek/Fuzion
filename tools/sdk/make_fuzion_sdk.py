@@ -124,13 +124,23 @@ def write_manifest(dest, top_entries):
     return len(rows)
 
 
+# Fuzion files installed into an SDK copy: (source in this repository, path in the SDK).
+# The exporter package, and the runtime Haxe sources (compiled into a game only when
+# its exporter adds the rp_fuzion_* defines that reference them).
+EXTENSION_TREES = (
+    (('engine', 'fuzion_armory'), 'armory/blender/fuzion_armory'),
+    (('engine', 'Sources', 'fuzion'), 'armory/Sources/fuzion'),
+)
+
+
 def install_extension(dest):
-    src = os.path.join(REPO, 'engine', 'fuzion_armory')
-    dst = os.path.join(dest, 'armory', 'blender', 'fuzion_armory')
-    if os.path.exists(dst):
-        shutil.rmtree(dst)
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(*NEVER_COPY))
-    return dst
+    for src_parts, rel in EXTENSION_TREES:
+        src = os.path.join(REPO, *src_parts)
+        dst = os.path.join(dest, *rel.split('/'))
+        if os.path.exists(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns(*NEVER_COPY))
+    return [rel for _, rel in EXTENSION_TREES]
 
 
 def write_info(dest, info):
@@ -251,9 +261,10 @@ def build(args):
         'patches': [{'file': p, 'sha256': sha256(os.path.join(REPO, 'sdk', 'patches', p))} for p in patches],
         'stock': False,
         'extension': 'armory/blender/fuzion_armory',
+        'runtime_sources': 'armory/Sources/fuzion',
     }
     write_info(dest, info)
-    git(dest, 'add', '--', 'armory/blender/fuzion_armory', 'FUZION_SDK.json')
+    git(dest, 'add', '--', *[rel for _, rel in EXTENSION_TREES], 'FUZION_SDK.json')
     git(dest, 'commit', '-q', '-m', f'Install fuzion_armory extension (Fuzion {info["fuzion_commit"]})')
     print(git(dest, 'log', '--oneline').stdout)
     print(f'Fuzion SDK ready: {dest}')
@@ -271,8 +282,9 @@ def update_extension(args):
     if info.get('stock'):
         raise SystemExit(f'{dest} is a stock copy; it has no extension to update')
     info['fuzion_commit'] = fuzion_commit()
+    info.setdefault('runtime_sources', 'armory/Sources/fuzion')
     write_info(dest, info)
-    git(dest, 'add', '-A', '--', 'armory/blender/fuzion_armory', 'FUZION_SDK.json')
+    git(dest, 'add', '-A', '--', *[rel for _, rel in EXTENSION_TREES], 'FUZION_SDK.json')
     if git(dest, 'diff', '--cached', '--quiet', check=False).returncode == 0:
         print('fuzion_armory already up to date')
         return

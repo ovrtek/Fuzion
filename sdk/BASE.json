@@ -14,7 +14,14 @@
     "armory/Sources/iron/data/WorldData.hx": "6b14544ce8c1b300f147efb0ff56aa71bc6a329cf0316cccc280a7485da85ea2",
     "armory/blender/arm/props_renderpath.py": "03e8b5cad38ff59909f8eb0a4c77b5ab3dd73812b66efae630de3df7fd187f2a",
     "armory/blender/arm/make_renderpath.py": "146926784ba0159fd36647a306ed6b53ebfe97698a6a31029cc580c6a488faba",
-    "armory/Shaders/compositor_pass/compositor_pass.frag.glsl": "5ba45a7ddc5a69316150cf1172e0d039073ddaf0c62a3c6984a932adba37bb11"
+    "armory/Shaders/compositor_pass/compositor_pass.frag.glsl": "5ba45a7ddc5a69316150cf1172e0d039073ddaf0c62a3c6984a932adba37bb11",
+    "armory/Sources/iron/object/LightObject.hx": "28dbd458c122d7c930ab8487fd9ea3d3bb1e02f7d543fb61500adcf5bdb1aeb0",
+    "armory/Sources/iron/data/SceneFormat.hx": "0a8ff1035b76f6957c03a00ca8b9732c15c5337baa580a7a76b2c572e967eb59",
+    "armory/Sources/armory/object/Uniforms.hx": "509b5fb90cf3f37a07f21c4f71014e1924246c0c417a5d9e0c6db75ba2ac4566",
+    "armory/blender/arm/material/make_mesh.py": "51501f12f46d9b7a2bae9ea289f0cfac2594d242f0b95fc79deb03bc77483a7e",
+    "armory/blender/arm/material/make_shader.py": "5f9b9ab947fe71690f41c6515f7ed3473ef44d2a7ec0be6634080ffdf5440d0d",
+    "armory/blender/arm/material/make_inst.py": "99dde51930f72858ec886f39e0a5bc226af18116e9c88d6152cd332cf8b9b694",
+    "armory/Sources/armory/renderpath/RenderPathDeferred.hx": "508b9fe1a97878f23b6955ae7f47f52a6d767019ac7d7bf6a8043bca052522f8"
   },
   "required_paths": [
     "armory.py",

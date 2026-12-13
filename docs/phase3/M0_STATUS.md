@@ -223,7 +223,9 @@ Superseded by the final run's measurements in §5.3.
   vs `_Clusters`). The clusters are rebuilt on the CPU every frame
   (`LightObject.updateClusters`, called from `RenderPath`). That fits the
   nearly flat cost from 4 to 16 lights and the lower RTX load. The retest
-  records Krom's CPU load to check this.
+  records Krom's CPU load to check this. **Corrected in M1 (§5.5):** the cost
+  is nearly flat from 4 to 16 mainly because Armory lit only 4 of the 16
+  lights.
 
 ## 5. Final Windows run (13 December 2026): M0 validated
 
@@ -284,6 +286,34 @@ interprets DXGI's output list (§5.4).
   existing cost, not Fuzion's; M5 measures lit-node materials against it.
 - These numbers are the stock baseline for M5.
 
+### 5.5 Correction found in M1: `perf_lights_16` lights 4 lights, not 16
+
+While building M1 I found that Armory lights at most **4** point and spot
+lights in clustered mode unless the shadow-map atlas is on:
+
+- `write_data.py` writes `const int maxLights = 4;` into `compiled.inc`, and
+  only uses the render path's **Max Lights** (16 by default) when
+  `rp_shadowmap_atlas` is on;
+- `make_renderpath.py` defines `rp_max_lights` for Iron under the same
+  condition, so Iron's `LightObject.getMaxLights()` returns 4;
+- `updateLightsArray` and `updateClusters` then fill 4 lights and skip the
+  rest, silently.
+
+`perf_lights_16` has the atlas off (its report records
+`"shadowmap_atlas": false`), so it rendered 16 point lights of which 4 were
+lit, on both SDKs. Its frame times are correct measurements of that scene,
+but **not** of 16 lit lights. The statement in §4.3 and §5.3 that the cost is
+"nearly flat from 4 to 16 lights" is withdrawn.
+
+What changed in M1:
+
+- The exporter now warns about every scene with more point/spot/area lights
+  than Armory lights, naming the cap and the fix (turn on the atlas), in
+  every project (D8: no silent drop).
+- Decision **D13** (plan §9, `M1_STATUS.md` §6) asks how Fuzion should reach
+  16 lights without the atlas. The 16-light measurements in M5 will use real
+  lit lights either way.
+
 ### 5.4 Harness change after the final run (reporting only)
 
 - `gpu_info.classify` names a rendering adapter **only** when the memory
@@ -331,6 +361,8 @@ for M1.
   time only and is never copied into Fuzion.
 - **More than 16 lights** (D8): Armory drops lights past `max_lights`
   without a message; Goo takes up to 128. The exporter warning is M1 work.
+  **Without the shadow-map atlas the cap is 4, not 16** (§5.5); M1's warning
+  covers that case too.
 - **Area lights** are outside the light model (`NotImplementedError`), as in
   the plan's scope; they stay in the matrix.
 - **Moved to M1:** calibrating Armory's spherical-harmonic ambient against

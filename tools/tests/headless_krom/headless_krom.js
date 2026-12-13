@@ -73,8 +73,14 @@ var report = {
 	missing_files: [],
 	krom_calls: {},     // name -> count
 	unimplemented: [],  // Krom functions called that this stand-in does not model
-	window: null
+	window: null,
+	// Light and world uniforms as the game uploads them (names in UNIFORM_NAMES),
+	// last value per name; one snapshot per .ppm file the game saves (each
+	// probe capture), so a test can check what that frame's shaders received
+	uniforms: {},
+	uniform_snapshots: []
 };
+var UNIFORM_NAMES = /^(fz[A-Z]|point(Pos|Col)$|sun(Col|Dir)$|spot(Dir|Right|Data)$|lightsArray|shirr$|envmapStrength$|receiveShadow$)/;
 
 function save() {
 	fs.writeFileSync(reportPath, JSON.stringify(report, null, 1));
@@ -132,6 +138,12 @@ var host = {
 		log('HEADLESS_KROM native buffer overrun: ' + text);
 	},
 	setWindow: function(w) { report.window = w; },
+	uniform: function(name, values) {
+		if (UNIFORM_NAMES.test(name)) report.uniforms[name] = values;
+	},
+	snapshot: function(what) {
+		report.uniform_snapshots.push({ frame: report.frames, file: what, uniforms: JSON.parse(JSON.stringify(report.uniforms)) });
+	},
 	args: ['Krom', kromDir, kromDir + '-resources'].concat(gameArgs),
 	filesLocation: kromDir
 };
@@ -226,7 +238,10 @@ var KROM_SOURCE = [
 	'    if (b === null) return undefined;',
 	'    return new ArrayBuffer(4410 * 2 * 4);',  // 0.1 s of stereo silence
 	'  },',
-	'  fileSaveBytes: function(p, ab) { host.writeFile(p, new Uint8Array(ab)); },',
+	'  fileSaveBytes: function(p, ab) {',
+	'    if (/\\.ppm$/.test(p)) host.snapshot(p);',
+	'    host.writeFile(p, new Uint8Array(ab));',
+	'  },',
 	'  createVertexBuffer: function(count, elements) {',
 	'    var h = handle("vertexbuffer", { count: count });',
 	'    vbStride.set(h, Math.max(1, elements.length) * 64);',
@@ -247,6 +262,17 @@ var KROM_SOURCE = [
 	'  createRenderTargetCubeMap: function(size) { return handle("rendertargetcube", { width: size, height: size }); },',
 	'  lockTexture: function(t) { return new ArrayBuffer(t.width * t.height * 16); },',
 	'  getTexturePixels: function(t) { return new ArrayBuffer(t.width * t.height * 16); },',
+	'  setFloat: function(l, x) { if (l) host.uniform(l.name, [x]); },',
+	'  setFloat2: function(l, x, y) { if (l) host.uniform(l.name, [x, y]); },',
+	'  setFloat3: function(l, x, y, z) { if (l) host.uniform(l.name, [x, y, z]); },',
+	'  setFloat4: function(l, x, y, z, w) { if (l) host.uniform(l.name, [x, y, z, w]); },',
+	'  setInt: function(l, x) { if (l) host.uniform(l.name, [x]); },',
+	'  setBool: function(l, x) { if (l) host.uniform(l.name, [x ? 1 : 0]); },',
+	'  setFloats: function(l, values) {',
+	'    if (!l) return;',
+	'    var a = values instanceof ArrayBuffer ? new Float32Array(values) : values;',
+	'    host.uniform(l.name, Array.prototype.slice.call(a));',
+	'  },',
 	'  getRenderTargetPixels: function(rt, ab) {',
 	'    var tight = rt.width * 4;',
 	'    var pitch = Math.ceil(tight / host.rowPitchAlign) * host.rowPitchAlign;',

@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Draw extension forward contexts in deferred projects (Fuzion
+ M1)
+
+Under the rp_fuzion_forward define only, RenderPathDeferred draws the
+'fz_forward' mesh contexts into "tex" after the deferred lighting, the
+probes, water and the sky, and before blended materials, with the shadow
+maps bound as the forward render path binds them. The context's depth
+test and write come from the material, as for 'mesh'.
+
+Screen-space passes that read the G-buffer (SSAO, SSR, screen-space
+shadows) do not see these materials. Without the define the render path
+is unchanged.
+---
+ .../armory/renderpath/RenderPathDeferred.hx      | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/armory/Sources/armory/renderpath/RenderPathDeferred.hx b/armory/Sources/armory/renderpath/RenderPathDeferred.hx
+index 40df7ab..8282ac1 100644
+--- a/armory/Sources/armory/renderpath/RenderPathDeferred.hx
++++ b/armory/Sources/armory/renderpath/RenderPathDeferred.hx
+@@ -756,6 +756,22 @@ class RenderPathDeferred {
+ 		}
+ 		#end
+ 
++		#if rp_fuzion_forward
++		{
++			// Fuzion: materials lit in forward shading by an extension ('fz_forward'
++			// contexts), after the deferred lighting and the sky, depth tested and written
++			path.setTarget("tex");
++			#if rp_shadowmap
++			#if arm_shadowmap_atlas
++			Inc.bindShadowMapAtlas();
++			#else
++			Inc.bindShadowMap();
++			#end
++			#end
++			path.drawMeshes("fz_forward");
++		}
++		#end
++
+ 		#if rp_blending
+ 		{
+ 			path.setTarget("tex");
+-- 
+2.43.0
+

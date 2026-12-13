@@ -1,0 +1,181 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Export and upload extra light data for extensions (Fuzion M1)
+
+Exporter hooks: node_meta gains EXTENSION_HOOKS, filled by the optional
+fuzion_armory package next to its material nodes. export_light and
+export_world call the 'export_light' and 'export_world' hooks so an
+extension can add fields to lights and worlds.
+
+Runtime: TLightData and TWorldData get optional fz_* fields (Goo Engine
+light units, a uniform world's lighting). Under the rp_fuzion_lights
+define only, LightObject.updateLightsArray lets fuzion.Lights fill its
+own per-light array in the same loop, so both arrays list the same
+lights at the same index, and armory.object.Uniforms.register lets
+fuzion.Lights append its uniform links.
+
+Without the extension and the define, exported data and compiled code
+are unchanged.
+---
+ armory/Sources/armory/object/Uniforms.hx  |  3 +++
+ armory/Sources/iron/data/SceneFormat.hx   | 12 ++++++++++
+ armory/Sources/iron/object/LightObject.hx |  6 +++++
+ armory/blender/arm/exporter.py            |  8 ++++++-
+ armory/blender/arm/material/node_meta.py  | 29 +++++++++++++++++++++--
+ 5 files changed, 55 insertions(+), 3 deletions(-)
+
+diff --git a/armory/Sources/armory/object/Uniforms.hx b/armory/Sources/armory/object/Uniforms.hx
+index 5d63c7f..7cb6db9 100644
+--- a/armory/Sources/armory/object/Uniforms.hx
++++ b/armory/Sources/armory/object/Uniforms.hx
+@@ -22,6 +22,9 @@ class Uniforms {
+ 		iron.object.Uniforms.externalFloatLinks = [floatLink];
+ 		iron.object.Uniforms.externalFloatsLinks = [floatsLink];
+ 		iron.object.Uniforms.externalIntLinks = [intLink];
++		#if rp_fuzion_lights
++		fuzion.Lights.register(); // Appends its links to the lists above
++		#end
+ 	}
+ 
+ 	public static function textureLink(object: Object, mat: MaterialData, link: String): Null<kha.Image> {
+diff --git a/armory/Sources/iron/data/SceneFormat.hx b/armory/Sources/iron/data/SceneFormat.hx
+index 7dfdc66..0d39c88 100644
+--- a/armory/Sources/iron/data/SceneFormat.hx
++++ b/armory/Sources/iron/data/SceneFormat.hx
+@@ -133,6 +133,14 @@ typedef TLightData = {
+ 	@:optional public var light_size: Null<FastFloat>; // Shadow soft size
+ 	@:optional public var size: Null<FastFloat>; // Area light
+ 	@:optional public var size_y: Null<FastFloat>;
++	// Fuzion Engine: Goo Engine light units, written only for projects that use them
++	@:optional public var fz_radius: Null<FastFloat>; // Shading radius (sun: tan(angle / 2))
++	@:optional public var fz_soft: Null<Bool>; // Soft falloff (disk light)
++	@:optional public var fz_diff: Null<FastFloat>; // Diffuse radiance per unit of color * strength
++	@:optional public var fz_spec: Null<FastFloat>; // Specular radiance per unit of color * strength
++	@:optional public var fz_infl: Null<FastFloat>; // Influence radius squared per unit of max(color) * strength
++	@:optional public var fz_cutoff: Null<FastFloat>; // Custom influence distance
++	@:optional public var fz_spot_blend: Null<FastFloat>;
+ }
+ 
+ #if js
+@@ -348,6 +356,10 @@ typedef TWorldData = {
+ 	@:optional public var ground_albedo: Null<FastFloat>;
+ 	@:optional public var envmap: String;
+ 	@:optional public var nishita_density: Float32Array; // Rayleigh, Mie, ozone
++	// Fuzion Engine: a uniform world's diffuse lighting (colour * strength), written only for projects that use it
++	@:optional public var fz_ambient_r: Null<FastFloat>;
++	@:optional public var fz_ambient_g: Null<FastFloat>;
++	@:optional public var fz_ambient_b: Null<FastFloat>;
+ }
+ 
+ #if js
+diff --git a/armory/Sources/iron/object/LightObject.hx b/armory/Sources/iron/object/LightObject.hx
+index 0f887e4..5793158 100644
+--- a/armory/Sources/iron/object/LightObject.hx
++++ b/armory/Sources/iron/object/LightObject.hx
+@@ -572,8 +572,14 @@ class LightObject extends Object {
+ 				lightsArraySpot[i * 8 + 7] = 0.0; // padding
+ 			}
+ 			#end
++			#if rp_fuzion_lights
++			fuzion.Lights.writeClusterLight(i, l); // Same index as lightsArray
++			#end
+ 			i++;
+ 		}
++		#if rp_fuzion_lights
++		fuzion.Lights.setClusterCount(i); // Lights written this frame
++		#end
+ 	}
+ 
+ 	public static function updateLWVPMatrixArray(object: Object, type: String) {
+diff --git a/armory/blender/arm/exporter.py b/armory/blender/arm/exporter.py
+index eb4dd79..05f9ffc 100644
+--- a/armory/blender/arm/exporter.py
++++ b/armory/blender/arm/exporter.py
+@@ -28,7 +28,7 @@ import arm.utils
+ import arm.profiler
+ import arm.linked_utils as linked_utils
+ from arm import assets, exporter_opt, log, make_renderpath
+-from arm.material import cycles, make as make_material, mat_batch
++from arm.material import cycles, make as make_material, mat_batch, node_meta
+ 
+ if arm.is_reload(__name__):
+     assets = arm.reload_module(assets)
+@@ -38,6 +38,7 @@ if arm.is_reload(__name__):
+     cycles = arm.reload_module(cycles)
+     make_material = arm.reload_module(make_material)
+     mat_batch = arm.reload_module(mat_batch)
++    node_meta = arm.reload_module(node_meta)
+     arm.utils = arm.reload_module(arm.utils)
+     arm.profiler = arm.reload_module(arm.profiler)
+     linked_utils = arm.reload_module(linked_utils)
+@@ -2089,6 +2090,9 @@ Make sure the mesh only has tris/quads.""")
+             out_light['size'] = light_ref.size
+             out_light['size_y'] = light_ref.size_y
+ 
++        # Extensions may add their own fields (Fuzion: Goo Engine light units)
++        node_meta.call_extension_hook('export_light', self, light_ref, out_light)
++
+         self.output['light_datas'].append(out_light)
+ 
+     def export_probe(self, objectRef):
+@@ -2627,6 +2631,8 @@ Make sure the mesh only has tris/quads.""")
+                 out_world = {'name': world_name}
+ 
+                 self.post_export_world(world, out_world)
++                # Extensions may add their own fields (Fuzion: Goo Engine world lighting)
++                node_meta.call_extension_hook('export_world', self, world, out_world)
+                 self.output['world_datas'].append(out_world)
+ 
+         elif arm.utils.get_rp().rp_background == 'World':
+diff --git a/armory/blender/arm/material/node_meta.py b/armory/blender/arm/material/node_meta.py
+index 9ae82e1..03c4fd0 100644
+--- a/armory/blender/arm/material/node_meta.py
++++ b/armory/blender/arm/material/node_meta.py
+@@ -237,16 +237,41 @@ def is_extension_node(node: bpy.types.Node) -> bool:
+     return type_identifier in EXTENSION_NODES
+ 
+ 
++# Exporter hooks registered by extension packages, by name. Armory calls them
++# at fixed points (see call_extension_hook's callers); without an installed
++# extension this table stays empty and Armory behaves as before.
++#   'export_light'      (exporter, light, out_light) -> None
++#   'export_world'      (exporter, world, out_world) -> None
++#   'forward_context'   (material) -> bool: draw the material with forward
++#                       lighting in its own pass of a deferred render path
++#   'forward_lighting'  (con_mesh, parse_opacity) -> bool: the extension wrote
++#                       the material's forward lighting (vVec, dotNV, direct,
++#                       indirect) itself
++EXTENSION_HOOKS: dict[str, Callable] = {}
++
++
++def register_extension_hook(name: str, func: Callable) -> None:
++    EXTENSION_HOOKS[name] = func
++
++
++def call_extension_hook(name: str, *args, default: Any = None) -> Any:
++    func = EXTENSION_HOOKS.get(name)
++    return default if func is None else func(*args)
++
++
+ def _load_extensions() -> None:
+     """Lets the Fuzion extension package (armory/blender/fuzion_armory),
+-    if installed, register its material nodes. Runs again whenever this
+-    module is (re)loaded, so registrations survive Armory reloads."""
++    if installed, register its material nodes and exporter hooks. Runs again
++    whenever this module is (re)loaded, so registrations survive Armory
++    reloads."""
+     import importlib.util
+     if importlib.util.find_spec('fuzion_armory') is None:
+         return
+     try:
+         import fuzion_armory
+         fuzion_armory.register_material_nodes(sys.modules[__name__])
++        if hasattr(fuzion_armory, 'register_hooks'):
++            fuzion_armory.register_hooks(sys.modules[__name__])
+     except Exception as e:
+         import arm.log
+         arm.log.error(f'Fuzion extension failed to load, its material nodes are unavailable: {e!r}')
+-- 
+2.43.0
+
