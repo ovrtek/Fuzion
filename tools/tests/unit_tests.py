@@ -1103,73 +1103,108 @@ class GpuInfo(unittest.TestCase):
         self.assertTrue(listed)
         self.assertFalse(gpu_info.parse_nvidia_smi(self.SMI, 424)[1])
 
-    # A hybrid laptop like the one in the M0 Windows run (illustrative numbers):
-    # Krom's device on the NVIDIA GPU (no display output), the Intel GPU driving
-    # the panel and copying every frame, and busier for Krom than NVIDIA because
-    # the frame is limited by the CPU, as perf_lights_4 reported (Intel, 35%).
-    NV, IN = 'luid_0x00000000_0x0001D2F3', 'luid_0x00000000_0x0000A1B2'
-    ADAPTERS = [{'luid': 'luid_0x00000000_0x0000A1B2', 'description': 'Intel(R) Graphics', 'vendor': 'Intel',
-                 'outputs': 1},
-                {'luid': 'luid_0x00000000_0x0001D2F3', 'description': 'NVIDIA GeForce RTX 5070 Laptop GPU',
-                 'vendor': 'NVIDIA', 'outputs': 0}]
+    # The M0 test laptop, as measured in the final M0 Windows run. DXGI lists
+    # every display output on the NVIDIA adapter and none on Intel.
+    NV, IN = 'luid_0x00000000_0x00014C15', 'luid_0x00000000_0x00014714'
+    ADAPTERS = [{'luid': 'luid_0x00000000_0x00014714', 'description': 'Intel(R) Graphics', 'vendor': 'Intel',
+                 'outputs': 0},
+                {'luid': 'luid_0x00000000_0x00014C15', 'description': 'NVIDIA GeForce RTX 5070 Laptop GPU',
+                 'vendor': 'NVIDIA', 'outputs': 5}]
     MEMORY_CSV = '\n'.join([
         '"(PDH-CSV 4.0) (Coordinated Universal Time)(0)",'
-        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x0001D2F3_phys_0)\\Dedicated Usage",'
-        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x0001D2F3_phys_0)\\Shared Usage",'
-        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x0000A1B2_phys_0)\\Shared Usage",'
-        '"\\\\HOST\\GPU Process Memory(pid_77_luid_0x00000000_0x0000A1B2_phys_0)\\Shared Usage"',
-        '"12/13/2026 12:00:01.000","419430400","10485760","25165824","999999999"',
-        '"12/13/2026 12:00:02.000","419430400","10485760","25165824","999999999"',
+        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x00014C15_phys_0)\\Dedicated Usage",'
+        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x00014C15_phys_0)\\Shared Usage",'
+        '"\\\\HOST\\GPU Process Memory(pid_4242_luid_0x00000000_0x00014714_phys_0)\\Shared Usage",'
+        '"\\\\HOST\\GPU Process Memory(pid_77_luid_0x00000000_0x00014714_phys_0)\\Shared Usage"',
+        '"12/13/2026 12:00:01.000","162424115","9883852","22754099","999999999"',
+        '"12/13/2026 12:00:02.000","162424115","9883852","22754099","999999999"',
     ])
 
     def test_memory(self):
         import gpu_info
         mem = gpu_info.parse_memory(self.MEMORY_CSV, 4242)
-        self.assertEqual(mem[self.NV], {'dedicated_mb': 400.0, 'shared_mb': 10.0})
-        self.assertEqual(mem[self.IN], {'dedicated_mb': 0.0, 'shared_mb': 24.0})
+        self.assertEqual({k: round(v, 1) for k, v in mem[self.NV].items()},
+                         {'dedicated_mb': 154.9, 'shared_mb': 9.4})
+        self.assertEqual({k: round(v, 1) for k, v in mem[self.IN].items()},
+                         {'dedicated_mb': 0.0, 'shared_mb': 21.7})
         self.assertEqual(gpu_info.parse_memory(self.MEMORY_CSV, 5), {})
 
     def test_hybrid_laptop_renders_on_the_memory_holder(self):
         import gpu_info
-        engines = {self.NV: {'3D': [30.0], 'other': {'Copy': [5.0]}}, self.IN: {'3D': [35.0], 'other': {}}}
+        # perf_lights_4 in the final M0 run: Intel's 3D engine busier for Krom than NVIDIA's.
+        engines = {self.NV: {'3D': [27.37], 'other': {'Copy': [9.03]}}, self.IN: {'3D': [36.4], 'other': {}}}
         mem = gpu_info.parse_memory(self.MEMORY_CSV, 4242)
         info = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': [], 'alive_throughout': True,
                                   'nvidia_smi': {'gpus': ['NVIDIA GeForce RTX 5070 ...'], 'lists_process': True,
                                                  'process_alive': True},
-                                  'cpu_percent_of_one_core': 99.0}, engines, mem)
-        # The old rule (busiest 3D engine) picks Intel here: the M0 misattribution.
+                                  'cpu_percent_of_one_core': 110.7}, engines, mem)
+        # The rule of the first M0 run (busiest 3D engine) picks Intel here.
         self.assertEqual(gpu_info.busiest_3d(engines)[0], self.IN)
         self.assertEqual(info['render_adapter'], 'NVIDIA GeForce RTX 5070 Laptop GPU')
         self.assertEqual(info['render_basis'], 'memory')
-        self.assertTrue(info['hybrid'])
-        self.assertEqual(info['display_adapter'], 'Intel(R) Graphics')
-        self.assertEqual(info['display_3d_utilisation'], 35.0)
+        self.assertEqual(info['also_working'], [{'adapter': 'Intel(R) Graphics', '3d_pct': 36.4, 'memory_mb': 21.7}])
+        self.assertNotIn('hybrid', info)
         text = gpu_info.summary(info)
-        self.assertTrue(text.startswith("NVIDIA GeForce RTX 5070 Laptop GPU (holds 410.0 MB of Krom's GPU memory; "
-                                        "3D engine 30.0% busy)"), text)
-        self.assertIn('frames shown through Intel(R) Graphics', text)
+        self.assertTrue(text.startswith("NVIDIA GeForce RTX 5070 Laptop GPU (holds 164.3 MB of Krom's GPU memory; "
+                                        "3D engine 27.37% busy)"), text)
+        self.assertIn('also working for Krom: Intel(R) Graphics (3D engine 36.4%, 21.7 MB)', text)
+        self.assertNotIn('drives the display', text)
         self.assertIn('nvidia-smi lists Krom', text)
-        self.assertIn('Krom CPU 99.0% of one core', text)
+        self.assertIn('Krom CPU 110.7% of one core', text)
         self.assertEqual(gpu_info.adapter_key(info), 'NVIDIA GeForce RTX 5070 Laptop GPU')
-        # Rendering on Intel: Intel holds the memory, so Intel is named, and no hybrid note.
+        # Rendering on Intel: Intel holds the memory, so Intel is named.
         info2 = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': []},
                                   {self.IN: {'3D': [60.0], 'other': {}}},
                                   {self.IN: {'dedicated_mb': 0.0, 'shared_mb': 380.0}})
         self.assertEqual(info2['render_adapter'], 'Intel(R) Graphics')
-        self.assertNotIn('hybrid', info2)
+        self.assertEqual(info2['also_working'], [])
 
-    def test_engine_load_alone_is_labelled(self):
+    def test_inconclusive_memory_names_no_adapter(self):
         import gpu_info
+        # Like the stock gameplay runs of the final M0 run: Krom stopped early
+        # at the C10 exception holding 38.8 MB on NVIDIA, and memory did not
+        # decide (Intel's share was not kept in that record; 21.7 MB is its
+        # share in the frame-time runs). The retest's rule fell back to engine
+        # load and named Intel, so runtime.gpu reported two adapters.
         info = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': []},
+                                 {self.IN: {'3D': [7.28], 'other': {}}, self.NV: {'3D': [1.11], 'other': {}}},
+                                 {self.NV: {'dedicated_mb': 29.4, 'shared_mb': 9.4},
+                                  self.IN: {'dedicated_mb': 0.0, 'shared_mb': 21.7}})
+        self.assertNotIn('render_adapter', info)
+        self.assertEqual(gpu_info.adapter_key(info), 'not identified')
+        text = gpu_info.summary(info)
+        self.assertTrue(text.startswith('GPU not identified: '), text)
+        self.assertIn('Intel(R) Graphics 21.7 MB, 3D 7.28%', text)
+        self.assertIn('no adapter is named', text)
+        # Engine load with no memory counters names nothing either.
+        none = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': []},
                                  {self.IN: {'3D': [35.0], 'other': {}}, self.NV: {'3D': [30.0], 'other': {}}}, {})
-        self.assertEqual(info['render_basis'], '3D engine load only')
-        self.assertIn('not conclusive', gpu_info.summary(info))
-        self.assertEqual(gpu_info.adapter_key(info), 'Intel(R) Graphics (by engine load only)')
-        # Memory that does not single out one adapter is not used either.
-        even = gpu_info.classify({'adapters': self.ADAPTERS, 'errors': []}, {self.NV: {'3D': [30.0], 'other': {}}},
-                                 {self.NV: {'dedicated_mb': 100.0, 'shared_mb': 0.0},
-                                  self.IN: {'dedicated_mb': 0.0, 'shared_mb': 80.0}})
-        self.assertEqual(even['render_basis'], '3D engine load only')
+        self.assertEqual(gpu_info.adapter_key(none), 'not identified')
+
+    def test_runtime_gpu_groups(self):
+        import run_tests
+
+        class Res:
+            def __init__(self):
+                self.cases = []
+
+            def add(self, cid, status, detail, data=None):
+                self.cases.append((cid, status, detail, data))
+        nv = {'alive_throughout': True, 'render_adapter': 'NVIDIA GeForce RTX 5070 Laptop GPU',
+              'render_basis': 'memory', 'render_memory_mb': 156.6, 'render_3d_utilisation': 65.9, 'errors': []}
+        unknown = {'alive_throughout': True, 'errors': [], 'per_adapter': []}
+        ended = {'alive_throughout': False, 'errors': []}
+        reports = {'fuzion': {'perf_lights_1': {'run': {'kind': 'krom', 'gpu': nv}},
+                              'lit_states': {'run': {'kind': 'krom', 'gpu': ended}}},
+                   'stock': {'perf_lights_1': {'run': {'kind': 'krom', 'gpu': nv}},
+                             'gameplay_forward': {'run': {'kind': 'krom', 'gpu': unknown}}}}
+        res = Res()
+        run_tests.check_gpu(res, reports)
+        cid, status, text, data = res.cases[0]
+        self.assertEqual((cid, status), ('runtime.gpu', 'info'))
+        self.assertTrue(text.startswith('Krom rendered on NVIDIA GeForce RTX 5070 Laptop GPU in every run where '
+                                        'the adapter was identified'), text)
+        self.assertEqual(data['by_adapter']['not identified'], ['stock/gameplay_forward'])
 
     def test_summary(self):
         import gpu_info

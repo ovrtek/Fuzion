@@ -828,13 +828,11 @@ def check_gpu(res, reports):
     text = '; '.join(f'{key}: {len(runs)} runs ({", ".join(sorted(runs)[:6])}{" ..." if len(runs) > 6 else ""})'
                      for key, runs in sorted(groups.items()))
     if len(identified) > 1:
-        text = 'Krom did not render on the same adapter in every sampled run: ' + text
+        text = 'Krom did not render on the same adapter in every run where it was identified: ' + text
     elif identified:
-        text = f'Krom rendered on {identified[0]} in every sampled run: ' + text
-    hybrid = sorted({d.split('frames shown through ', 1)[1].split(',')[0] for d in details.values()
-                     if 'frames shown through ' in d})
-    if hybrid:
-        text += f'. Frames are shown through {", ".join(hybrid)}, which drives the display (hybrid graphics)'
+        text = f'Krom rendered on {identified[0]} in every run where the adapter was identified: ' + text
+    else:
+        text = 'The rendering adapter was not identified in any run: ' + text
     res.add('runtime.gpu', 'info', text, data={'by_adapter': groups, 'runs': details})
 
 
