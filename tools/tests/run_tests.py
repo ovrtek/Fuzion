@@ -879,7 +879,8 @@ def write_markdown(path, summary, res):
         f"- Blender build: {summary['blender']['version_string']} "
         f"({'Goo Engine' if summary['blender']['goo'] else 'no Goo Engine nodes'})",
         f"- Stock SDK copy: {summary.get('stock_sdk') or 'not used'}",
-        f"- Fuzion SDK: {summary['fuzion_sdk']} (Fuzion commit {summary.get('fuzion_commit')})",
+        f"- Test code: Fuzion checkout {summary.get('checkout_commit') or 'unknown'}",
+        f"- Fuzion SDK: {summary['fuzion_sdk']} (built from Fuzion commit {summary.get('fuzion_commit')})",
         f"- Phases: {', '.join(summary['phases'])}; target {summary['target']}; "
         f"compile {summary['compile']}; run {summary['run']}; headless {summary.get('headless')}"
         f"{' (stand-in shader/image tools)' if summary.get('stand_in_tools') else ''}; world probes "
@@ -900,6 +901,22 @@ def write_markdown(path, summary, res):
 
 
 # --------------------------------------------------------------------------
+def checkout_commit():
+    """The commit of this Fuzion checkout (the test code that ran), with
+    '-dirty' when tracked files differ from it; None outside git."""
+    repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        head = subprocess.run(['git', '-C', repo, 'rev-parse', 'HEAD'], capture_output=True,
+                              text=True, timeout=30)
+        if head.returncode != 0:
+            return None
+        dirty = subprocess.run(['git', '-C', repo, 'status', '--porcelain', '--untracked-files=no'],
+                               capture_output=True, text=True, timeout=60)
+        return head.stdout.strip() + ('-dirty' if dirty.stdout.strip() else '')
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group()
@@ -1017,6 +1034,7 @@ def main(argv=None):
         'stock_sdk': stock_sdk,
         'fuzion_sdk': fuzion_sdk,
         'fuzion_commit': info.get('fuzion_commit'),
+        'checkout_commit': checkout_commit(),
         'phases': phases,
         'target': args.target,
         'compile': args.compile,

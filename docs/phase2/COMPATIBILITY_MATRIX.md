@@ -1,4 +1,4 @@
-# Fuzion Engine — compatibility matrix (revised after Phase 2 and the Windows test runs)
+# Fuzion Engine — compatibility matrix (revised after the Phase 2 Windows validation)
 
 This revision replaces the planning matrix in the Phase 1 report (§7). It covers:
 
@@ -31,12 +31,13 @@ implemented*, with its planned phase.
 | **P** (parity) | Compared with a Goo Engine 4.4.3 render of the same scene (`tools/parity`). |
 | **S** (skinned) | Also verified on an animated, skinned mesh. |
 
-Blender builds used for E and G in Phase 2:
+Builds used in Phase 2:
 
-- `bpy` 4.4.0 and 4.5.17 (Python modules from PyPI)
-- Goo Engine's own node GLSL, read from its source tag at commit `745be86`
-
-**No Goo Engine binary was available** (see `STATUS.md`).
+- **E, R and P on your machine:** Goo Engine 4.4.3 on Windows, the Fuzion SDK
+  built from your ArmorySDK-2026-2, Krom on Direct3D 11. Fourth run: 265
+  passed, 0 failed (`docs/phase2/test-results/goo-4.4.3-windows-round4/`).
+- **E, G and H here:** `bpy` 4.4.0 and 4.5.17 (PyPI), Goo Engine's own node
+  GLSL from its source tag at commit `745be86`, Mesa llvmpipe.
 
 ## A. Engine foundation and gameplay (must not regress)
 
@@ -44,45 +45,45 @@ Blender builds used for E and G in Phase 2:
 |---|---|---|---|---|---|---|
 | Armory export stage on Blender/Goo 4.4 | **Implemented (export)** | ✅ | — | — | — | Exports succeed on both SDKs, in every phase, on 4.4.0, 4.5.17 and Goo 4.4.3. Every referenced file is written. Outputs are byte-identical to stock Armory, except for the C2 and C12 fixes. |
 | Armory player UI (play/stop panel) on 4.4 | **Implemented** (C1 fixed) | ✅ | — | — | ⏳ GUI | The headless draw check passes, on your Goo 4.4.3 too. Confirming it visually in Goo's UI needs your machine. |
-| Haxe traits (bundled `SimpleRotateObject`) | Verified headless | ✅ | — | ✅ | ⏳ | Probe check `traits_keyboard` passes in the compiled game. |
-| Logic nodes (On Init, Print, Keyboard, Mouse, Gamepad, Spawn, Apply Impulse, Translate Object, Play Action, Set Scene) | Verified headless | ✅ | — | ✅ | ⏳ | Every logic-node path the probe drives passes in the compiled game. |
-| Keyboard, mouse and gamepad input | Verified headless (injected) | ✅ | — | ✅ | ⏳ | The probe injects input through Iron's own listeners. Physical devices need a manual check. |
-| Character movement | Verified headless | ✅ | — | ✅ | ⏳ | W held → Translate Object on `AV_Rig` (probe check `character_movement`). The AV TEST character controller itself is not yet in the test scene. |
-| Rigid-body physics and collision | Verified headless | ✅ | — | ✅ | ⏳ | `physics_fall` (from the authored height) and `logic_gamepad_impulse` pass. Needed C12 for correct start positions. |
-| Object animation | Verified headless | ✅ | — | ✅ | ⏳ | Probe check `object_animation`. |
-| Skeletal animation and skinning | Verified headless | ✅ | — | ✅ | ⏳ | Bone actions bake with their authored angles (C2 fixed). Probe check `skeletal_animation`. |
-| Slotted actions (Blender 4.4+) | **Implemented (export)** (C2 fixed) | ✅ | — | ✅ | ⏳ | Shared action authored on another rig: baked peak −0.9 rad, as authored. Stock bakes 0.0. |
-| Object placement next to animated rigs | **Fixed in Fuzion (C12)** | ✅ | — | ✅ | ⏳ | Stock exports objects after an animated armature at its last baked frame. Patch 0005. |
-| Object spawning and removal | Verified headless (spawning) | ✅ | — | ✅ | ⏳ | Probe check `logic_keyboard_spawn`. Removal is not yet tested. |
-| Scene transitions | Verified headless | ✅ | — | ✅ | ⏳ | N → Set Scene: the probe instance in Level2 reports. |
+| Haxe traits (bundled `SimpleRotateObject`) | **Verified in Krom** | ✅ | — | ✅ | ✅ | Probe check `traits_keyboard` passes in the compiled game. |
+| Logic nodes (On Init, Print, Keyboard, Mouse, Gamepad, Spawn, Apply Impulse, Translate Object, Play Action, Set Scene) | **Verified in Krom** | ✅ | — | ✅ | ✅ | Every logic-node path the probe drives passes in the compiled game. |
+| Keyboard, mouse and gamepad input | **Verified in Krom** (injected input) | ✅ | — | ✅ | ✅ | The probe injects input through Iron's own listeners, in Krom on your machine. Physical devices need a manual check. |
+| Character movement | **Verified in Krom** | ✅ | — | ✅ | ✅ | W held → Translate Object on `AV_Rig` (probe check `character_movement`). The AV TEST character controller itself is not yet in the test scene. |
+| Rigid-body physics and collision | **Verified in Krom** | ✅ | — | ✅ | ✅ | `physics_fall` (from the authored height) and `logic_gamepad_impulse` pass. Needed C12 for correct start positions. |
+| Object animation | **Verified in Krom** | ✅ | — | ✅ | ✅ | Probe check `object_animation`. |
+| Skeletal animation and skinning | **Verified in Krom** | ✅ | — | ✅ | ✅ | Bone actions bake with their authored angles (C2 fixed). Probe check `skeletal_animation`. |
+| Slotted actions (Blender 4.4+) | **Implemented** (C2 fixed) | ✅ | — | ✅ | ✅ | Shared action authored on another rig: baked peak −0.9 rad, as authored. Stock bakes 0.0. |
+| Object placement next to animated rigs | **Implemented** (C12 fixed) | ✅ | — | ✅ | ✅ | Stock exports objects after an animated armature at its last baked frame. Patch 0005. |
+| Object spawning and removal | **Verified in Krom** (spawning); removal not tested | ✅ | — | ✅ | ✅ | Probe check `logic_keyboard_spawn`. Removal is not yet tested. |
+| Scene transitions | **Verified in Krom** | ✅ | — | ✅ | ✅ | N → Set Scene: the probe instance in Level2 reports. |
 | Runtime audio | Export-only | ✅ | — | — | ⏳ | A speaker with a sound is exported and loaded. No playback check yet. |
-| Enemy AI and navigation | **Not covered yet** | ⏳ | — | ⏳ | ⏳ | Not in the test scene. To be added with navmesh and agents once the Krom baseline runs (STATUS §9). |
-| UI and HUD (Zui / Armory2D canvas) | **Not covered yet** | ⏳ | — | ⏳ | ⏳ | Not in the test scene. To be added, same condition. |
-| Krom desktop build (D4) | **Starts and draws in Krom on Windows; gameplay checks in Krom pending** | — | — | ✅ | ⏳ | Your first run crashed on C10, your second hung on the harness defect H1. In your third run every Fuzion build started with no script exception and the gameplay builds captured a non-black frame; the runs then ended early, most likely from the probe defect H2. Fixed; every Fuzion build starts, draws and passes every check headless (`RUNTIME_ANALYSIS_ROUND4.md`). |
-| Binary scene data (Armory's default) | Verified headless | ✅ | — | ✅ | ⏳ | `gameplay_binary`: every check passes on Fuzion; stock passes too, except physics (C12). |
-| JSON scene data ("Binary Scene Data" off) | **Fixed in Fuzion (C10)** | ✅ | — | ✅ | ⏳ | Stock Iron cannot load it in Krom or HTML5 (C10); the stock headless runs crash with it. Fuzion's start and pass. |
+| Enemy AI and navigation | **Not covered yet** | ⏳ | — | ⏳ | ⏳ | Not in the test scene. To be added with navmesh and agents alongside Phase 3 (STATUS §11). |
+| UI and HUD (Zui / Armory2D canvas) | **Not covered yet** | ⏳ | — | ⏳ | ⏳ | Not in the test scene. To be added alongside Phase 3. |
+| Krom desktop build (D4) | **Implemented** (Windows, Direct3D 11) | ✅ | — | ✅ | ✅ | Fourth run: all four Fuzion phases compile, start, pass every check and quit with exit code 0. Earlier runs hit C10, H1 and H2, all fixed (`RUNTIME_ANALYSIS_ROUND4.md`). Other desktop targets (OpenGL, Vulkan, macOS, Linux) not tested. |
+| Binary scene data (Armory's default) | **Verified in Krom** | ✅ | — | ✅ | ✅ | `gameplay_binary`: every check passes on Fuzion; stock passes too, except physics (C12). |
+| JSON scene data ("Binary Scene Data" off) | **Implemented** (C10 fixed) | ✅ | — | ✅ | ✅ | Stock Iron cannot load it in Krom or HTML5 (C10); the stock headless runs crash with it. Fuzion's start and pass. |
 | HTML5 build | Not tested | ⏳ | — | — | ⏳ | Secondary (D4). The harness accepts `--target html5`. |
-| Frame-time measurement | Ready; measured once on Windows (Twirl: mean 16.64 ms, vsync-limited) | — | — | — | ⏳ | The probe records mean, p50, p95 and max frame times. `run_tests.py` compares stock with Fuzion. |
+| Frame-time measurement | Ready; vsync-limited | — | — | — | ✅ | Fourth run, mean 16.7–16.9 ms and p95 18.9–20.6 ms in every phase; stock and Fuzion `gameplay_binary` within 0.03 ms. Vsync hides rendering cost; Phase 3 adds a vsync-off measurement for lighting features. |
 
 ## B. Armory compatibility issues found in Phase 1
 
 | ID | Issue | Status | Verification |
 |---|---|---|---|
-| C1 | Wrong icon name breaks the play/stop panel on 4.4 | **Fixed**: patch 0001 | Reproduced on stock 4.4.0 (`SEQUENCE_COLOR_01` not found) and fixed in Fuzion. Not applicable on 4.5. E ✅, GUI ⏳ |
-| C2 | Actions bake from the wrong slot, giving frozen poses (4.4, 4.5) | **Fixed**: patch 0002 | Reproduced on stock 4.4.0 and 4.5.17 and fixed in Fuzion. Only that action file changes. E ✅, H ✅, R ⏳ |
+| C1 | Wrong icon name breaks the play/stop panel on 4.4 | **Fixed**: patch 0001 | Reproduced on stock 4.4.0 and Goo 4.4.3 (`SEQUENCE_COLOR_01` not found) and fixed in Fuzion: the panel's draw code runs without the error. Not applicable on 4.5. E ✅, visual check in Goo's UI ⏳ |
+| C2 | Actions bake from the wrong slot, giving frozen poses (4.4, 4.5) | **Fixed**: patch 0002 | Reproduced on stock 4.4.0, 4.5.17 and Goo 4.4.3 and fixed in Fuzion. Only that action file changes. E ✅, H ✅, R ✅ (`skeletal_animation` in Krom) |
 | C3 | Goo's restored EEVEE Legacy settings are ignored | Not implemented | Phase 5 settings mapping |
-| C4 | All 13 Goo nodes rejected | **Partially implemented** | Extension point (patch 0003) plus 1 of 13 nodes (Twirl) |
+| C4 | All 13 Goo nodes rejected | **Partially implemented** | Extension point (patch 0003) plus 1 of 13 nodes (Twirl, validated in Krom) |
 | C5 | Armory chmods SDK binaries and fails if any is missing | Not changed | The harness disables the chmod in its own process. Change Armory only if it causes problems on a complete SDK. |
 | C6 | Stale library paths `iron` and `lib/zui` | **Harmless** (`iron`); `lib/zui` unverified | Armory's khafile adds `<SDK>/iron`, which does not exist in 26.02. Iron is bundled in `armory/Sources/iron`. khamake only adds a nonexistent classpath; your Windows compile succeeded with it. `sdk.iron_source_compiled` now checks where Iron comes from. |
 | C7 | bpy 4.4.0 Diffuse BSDF type name | Not applicable to Goo | — |
 | C8 | One shadowed sun in Armory, many in Goo | Not implemented | Documented. Optional in Phase 5. |
 | C9 | Colour management differs | **Partially implemented** | Parity scenes use Standard view transform with tonemap Off. The Standard → Off mapping is not yet automatic in the exporter. AgX is not implemented. |
-| C10 | JSON scene data crashes Krom and HTML5: `irradianceParsed.irradiance.getFloat32 is not a function` | **Fixed: patch 0004**; Krom confirmation pending | Found by your Windows run, on stock and Fuzion alike. Cause: `Json.parse` gives plain arrays where Iron expects Kha typed arrays. Every typed field fails, not only irradiance. Still present in upstream `main`. Reproduced and fixed by running Iron's own loaders compiled from each SDK. Stock stays XFAIL. See `RUNTIME_FAILURE_ANALYSIS.md`. E ✅, H ✅, R ⏳ |
+| C10 | JSON scene data crashes Krom and HTML5: `irradianceParsed.irradiance.getFloat32 is not a function` | **Fixed: patch 0004** | Found by your Windows run, on stock and Fuzion alike. Cause: `Json.parse` gives plain arrays where Iron expects Kha typed arrays. Every typed field fails, not only irradiance. Still present in upstream `main`. Reproduced and fixed by running Iron's own loaders compiled from each SDK. Stock stays XFAIL. See `RUNTIME_FAILURE_ANALYSIS.md`. E ✅, H ✅, R ✅ (fourth run: stock JSON builds crash in Krom, Fuzion's start and pass every check) |
 | C11 | Test harness on Windows: empty Krom log (Kinc's `WriteConsoleW`), `stderr.txt` written into SDK copies, timeouts hiding exceptions | **Fixed in the harness** | Krom runs in a per-phase `krom-cwd`. The probe writes everything the game logs to its own log. Exceptions are reported. Your second run used it: no `stderr.txt` in the SDK copies. |
-| C12 | Objects exported after an animated armature are written at its last baked frame (rigid bodies, animated or constrained objects start in the wrong place) | **Fixed: patch 0005**; Krom confirmation pending | Found through your second run. `write_bone_matrices()` steps the scene frame; stock restores it only after the whole scene. Test scene: a box authored at z = 4 is exported at z = 0.94 by stock and at 4 by Fuzion. Reproduced and fixed in every gameplay phase, on 4.4.0 and 4.5.17; affects AV TEST on the original SDK. Stock physics check stays XFAIL. See `RUNTIME_ANALYSIS_ROUND3.md` §4. E ✅, H ✅, R ⏳ |
-| C13 | *(Stock Kha/Kinc, Direct3D 11.)* `kha.Image.getPixels()` on a render target allocates `width × 4` bytes per row, but Kinc's Direct3D 11 read copies the driver's padded `RowPitch` per row. When the driver pads, the copy overruns the buffer and corrupts Krom's heap; Krom crashes later with no script exception. Affects the stock logic nodes Get Image Color, Write Image and Draw To Image. | **Identified; not fixed in the SDK**; confirmation on your GPU pending | Found through your third run (see H2). Traced in the Kha, armorcore and Kinc sources Kha pins; reproduced under the headless runner's Direct3D 11 model. OpenGL builds are not affected. Your next run measures your GPU's row size. Fix options (Kha patch 0006 recommended) in `RUNTIME_ANALYSIS_ROUND4.md` §5. |
+| C12 | Objects exported after an animated armature are written at its last baked frame (rigid bodies, animated or constrained objects start in the wrong place) | **Fixed: patch 0005** | Found through your second run. `write_bone_matrices()` steps the scene frame; stock restores it only after the whole scene. Test scene: a box authored at z = 4 is exported at z = 0.94 by stock and at 4 by Fuzion. Reproduced and fixed in every gameplay phase, on 4.4.0 and 4.5.17; affects AV TEST on the original SDK. Stock physics check stays XFAIL. See `RUNTIME_ANALYSIS_ROUND3.md` §4. E ✅, H ✅, R ✅ (`physics_fall` in Krom) |
+| C13 | *(Stock Kha/Kinc, Direct3D 11.)* `kha.Image.getPixels()` on a render target allocates `width × 4` bytes per row, but Kinc's Direct3D 11 read copies the driver's padded `RowPitch` per row. When the driver pads, the copy overruns the buffer and corrupts Krom's heap; Krom crashes later with no script exception. Affects the stock logic nodes Get Image Color, Write Image and Draw To Image. | **Confirmed on your GPU; outstanding (not fixed in the SDK)** | Found through your third run (see H2). Traced in the Kha, armorcore and Kinc sources Kha pins; reproduced under the headless runner's Direct3D 11 model. **Fourth run:** your driver copies 128 bytes per row for a 4-pixel-wide target (16 tight), so any render-target width whose `width × 4` is not a multiple of 128 overruns. OpenGL builds are not affected. Fix options (Kha patch 0006 recommended) in `RUNTIME_ANALYSIS_ROUND4.md` §5. |
 | H1 | *(Harness defect, not Armory.)* The test harness exported without Armory's build guard, so Armory's shader-cache invalidation deleted the exported material shader data and world shaders. Games hung while loading; the Twirl game drew nothing. | **Fixed in the harness** | Armory's own Play, Build and Publish set the guard, so AV TEST was not affected. New checks: every referenced file exists after export; headless runs report missing files and whether the render path draws. See `RUNTIME_ANALYSIS_ROUND3.md` §2–3. |
-| H2 | *(Probe defect, not Armory.)* Round 3 added a read-back self-test to the test probe that read a 4×4 render target with `getPixels()`, which triggers C13 (a 960-byte overrun with 256-byte rows). Krom then died without a script exception: the gameplay runs before the mouse step, the Twirl and stock binary runs before writing the capture. | **Fixed in the probe and harness**; confirmation pending | The probe now reads render targets into buffers with room for any padding, measures Krom's row size, and writes a progress file. The harness decodes Krom's exit code, lists every probe check with how far the run got, and has a new step that fails unless Krom quit by itself. The headless runner models Direct3D 11's padded rows. See `RUNTIME_ANALYSIS_ROUND4.md`. |
+| H2 | *(Probe defect, not Armory.)* Round 3 added a read-back self-test to the test probe that read a 4×4 render target with `getPixels()`, which triggers C13 (448 bytes past the buffer with your driver's 128-byte rows). Krom then died without a script exception: the gameplay runs before the mouse step, the Twirl and stock binary runs before writing the capture. | **Fixed in the probe and harness; confirmed** | Fourth run: every Krom run reaches its end and quits with exit code 0. The probe now reads render targets into buffers with room for any padding, measures Krom's row size, and writes a progress file. The harness decodes Krom's exit code, lists every probe check with how far the run got, and has a new step that fails unless Krom quit by itself. The headless runner models Direct3D 11's padded rows. See `RUNTIME_ANALYSIS_ROUND4.md`. |
 
 Other findings:
 
@@ -112,7 +113,7 @@ Other findings:
 
 | Node | Status | E | G | R | P | S | Remaining work | Phase | Exact-parity outlook |
 |---|---|---|---|---|---|---|---|---|---|
-| **Twirl** (`TWIRL`) | **Partially implemented** | ✅ | ✅ | ⏳ | ⏳ | ⏳ | Krom runtime capture and its comparison with the analytic image and the Goo render. Done: export of the real Goo 4.4.3 node on your machine (here a stand-in node with the same sockets); the compiled game starts and draws headless. Your second run's black capture was H1 (missing world shaders), not Twirl. | 0.1 (done early as the architecture test) | Exact: 512×512 pixels identical to Goo's own node GLSL on the same GPU |
+| **Twirl** (`TWIRL`) | **Implemented** | ✅ | ✅ | ✅ | ✅ | — | None for Krom. HTML5 untested (D4). Skinned variant not applicable: a pure UV function. Fourth run: the Krom capture (Direct3D 11, 512×512), the Goo Engine 4.4.3 render and the analytic reference are 100% identical (ΔE_OK 0, SSIM 1.0). | 0.1 (done early as the architecture test) | **Exact, measured** |
 | Hex Grid Texture (`TEX_HEXAGON`) | Not implemented | | | | | | Port; match Blender's hash functions | 0.3 | Exact if hashes match |
 | Water Ripples (`WATER_RIPPLES`) | Not implemented | | | | | | Port; map animated Time to a runtime uniform | 0.3 | Exact maths; animation mapping needed |
 | SDF Primitive (`SDF_PRIMITIVE`) | Not implemented | | | | | | Port from the MIT originals (44 primitives) | 0.3 | Exact |
@@ -196,4 +197,4 @@ supports. On 4.4.0: 66 accepted, 2 accepted with warnings, 26 unsupported.
 | Skinned and animated meshes with NPR materials | Not implemented | Every lit-node and depth feature needs a skinned test variant (S column) |
 | Animated node inputs (keyframes or drivers on node sockets) | Not implemented | Needed for Water Ripples Time and similar; phase 0.3 |
 | Forward NPR pass in deferred projects (D1) | Not implemented | Phase 0.2 |
-| Direct support for Goo materials (no manual shader recreation) | **Architecture in place** | The extension point routes Goo node types to Fuzion parsers. Twirl is the first. |
+| Direct support for Goo materials (no manual shader recreation) | **Architecture in place and validated** | The extension point routes Goo node types to Fuzion parsers. Twirl is the first, with exact parity in Krom. |
