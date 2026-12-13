@@ -706,6 +706,32 @@ Design for M2, from the sources:
   draws both sides. M2 adds a frame-time scene (lit-node meshes, Backface
   Culling on and off) and reports the difference.
 
+**D15 shadow behaviour approved (13 December 2026).** For lit-node (Goo-node)
+materials, Fuzion reproduces Goo:
+
+- camera pass (mesh and `fz_forward` contexts): the authored Backface
+  Culling setting decides;
+- shadow pass: both sides drawn, whatever Backface Culling says.
+
+Stock Armory materials keep their existing behaviour, and Goo-free projects,
+AV TEST included, stay unchanged (identity scenes).
+
+**M2 tests for D15**, each in forward and deferred projects:
+
+| Scene | Content | Checks |
+|---|---|---|
+| open mesh | An open lit-node mesh (no cap), Backface Culling off and on, under a shadowed sun and a shadowed point or spot light | Export: context cull modes as above; Krom vs Goo, camera view and shadows |
+| closed mesh | A closed lit-node mesh, Backface Culling off and on | Same; the shadow should not change with the setting, in Goo or Krom |
+| mixed | Lit-node and stock materials in one scene, both settings, each casting onto the other | Stock materials' contexts byte-identical to stock Armory; lit-node materials as above; Krom vs Goo |
+
+- **Goo vs Krom shadow comparisons:** `krom_vs_goo` with side-by-side
+  images for every state. Shadow edges keep the M2 `lit_shadows` tolerances
+  (PCF vs EEVEE filtering); the shadow's presence and shape must match.
+- **Performance:** frame times (VSync off, the RTX 5070 Laptop GPU as in M0)
+  for the same scene with Backface Culling on and off, forward and
+  deferred, reporting the camera-pass and shadow-pass difference separately
+  where the probe can time them, and the total otherwise.
+
 ---
 
 ## 10. Risks

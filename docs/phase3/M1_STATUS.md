@@ -231,7 +231,8 @@ the same cap. Consequences:
    before M2's shadow work.
 4. Then M2, after M1 passes on Windows: Shader Info (five outputs), Toon
    BSDF, per-node light groups, D13 option (a) as SDK patch 0011, and the
-   Backface Culling mapping (D15).
+   Backface Culling mapping with Goo's two-sided shadows (D15, approved
+   with its shadow behaviour; tests in plan §9.2).
 
 ## 9. First Windows run and retest fixes
 
