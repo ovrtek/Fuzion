@@ -1,0 +1,1293 @@
+{
+  "phase": "materials",
+  "blender": {
+    "version_string": "4.4.0",
+    "version": [
+      4,
+      4,
+      0
+    ],
+    "build_hash": "05377985c527",
+    "build_date": "2025-03-18",
+    "background": true,
+    "is_goo_engine": false
+  },
+  "sdk": "/home/user/src/armory_legacy-26.02",
+  "steps": [
+    {
+      "step": "static icon check",
+      "ok": true,
+      "detail": "2 icon literal(s) not defined in this Blender build",
+      "t": 0.02
+    },
+    {
+      "step": "register Armory add-on",
+      "ok": true,
+      "detail": null,
+      "t": 0.2
+    },
+    {
+      "step": "build + save test scene",
+      "ok": true,
+      "detail": "/home/user/src/baseline-bpy440/materials/project/fuzion_baseline.blend",
+      "t": 0.25
+    },
+    {
+      "step": "Armory export_data",
+      "ok": true,
+      "detail": "attempt 1",
+      "t": 1.69
+    }
+  ],
+  "warnings": [
+    {
+      "material": "cov_ShaderNodeAmbientOcclusion",
+      "text": "Node tree \"cov_ShaderNodeAmbientOcclusion\": material node type AMBIENT_OCCLUSION not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBackground",
+      "text": "Node tree \"cov_ShaderNodeBackground\": material node type BACKGROUND not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBevel",
+      "text": "Node tree \"cov_ShaderNodeBevel\": material node type BEVEL not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfDiffuse",
+      "text": "Node tree \"cov_ShaderNodeBsdfDiffuse\": material node type DIFFUSE_BSDF not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfHair",
+      "text": "Node tree \"cov_ShaderNodeBsdfHair\": material node type BSDF_HAIR not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfHairPrincipled",
+      "text": "Node tree \"cov_ShaderNodeBsdfHairPrincipled\": material node type BSDF_HAIR_PRINCIPLED not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfMetallic",
+      "text": "Node tree \"cov_ShaderNodeBsdfMetallic\": material node type BSDF_METALLIC not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfRayPortal",
+      "text": "Node tree \"cov_ShaderNodeBsdfRayPortal\": material node type BSDF_RAY_PORTAL not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfRefraction",
+      "text": "Node tree \"cov_ShaderNodeBsdfRefraction\": material node type BSDF_REFRACTION not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfRefraction",
+      "text": "Node tree \"cov_ShaderNodeBsdfRefraction\": material node type BSDF_REFRACTION not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfRefraction",
+      "text": "Node tree \"cov_ShaderNodeBsdfRefraction\": material node type BSDF_REFRACTION not supported"
+    },
+    {
+      "material": "cov_ShaderNodeBsdfToon",
+      "text": "Node tree \"cov_ShaderNodeBsdfToon\": material node type BSDF_TOON not supported"
+    },
+    {
+      "material": "cov_ShaderNodeEeveeSpecular",
+      "text": "Node tree \"cov_ShaderNodeEeveeSpecular\": material node type EEVEE_SPECULAR not supported"
+    },
+    {
+      "material": "cov_ShaderNodeFloatCurve",
+      "text": "Node tree \"cov_ShaderNodeFloatCurve\": material node type CURVE_FLOAT not supported"
+    },
+    {
+      "material": "cov_ShaderNodeMixRGB",
+      "text": "Node tree \"cov_ShaderNodeMixRGB\": material node type MIX_RGB not supported"
+    },
+    {
+      "material": "cov_ShaderNodePointInfo",
+      "text": "Node tree \"cov_ShaderNodePointInfo\": material node type POINT_INFO not supported"
+    },
+    {
+      "material": "cov_ShaderNodeShaderToRGB",
+      "text": "Node tree \"cov_ShaderNodeShaderToRGB\": material node type SHADERTORGB not supported"
+    },
+    {
+      "material": "cov_ShaderNodeSqueeze",
+      "text": "Node tree \"cov_ShaderNodeSqueeze\": material node type SQUEEZE not supported"
+    },
+    {
+      "material": "cov_ShaderNodeTexEnvironment",
+      "text": "Environment Texture node is not supported for object node trees, using default value"
+    },
+    {
+      "material": "cov_ShaderNodeTexGabor",
+      "text": "Node tree \"cov_ShaderNodeTexGabor\": material node type TEX_GABOR not supported"
+    },
+    {
+      "material": "cov_ShaderNodeTexIES",
+      "text": "Node tree \"cov_ShaderNodeTexIES\": material node type TEX_IES not supported"
+    },
+    {
+      "material": "cov_ShaderNodeTexVoronoi",
+      "text": "Input \"Exponent\" not found on node \"Voronoi Texture\", returning default 1.0"
+    },
+    {
+      "material": "cov_ShaderNodeTexWhiteNoise",
+      "text": "Node tree \"cov_ShaderNodeTexWhiteNoise\": material node type TEX_WHITE_NOISE not supported"
+    },
+    {
+      "material": "cov_ShaderNodeUVAlongStroke",
+      "text": "Node tree \"cov_ShaderNodeUVAlongStroke\": material node type UVALONGSTROKE not supported"
+    },
+    {
+      "material": "cov_ShaderNodeVectorDisplacement",
+      "text": "Node tree \"cov_ShaderNodeVectorDisplacement\": material node type VECTOR_DISPLACEMENT not supported"
+    },
+    {
+      "material": "cov_ShaderNodeVectorRotate",
+      "text": "Input \"Rotation\" not found on node \"Vector Rotate\", returning default None"
+    },
+    {
+      "material": "cov_ShaderNodeVolumeAbsorption",
+      "text": "Node tree \"cov_ShaderNodeVolumeAbsorption\": material node type VOLUME_ABSORPTION not supported"
+    },
+    {
+      "material": "cov_ShaderNodeVolumeInfo",
+      "text": "Node tree \"cov_ShaderNodeVolumeInfo\": material node type VOLUME_INFO not supported"
+    },
+    {
+      "material": "cov_ShaderNodeVolumePrincipled",
+      "text": "Node tree \"cov_ShaderNodeVolumePrincipled\": material node type PRINCIPLED_VOLUME not supported"
+    },
+    {
+      "material": "cov_ShaderNodeVolumeScatter",
+      "text": "Node tree \"cov_ShaderNodeVolumeScatter\": material node type VOLUME_SCATTER not supported"
+    }
+  ],
+  "errors": [],
+  "missing_icons": [
+    {
+      "file": "armory/blender/arm/props_ui.py",
+      "line": 774,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\")"
+    },
+    {
+      "file": "armory/blender/arm/props_ui.py",
+      "line": 1452,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\", text=\"\")"
+    }
+  ],
+  "notes": [
+    "armory.apply_unix_permissions disabled by harness (no SDK permission changes)",
+    "world irradiance/radiance probes disabled (--skip-world-probes)"
+  ],
+  "node_types": {
+    "ShaderNode": {
+      "status": "cannot_instantiate",
+      "detail": "Error: Node type ShaderNode undefined\n"
+    },
+    "ShaderNodeAddShader": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "ADD_SHADER",
+      "material": "cov_ShaderNodeAddShader",
+      "goo_only": false
+    },
+    "ShaderNodeAmbientOcclusion": {
+      "status": "unsupported",
+      "wired": "emission<-Color",
+      "node_type": "AMBIENT_OCCLUSION",
+      "material": "cov_ShaderNodeAmbientOcclusion",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeAmbientOcclusion\": material node type AMBIENT_OCCLUSION not supported"
+      ]
+    },
+    "ShaderNodeAttribute": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "ATTRIBUTE",
+      "material": "cov_ShaderNodeAttribute",
+      "goo_only": false
+    },
+    "ShaderNodeBackground": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "BACKGROUND",
+      "material": "cov_ShaderNodeBackground",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBackground\": material node type BACKGROUND not supported"
+      ]
+    },
+    "ShaderNodeBevel": {
+      "status": "unsupported",
+      "wired": "emission<-Normal",
+      "node_type": "BEVEL",
+      "material": "cov_ShaderNodeBevel",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBevel\": material node type BEVEL not supported"
+      ]
+    },
+    "ShaderNodeBlackbody": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "BLACKBODY",
+      "material": "cov_ShaderNodeBlackbody",
+      "goo_only": false
+    },
+    "ShaderNodeBrightContrast": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "BRIGHTCONTRAST",
+      "material": "cov_ShaderNodeBrightContrast",
+      "goo_only": false
+    },
+    "ShaderNodeBsdfAnisotropic": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "BSDF_GLOSSY",
+      "material": "cov_ShaderNodeBsdfAnisotropic",
+      "goo_only": false
+    },
+    "ShaderNodeBsdfDiffuse": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "DIFFUSE_BSDF",
+      "material": "cov_ShaderNodeBsdfDiffuse",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBsdfDiffuse\": material node type DIFFUSE_BSDF not supported"
+      ]
+    },
+    "ShaderNodeBsdfGlass": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "BSDF_GLASS",
+      "material": "cov_ShaderNodeBsdfGlass",
+      "goo_only": false
+    },
+    "ShaderNodeBsdfHair": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "BSDF_HAIR",
+      "material": "cov_ShaderNodeBsdfHair",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBsdfHair\": material node type BSDF_HAIR not supported"
+      ]
+    },
+    "ShaderNodeBsdfHairPrincipled": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "BSDF_HAIR_PRINCIPLED",
+      "material": "cov_ShaderNodeBsdfHairPrincipled",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBsdfHairPrincipled\": material node type BSDF_HAIR_PRINCIPLED not supported"
+      ]
+    },
+    "ShaderNodeBsdfMetallic": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "BSDF_METALLIC",
+      "material": "cov_ShaderNodeBsdfMetallic",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBsdfMetallic\": material node type BSDF_METALLIC not supported"
+      ]
+    },
+    "ShaderNodeBsdfPrincipled": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "BSDF_PRINCIPLED",
+      "material": "cov_ShaderNodeBsdfPrincipled",
+      "goo_only": false
+    },
+    "ShaderNodeBsdfRayPortal": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "BSDF_RAY_PORTAL",
+      "material": "cov_ShaderNodeBsdfRayPortal",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBsdfRayPortal\": material node type BSDF_RAY_PORTAL not supported"
+      ]
+    },
+    "ShaderNodeBsdfRefraction": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "BSDF_REFRACTION",
+      "material": "cov_ShaderNodeBsdfRefraction",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBsdfRefraction\": material node type BSDF_REFRACTION not supported",
+        "Node tree \"cov_ShaderNodeBsdfRefraction\": material node type BSDF_REFRACTION not supported",
+        "Node tree \"cov_ShaderNodeBsdfRefraction\": material node type BSDF_REFRACTION not supported"
+      ]
+    },
+    "ShaderNodeBsdfSheen": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "BSDF_SHEEN",
+      "material": "cov_ShaderNodeBsdfSheen",
+      "goo_only": false
+    },
+    "ShaderNodeBsdfToon": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "BSDF_TOON",
+      "material": "cov_ShaderNodeBsdfToon",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeBsdfToon\": material node type BSDF_TOON not supported"
+      ]
+    },
+    "ShaderNodeBsdfTranslucent": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "BSDF_TRANSLUCENT",
+      "material": "cov_ShaderNodeBsdfTranslucent",
+      "goo_only": false
+    },
+    "ShaderNodeBsdfTransparent": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "BSDF_TRANSPARENT",
+      "material": "cov_ShaderNodeBsdfTransparent",
+      "goo_only": false
+    },
+    "ShaderNodeBump": {
+      "status": "accepted",
+      "wired": "emission<-Normal",
+      "node_type": "BUMP",
+      "material": "cov_ShaderNodeBump",
+      "goo_only": false
+    },
+    "ShaderNodeCameraData": {
+      "status": "accepted",
+      "wired": "emission<-View Vector",
+      "node_type": "CAMERA",
+      "material": "cov_ShaderNodeCameraData",
+      "goo_only": false
+    },
+    "ShaderNodeClamp": {
+      "status": "accepted",
+      "wired": "emission<-Result",
+      "node_type": "CLAMP",
+      "material": "cov_ShaderNodeClamp",
+      "goo_only": false
+    },
+    "ShaderNodeCombineColor": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "COMBINE_COLOR",
+      "material": "cov_ShaderNodeCombineColor",
+      "goo_only": false
+    },
+    "ShaderNodeCombineHSV": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "COMBHSV",
+      "material": "cov_ShaderNodeCombineHSV",
+      "goo_only": false
+    },
+    "ShaderNodeCombineRGB": {
+      "status": "accepted",
+      "wired": "emission<-Image",
+      "node_type": "COMBRGB",
+      "material": "cov_ShaderNodeCombineRGB",
+      "goo_only": false
+    },
+    "ShaderNodeCombineXYZ": {
+      "status": "accepted",
+      "wired": "emission<-Vector",
+      "node_type": "COMBXYZ",
+      "material": "cov_ShaderNodeCombineXYZ",
+      "goo_only": false
+    },
+    "ShaderNodeDisplacement": {
+      "status": "accepted",
+      "wired": "emission<-Displacement",
+      "node_type": "DISPLACEMENT",
+      "material": "cov_ShaderNodeDisplacement",
+      "goo_only": false
+    },
+    "ShaderNodeEeveeSpecular": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "EEVEE_SPECULAR",
+      "material": "cov_ShaderNodeEeveeSpecular",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeEeveeSpecular\": material node type EEVEE_SPECULAR not supported"
+      ]
+    },
+    "ShaderNodeEmission": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "EMISSION",
+      "material": "cov_ShaderNodeEmission",
+      "goo_only": false
+    },
+    "ShaderNodeFloatCurve": {
+      "status": "unsupported",
+      "wired": "emission<-Value",
+      "node_type": "CURVE_FLOAT",
+      "material": "cov_ShaderNodeFloatCurve",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeFloatCurve\": material node type CURVE_FLOAT not supported"
+      ]
+    },
+    "ShaderNodeFresnel": {
+      "status": "accepted",
+      "wired": "emission<-Fac",
+      "node_type": "FRESNEL",
+      "material": "cov_ShaderNodeFresnel",
+      "goo_only": false
+    },
+    "ShaderNodeGamma": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "GAMMA",
+      "material": "cov_ShaderNodeGamma",
+      "goo_only": false
+    },
+    "ShaderNodeHairInfo": {
+      "status": "accepted",
+      "wired": "emission<-Is Strand",
+      "node_type": "HAIR_INFO",
+      "material": "cov_ShaderNodeHairInfo",
+      "goo_only": false
+    },
+    "ShaderNodeHoldout": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "HOLDOUT",
+      "material": "cov_ShaderNodeHoldout",
+      "goo_only": false
+    },
+    "ShaderNodeHueSaturation": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "HUE_SAT",
+      "material": "cov_ShaderNodeHueSaturation",
+      "goo_only": false
+    },
+    "ShaderNodeInvert": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "INVERT",
+      "material": "cov_ShaderNodeInvert",
+      "goo_only": false
+    },
+    "ShaderNodeLayerWeight": {
+      "status": "accepted",
+      "wired": "emission<-Fresnel",
+      "node_type": "LAYER_WEIGHT",
+      "material": "cov_ShaderNodeLayerWeight",
+      "goo_only": false
+    },
+    "ShaderNodeLightFalloff": {
+      "status": "accepted",
+      "wired": "emission<-Quadratic",
+      "node_type": "LIGHT_FALLOFF",
+      "material": "cov_ShaderNodeLightFalloff",
+      "goo_only": false
+    },
+    "ShaderNodeLightPath": {
+      "status": "accepted",
+      "wired": "emission<-Is Camera Ray",
+      "node_type": "LIGHT_PATH",
+      "material": "cov_ShaderNodeLightPath",
+      "goo_only": false
+    },
+    "ShaderNodeMapRange": {
+      "status": "accepted",
+      "wired": "emission<-Result",
+      "node_type": "MAP_RANGE",
+      "material": "cov_ShaderNodeMapRange",
+      "goo_only": false
+    },
+    "ShaderNodeMapping": {
+      "status": "accepted",
+      "wired": "emission<-Vector",
+      "node_type": "MAPPING",
+      "material": "cov_ShaderNodeMapping",
+      "goo_only": false
+    },
+    "ShaderNodeMath": {
+      "status": "accepted",
+      "wired": "emission<-Value",
+      "node_type": "MATH",
+      "material": "cov_ShaderNodeMath",
+      "goo_only": false
+    },
+    "ShaderNodeMix": {
+      "status": "accepted",
+      "wired": "emission<-Result",
+      "node_type": "MIX",
+      "material": "cov_ShaderNodeMix",
+      "goo_only": false
+    },
+    "ShaderNodeMixRGB": {
+      "status": "unsupported",
+      "wired": "emission<-Color",
+      "node_type": "MIX_RGB",
+      "material": "cov_ShaderNodeMixRGB",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeMixRGB\": material node type MIX_RGB not supported"
+      ]
+    },
+    "ShaderNodeMixShader": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "MIX_SHADER",
+      "material": "cov_ShaderNodeMixShader",
+      "goo_only": false
+    },
+    "ShaderNodeNewGeometry": {
+      "status": "accepted",
+      "wired": "emission<-Position",
+      "node_type": "NEW_GEOMETRY",
+      "material": "cov_ShaderNodeNewGeometry",
+      "goo_only": false
+    },
+    "ShaderNodeNormal": {
+      "status": "accepted",
+      "wired": "emission<-Normal",
+      "node_type": "NORMAL",
+      "material": "cov_ShaderNodeNormal",
+      "goo_only": false
+    },
+    "ShaderNodeNormalMap": {
+      "status": "accepted",
+      "wired": "emission<-Normal",
+      "node_type": "NORMAL_MAP",
+      "material": "cov_ShaderNodeNormalMap",
+      "goo_only": false
+    },
+    "ShaderNodeObjectInfo": {
+      "status": "accepted",
+      "wired": "emission<-Location",
+      "node_type": "OBJECT_INFO",
+      "material": "cov_ShaderNodeObjectInfo",
+      "goo_only": false
+    },
+    "ShaderNodeParticleInfo": {
+      "status": "accepted",
+      "wired": "emission<-Index",
+      "node_type": "PARTICLE_INFO",
+      "material": "cov_ShaderNodeParticleInfo",
+      "goo_only": false
+    },
+    "ShaderNodePointInfo": {
+      "status": "unsupported",
+      "wired": "emission<-Position",
+      "node_type": "POINT_INFO",
+      "material": "cov_ShaderNodePointInfo",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodePointInfo\": material node type POINT_INFO not supported"
+      ]
+    },
+    "ShaderNodeRGB": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "RGB",
+      "material": "cov_ShaderNodeRGB",
+      "goo_only": false
+    },
+    "ShaderNodeRGBCurve": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "CURVE_RGB",
+      "material": "cov_ShaderNodeRGBCurve",
+      "goo_only": false
+    },
+    "ShaderNodeRGBToBW": {
+      "status": "accepted",
+      "wired": "emission<-Val",
+      "node_type": "RGBTOBW",
+      "material": "cov_ShaderNodeRGBToBW",
+      "goo_only": false
+    },
+    "ShaderNodeScript": {
+      "status": "no_outputs"
+    },
+    "ShaderNodeSeparateColor": {
+      "status": "accepted",
+      "wired": "emission<-Red",
+      "node_type": "SEPARATE_COLOR",
+      "material": "cov_ShaderNodeSeparateColor",
+      "goo_only": false
+    },
+    "ShaderNodeSeparateHSV": {
+      "status": "accepted",
+      "wired": "emission<-H",
+      "node_type": "SEPHSV",
+      "material": "cov_ShaderNodeSeparateHSV",
+      "goo_only": false
+    },
+    "ShaderNodeSeparateRGB": {
+      "status": "accepted",
+      "wired": "emission<-R",
+      "node_type": "SEPRGB",
+      "material": "cov_ShaderNodeSeparateRGB",
+      "goo_only": false
+    },
+    "ShaderNodeSeparateXYZ": {
+      "status": "accepted",
+      "wired": "emission<-X",
+      "node_type": "SEPXYZ",
+      "material": "cov_ShaderNodeSeparateXYZ",
+      "goo_only": false
+    },
+    "ShaderNodeShaderToRGB": {
+      "status": "unsupported",
+      "wired": "emission<-Color (diffuse->shader input)",
+      "node_type": "SHADERTORGB",
+      "material": "cov_ShaderNodeShaderToRGB",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeShaderToRGB\": material node type SHADERTORGB not supported"
+      ]
+    },
+    "ShaderNodeSqueeze": {
+      "status": "unsupported",
+      "wired": "emission<-Value",
+      "node_type": "SQUEEZE",
+      "material": "cov_ShaderNodeSqueeze",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeSqueeze\": material node type SQUEEZE not supported"
+      ]
+    },
+    "ShaderNodeSubsurfaceScattering": {
+      "status": "accepted",
+      "wired": "surface",
+      "node_type": "SUBSURFACE_SCATTERING",
+      "material": "cov_ShaderNodeSubsurfaceScattering",
+      "goo_only": false
+    },
+    "ShaderNodeTangent": {
+      "status": "accepted",
+      "wired": "emission<-Tangent",
+      "node_type": "TANGENT",
+      "material": "cov_ShaderNodeTangent",
+      "goo_only": false
+    },
+    "ShaderNodeTexBrick": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_BRICK",
+      "material": "cov_ShaderNodeTexBrick",
+      "goo_only": false
+    },
+    "ShaderNodeTexChecker": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_CHECKER",
+      "material": "cov_ShaderNodeTexChecker",
+      "goo_only": false
+    },
+    "ShaderNodeTexCoord": {
+      "status": "accepted",
+      "wired": "emission<-Generated",
+      "node_type": "TEX_COORD",
+      "material": "cov_ShaderNodeTexCoord",
+      "goo_only": false
+    },
+    "ShaderNodeTexEnvironment": {
+      "status": "unsupported",
+      "wired": "emission<-Color",
+      "node_type": "TEX_ENVIRONMENT",
+      "material": "cov_ShaderNodeTexEnvironment",
+      "goo_only": false,
+      "detail": [
+        "Environment Texture node is not supported for object node trees, using default value"
+      ]
+    },
+    "ShaderNodeTexGabor": {
+      "status": "unsupported",
+      "wired": "emission<-Value",
+      "node_type": "TEX_GABOR",
+      "material": "cov_ShaderNodeTexGabor",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeTexGabor\": material node type TEX_GABOR not supported"
+      ]
+    },
+    "ShaderNodeTexGradient": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_GRADIENT",
+      "material": "cov_ShaderNodeTexGradient",
+      "goo_only": false
+    },
+    "ShaderNodeTexIES": {
+      "status": "unsupported",
+      "wired": "emission<-Fac",
+      "node_type": "TEX_IES",
+      "material": "cov_ShaderNodeTexIES",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeTexIES\": material node type TEX_IES not supported"
+      ]
+    },
+    "ShaderNodeTexImage": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_IMAGE",
+      "material": "cov_ShaderNodeTexImage",
+      "goo_only": false
+    },
+    "ShaderNodeTexMagic": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_MAGIC",
+      "material": "cov_ShaderNodeTexMagic",
+      "goo_only": false
+    },
+    "ShaderNodeTexNoise": {
+      "status": "accepted",
+      "wired": "emission<-Fac",
+      "node_type": "TEX_NOISE",
+      "material": "cov_ShaderNodeTexNoise",
+      "goo_only": false
+    },
+    "ShaderNodeTexPointDensity": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_POINTDENSITY",
+      "material": "cov_ShaderNodeTexPointDensity",
+      "goo_only": false
+    },
+    "ShaderNodeTexSky": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_SKY",
+      "material": "cov_ShaderNodeTexSky",
+      "goo_only": false
+    },
+    "ShaderNodeTexVoronoi": {
+      "status": "accepted_with_warnings",
+      "wired": "emission<-Distance",
+      "node_type": "TEX_VORONOI",
+      "material": "cov_ShaderNodeTexVoronoi",
+      "goo_only": false,
+      "detail": [
+        "Input \"Exponent\" not found on node \"Voronoi Texture\", returning default 1.0"
+      ]
+    },
+    "ShaderNodeTexWave": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "TEX_WAVE",
+      "material": "cov_ShaderNodeTexWave",
+      "goo_only": false
+    },
+    "ShaderNodeTexWhiteNoise": {
+      "status": "unsupported",
+      "wired": "emission<-Value",
+      "node_type": "TEX_WHITE_NOISE",
+      "material": "cov_ShaderNodeTexWhiteNoise",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeTexWhiteNoise\": material node type TEX_WHITE_NOISE not supported"
+      ]
+    },
+    "ShaderNodeUVAlongStroke": {
+      "status": "unsupported",
+      "wired": "emission<-UV",
+      "node_type": "UVALONGSTROKE",
+      "material": "cov_ShaderNodeUVAlongStroke",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeUVAlongStroke\": material node type UVALONGSTROKE not supported"
+      ]
+    },
+    "ShaderNodeUVMap": {
+      "status": "accepted",
+      "wired": "emission<-UV",
+      "node_type": "UVMAP",
+      "material": "cov_ShaderNodeUVMap",
+      "goo_only": false
+    },
+    "ShaderNodeValToRGB": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "VALTORGB",
+      "material": "cov_ShaderNodeValToRGB",
+      "goo_only": false
+    },
+    "ShaderNodeValue": {
+      "status": "accepted",
+      "wired": "emission<-Value",
+      "node_type": "VALUE",
+      "material": "cov_ShaderNodeValue",
+      "goo_only": false
+    },
+    "ShaderNodeVectorCurve": {
+      "status": "accepted",
+      "wired": "emission<-Vector",
+      "node_type": "CURVE_VEC",
+      "material": "cov_ShaderNodeVectorCurve",
+      "goo_only": false
+    },
+    "ShaderNodeVectorDisplacement": {
+      "status": "unsupported",
+      "wired": "emission<-Displacement",
+      "node_type": "VECTOR_DISPLACEMENT",
+      "material": "cov_ShaderNodeVectorDisplacement",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeVectorDisplacement\": material node type VECTOR_DISPLACEMENT not supported"
+      ]
+    },
+    "ShaderNodeVectorMath": {
+      "status": "accepted",
+      "wired": "emission<-Vector",
+      "node_type": "VECT_MATH",
+      "material": "cov_ShaderNodeVectorMath",
+      "goo_only": false
+    },
+    "ShaderNodeVectorRotate": {
+      "status": "accepted_with_warnings",
+      "wired": "emission<-Vector",
+      "node_type": "VECTOR_ROTATE",
+      "material": "cov_ShaderNodeVectorRotate",
+      "goo_only": false,
+      "detail": [
+        "Input \"Rotation\" not found on node \"Vector Rotate\", returning default None"
+      ]
+    },
+    "ShaderNodeVectorTransform": {
+      "status": "accepted",
+      "wired": "emission<-Vector",
+      "node_type": "VECT_TRANSFORM",
+      "material": "cov_ShaderNodeVectorTransform",
+      "goo_only": false
+    },
+    "ShaderNodeVertexColor": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "VERTEX_COLOR",
+      "material": "cov_ShaderNodeVertexColor",
+      "goo_only": false
+    },
+    "ShaderNodeVolumeAbsorption": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "VOLUME_ABSORPTION",
+      "material": "cov_ShaderNodeVolumeAbsorption",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeVolumeAbsorption\": material node type VOLUME_ABSORPTION not supported"
+      ]
+    },
+    "ShaderNodeVolumeInfo": {
+      "status": "unsupported",
+      "wired": "emission<-Color",
+      "node_type": "VOLUME_INFO",
+      "material": "cov_ShaderNodeVolumeInfo",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeVolumeInfo\": material node type VOLUME_INFO not supported"
+      ]
+    },
+    "ShaderNodeVolumePrincipled": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "PRINCIPLED_VOLUME",
+      "material": "cov_ShaderNodeVolumePrincipled",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeVolumePrincipled\": material node type PRINCIPLED_VOLUME not supported"
+      ]
+    },
+    "ShaderNodeVolumeScatter": {
+      "status": "unsupported",
+      "wired": "surface",
+      "node_type": "VOLUME_SCATTER",
+      "material": "cov_ShaderNodeVolumeScatter",
+      "goo_only": false,
+      "detail": [
+        "Node tree \"cov_ShaderNodeVolumeScatter\": material node type VOLUME_SCATTER not supported"
+      ]
+    },
+    "ShaderNodeWavelength": {
+      "status": "accepted",
+      "wired": "emission<-Color",
+      "node_type": "WAVELENGTH",
+      "material": "cov_ShaderNodeWavelength",
+      "goo_only": false
+    },
+    "ShaderNodeWireframe": {
+      "status": "accepted",
+      "wired": "emission<-Fac",
+      "node_type": "WIREFRAME",
+      "material": "cov_ShaderNodeWireframe",
+      "goo_only": false
+    }
+  },
+  "build_dir": "/home/user/src/baseline-bpy440/materials/project/build_fuzion_baseline",
+  "build_file_count": 347,
+  "build_files_sample": [
+    "compiled/Assets/MatCoverage.json",
+    "compiled/Assets/meshes/mesh_cov_001.json",
+    "compiled/Assets/meshes/mesh_cov_002.json",
+    "compiled/Assets/meshes/mesh_cov_003.json",
+    "compiled/Assets/meshes/mesh_cov_004.json",
+    "compiled/Assets/meshes/mesh_cov_005.json",
+    "compiled/Assets/meshes/mesh_cov_006.json",
+    "compiled/Assets/meshes/mesh_cov_007.json",
+    "compiled/Assets/meshes/mesh_cov_008.json",
+    "compiled/Assets/meshes/mesh_cov_009.json",
+    "compiled/Assets/meshes/mesh_cov_010.json",
+    "compiled/Assets/meshes/mesh_cov_011.json",
+    "compiled/Assets/meshes/mesh_cov_012.json",
+    "compiled/Assets/meshes/mesh_cov_013.json",
+    "compiled/Assets/meshes/mesh_cov_014.json",
+    "compiled/Assets/meshes/mesh_cov_015.json",
+    "compiled/Assets/meshes/mesh_cov_016.json",
+    "compiled/Assets/meshes/mesh_cov_017.json",
+    "compiled/Assets/meshes/mesh_cov_018.json",
+    "compiled/Assets/meshes/mesh_cov_019.json",
+    "compiled/Assets/meshes/mesh_cov_020.json",
+    "compiled/Assets/meshes/mesh_cov_021.json",
+    "compiled/Assets/meshes/mesh_cov_022.json",
+    "compiled/Assets/meshes/mesh_cov_023.json",
+    "compiled/Assets/meshes/mesh_cov_024.json",
+    "compiled/Assets/meshes/mesh_cov_025.json",
+    "compiled/Assets/meshes/mesh_cov_026.json",
+    "compiled/Assets/meshes/mesh_cov_027.json",
+    "compiled/Assets/meshes/mesh_cov_028.json",
+    "compiled/Assets/meshes/mesh_cov_029.json",
+    "compiled/Assets/meshes/mesh_cov_030.json",
+    "compiled/Assets/meshes/mesh_cov_031.json",
+    "compiled/Assets/meshes/mesh_cov_032.json",
+    "compiled/Assets/meshes/mesh_cov_033.json",
+    "compiled/Assets/meshes/mesh_cov_034.json",
+    "compiled/Assets/meshes/mesh_cov_035.json",
+    "compiled/Assets/meshes/mesh_cov_036.json",
+    "compiled/Assets/meshes/mesh_cov_037.json",
+    "compiled/Assets/meshes/mesh_cov_038.json",
+    "compiled/Assets/meshes/mesh_cov_039.json",
+    "compiled/Assets/meshes/mesh_cov_040.json",
+    "compiled/Assets/meshes/mesh_cov_041.json",
+    "compiled/Assets/meshes/mesh_cov_042.json",
+    "compiled/Assets/meshes/mesh_cov_043.json",
+    "compiled/Assets/meshes/mesh_cov_044.json",
+    "compiled/Assets/meshes/mesh_cov_045.json",
+    "compiled/Assets/meshes/mesh_cov_046.json",
+    "compiled/Assets/meshes/mesh_cov_047.json",
+    "compiled/Assets/meshes/mesh_cov_048.json",
+    "compiled/Assets/meshes/mesh_cov_049.json",
+    "compiled/Assets/meshes/mesh_cov_050.json",
+    "compiled/Assets/meshes/mesh_cov_051.json",
+    "compiled/Assets/meshes/mesh_cov_052.json",
+    "compiled/Assets/meshes/mesh_cov_053.json",
+    "compiled/Assets/meshes/mesh_cov_054.json",
+    "compiled/Assets/meshes/mesh_cov_055.json",
+    "compiled/Assets/meshes/mesh_cov_057.json",
+    "compiled/Assets/meshes/mesh_cov_058.json",
+    "compiled/Assets/meshes/mesh_cov_059.json",
+    "compiled/Assets/meshes/mesh_cov_060.json",
+    "compiled/Assets/meshes/mesh_cov_061.json",
+    "compiled/Assets/meshes/mesh_cov_062.json",
+    "compiled/Assets/meshes/mesh_cov_063.json",
+    "compiled/Assets/meshes/mesh_cov_064.json",
+    "compiled/Assets/meshes/mesh_cov_065.json",
+    "compiled/Assets/meshes/mesh_cov_066.json",
+    "compiled/Assets/meshes/mesh_cov_067.json",
+    "compiled/Assets/meshes/mesh_cov_068.json",
+    "compiled/Assets/meshes/mesh_cov_069.json",
+    "compiled/Assets/meshes/mesh_cov_070.json",
+    "compiled/Assets/meshes/mesh_cov_071.json",
+    "compiled/Assets/meshes/mesh_cov_072.json",
+    "compiled/Assets/meshes/mesh_cov_073.json",
+    "compiled/Assets/meshes/mesh_cov_074.json",
+    "compiled/Assets/meshes/mesh_cov_075.json",
+    "compiled/Assets/meshes/mesh_cov_076.json",
+    "compiled/Assets/meshes/mesh_cov_077.json",
+    "compiled/Assets/meshes/mesh_cov_078.json",
+    "compiled/Assets/meshes/mesh_cov_079.json",
+    "compiled/Assets/meshes/mesh_cov_080.json",
+    "compiled/Assets/meshes/mesh_cov_081.json",
+    "compiled/Assets/meshes/mesh_cov_082.json",
+    "compiled/Assets/meshes/mesh_cov_083.json",
+    "compiled/Assets/meshes/mesh_cov_084.json",
+    "compiled/Assets/meshes/mesh_cov_085.json",
+    "compiled/Assets/meshes/mesh_cov_086.json",
+    "compiled/Assets/meshes/mesh_cov_087.json",
+    "compiled/Assets/meshes/mesh_cov_088.json",
+    "compiled/Assets/meshes/mesh_cov_089.json",
+    "compiled/Assets/meshes/mesh_cov_090.json",
+    "compiled/Assets/meshes/mesh_cov_091.json",
+    "compiled/Assets/meshes/mesh_cov_092.json",
+    "compiled/Assets/meshes/mesh_cov_093.json",
+    "compiled/Assets/meshes/mesh_cov_094.json",
+    "compiled/Assets/meshes/mesh_cov_095.json",
+    "compiled/Shaders/blur_edge_pass.frag.glsl",
+    "compiled/Shaders/compiled.inc",
+    "compiled/Shaders/compositor_pass.frag.glsl",
+    "compiled/Shaders/compositor_pass.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeAddShader_data.json",
+    "compiled/Shaders/cov_ShaderNodeAddShader_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeAddShader_mesh.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeAddShader_shadowmap.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeAddShader_shadowmap.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeAmbientOcclusion_data.json",
+    "compiled/Shaders/cov_ShaderNodeAmbientOcclusion_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeAttribute_data.json",
+    "compiled/Shaders/cov_ShaderNodeAttribute_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeAttribute_mesh.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeBackground_data.json",
+    "compiled/Shaders/cov_ShaderNodeBackground_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBevel_data.json",
+    "compiled/Shaders/cov_ShaderNodeBevel_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBlackbody_data.json",
+    "compiled/Shaders/cov_ShaderNodeBlackbody_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBrightContrast_data.json",
+    "compiled/Shaders/cov_ShaderNodeBrightContrast_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfAnisotropic_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfAnisotropic_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfDiffuse_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfDiffuse_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfGlass_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfGlass_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfGlass_shadowmap.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfGlass_translucent.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfGlass_translucent.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfHairPrincipled_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfHairPrincipled_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfHair_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfHair_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfMetallic_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfMetallic_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfPrincipled_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfPrincipled_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfRayPortal_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfRayPortal_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfRefraction_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfRefraction_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfRefraction_shadowmap.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfRefraction_translucent.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfRefraction_translucent.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfSheen_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfSheen_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfToon_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfToon_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTranslucent_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfTranslucent_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTranslucent_shadowmap.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTranslucent_translucent.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTranslucent_translucent.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTransparent_data.json",
+    "compiled/Shaders/cov_ShaderNodeBsdfTransparent_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTransparent_shadowmap.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTransparent_translucent.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeBsdfTransparent_translucent.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeBump_data.json",
+    "compiled/Shaders/cov_ShaderNodeBump_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeCameraData_data.json",
+    "compiled/Shaders/cov_ShaderNodeCameraData_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeCameraData_mesh.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeClamp_data.json",
+    "compiled/Shaders/cov_ShaderNodeClamp_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeCombineColor_data.json",
+    "compiled/Shaders/cov_ShaderNodeCombineColor_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeCombineHSV_data.json",
+    "compiled/Shaders/cov_ShaderNodeCombineHSV_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeCombineRGB_data.json",
+    "compiled/Shaders/cov_ShaderNodeCombineRGB_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeCombineXYZ_data.json",
+    "compiled/Shaders/cov_ShaderNodeCombineXYZ_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeDisplacement_data.json",
+    "compiled/Shaders/cov_ShaderNodeDisplacement_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeEeveeSpecular_data.json",
+    "compiled/Shaders/cov_ShaderNodeEeveeSpecular_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeEmission_data.json",
+    "compiled/Shaders/cov_ShaderNodeEmission_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeFloatCurve_data.json",
+    "compiled/Shaders/cov_ShaderNodeFloatCurve_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeFresnel_data.json",
+    "compiled/Shaders/cov_ShaderNodeFresnel_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeGamma_data.json",
+    "compiled/Shaders/cov_ShaderNodeGamma_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeHairInfo_data.json",
+    "compiled/Shaders/cov_ShaderNodeHairInfo_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeHoldout_data.json",
+    "compiled/Shaders/cov_ShaderNodeHoldout_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeHueSaturation_data.json",
+    "compiled/Shaders/cov_ShaderNodeHueSaturation_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeInvert_data.json",
+    "compiled/Shaders/cov_ShaderNodeInvert_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeLayerWeight_data.json",
+    "compiled/Shaders/cov_ShaderNodeLayerWeight_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeLightFalloff_data.json",
+    "compiled/Shaders/cov_ShaderNodeLightFalloff_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeLightPath_data.json",
+    "compiled/Shaders/cov_ShaderNodeLightPath_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeMapRange_data.json",
+    "compiled/Shaders/cov_ShaderNodeMapRange_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeMapping_data.json",
+    "compiled/Shaders/cov_ShaderNodeMapping_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeMath_data.json",
+    "compiled/Shaders/cov_ShaderNodeMath_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeMixRGB_data.json",
+    "compiled/Shaders/cov_ShaderNodeMixRGB_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeMixShader_data.json",
+    "compiled/Shaders/cov_ShaderNodeMixShader_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeMix_data.json",
+    "compiled/Shaders/cov_ShaderNodeMix_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeNewGeometry_data.json",
+    "compiled/Shaders/cov_ShaderNodeNewGeometry_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeNormalMap_data.json",
+    "compiled/Shaders/cov_ShaderNodeNormalMap_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeNormal_data.json",
+    "compiled/Shaders/cov_ShaderNodeNormal_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeObjectInfo_data.json",
+    "compiled/Shaders/cov_ShaderNodeObjectInfo_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeParticleInfo_data.json",
+    "compiled/Shaders/cov_ShaderNodeParticleInfo_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodePointInfo_data.json",
+    "compiled/Shaders/cov_ShaderNodePointInfo_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeRGBCurve_data.json",
+    "compiled/Shaders/cov_ShaderNodeRGBCurve_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeRGBToBW_data.json",
+    "compiled/Shaders/cov_ShaderNodeRGBToBW_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeRGB_data.json",
+    "compiled/Shaders/cov_ShaderNodeRGB_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeSeparateColor_data.json",
+    "compiled/Shaders/cov_ShaderNodeSeparateColor_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeSeparateHSV_data.json",
+    "compiled/Shaders/cov_ShaderNodeSeparateHSV_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeSeparateRGB_data.json",
+    "compiled/Shaders/cov_ShaderNodeSeparateRGB_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeSeparateXYZ_data.json",
+    "compiled/Shaders/cov_ShaderNodeSeparateXYZ_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeShaderToRGB_data.json",
+    "compiled/Shaders/cov_ShaderNodeShaderToRGB_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeSqueeze_data.json",
+    "compiled/Shaders/cov_ShaderNodeSqueeze_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeSubsurfaceScattering_data.json",
+    "compiled/Shaders/cov_ShaderNodeSubsurfaceScattering_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTangent_data.json",
+    "compiled/Shaders/cov_ShaderNodeTangent_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTangent_mesh.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexBrick_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexBrick_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexBrick_mesh.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexChecker_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexChecker_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexCoord_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexCoord_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexEnvironment_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexEnvironment_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexGabor_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexGabor_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexGradient_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexGradient_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexIES_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexIES_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexImage_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexImage_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexImage_mesh.vert.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexMagic_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexMagic_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexNoise_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexNoise_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexPointDensity_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexPointDensity_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexSky_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexSky_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexVoronoi_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexVoronoi_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexWave_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexWave_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeTexWhiteNoise_data.json",
+    "compiled/Shaders/cov_ShaderNodeTexWhiteNoise_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeUVAlongStroke_data.json",
+    "compiled/Shaders/cov_ShaderNodeUVAlongStroke_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeUVMap_data.json",
+    "compiled/Shaders/cov_ShaderNodeUVMap_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeValToRGB_data.json",
+    "compiled/Shaders/cov_ShaderNodeValToRGB_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeValue_data.json",
+    "compiled/Shaders/cov_ShaderNodeValue_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVectorCurve_data.json",
+    "compiled/Shaders/cov_ShaderNodeVectorCurve_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVectorDisplacement_data.json",
+    "compiled/Shaders/cov_ShaderNodeVectorDisplacement_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVectorMath_data.json",
+    "compiled/Shaders/cov_ShaderNodeVectorMath_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVectorRotate_data.json",
+    "compiled/Shaders/cov_ShaderNodeVectorRotate_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVectorTransform_data.json",
+    "compiled/Shaders/cov_ShaderNodeVectorTransform_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVertexColor_data.json",
+    "compiled/Shaders/cov_ShaderNodeVertexColor_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVolumeAbsorption_data.json",
+    "compiled/Shaders/cov_ShaderNodeVolumeAbsorption_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVolumeInfo_data.json",
+    "compiled/Shaders/cov_ShaderNodeVolumeInfo_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVolumePrincipled_data.json",
+    "compiled/Shaders/cov_ShaderNodeVolumePrincipled_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeVolumeScatter_data.json",
+    "compiled/Shaders/cov_ShaderNodeVolumeScatter_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeWavelength_data.json",
+    "compiled/Shaders/cov_ShaderNodeWavelength_mesh.frag.glsl",
+    "compiled/Shaders/cov_ShaderNodeWireframe_data.json",
+    "compiled/Shaders/cov_ShaderNodeWireframe_mesh.frag.glsl",
+    "compiled/Shaders/pass.vert.glsl",
+    "compiled/Shaders/pass_viewray.vert.glsl",
+    "compiled/Shaders/shader_datas.json",
+    "compiled/Shaders/smaa_blend_weight.frag.glsl",
+    "compiled/Shaders/smaa_blend_weight.vert.glsl",
+    "compiled/Shaders/smaa_edge_detect.frag.glsl",
+    "compiled/Shaders/smaa_edge_detect.vert.glsl",
+    "compiled/Shaders/smaa_neighborhood_blend.frag.glsl",
+    "compiled/Shaders/smaa_neighborhood_blend.vert.glsl",
+    "compiled/Shaders/ssao_pass.frag.glsl",
+    "compiled/Shaders/sss_pass.frag.glsl",
+    "compiled/Shaders/std/brdf.glsl",
+    "compiled/Shaders/std/clusters.glsl",
+    "compiled/Shaders/std/colorgrading.glsl",
+    "compiled/Shaders/std/conetrace.glsl",
+    "compiled/Shaders/std/denoise.glsl",
+    "compiled/Shaders/std/dof.glsl",
+    "compiled/Shaders/std/filters.glsl",
+    "compiled/Shaders/std/gbuffer.glsl",
+    "compiled/Shaders/std/ies.glsl",
+    "compiled/Shaders/std/imageatomic.glsl",
+    "compiled/Shaders/std/light.glsl",
+    "compiled/Shaders/std/light_common.glsl",
+    "compiled/Shaders/std/light_mobile.glsl",
+    "compiled/Shaders/std/ltc.glsl",
+    "compiled/Shaders/std/mapping.glsl",
+    "compiled/Shaders/std/math.glsl",
+    "compiled/Shaders/std/morph_target.glsl",
+    "compiled/Shaders/std/normals.glsl",
+    "compiled/Shaders/std/resample.glsl",
+    "compiled/Shaders/std/shadows.glsl",
+    "compiled/Shaders/std/shirr.glsl",
+    "compiled/Shaders/std/skinning.glsl",
+    "compiled/Shaders/std/sky.glsl",
+    "compiled/Shaders/std/ssrs.glsl",
+    "compiled/Shaders/std/sss.glsl",
+    "compiled/Shaders/std/tonemap.glsl",
+    "compiled/Shaders/std/voxels_constants.glsl",
+    "compiled/Shaders/std/vr.glsl",
+    "compiled/Shaders/translucent_resolve.frag.glsl"
+  ],
+  "generated_glsl_count": 156,
+  "generated_sources": [
+    "Sources/Main.hx"
+  ],
+  "material_exceptions": {},
+  "elapsed_s": 1.69
+}

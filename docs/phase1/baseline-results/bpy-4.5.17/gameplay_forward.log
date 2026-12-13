@@ -1,0 +1,25 @@
+[fuzion-baseline] OK   static icon check
+Traceback (most recent call last):
+  File "/home/user/src/baseline-bpy45/gameplay_forward/scripts/addons/armory.py", line 112, in sdk_path_update
+    restart_armory(context)
+  File "/home/user/src/baseline-bpy45/gameplay_forward/scripts/addons/armory.py", line 900, in restart_armory
+    start_armory(sdk_path)
+  File "/home/user/src/baseline-bpy45/gameplay_forward/scripts/addons/armory.py", line 850, in start_armory
+    apply_unix_permissions(sdk_path)
+  File "/home/user/src/baseline-bpy45/gameplay_forward/scripts/addons/armory.py", line 524, in apply_unix_permissions
+    os.chmod(path, 0o777)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/user/src/armory_legacy-26.02/Kha/Tools/linux_x64/haxe'
+File "/home/user/src/baseline-bpy45/gameplay_forward/scripts/addons/armory.py", line 107, in sdk_path_update
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+register_class(...):
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+Running Armory SDK from /home/user/src/armory_legacy-26.02
+[fuzion-baseline] OK   register Armory add-on
+Info: Saved as "fuzion_baseline.blend"
+[fuzion-baseline] OK   build + save test scene
+[37mReloaded: //../../../armory_legacy-26.02/armory/blender/data/arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[35mWARNING: Scene "Level2" is missing a world, some render targets will not be cleared[0m
+[35mWARNING: Scene "Level2" is missing a camera, using default camera[0m
+[fuzion-baseline] OK   Armory export_data
+[fuzion-baseline] report: /home/user/src/baseline-bpy45/gameplay_forward/report.json
