@@ -78,6 +78,25 @@ you accept it as a limitation.
 
 Everything else in a parity render is Goo's default behaviour, unchanged.
 
+## Test-scene conditions (not render settings)
+
+Some M1 scenes set up the *scene* so that both engines are asked the same
+question. They change no render setting and are recorded in each harness
+report (`report.json`, the `s2r` entry):
+
+- **Skinned rig: Preserve Volume on.** Armory always skins with dual
+  quaternions (`std/skinning.glsl`). Blender's matching option is the
+  Armature modifier's Preserve Volume; Blender's default, off, blends
+  linearly, and joints then bend differently. The `lit_s2r_rig_forward`
+  scene turns it on. **Flagged Armory behaviour:** a Goo scene with Preserve
+  Volume off will deform differently at the joints in Fuzion. It is listed in
+  the compatibility matrix (section A).
+- **Uniform world colour.** Every lit scene uses one world colour, so the
+  ambient term is exact on both sides (plan §6.3). Fuzion handles any world;
+  only uniform worlds are exact (matrix, C.2 Ambient).
+- **Contact shadows off on every light** and, in the unshadowed scenes,
+  shadows off on every light, so the scenes have an analytic reference.
+
 ## How the comparison avoids hiding differences
 
 - The settings only remove effects that the Fuzion side does not compute at

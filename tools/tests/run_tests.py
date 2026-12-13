@@ -81,10 +81,29 @@ PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_PHASES = tuple(f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS)
 IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
+# Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
+# unshadowed light sets and the Diffuse/Emission mixes, in both renderers, have
+# an analytic reference (the report's s2r.analytic); the shadowed sets, the
+# skinned rig and the Principled BSDF are compared with Goo Engine's render only.
+S2R_LIGHT_SETS = ('sun', 'point', 'spot', 'lights')
+S2R_EXACT_PHASES = tuple(f'lit_s2r_{lights}_{r}' for lights in S2R_LIGHT_SETS for r in ('forward', 'deferred'))
+S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2r_shadowspot_forward',
+                    'lit_s2r_shadowpoint_deferred', 'lit_s2r_rig_forward',
+                    'lit_s2r_mix_forward', 'lit_s2r_mix_deferred', 'lit_s2r_principled_forward')
+S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
-              + LIT_PHASES + PERF_PHASES + IDENTITY_PHASES)
+              + LIT_PHASES + PERF_PHASES + IDENTITY_PHASES + S2R_PHASES)
 # Export-only phases: no khamake build, no Krom or headless run.
 EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES
+# Stock Armory rejects the lit-node materials of these scenes ("node type
+# SHADERTORGB not supported"), so its builds are export-only: the rejection
+# and the byte comparison of everything else.
+STOCK_EXPORT_ONLY_PHASES = S2R_PHASES
+# Node types that make a material lit-node (engine/fuzion_armory/litnodes.py,
+# LIT_NODE_TYPES; unit test PhaseLists keeps the two equal).
+LIT_NODE_TYPES = ('SHADERTORGB',)
+# Materials of the Shader to RGB scenes (lit-node materials).
+S2R_MATERIAL = re.compile(r'^S2R_')
 GAMEPLAY_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary')
 # Phases whose scene data is JSON ("Binary Scene Data" off): stock Krom builds
 # of these crash while loading the world (C10).
@@ -269,9 +288,14 @@ def unit_tests(res):
     col = Collector()
     suite.run(col)
     for test, status, detail in col.outcomes:
-        res.add(f'unit.{test.__class__.__name__}.{test._testMethodName}', status, detail)
-    # The unit tests install stand-in "arm" modules; drop them again.
-    for m in [m for m in sys.modules if m == 'arm' or m.startswith('arm.') or m.startswith('fuzion_armory')]:
+        if hasattr(test, '_testMethodName'):
+            name = f'{test.__class__.__name__}.{test._testMethodName}'
+        else:  # an error in setUpClass/setUpModule: unittest reports it as an _ErrorHolder
+            name = re.sub(r'[^A-Za-z0-9_.]+', '_', test.id()).strip('_')
+        res.add(f'unit.{name}', status, detail)
+    # The unit tests install stand-in "arm" (and, without Blender, "bpy") modules; drop them again.
+    for m in [m for m in sys.modules if m == 'arm' or m.startswith('arm.') or m.startswith('fuzion_armory')
+              or (m == 'bpy' and getattr(sys.modules[m], '__fuzion_stub__', False))]:
         del sys.modules[m]
 
 
@@ -292,6 +316,10 @@ def fuzion_identity(res, fuzion_sdk):
     same = os.path.isdir(ext) and tree_hashes(ext) == tree_hashes(os.path.join(REPO, 'engine', 'fuzion_armory'))
     res.check('sdk.fuzion_extension_current', same, 'armory/blender/fuzion_armory matches engine/fuzion_armory',
               'extension differs from engine/fuzion_armory: run make_fuzion_sdk.py --dest <sdk> --update-extension')
+    hx = os.path.join(fuzion_sdk, 'armory', 'Sources', 'fuzion')
+    same = os.path.isdir(hx) and tree_hashes(hx) == tree_hashes(os.path.join(REPO, 'engine', 'Sources', 'fuzion'))
+    res.check('sdk.fuzion_runtime_sources_current', same, 'armory/Sources/fuzion matches engine/Sources/fuzion',
+              'runtime sources differ from engine/Sources/fuzion: run make_fuzion_sdk.py --dest <sdk> --update-extension')
 
 
 def ensure_stock_copy(args, work):
@@ -383,6 +411,16 @@ def check_c12(res, reports):
                     'stock exported every object at its scene position here' if ok else 'transform check did not run')
 
 
+def lit_coverage_materials(fz_rep):
+    """Coverage materials (materials phase) whose node makes them lit-node
+    materials in Fuzion. Stock rejects the node; Fuzion lights the material
+    (or, where bpy cannot parse the closure it lights, gets further than
+    stock before rejecting it, as with C7 on bpy 4.4.0), and the scene's
+    lights and world get the Fuzion fields."""
+    return sorted(n['material'] for n in fz_rep.get('node_types', {}).values()
+                  if n.get('node_type') in LIT_NODE_TYPES and n.get('material'))
+
+
 def improved_node_files(stock_rep, fz_rep):
     """Exported-file name patterns for material nodes Fuzion newly supports."""
     pats, improved = [], []
@@ -464,11 +502,49 @@ def transforms_only(stock_project, fuzion_project, rel):
     """Explains a scene-file difference: None if real, else the objects whose
     transform alone differs (the C12 fix moves objects exported after an
     armature back to their scene position; nothing else may change)."""
+    found = scene_only(stock_project, fuzion_project, rel, transforms=True)
+    return found['moved'] if found and found['moved'] and not found['fuzion_fields'] else None
+
+
+def strip_lit_scene_fields(data, lit_material):
+    """Removes from Fuzion's export of a scene with lit-node materials what the
+    extension adds (patches 0007 and 0008, engine/fuzion_armory/hooks.py):
+    the fz_* fields of lights and worlds, and the 'fz_forward' name of a
+    lit-node material's context in a deferred project (stock: 'mesh').
+    Returns what was removed."""
+    removed = []
+    for key in ('light_datas', 'world_datas'):
+        for d in data.get(key) or []:
+            for k in sorted(k for k in d if k.startswith('fz_')):
+                del d[k]
+                removed.append(f"{d.get('name')}.{k}")
+    for m in data.get('material_datas') or []:
+        if lit_material.search(m.get('name') or ''):
+            for c in m.get('contexts') or []:
+                if c.get('name') == 'fz_forward':
+                    c['name'] = 'mesh'
+                    removed.append(f"{m['name']}: context fz_forward")
+    return removed
+
+
+def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_material=None):
+    """Explains a scene-file difference, or None if it is real. With
+    transforms, objects whose transform alone differs are allowed (C12); with
+    lit_material (a regex of lit-node material names), what Fuzion adds for
+    lit-node materials is allowed (strip_lit_scene_fields; stock must not have
+    any of it). Returns {'moved': [...], 'fuzion_fields': [...]}."""
     try:
         a = load_exported(os.path.join(stock_project, rel))
         b = load_exported(os.path.join(fuzion_project, rel))
     except Exception:
         return None
+    if not isinstance(a, dict) or not isinstance(b, dict) or 'objects' not in a or 'objects' not in b:
+        return None
+    fields = []
+    if lit_material is not None:
+        if strip_lit_scene_fields(json.loads(json.dumps(a, default=list)), lit_material):
+            return None  # stock data carrying Fuzion fields is not explained by Fuzion
+        fields = strip_lit_scene_fields(b, lit_material)
 
     def strip(objs, record):
         out = []
@@ -481,16 +557,18 @@ def transforms_only(stock_project, fuzion_project, rel):
             out.append(o)
         return out
 
-    if not isinstance(a, dict) or not isinstance(b, dict) or 'objects' not in a or 'objects' not in b:
-        return None
     ta, tb = {}, {}
-    a = dict(a, objects=strip(a['objects'], ta))
-    b = dict(b, objects=strip(b['objects'], tb))
+    moved = []
+    if transforms:
+        a = dict(a, objects=strip(a['objects'], ta))
+        b = dict(b, objects=strip(b['objects'], tb))
+        moved = sorted(n for n in set(ta) | set(tb)
+                       if json.dumps(ta.get(n), sort_keys=True, default=list) != json.dumps(tb.get(n), sort_keys=True, default=list))
     if json.dumps(a, sort_keys=True, default=list) != json.dumps(b, sort_keys=True, default=list):
         return None
-    moved = sorted(n for n in set(ta) | set(tb)
-                   if json.dumps(ta.get(n), sort_keys=True, default=list) != json.dumps(tb.get(n), sort_keys=True, default=list))
-    return moved or None
+    if not moved and not fields:
+        return None
+    return {'moved': moved, 'fuzion_fields': fields}
 
 
 def c9_only(stock_project, fuzion_project, rel, define_allowed=False):
@@ -525,12 +603,23 @@ def check_identical(res, reports):
         if not st or not fz or 'output_hashes' not in st or 'output_hashes' not in fz:
             res.add(f'regression.identical_output.{phase}', 'skip', 'export did not complete on both SDKs')
             continue
-        rigged = phase.startswith('gameplay') or phase == 'lit_states'  # scenes with the AV_Rig armature
-        if rigged:
+        # scenes with the AV_Rig armature
+        rigged = phase.startswith('gameplay') or phase in ('lit_states', 'lit_s2r_rig_forward')
+        lit = phase in S2R_PHASES
+        lit_cov_material = None
+        if lit:  # the lit-node materials' shaders (stock rejects Shader to RGB); C2 in the rig scene
+            allowed = [re.compile(r'compiled/Shaders/S2R_')] + (list(ALLOWED_GAMEPLAY_DIFFS) if rigged else [])
+            why = 'the lit-node materials\' shader files' + (' and the C2 action file' if rigged else '')
+        elif rigged:
             allowed, why = list(ALLOWED_GAMEPLAY_DIFFS), 'C2 action file'
         elif phase == 'materials':
             allowed, improved = improved_node_files(st, fz)
             why = f'files of newly supported nodes {improved}' if improved else 'none'
+            lit_cov = lit_coverage_materials(fz)
+            if lit_cov:  # their shader files, and the scene's Fuzion light/world fields
+                allowed += [re.compile(r'compiled/Shaders/' + re.escape(m) + r'_') for m in lit_cov]
+                why = (why + '; ' if improved else '') + f'lit-node coverage materials {lit_cov}'
+                lit_cov_material = re.compile('^(' + '|'.join(re.escape(m) for m in lit_cov) + ')$')
         elif phase == 'npr_twirl':  # everything except the Twirl material and the mesh it shades
             mat = (fz.get('twirl') or {}).get('material', 'NPR_Twirl_Mat')
             allowed = [re.compile(r'compiled/Shaders/' + re.escape(mat) + '_'),
@@ -550,17 +639,22 @@ def check_identical(res, reports):
         c9 = {}
         for k in [k for k in unexpected if k in hs and k in hf]:
             what = c9_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
-                           define_allowed=phase == 'lit_transfer')
+                           define_allowed=phase == 'lit_transfer' or lit)
             if what:
                 c9[k] = what
         unexpected = [k for k in unexpected if k not in c9]
-        moved = {}
-        if rigged:
+        moved, lit_fields = {}, {}
+        if rigged or lit or lit_cov_material:
             for k in [k for k in unexpected if SCENE_FILE.search(k) and k in hs and k in hf]:
-                names = transforms_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k)
-                if names:
-                    moved[k] = names
-            unexpected = [k for k in unexpected if k not in moved]
+                found = scene_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
+                                   transforms=rigged,
+                                   lit_material=S2R_MATERIAL if lit else lit_cov_material)
+                if found:
+                    if found['moved']:
+                        moved[k] = found['moved']
+                    if found['fuzion_fields']:
+                        lit_fields[k] = found['fuzion_fields']
+            unexpected = [k for k in unexpected if k not in moved and k not in lit_fields]
         note = ''
         if metadata_only:
             note = ('; env maps identical except Blender\'s JPEG comment metadata ('
@@ -571,12 +665,16 @@ def check_identical(res, reports):
         if moved:
             note += ('; scene files identical except C12 object transforms ('
                      + ', '.join(f'{k.rsplit("/", 1)[-1]}: {", ".join(v)}' for k, v in moved.items()) + ')')
+        if lit_fields:
+            note += ('; scene files identical except the Fuzion light/world fields and context names of lit-node '
+                     'materials (' + ', '.join(f'{k.rsplit("/", 1)[-1]}: {len(v)} fields' for k, v in lit_fields.items()) + ')')
+        explained = set(metadata_only) | set(moved) | set(c9) | set(lit_fields)
         res.check(f'regression.identical_output.{phase}', not unexpected,
                   f'{len(hf)} files compared; differences limited to {why}: '
-                  f'{[k for k in diff if k not in metadata_only and k not in moved and k not in c9] or "none"}{note}',
+                  f'{[k for k in diff if k not in explained] or "none"}{note}',
                   f'unexpected differences: {unexpected[:20]}{note}',
                   data={'differences': diff, 'envmap_metadata_only': metadata_only, 'c12_transforms_only': moved,
-                        'c9_only': c9})
+                        'c9_only': c9, 'lit_scene_fields': lit_fields})
 
 
 def check_material_coverage(res, reports):
@@ -720,6 +818,192 @@ def check_parity(args, res, reports, work, blender_info):
     else:
         res.add('parity.twirl.goo_render_vs_analytic', 'skip', 'no --goo-render requested')
     return metrics
+
+
+def run_lit_scene_check(args, rep, state, out):
+    """Draws a lit_s2r build with its generated shaders and the light uniforms
+    its headless run uploaded for `state` (tools/tests/lit_scene_check.py).
+    Returns (returncode, text): 3 when there is no OpenGL 4.5 context."""
+    headless = (rep.get('headless') or {}).get('report')
+    if not headless or not os.path.isfile(headless):
+        return None, 'no headless run report (run the suite with --headless: the uniforms come from it)'
+    context = 'fz_forward' if (rep.get('s2r') or {}).get('renderer') == 'Deferred' else 'mesh'
+    cmd = [args.gl_python or sys.executable, os.path.join(HERE, 'lit_scene_check.py'), '--build', rep['build_dir'],
+           '--scene', 'LitS2R', '--context', context, '--headless-report', headless, '--state', state, '--out', out]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    if r.returncode == 0:
+        return 0, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def state_captures(rep, source='run'):
+    """{state name: capture path} of a probe run with states (only files that exist)."""
+    st = ((rep or {}).get(source) or {}).get('states') or {}
+    return {s['name']: s['capture'] for s in st.get('states') or []
+            if s.get('capture') and os.path.isfile(s['capture'])}
+
+
+# Phase 3 M1 Shader to RGB parity: what each kind of scene is held to.
+#   exact      the analytic scenes (no shadows, Diffuse/Emission closures) and
+#              the skinned rig: Krom and Goo within the plan 6.4 tolerances
+#   measured   shadowed scenes (pass marks with lit_shadows in M2: shadow
+#              edges differ, plan section 7) and the Principled BSDF
+#              (approximate, D10): metrics reported, no pass mark
+def s2r_kind(rep):
+    s2r = (rep or {}).get('s2r') or {}
+    if s2r.get('shadows'):
+        return 'measured', 'shadowed: shadow edges differ (plan section 7); pass marks come with lit_shadows in M2'
+    if any(not c.get('exact', True) for c in (s2r.get('closures') or {}).values()):
+        return 'measured', 'Principled BSDF: specular approximate (D10), measured only'
+    return 'exact', None
+
+
+def summarise(metrics):
+    worst = max(metrics.values(), key=lambda m: (m['delta_e_ok_mean'], m['pixels_over_threshold_pct']))
+    return (f"{len(metrics)} states; worst mean dE_OK {worst['delta_e_ok_mean']}, worst over-threshold "
+            f"{max(m['pixels_over_threshold_pct'] for m in metrics.values())}%, lowest identical pixels "
+            f"{min(m['identical_pixels_pct'] for m in metrics.values())}%")
+
+
+def check_s2r(args, res, reports, work, blender_info):
+    """Shader to RGB with the Fuzion light library (Phase 3 M1), per scene:
+    the export (Fuzion translates the node and exports its light data; stock
+    rejects it), then per probe state:
+
+      glsl_vs_analytic   the generated shaders drawn with the uniforms the
+                         compiled game uploaded (headless run, Mesa) vs the
+                         analytic reference (exact scenes)
+      krom_vs_analytic   the Krom capture vs the analytic reference
+      goo_vs_analytic    Goo Engine's render vs the analytic reference: shows
+                         the reference is Goo's own model
+      krom_vs_goo        the Krom capture vs Goo Engine's render: the M1
+                         acceptance check for exact scenes; metrics only for
+                         measured ones (s2r_kind)
+    """
+    phases = [p for p in S2R_PHASES if p in reports.get('fuzion', {})]
+    if not phases:
+        return None
+    out = {}
+    for phase in phases:
+        fz = reports['fuzion'][phase] or {}
+        tr = step_ok(fz, 'Shader to RGB translated to GLSL (fz_shade)')
+        lf = step_ok(fz, 'Fuzion light and world fields exported')
+        res.check(f'npr.s2r.{phase}.fuzion_translates', tr is True and lf is True,
+                  f"lit-node shaders {sorted(((fz.get('s2r') or {}).get('shaders') or {}))}; "
+                  f"{step_detail(fz, 'Fuzion light and world fields exported')}",
+                  '; '.join(x for x in (step_detail(fz, 'Shader to RGB translated to GLSL (fz_shade)'),
+                                        step_detail(fz, 'Fuzion light and world fields exported')) if x)
+                  or 'the export did not reach these checks')
+        st = reports.get('stock', {}).get(phase)
+        if st is not None:
+            warn = (st.get('s2r') or {}).get('unsupported_warnings') or []
+            rejected = step_ok(st, 'Shader to RGB translated to GLSL (fz_shade)') is False and \
+                any('SHADERTORGB' in w for w in warn)
+            res.check(f'npr.s2r.{phase}.stock_rejects', rejected, 'stock Armory reports Shader to RGB as not supported',
+                      f'stock SDK did not reject Shader to RGB (is --stock-sdk really unpatched?): {warn}')
+    try:
+        import numpy  # noqa: F401
+        import parity_lib
+        import references
+    except ImportError:
+        res.add('parity.s2r', 'skip', 'numpy not installed for the test runner')
+        return None
+    pdir = os.path.join(work, 'parity', 's2r')
+    os.makedirs(pdir, exist_ok=True)
+    for phase in phases:
+        fz = reports['fuzion'][phase] or {}
+        s2r = fz.get('s2r') or {}
+        if not s2r.get('states') or not fz.get('build_dir'):
+            res.add(f'parity.s2r.{phase}', 'skip', 'the build did not complete')
+            continue
+        kind, why = s2r_kind(fz)
+        states = list(s2r['states'])
+        if s2r.get('rig'):  # the authored state plays an action: only held poses are compared with Goo
+            held = {st['name'] for st in (fz.get('states_spec') or {}).get('states') or [] if st.get('actions')}
+            states = [st for st in states if st in held]
+        found = out.setdefault(phase, {'kind': kind})
+        analytic = {}
+        if s2r.get('analytic'):
+            for state in states:
+                path = os.path.join(pdir, f'{phase}.{state}.analytic.png')
+                parity_lib.write_png(path, references.lit_s2r8(s2r, state))
+                analytic[state] = path
+
+        def judge(cid, pairs, exact=True, note=''):
+            """pairs: {state: (reference, test)}; one case over every state."""
+            metrics, failed = {}, []
+            for state, (ref, test) in pairs.items():
+                # <phase>.<check>.<state>: scenes share state names
+                r = compare(ref, test, os.path.join(pdir, f"{cid.split('.', 2)[-1]}.{state}"))
+                metrics[state] = r['metrics']
+                if not r['ok']:
+                    failed.append(f"{state}: {'; '.join(r['reasons'])}")
+            found[cid.rsplit('.', 1)[-1]] = metrics
+            text = note + summarise(metrics)
+            if not exact:
+                res.add(cid, 'info', f'{text} - {why}', data=metrics)
+            else:
+                res.check(cid, not failed, text, '; '.join(failed) + ' | ' + text, data=metrics)
+
+        # 1. Generated GLSL with the uploaded uniforms (exact scenes; not the rig: no skinning here)
+        if analytic:
+            pairs, problem = {}, None
+            for state in states:
+                img = os.path.join(pdir, f'{phase}.{state}.glsl.ppm')
+                rc, text = run_lit_scene_check(args, fz, state, img)
+                if rc != 0:
+                    problem = (rc, text)
+                    break
+                pairs[state] = (analytic[state], img)
+            cid = f'parity.s2r.{phase}.glsl_vs_analytic'
+            if problem is None:
+                judge(cid, pairs, note='Armory-generated shaders, uniforms from the compiled game: ')
+            elif problem[0] in (None, 3):  # no headless run, or no OpenGL 4.5 context
+                res.add(cid, 'skip', problem[1][-300:])
+            else:
+                res.add(cid, 'fail', problem[1][-500:])
+        # 2. Krom captures
+        caps = state_captures(fz)
+        if analytic:
+            cid = f'parity.s2r.{phase}.krom_vs_analytic'
+            if caps and set(caps) >= set(states):
+                judge(cid, {s: (analytic[s], caps[s]) for s in states}, note='Krom captures: ')
+            elif args.run:
+                res.add(cid, 'fail', f'Krom captured {sorted(caps)} of the states {states}')
+            else:
+                res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+        # 3. Goo Engine renders of every state
+        if not args.goo_render:
+            res.add(f'parity.s2r.{phase}.krom_vs_goo', 'skip', 'no --goo-render requested')
+            continue
+        states_file = fz.get('states_file')
+        ppm = goo_render(args, fz, os.path.join(work), blender_info, phase, extra=('--states', states_file)) \
+            if states_file and os.path.isfile(states_file) else ('fail', 'no states file')
+        if ppm is None:
+            res.add(f'parity.s2r.{phase}.krom_vs_goo', 'skip', '--goo-render needs --blender pointing at Goo Engine')
+            continue
+        if not isinstance(ppm, str):
+            res.add(f'parity.s2r.{phase}.goo_renders', 'fail', ppm[1])
+            continue
+        with open(ppm[:-len('.ppm')] + '.json', encoding='utf-8') as f:
+            info = json.load(f)
+        done = {d['name']: d for d in info.get('states') or []}
+        bad = [f"{n}: {'; '.join(d['problems'])}" for n, d in done.items() if d.get('problems')]
+        goo = {n: d['ppm'] for n, d in done.items() if os.path.isfile(d.get('ppm') or '') and not d.get('problems')}
+        res.check(f'parity.s2r.{phase}.goo_renders', not bad and set(goo) >= set(states),
+                  f'{len(goo)} states rendered by Goo Engine',
+                  f'rendered {sorted(goo)} of {states}; problems: {bad or "none"}')
+        if analytic and set(goo) >= set(states):
+            judge(f'parity.s2r.{phase}.goo_vs_analytic', {s: (analytic[s], goo[s]) for s in states},
+                  note='Goo Engine renders: ')
+        cid = f'parity.s2r.{phase}.krom_vs_goo'
+        if caps and set(caps) >= set(states) and set(goo) >= set(states):
+            judge(cid, {s: (goo[s], caps[s]) for s in states}, exact=kind == 'exact', note='Krom vs Goo Engine: ')
+        elif args.run:
+            res.add(cid, 'fail', f'Krom captures {sorted(caps)}, Goo renders {sorted(goo)}, states {states}')
+        else:
+            res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+    return out
 
 
 def known_stock_defect(side, phase, rep, step_name, source='run', detail=None):
@@ -1113,7 +1397,8 @@ def check_iron_loader(args, res, reports, sides, out_root):
             ok_text = (f'{len(mine)} exported files through Data.getSceneRaw: {fields} typed-array fields hold the '
                        f'file\'s values, {objects} object transforms load')
             bad_text = '; '.join(f"{os.path.basename(c['ref'])}: {c['detail']}" for c in bad[:3])
-            if bad and side == 'stock' and phase in JSON_RUNTIME_PHASES and \
+            # C10 hits every JSON scene file, whichever phase exported it
+            if bad and side == 'stock' and all(c['ref'].endswith('.json') for c in bad) and \
                     all(C10_SIGNATURE.search(c['detail'] or '') or 'plain Array' in (c['detail'] or '') for c in bad):
                 res.add(cid, 'xfail', f'known stock defect C10: {len(bad)}/{len(mine)} files fail, e.g. {bad_text[:300]}')
             else:
@@ -1284,8 +1569,9 @@ def main(argv=None):
     reports = {}
     for side, sdk in sides:
         for phase in phases:
+            compile_run = phase not in EXPORT_ONLY_PHASES and not (side == 'stock' and phase in STOCK_EXPORT_ONLY_PHASES)
             reports.setdefault(side, {})[phase] = run_harness(args, sdk, os.path.join(out_root, side), phase,
-                                                             compile_run=phase not in EXPORT_ONLY_PHASES)
+                                                             compile_run=compile_run)
 
     print('== checks', flush=True)
     check_exports(res, reports)
@@ -1303,6 +1589,9 @@ def main(argv=None):
     if transfer:
         parity['transfer'] = transfer
     check_goo_states(args, res, reports, out_root, blender)
+    s2r = check_s2r(args, res, reports, out_root, blender)
+    if s2r:
+        parity['s2r'] = s2r
     check_goo_settings(res, out_root)
 
     for side, sdk in sides:

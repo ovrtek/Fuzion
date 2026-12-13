@@ -7,7 +7,7 @@ Armory's signature ``parse(node, out_socket, state) -> GLSL expression``.
 from dataclasses import dataclass
 from typing import Callable
 
-from . import twirl
+from . import shader_to_rgb, twirl
 
 
 @dataclass(frozen=True)
@@ -21,4 +21,7 @@ class NodeSpec:
 MATERIAL_NODES = (
     # Goo Engine: ShaderNodeTwirl (enum_name_legacy "TWIRL"), inputs Vector, Center, Amount; output Vector.
     NodeSpec('TWIRL', twirl.parse_twirl, 'dynamic', 'ShaderNodeTwirl'),
+    # Blender/Goo Engine: ShaderNodeShaderToRGB, input Shader; outputs Color, Alpha.
+    # Lit inside the graph (lit-node material); not re-evaluated for bump derivatives.
+    NodeSpec('SHADERTORGB', shader_to_rgb.parse_shader_to_rgb, 'never', 'ShaderNodeShaderToRGB'),
 )

@@ -19,6 +19,16 @@ lit_transfer (build_transfer_scene): the same camera and plane; emission =
     clip to 0..1, then the piecewise sRGB encoding (IEC 61966-2-1), rounded
     to 8 bits. Patches are compared at their centres (transfer_patches).
 
+lit_s2r_<lights>_<renderer> (build_s2r_scene, Phase 3 M1): the same camera
+    above a sphere (centre and radius in the report) standing on a plane at
+    z = 0; both Diffuse BSDF -> Shader to RGB -> Emission, so the pixel is
+    albedo * (sum of Goo's diffuse light + world colour), no shadows. The
+    lights are evaluated with tools/parity/light_model.py (Goo's units,
+    sphere integral, distance window, spot cone), from the light records the
+    harness takes from Blender for each probe state (lit_s2r). The sphere
+    uses its exact normal; the exported mesh's interpolated normals differ by
+    less than an 8-bit step except along the silhouette.
+
 Twirl is evaluated with the polar form used by Goo Engine's node (angle about
 the centre increased by distance * amount), written here from that
 definition; the runtime shader fz_twirl uses an equivalent rotation-matrix
@@ -124,6 +134,82 @@ def compare_transfer(rgb8, tolerance=1.0):
                                                           + (np.abs(err_bottom) > tolerance).sum()),
             'expected': {'top': exp_top.tolist(), 'bottom': exp_bottom.tolist()},
             'measured': {'top': got_top.tolist(), 'bottom': got_bottom.tolist()}}
+
+
+def _pixel_grid(width, height, ortho_scale=2.0):
+    """World x, y at pixel centres of an orthographic camera looking down -Z
+    (row 0 at the top)."""
+    half = ortho_scale / 2.0
+    x = -half + (np.arange(width) + 0.5) * (ortho_scale / width)
+    y = half - (np.arange(height) + 0.5) * (ortho_scale / height)
+    return np.meshgrid(x, y)
+
+
+def s2r_geometry(sphere, width=512, height=512, ortho_scale=2.0):
+    """Position, normal and which surface (True = sphere) at each pixel."""
+    xx, yy = _pixel_grid(width, height, ortho_scale)
+    cx, cy, cz = sphere['center']
+    r = sphere['radius']
+    d2 = (xx - cx) ** 2 + (yy - cy) ** 2
+    on_sphere = d2 < r * r
+    z_sphere = cz + np.sqrt(np.maximum(r * r - d2, 0.0))
+    pos = np.stack([xx, yy, np.where(on_sphere, z_sphere, 0.0)], axis=-1)
+    nrm = np.where(on_sphere[..., None], (pos - np.array([cx, cy, cz])) / r, np.array([0.0, 0.0, 1.0]))
+    return pos, nrm, on_sphere
+
+
+def goo_diffuse_light(lights, pos, nrm, threshold=0.01):
+    """Sum over the lights of Goo's diffuse light at each point (colour, no
+    albedo): l_color * l_diff * diffuse term * visibility (spot cone and
+    distance window; no shadows)."""
+    import light_model as lm
+    total = np.zeros(pos.shape, dtype=np.float64)
+    for li in lights:
+        kind = li['kind']
+        r = lm.light_radius(kind, li.get('radius', 0.1), li.get('sun_angle'))
+        l_col = lm.light_color(kind, li['color'], li['energy'], r) * li.get('diffuse_factor', 1.0)
+        if kind == 'SUN':
+            L = -np.asarray(li['direction'], dtype=np.float64)
+            L = L / np.linalg.norm(L)
+            nl = nrm @ L
+            term = lm.light_diffuse('SUN', nl, r=r)
+            vis = 1.0
+        else:
+            to_light = np.asarray(li['position'], dtype=np.float64) - pos
+            dist = np.linalg.norm(to_light, axis=-1)
+            nl = np.einsum('...i,...i->...', nrm, to_light) / dist
+            term = lm.light_diffuse(kind, nl, dist, r, li.get('soft_falloff', True))
+            vis = lm.distance_window(dist, lm.influence_radius(
+                li['color'], li['energy'], li.get('diffuse_factor', 1.0), li.get('specular_factor', 1.0),
+                threshold, li.get('custom_distance')))
+            if kind == 'SPOT':
+                vis = vis * lm.spot_mask(to_light, li['forward'], li['right'], li['up'], li['spot_size'],
+                                         li['spot_blend'], li.get('scale', (1.0, 1.0, 1.0)))
+        total += l_col * (np.asarray(term) * vis)[..., None]
+    return total
+
+
+def lit_s2r(s2r, state='authored', width=512, height=512):
+    """Linear radiance of a lit_s2r scene for one probe state (the report's
+    's2r' record). Returns (height, width, 3) floats."""
+    pos, nrm, on_sphere = s2r_geometry(s2r['sphere'], width, height, s2r['camera'].get('ortho_scale', 2.0))
+    light = goo_diffuse_light(s2r['states'][state], pos, nrm, s2r.get('light_threshold', 0.01))
+    shaders = s2r.get('closures') or {k: {'exact': True, 'diffuse_albedo': v, 'emission': [0.0, 0.0, 0.0]}
+                                      for k, v in s2r['albedo'].items()}
+    if not all(m.get('exact') for m in shaders.values()):
+        raise ValueError('this scene has a lit-node material without an exact reference (specular, D10)')
+
+    def per_pixel(key):
+        return np.where(on_sphere[..., None], np.array(shaders['S2R_Sphere_Mat'][key]),
+                        np.array(shaders['S2R_Plane_Mat'][key]))
+    # Goo: Shader to RGB of Mix/Add(Diffuse, Emission) = the diffuse closure's
+    # weight * albedo * (lights + world) + the emission's weight * emission
+    return per_pixel('diffuse_albedo') * (light + np.array(s2r['world'])) + per_pixel('emission')
+
+
+def lit_s2r8(s2r, state='authored', width=512, height=512):
+    """lit_s2r through Blender's Standard view transform, as 8-bit sRGB."""
+    return np.rint(srgb_encode(lit_s2r(s2r, state, width, height)) * 255.0).astype(np.uint8)
 
 
 SCENES = {'npr_twirl': npr_twirl, 'lit_transfer': lit_transfer}

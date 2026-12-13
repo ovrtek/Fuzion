@@ -23,6 +23,18 @@ sphere integral passed on your GPU; the six frame-time runs rendered on the
 RTX 5070 Laptop GPU. Results: `docs/phase3/test-results/goo-4.4.3-windows-m0-final/`;
 details: `docs/phase3/M0_STATUS.md` §5. M1 has started.
 
+**Phase 3 M1 update (13 December 2026): implemented, waiting for its Windows
+run.** M1 adds the lit-node lighting infrastructure and the Shader to RGB node
+(SDK patches 0007–0009, `fuzion.Lights`, `fz_lighting.glsl`). Rows changed by
+M1: C.2 (lit-node infrastructure, Shader to RGB, light units, influence radius,
+number of lights, ambient, area lights, multiple suns), A (skinning, Preserve
+Volume), D (Shader to RGB) and E (forward pass in deferred projects, skinned
+lit-node scene, the 16-light frame-time correction). Every changed row stays
+*Partially implemented* until the Windows run measures Krom and Goo
+(`docs/phase3/M1_STATUS.md`). M1 found that Armory lights at most 4 point and
+spot lights without the shadow-map atlas; decision **D13** is proposed
+(`docs/phase3/PHASE3_PLAN.md` §9.1).
+
 **First M0 Windows run (13 December 2026), superseded by the retest above.** 510 passed, 3 failed.
 The colour transfer, the light states, the identity corpus and every Phase 2
 check passed in real Krom. The 3 failures had one cause: the reference-render
@@ -74,7 +86,7 @@ Builds used in Phase 2:
 | Character movement | **Verified in Krom** | ✅ | — | ✅ | ✅ | W held → Translate Object on `AV_Rig` (probe check `character_movement`). The AV TEST character controller itself is not yet in the test scene. |
 | Rigid-body physics and collision | **Verified in Krom** | ✅ | — | ✅ | ✅ | `physics_fall` (from the authored height) and `logic_gamepad_impulse` pass. Needed C12 for correct start positions. |
 | Object animation | **Verified in Krom** | ✅ | — | ✅ | ✅ | Probe check `object_animation`. |
-| Skeletal animation and skinning | **Verified in Krom** | ✅ | — | ✅ | ✅ | Bone actions bake with their authored angles (C2 fixed). Probe check `skeletal_animation`. |
+| Skeletal animation and skinning | **Verified in Krom** | ✅ | — | ✅ | ✅ | Bone actions bake with their authored angles (C2 fixed). Probe check `skeletal_animation`. Armory always skins with dual quaternions; Blender's Armature modifier uses linear blending unless Preserve Volume is on, so a bent joint can differ in shape between Goo and the game. Parity scenes with rigs turn Preserve Volume on (`REFERENCE_RENDER_SETTINGS.md`, test-scene conditions). **Flagged Armory behaviour**, not a Fuzion change. |
 | Slotted actions (Blender 4.4+) | **Implemented** (C2 fixed) | ✅ | — | ✅ | ✅ | Shared action authored on another rig: baked peak −0.9 rad, as authored. Stock bakes 0.0. |
 | Object placement next to animated rigs | **Implemented** (C12 fixed) | ✅ | — | ✅ | ✅ | Stock exports objects after an animated armature at its last baked frame. Patch 0005. |
 | Object spawning and removal | **Verified in Krom** (spawning); removal not tested | ✅ | — | ✅ | ✅ | Probe check `logic_keyboard_spawn`. Removal is not yet tested. |
@@ -154,13 +166,18 @@ Other findings:
 
 Planned in `docs/phase3/PHASE3_PLAN.md` (milestones M0–M5). Decisions D7–D12
 were approved on 13 December 2026. M0 (test foundation) is validated on
-Windows; M1 is in progress; M2–M5 follow, each after the previous milestone's
-Windows run has 0 Fuzion failures.
+Windows; M1 is implemented and waits for its Windows run; M2–M5 follow, each
+after the previous milestone's Windows run has 0 Fuzion failures.
+
+M1 verification levels so far (`docs/phase3/M1_STATUS.md`): **E** and **H** on
+4.4.0 and 4.5.17, Fuzion and stock; **G** on Mesa llvmpipe against the
+analytic reference. **R** and **P** (Krom on Direct3D 11 and Goo 4.4.3
+renders of the same states) need the Windows run.
 
 | Feature | Status | Remaining work | Phase | Exact-parity outlook |
 |---|---|---|---|---|
-| Lit-node infrastructure (lighting results inside the node graph, D1) | Not implemented | M1: `fz_lighting.glsl` light loop in Goo's units over every light; `fz_forward` pass in deferred projects; light data patch | 0.2 | — |
-| Shader to RGB | Not implemented | M1: evaluate the incoming closure with the light loop | 0.2 | Exact for Diffuse/Emission/Toon and mixes; specular approximate (D10) |
+| Lit-node infrastructure (lighting results inside the node graph, D1) | **Partially implemented (M1)** | Done: a material with a lit node is detected at export and lit by Fuzion's light library (`fz_direct`, `fz_ambient`, `fz_shade`), generated for the project's light mode (sun, single point, clusters) and shadow layout; light data in Goo's units uploaded each frame by `fuzion.Lights` (patch 0007); exporter hooks (patch 0008); a forward `fz_forward` pass in deferred projects (patch 0009). Goo-free projects export byte-identically to stock (identity scenes). Verified E, G, H. Missing: R and P on Windows; Shader Info (M2) and Light Groups (M3) build on it. | 0.2 | — |
+| Shader to RGB | **Partially implemented (M1)** | Translates the incoming closure into the light loop's radiance. Level G: Diffuse, Emission, Mix and Add of them match the analytic reference on llvmpipe (worst mean ΔE_OK 0.019, at most 0.021 % of pixels over threshold) in forward and deferred projects, with a sun, point and spot lights moved, turned and recoloured. Principled and Glossy highlights are an approximation (D10, **documented limitation, not equivalent**); their scenes are only measured against Goo. Transparent and Holdout closures inside Shader to RGB are **not exact**: Armory reduces them to an opacity, so their colour term is not Goo's (open item). Missing: R and P on Windows. | 0.2 | Exact for Diffuse/Emission and their mixes and sums (level G so far); specular approximate (D10); Transparent/Holdout inputs not exact |
 | Half-Lambert (Shader Info output) | Not implemented | M2, inside the light loop (a sum over lights, as in Goo) | 0.2 | Exact |
 | Custom toon lighting (Shader Info / Shader to RGB → ramp) | Not implemented | M2 `lit_toon` scene; needs Goo's light units (D7) and the exact sRGB output (M0) | 0.2 | Exact away from shadow edges |
 | Cast shadows and self-shadows as separate outputs | Not implemented | M2 (Cast Shadows; Self Shadows provisional), M4 (Self Shadows with Shadow ID) | 0.2 | Close; shadow edges differ (PCF vs EEVEE filtering) |
@@ -168,16 +185,18 @@ Windows run has 0 Fuzion failures.
 | Light Groups (lighting mask) | Not implemented | M3: export the packed bits; masked materials lit by the Fuzion library (D11) | 0.2 | Exact |
 | Light Groups (shadow mask) | Not implemented | M3: same data; gate shadow lookups | 0.2 | Exact |
 | Per-node light groups | Not implemented | M2: constants in the generated GLSL | 0.2 | Exact |
-| Ambient lighting (Shader Info output) | Not implemented | M2: Armory's irradiance SH, scale calibrated in M1 (moved from M0) | 0.2 | Exact for uniform worlds; close otherwise |
-| Area lights in Shader Info | Not implemented | Not in Phase 3 beyond Armory's own LTC area light (plan §2) | 0.4 | Approximate |
-| Toon BSDF (falls back to Diffuse in Goo) | Not implemented | M2: map to Diffuse | 0.2 | Exact (same fallback) |
-| Multiple shadowed suns | Not implemented | Optional second cascaded sun | 0.4 | Limited by Armory's single-sun design (C8) |
-| Soft-falloff sphere integral (`fz_sphere_integral`) | Partially implemented (M0) | GLSL written from the published closed form, sampled at Goo's 64 × 64 nodes. Level G: on Mesa llvmpipe it is within 2.7e-4 of Goo's own table lookup (M0 target 1e-3); the same check passed on your GPU in the final M0 run. The exact curve would differ from Goo by up to 2e-2. Not yet used by any material (M1). Legal review flagged in `docs/PROVENANCE.md`. | 0.2 | Exact (within 3e-4) |
-| Light units and per-type diffuse terms (sun, point, spot; soft falloff on and off) | Not implemented | M1. The analytic reference is in `tools/parity/light_model.py` (M0, unit-tested): point and spot lights are 2.533 times brighter in Goo than in stock Armory, a sun 0.979 times (D7) | 0.2 | Exact |
-| Light influence radius (light threshold, custom distance) and its smooth cut-off | Not implemented | M1 (`fz_influence`). Modelled in `light_model.py`. Stock Armory culls clustered lights at a hard radius instead. | 0.2 | Exact |
-| Number of lights | Not implemented | Goo evaluates up to 128 lights. Fuzion's lit-node loop is capped at Armory's `rp_max_lights` (16 by default, D8). M1: the exporter warns about every light past the cap, naming it, so no light is dropped silently. Stock Armory already drops lights past the cap without a warning. | 0.2 | Limited to 16 by default (**documented limitation**, D8); frame times at 1, 4 and 16 lights in M0 (stock) and M5 (lit-node) |
+| Ambient lighting (Shader Info output) | **Partially implemented (M1)** | `fz_ambient`: a uniform world's colour × strength, exact (level G, used by every Shader to RGB scene). Other worlds use Armory's irradiance SH, without Goo's calibration yet; the Goo renders of the Windows run measure it. The Shader Info output itself is M2. | 0.2 | Exact for uniform worlds; close otherwise |
+| Area lights in lit-node materials and Shader Info | Not implemented | M1: an area light is lit like a point light of the same power in lit-node materials, and the exporter warns, naming each one. Goo's LTC area lighting is not in Phase 3 (plan §2). | 0.4 | Approximate |
+| Toon BSDF (falls back to Diffuse in Goo) | Not implemented | M2: map to Diffuse with the node's colour. Until then Armory's own Toon BSDF parser ignores the node (the surface keeps Armory's default grey), in stock Armory and inside Fuzion's Shader to RGB alike | 0.2 | Exact (same fallback) |
+| Multiple shadowed suns | Not implemented | Optional second cascaded sun. M1: the exporter warns when a scene has more than one sun, since Armory and Fuzion light only one | 0.4 | Limited by Armory's single-sun design (C8) |
+| Soft-falloff sphere integral (`fz_sphere_integral`) | Partially implemented (M0) | GLSL written from the published closed form, sampled at Goo's 64 × 64 nodes. Level G: on Mesa llvmpipe it is within 2.7e-4 of Goo's own table lookup (M0 target 1e-3); the same check passed on your GPU in the final M0 run. The exact curve would differ from Goo by up to 2e-2. Used by every lit-node material from M1 for soft-falloff lights. Legal review flagged in `docs/PROVENANCE.md`. | 0.2 | Exact (within 3e-4) |
+| Light units and per-type diffuse terms (sun, point, spot; soft falloff on and off) | **Partially implemented (M1)** | The exporter writes Goo's units per light (`fz_diff`, `fz_spec`, `fz_radius`, `fz_soft`, `fz_spot_blend`; unit-tested against `tools/parity/light_model.py`), and lit-node materials use them (D7: point and spot lights 2.533 times brighter than in stock Armory materials, a sun 0.979 times). Colour and strength changed at run time keep the right brightness. Level G: matches the analytic reference with a sun, point and spot light. Missing: R and P on Windows. | 0.2 | Exact |
+| Light influence radius (light threshold, custom distance) and its smooth cut-off | **Partially implemented (M1)** | `fz_influence` with the scene's light threshold and each light's custom distance (`fz_infl`, `fz_cutoff`). Level G in the light-state scenes. Stock Armory materials keep their hard cluster radius. Missing: R and P on Windows. | 0.2 | Exact |
+| Number of lights | **Partially implemented (M1)** | Goo evaluates up to 128 lights; lit-node materials read Armory's light array, so they light as many as Armory does. **Found in M1:** without the shadow-map atlas Armory lights at most **4** point and spot lights (`write_data.py`, `getMaxLights`), whatever Max Lights says; with the atlas, Max Lights (16 by default). The exporter now warns in every project that has more lights than its cap, with the count and the fix, so no light is dropped silently (stock Armory drops them without a message). **D13 proposed** (plan §9.1): let lit-node projects use Max Lights without the atlas. | 0.2 | 4 lights without the atlas, Max Lights (16) with it (**documented limitation** until D13); frame times at 1, 4 and 16 lights in M5 |
 | Soft shadows from the light radius (`use_soft_shadows`, on by default in Goo) | Not implemented | Armory draws PCF shadows with a fixed kernel. Parity renders turn Goo's soft shadows off (`docs/phase3/REFERENCE_RENDER_SETTINGS.md`). **Flagged deviation from Goo's default look.** | 0.4 (candidate) | Approximate (radius-dependent PCF kernel) |
-| Contact shadows (per light, off by default) | Not implemented | Screen-space ray march against depth | 0.4 | Close |
+| Contact shadows (per light, off by default) | Not implemented | Screen-space ray march against depth. Parity scenes keep them off (test-scene conditions) | 0.4 | Close |
+| Screen-space effects on lit-node materials (SSAO, SSR, SSRS, voxel AO/GI) | Not implemented | Lit-node materials draw in the `fz_forward` pass after Armory's deferred G-buffer, so Armory's screen-space passes do not see them. Goo applies its own GTAO and SSR to them. Planned with C.4's AO and refraction rows. | 0.4 | Close |
+| Shadows in lit-node materials (sun, point and spot; atlas and separate maps) | Partially implemented (M1) | Lit-node materials use Armory's own shadow maps and filtering, and honour the material's Receive Shadow setting and each light's shadow flag as stock Armory does. Shadowed scenes (`lit_s2r_shadows_forward`, `shadowspot`, `shadowpoint`, `atlas`) are measured against Goo only, not the analytic reference (PCF vs EEVEE filtering); they gain exact checks with Shader Info's Cast Shadows output in M2. | 0.2 | Close (shadow edges) |
 
 ### C.3 Depth and screen space
 
@@ -220,8 +239,9 @@ Windows run has 0 Fuzion failures.
 
 ## D. Stock-node gaps relevant to NPR (unchanged from Phase 1 §8)
 
-Shader to RGB, Toon BSDF, Float Curve, White Noise, AO (colour), Refraction BSDF,
+Toon BSDF, Float Curve, White Noise, AO (colour), Refraction BSDF,
 Metallic BSDF, Gabor, legacy MixRGB: all **Not implemented**, phases 0.2–0.4.
+Shader to RGB: **Partially implemented** in M1 (see C.2).
 
 The coverage regression test confirms Fuzion supports every node stock Armory
 supports. On 4.4.0: 66 accepted, 2 accepted with warnings, 26 unsupported.
@@ -230,8 +250,8 @@ supports. On 4.4.0: 66 accepted, 2 accepted with warnings, 26 unsupported.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Frame-time measurement (VSync off) | Implemented in the harness (M0) | `perf_lights_1`, `perf_lights_4`, `perf_lights_16`: a deferred 1920×1080 scene with a shadowed sun and 1, 4 or 16 point lights, stock vs Fuzion; mean, p50, p95, p99 and max frame time over at least 300 frames and 8 s after a 2 s warm-up. The report records which GPU Krom used, sampled inside the timed window and decided by which adapter holds Krom's GPU memory (`runtime.gpu`). **Final M0 run, RTX 5070 Laptop GPU:** means of 1.315, 3.369 and 3.571 ms (Fuzion SDK) against 1.325, 3.397 and 3.576 ms (stock). The step from 1 to 4 lights is CPU-bound: Armory switches from its single-light path to light clusters rebuilt on the CPU every frame (Krom used over one full core, the RTX's 3D engine 27–29 % busy). The rendering adapter is named only when the memory counters single it out. Lit-node materials are added in M5. |
-| Skinned and animated meshes with NPR materials | Not implemented | Every lit-node and depth feature needs a skinned test variant (S column); Phase 3 `lit_rig` scene from M1 |
+| Frame-time measurement (VSync off) | Implemented in the harness (M0) | `perf_lights_1`, `perf_lights_4`, `perf_lights_16`: a deferred 1920×1080 scene with a shadowed sun and 1, 4 or 16 point lights, stock vs Fuzion; mean, p50, p95, p99 and max frame time over at least 300 frames and 8 s after a 2 s warm-up. The report records which GPU Krom used, sampled inside the timed window and decided by which adapter holds Krom's GPU memory (`runtime.gpu`). **Final M0 run, RTX 5070 Laptop GPU:** means of 1.315, 3.369 and 3.571 ms (Fuzion SDK) against 1.325, 3.397 and 3.576 ms (stock). The step from 1 to 4 lights is CPU-bound: Armory switches from its single-light path to light clusters rebuilt on the CPU every frame (Krom used over one full core, the RTX's 3D engine 27–29 % busy). The rendering adapter is named only when the memory counters single it out. Lit-node materials are added in M5. **Correction found in M1:** the scene had no shadow-map atlas, so Armory lit 4 of the 16 point lights (`M0_STATUS.md` §5.5). The 16-light figure therefore measures a 16-light scene with 4 lit, and the "nearly flat" 4-to-16 step is withdrawn. M5 measures 16 lit lights under D13. |
+| Skinned and animated meshes with NPR materials | Partially implemented (M1) | `lit_s2r_rig_forward`: a skinned, animated rig with a Shader to RGB material under moving lights. Exported, compiled and run headless here: the skinned lit-node shader is built, and each light state is captured with the arm held at its posed angle (1.2 rad). It has no analytic reference; the Windows run compares Krom with Goo for the posed states. Every later lit-node and depth feature also needs a skinned variant (S column). |
 | Animated node inputs (keyframes or drivers on node sockets) | Not implemented | Needed for Water Ripples Time and similar; phase 0.3 |
-| Forward NPR pass in deferred projects (D1) | Not implemented | Phase 3 plan M1 (`fz_forward` context) |
+| Forward NPR pass in deferred projects (D1) | Partially implemented (M1) | Patch 0009: deferred render paths draw extension forward contexts (`fz_forward`) after the deferred light pass, into the same HDR target and depth. Deferred Shader to RGB scenes match the forward ones and the analytic reference at level G. Missing: R and P on Windows. |
 | Direct support for Goo materials (no manual shader recreation) | **Architecture in place and validated** | The extension point routes Goo node types to Fuzion parsers. Twirl is the first, with exact parity in Krom. |

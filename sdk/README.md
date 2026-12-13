@@ -15,6 +15,9 @@ installation and the AV TEST setup are never modified.
 | `patches/0004-Load-JSON-scene-data-into-typed-arrays-Fuzion-C10.patch` | **C10.** Iron runtime: `armory/Sources/iron/data/Data.hx` and `WorldData.hx`. Details below the table. 2 files, +97/−3. |
 | `patches/0005-Restore-the-scene-frame-after-exporting-bone-actions-Fuzion-C12.patch` | **C12.** `armory/blender/arm/exporter.py`. Details below the table. 1 file, +6. |
 | `patches/0006-Add-a-Standard-sRGB-output-transform-Fuzion-C9.patch` | **C9 (Phase 3 M0).** `armory/blender/arm/props_renderpath.py`, `make_renderpath.py` and `armory/Shaders/compositor_pass/compositor_pass.frag.glsl`. Details below the table. 3 files, +13/−1. |
+| `patches/0007-Export-and-upload-extra-light-data-for-extensions-Fuzion-M1.patch` | **Phase 3 M1, light data.** Exporter `node_meta.py` and `exporter.py`; Iron `SceneFormat.hx` and `LightObject.hx`; `armory/object/Uniforms.hx`. Details below the table. 5 files, +55/−3. |
+| `patches/0008-Let-extensions-light-materials-in-forward-shading-Fuzion-M1.patch` | **Phase 3 M1, exporter hooks.** `armory/blender/arm/material/make_mesh.py`, `make_shader.py`, `make_inst.py` and `exporter.py`. Details below the table. 4 files, +26/−2. |
+| `patches/0009-Draw-extension-forward-contexts-in-deferred-projects-Fuzion-M1.patch` | **Phase 3 M1, forward pass in deferred projects (D1).** `armory/Sources/armory/renderpath/RenderPathDeferred.hx`. Details below the table. 1 file, +16. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -32,7 +35,10 @@ installation and the AV TEST setup are never modified.
 Without the package the patch does nothing.
 
 The extension package itself is `engine/fuzion_armory/`. It is installed into
-the fork as `armory/blender/fuzion_armory/`.
+the fork as `armory/blender/fuzion_armory/`. From Phase 3 M1 the extension also
+has Haxe runtime code, `engine/Sources/fuzion/` (`fuzion.Lights`), installed as
+`armory/Sources/fuzion/`; Iron refers to it only behind the `rp_fuzion_lights`
+define, which the extension sets in projects with lit-node materials.
 
 **Patch 0004 (C10).** With "Binary Scene Data" off, Armory writes scene data
 as JSON. Stock Iron passes `Json.parse`'s plain arrays to code that expects Kha
@@ -68,10 +74,42 @@ selects it: the new shader block is inside `#ifdef _CToneStandard`. With Post
 Process on, Armory chooses the tonemapper at run time, so the exporter warns
 that Standard is not applied there. See `docs/phase3/PHASE3_PLAN.md` §3.9.
 
+**Patches 0007–0009 (Phase 3 M1, decision D9).** They let the Fuzion extension
+light materials the way Goo Engine does, without changing anything for
+projects that do not use it:
+
+- **0007** adds a hook table (`node_meta.EXTENSION_HOOKS`) and calls its
+  `export_light` and `export_world` hooks, so the extension can write Goo's
+  light units (`fz_*` fields) into lit-node projects' lights and world. In
+  Iron, the light and world formats get these optional fields, and under the
+  `rp_fuzion_lights` define only, `LightObject.updateLightsArray` lets
+  `fuzion.Lights` fill its own per-light array in the same loop (so both
+  arrays list the same lights at the same index), and `Uniforms.register`
+  lets it add its uniform links.
+- **0008** calls two more hooks from `make_mesh`: `forward_context` builds a
+  claimed material in a deferred project with the forward builder, into a
+  context named `fz_forward` (as Armory does for its `blend` context), and
+  `forward_lighting` lets the extension write the material's lighting after
+  the node graph.
+- **0009** draws the `fz_forward` contexts in `RenderPathDeferred`, under the
+  `rp_fuzion_forward` define only, after the deferred lighting and the sky and
+  before blended materials, with the shadow maps bound as the forward path
+  binds them. Armory's screen-space passes (SSAO, SSR, screen-space shadows)
+  read the G-buffer and so do not see these materials.
+
+Without the extension installed, or in a project with no lit-node material,
+the hooks return their defaults, the defines are not set, and the exported
+data and compiled code are byte-identical to stock (checked by the identity
+scenes, `regression.identical_output.identity_*`). Details:
+`docs/phase3/PHASE3_PLAN.md` §3 and `docs/phase3/M1_STATUS.md`.
+
 All patches are `git format-patch` files: author "Fuzion Engine", zero commit
 hash. Patches 0001–0003 and 0005 are original Fuzion work under the Armory
 exporter's GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence.
 Patch 0006 changes the exporter (GPL-2.0) and Armory's compositor shader (zlib).
+Patches 0007 and 0008 change the exporter (GPL-2.0) and, for 0007, Iron and
+Armory runtime sources (zlib); patch 0009 changes only Armory's render path
+(zlib).
 See `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a

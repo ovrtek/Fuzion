@@ -7,10 +7,11 @@ package and calls :func:`register_material_nodes` every time the table is
 (re)loaded.
 
 Only exporter-side Python lives here. Runtime GLSL emitted into games is
-kept in ``glsl/`` and tracked separately in ``docs/PROVENANCE.md``.
+kept in ``glsl/``, runtime Haxe in ``engine/Sources/fuzion`` (installed as
+``armory/Sources/fuzion``); both are tracked in ``docs/PROVENANCE.md``.
 """
 
-FUZION_VERSION = (0, 1, 0)
+FUZION_VERSION = (0, 2, 0)
 
 from . import nodes  # noqa: E402
 
@@ -32,6 +33,13 @@ def register_material_nodes(node_meta) -> None:
             spec.type_identifier,
             node_meta.MaterialNodeMeta(parse_func=spec.parse_func, compute_dxdy_variants=dxdy[spec.dxdy]),
         )
+
+
+def register_hooks(node_meta) -> None:
+    """Registers Fuzion's exporter hooks (lit-node materials, Goo light units)
+    with Armory's extension hook table (SDK patch 0007)."""
+    from . import hooks
+    hooks.register(node_meta)
 
 
 def registered_node_types() -> list:

@@ -48,24 +48,52 @@ def fz_twirl_py(x, y, z, cx, cy, amount):
 
 
 def install_armory_stubs():
-    """Minimal stand-ins for the Armory modules the extension imports."""
+    """Minimal stand-ins for the Armory modules (and the parts of bpy) the
+    extension imports. Returns the stub modules by name."""
     arm = types.ModuleType('arm')
     material = types.ModuleType('arm.material')
     cycles = types.ModuleType('arm.material.cycles')
     cycles.get_vector_input = lambda node, names: node.inputs_glsl[names[0]]
     cycles.get_value_input = lambda node, names: node.inputs_glsl[names[0]]
-    arm.material = material
-    material.cycles = cycles
-    sys.modules.update({'arm': arm, 'arm.material': material, 'arm.material.cycles': cycles})
+    mat_state = types.ModuleType('arm.material.mat_state')
+
+    class EmissionType:  # values as arm/material/mat_state.py
+        NO_EMISSION, SHADELESS, SHADED = 0, 1, 2
+    mat_state.EmissionType = EmissionType
+    mat_state.emission_type = EmissionType.NO_EMISSION
+    mat_state.material = None
+    log = types.ModuleType('arm.log')
+    log.warnings = []
+    log.warn = log.warnings.append
+    assets = types.ModuleType('arm.assets')
+    assets.khafile_defs = []
+    assets.add_khafile_def = assets.khafile_defs.append
+    utils = types.ModuleType('arm.utils')
+    arm.material, arm.log, arm.assets, arm.utils = material, log, assets, utils
+    material.cycles, material.mat_state = cycles, mat_state
+    mods = {'arm': arm, 'arm.material': material, 'arm.material.cycles': cycles, 'arm.material.mat_state': mat_state,
+            'arm.log': log, 'arm.assets': assets, 'arm.utils': utils}
+    if 'bpy' not in sys.modules or getattr(sys.modules['bpy'], '__fuzion_stub__', False):
+        bpy = types.ModuleType('bpy')
+        bpy.__fuzion_stub__ = True
+        bpy.data = types.SimpleNamespace(worlds={'Arm': types.SimpleNamespace(world_defs='')}, materials=[])
+        mods['bpy'] = bpy
+    sys.modules.update(mods)
+    return mods
+
+
+def import_extension():
+    """Imports engine/fuzion_armory afresh against the Armory stand-ins."""
+    stubs = install_armory_stubs()
+    for m in [m for m in sys.modules if m.startswith('fuzion_armory')]:
+        del sys.modules[m]
+    return importlib.import_module('fuzion_armory'), stubs
 
 
 class ExtensionPackage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        install_armory_stubs()
-        for m in [m for m in sys.modules if m.startswith('fuzion_armory')]:
-            del sys.modules[m]
-        cls.pkg = importlib.import_module('fuzion_armory')
+        cls.pkg, _ = import_extension()
         cls.glsl = importlib.import_module('fuzion_armory.glsl')
 
     def test_register_material_nodes(self):
@@ -80,9 +108,17 @@ class ExtensionPackage(unittest.TestCase):
             MaterialNodeMeta=FakeMeta,
             register_extension_node=lambda t, meta: registered.__setitem__(t, meta))
         self.pkg.register_material_nodes(node_meta)
-        self.assertEqual(sorted(registered), ['TWIRL'])
+        self.assertEqual(sorted(registered), ['SHADERTORGB', 'TWIRL'])
         self.assertEqual(registered['TWIRL'].dxdy, 'D')
-        self.assertEqual(self.pkg.registered_node_types(), ['TWIRL'])
+        # Shader to RGB is lit: never re-evaluated for bump derivatives
+        self.assertEqual(registered['SHADERTORGB'].dxdy, 'N')
+        self.assertEqual(self.pkg.registered_node_types(), ['TWIRL', 'SHADERTORGB'])
+
+    def test_register_hooks(self):
+        hooks = {}
+        node_meta = types.SimpleNamespace(register_extension_hook=lambda name, f: hooks.__setitem__(name, f))
+        self.pkg.register_hooks(node_meta)
+        self.assertEqual(sorted(hooks), ['export_light', 'export_world', 'forward_context', 'forward_lighting'])
 
     def test_parse_twirl_emits_call_and_function(self):
         added = []
@@ -1332,6 +1368,407 @@ class ProbeStatesSource(unittest.TestCase):
         # Krom, so indexing it through Dynamic reads undefined (a NaN pose).
         self.assertIn('var track: iron.data.SceneFormat.TTrack = null;', code)
         self.assertNotRegex(code, r'var track: Dynamic')
+
+
+# --------------------------------------------------------------------------
+# Phase 3 M1: lit-node materials and Shader to RGB.
+class _Link:
+    def __init__(self, from_node, muted=False):
+        self.from_node, self.is_muted = from_node, muted
+
+
+class _Node:
+    """A node of a stand-in material node tree (litnodes walks these)."""
+    _next = [1]
+
+    def __init__(self, type_, inputs=(), mute=False, node_tree=None, is_active_output=True):
+        self.type, self.mute, self.node_tree, self.is_active_output = type_, mute, node_tree, is_active_output
+        self.inputs = [types.SimpleNamespace(links=list(links)) for links in inputs]
+        self._ptr = _Node._next[0]
+        _Node._next[0] += 1
+
+    def as_pointer(self):
+        return self._ptr
+
+
+def _material(nodes):
+    tree = types.SimpleNamespace(nodes=nodes, as_pointer=lambda: id(nodes))
+    return types.SimpleNamespace(use_nodes=True, node_tree=tree, name='M')
+
+
+class LitNodeDetection(unittest.TestCase):
+    """fuzion_armory.litnodes: which materials are lit-node materials."""
+
+    @classmethod
+    def setUpClass(cls):
+        import_extension()
+        cls.ln = importlib.import_module('fuzion_armory.litnodes')
+
+    def chain(self, s2r_mute=False, link_muted=False, grouped=False):
+        diff = _Node('BSDF_DIFFUSE')
+        if grouped:
+            inner = _Node('SHADERTORGB', inputs=[[_Link(diff)]])
+            group_tree = types.SimpleNamespace(nodes=[diff, inner], as_pointer=lambda: 99)
+            s2r = _Node('GROUP', node_tree=group_tree)
+        else:
+            s2r = _Node('SHADERTORGB', inputs=[[_Link(diff)]], mute=s2r_mute)
+        emis = _Node('EMISSION', inputs=[[_Link(s2r, muted=link_muted)], []])
+        out = _Node('OUTPUT_MATERIAL', inputs=[[_Link(emis)]])
+        return _material([diff, s2r, emis, out])
+
+    def test_shader_to_rgb_reaching_the_output(self):
+        self.assertTrue(self.ln.is_lit_node(self.chain()))
+        self.assertTrue(self.ln.is_lit_node(self.chain(grouped=True)), 'inside a node group')
+
+    def test_not_lit(self):
+        self.assertFalse(self.ln.is_lit_node(self.chain(s2r_mute=True)), 'a muted Shader to RGB')
+        self.assertFalse(self.ln.is_lit_node(self.chain(link_muted=True)), 'reached only through a muted link')
+        diff = _Node('BSDF_DIFFUSE')
+        stray = _Node('SHADERTORGB', inputs=[[_Link(diff)]])
+        out = _Node('OUTPUT_MATERIAL', inputs=[[_Link(diff)]])
+        self.assertFalse(self.ln.is_lit_node(_material([diff, stray, out])), 'not connected to the output')
+        self.assertFalse(self.ln.is_lit_node(None))
+        self.assertFalse(self.ln.is_lit_node(types.SimpleNamespace(use_nodes=False, node_tree=None)))
+
+
+def _light(type_, **kw):
+    d = dict(type=type_, shadow_soft_size=0.1, angle=0.00918, diffuse_factor=1.0, specular_factor=1.0,
+             use_soft_falloff=True, use_custom_distance=False, cutoff_distance=40.0, spot_size=0.9, spot_blend=0.35)
+    d.update(kw)
+    return types.SimpleNamespace(**d)
+
+
+class LightValues(unittest.TestCase):
+    """fuzion_armory.lights: Goo Engine light values per unit of Armory strength."""
+
+    @classmethod
+    def setUpClass(cls):
+        import_extension()
+        cls.lights = importlib.import_module('fuzion_armory.lights')
+
+    def test_point(self):
+        v = self.lights.light_values(_light('POINT'), 0.01)
+        # Goo: 1 / (4 pi r^2 pi), per Armory's 0.01 strength scale
+        self.assertAlmostEqual(v['fz_diff'], 1.0 / (4 * math.pi * 0.01 * math.pi) / 0.01, places=6)
+        self.assertAlmostEqual(v['fz_diff'], 253.30295, places=4)
+        self.assertEqual(v['fz_diff'], v['fz_spec'])
+        self.assertAlmostEqual(v['fz_infl'], 100.0, places=9)  # 1 / (100 * 0.01 * threshold 0.01)
+        self.assertAlmostEqual(v['fz_radius'], 0.1)
+        self.assertTrue(v['fz_soft'])
+        self.assertNotIn('fz_cutoff', v)
+        self.assertNotIn('fz_spot_blend', v)
+
+    def test_sun_spot_factors_and_cutoff(self):
+        sun = self.lights.light_values(_light('SUN'), 0.01)
+        r = math.tan(0.00918 / 2)
+        self.assertAlmostEqual(sun['fz_radius'], r, places=12)
+        self.assertAlmostEqual(sun['fz_diff'], (1 + 1 / (r * r)) / math.pi / 0.325, places=3)
+        spot = self.lights.light_values(_light('SPOT', shadow_soft_size=0.0), 0.01)
+        self.assertEqual(spot['fz_radius'], 0.001, 'Goo clamps the radius to 1 mm')
+        self.assertAlmostEqual(spot['fz_spot_blend'], (1 - math.cos(0.45)) * 0.35, places=12)
+        p = self.lights.light_values(_light('POINT', diffuse_factor=0.5, specular_factor=2.0,
+                                            use_custom_distance=True, cutoff_distance=3.0), 0.1)
+        self.assertAlmostEqual(p['fz_spec'] / p['fz_diff'], 4.0)
+        self.assertAlmostEqual(p['fz_infl'], 2.0 / (100 * 0.01 * 0.1))  # max(diff, spec) / threshold
+        self.assertEqual(p['fz_cutoff'], 3.0)
+
+    def test_light_cap_and_warnings(self):
+        rp = types.SimpleNamespace(rp_shadowmap_atlas=False, rp_max_lights='16')
+        self.assertEqual(self.lights.light_cap(rp, '_Sun_SinglePoint'), 1)
+        self.assertEqual(self.lights.light_cap(rp, '_Clusters'), 4)
+        self.assertEqual(self.lights.light_cap(types.SimpleNamespace(rp_shadowmap_atlas=True, rp_max_lights='16'),
+                                               '_Clusters'), 16)
+
+        def obj(name, type_, energy=10.0):
+            return types.SimpleNamespace(name=name, type='LIGHT', arm_export=True, hide_render=False,
+                                         data=types.SimpleNamespace(type=type_, energy=energy, color=(1, 1, 1)))
+        scene = types.SimpleNamespace(name='S', objects=[obj(f'P{i}', 'POINT') for i in range(6)]
+                                      + [obj('Off', 'POINT', 0.0), obj('S1', 'SUN'), obj('S2', 'SUN'),
+                                         obj('A', 'AREA')])
+        msgs = self.lights.scene_light_warnings(scene, rp, '_Sun_Clusters', True)
+        self.assertEqual(len(msgs), 3, msgs)
+        self.assertIn('7 point/spot/area lights', msgs[0])  # six points and the area light; the 0 W one is not lit
+        self.assertIn('at most 4', msgs[0])
+        self.assertIn('shadow-map atlas', msgs[0])
+        self.assertIn('2 suns', msgs[1])
+        self.assertIn('Area lights A', msgs[2])
+        self.assertEqual(len(self.lights.scene_light_warnings(scene, rp, '_Sun_Clusters', False)), 2,
+                         'the area-light message is only for lit-node projects')
+
+
+class LitNodeHooks(unittest.TestCase):
+    """fuzion_armory.hooks: projects without lit-node materials get exactly
+    stock Armory's light and world data (the byte-identity guarantee)."""
+
+    def setUp(self):
+        _, self.stubs = import_extension()
+        self.hooks = importlib.import_module('fuzion_armory.hooks')
+        self.litnodes = importlib.import_module('fuzion_armory.litnodes')
+        lights = importlib.import_module('fuzion_armory.lights')
+        lights.scene_light_warnings = lambda *a: ['a warning']
+        if 'bpy' not in self.stubs:
+            self.skipTest('the real bpy module is loaded; this test uses the stand-in')
+        self.stubs['arm.utils'].get_rp = lambda: None
+        self.stubs['bpy'].data.worlds['Arm'] = types.SimpleNamespace(world_defs='')
+        self.exporter = types.SimpleNamespace(scene=types.SimpleNamespace(eevee=types.SimpleNamespace(light_threshold=0.01)))
+        self.world = types.SimpleNamespace(use_nodes=False, node_tree=None, color=(0.1, 0.2, 0.3))
+
+    def test_goo_free_project_unchanged(self):
+        self.litnodes.project_has_lit_nodes = lambda: False
+        out_light, out_world = {'name': 'Point'}, {'name': 'World'}
+        self.hooks.export_light(self.exporter, _light('POINT'), out_light)
+        self.hooks.export_world(self.exporter, self.world, out_world)
+        self.assertEqual(out_light, {'name': 'Point'})
+        self.assertEqual(out_world, {'name': 'World'})
+        self.assertEqual(self.stubs['arm.log'].warnings, ['a warning'], 'light-cap warnings are for every project (D8)')
+
+    def test_lit_project_gets_goo_values(self):
+        self.litnodes.project_has_lit_nodes = lambda: True
+        out_light, out_world = {'name': 'Point'}, {'name': 'World'}
+        self.hooks.export_light(self.exporter, _light('POINT'), out_light)
+        self.hooks.export_light(self.exporter, _light('POINT'), {})
+        self.hooks.export_world(self.exporter, self.world, out_world)
+        self.assertAlmostEqual(out_light['fz_diff'], 253.30295, places=4)
+        self.assertEqual([out_world[k] for k in ('fz_ambient_r', 'fz_ambient_g', 'fz_ambient_b')], [0.1, 0.2, 0.3])
+        self.assertEqual(len(self.stubs['arm.log'].warnings), 1, 'warnings are reported once per export')
+
+
+class ShaderToRGBParser(unittest.TestCase):
+    """fuzion_armory.nodes.shader_to_rgb: lights the incoming closure and
+    leaves the parser's surface values as they were."""
+
+    def setUp(self):
+        _, self.stubs = import_extension()
+        self.mod = importlib.import_module('fuzion_armory.nodes.shader_to_rgb')
+        self.added = []
+        self.mod.lighting.add_library = self.added.append
+        self.ms = self.stubs['arm.material.mat_state']
+        self.ms.emission_type = self.ms.EmissionType.SHADELESS
+        cycles = self.stubs['arm.material.cycles']
+
+        def parse_shader_input(inp):  # an inner Diffuse/Emission mix overwrites everything
+            st = self.state
+            st.out_basecol, st.out_emission_col = 'inner_bc', 'inner_emi'
+            self.ms.emission_type = self.ms.EmissionType.SHADED
+            return ('inner_bc', 'inner_r', 'inner_m', 'inner_o', 'inner_s', 'inner_a', 'inner_ior', 'inner_emi')
+        cycles.parse_shader_input = parse_shader_input
+        self.frag = object()
+        self.state = types.SimpleNamespace(
+            out_basecol='outer_bc', out_roughness='r', out_metallic='m', out_occlusion='o', out_specular='s',
+            out_opacity='a', out_ior='i', out_emission_col='outer_emi', parse_surface=False, parse_opacity=False,
+            curshader=self.frag, frag=self.frag, con=types.SimpleNamespace(data={'name': 'mesh'}))
+        self.node = types.SimpleNamespace(inputs=[types.SimpleNamespace(is_linked=True)])
+
+    def test_lit_colour_and_state_restored(self):
+        expr = self.mod.parse_shader_to_rgb(self.node, types.SimpleNamespace(identifier='Color'), self.state)
+        self.assertEqual(expr, 'fz_shade(inner_bc, inner_r, inner_m, inner_o, inner_s, inner_emi, wposition, n, vVec)')
+        self.assertEqual(self.added, [self.frag])
+        self.assertEqual((self.state.out_basecol, self.state.out_emission_col), ('outer_bc', 'outer_emi'))
+        self.assertEqual(self.ms.emission_type, self.ms.EmissionType.SHADELESS)
+        self.assertEqual((self.state.parse_surface, self.state.parse_opacity), (False, False))
+
+    def test_alpha_unlit_contexts_and_no_input(self):
+        alpha = self.mod.parse_shader_to_rgb(self.node, types.SimpleNamespace(identifier='Alpha'), self.state)
+        self.assertEqual(alpha, 'clamp(inner_a, 0.0, 1.0)')
+        self.state.con.data['name'] = 'shadowmap'
+        self.assertEqual(self.mod.parse_shader_to_rgb(self.node, types.SimpleNamespace(identifier='Color'), self.state),
+                         '(inner_bc + inner_emi)')
+        self.assertEqual(self.added, [], 'no light library outside lit contexts')
+        self.node.inputs[0].is_linked = False
+        self.assertEqual(self.mod.parse_shader_to_rgb(self.node, types.SimpleNamespace(identifier='Color'), self.state),
+                         'vec3(0.0)')
+        self.assertEqual(self.mod.parse_shader_to_rgb(self.node, types.SimpleNamespace(identifier='Alpha'), self.state),
+                         '0.0')
+
+
+class _Frag:
+    """Records what the light library generator adds to a fragment shader."""
+
+    def __init__(self):
+        self.uniforms, self.includes, self.functions, self.lines = [], [], {}, []
+
+    def add_uniform(self, decl, link=None, included=False, top=False):
+        self.uniforms.append(decl)
+
+    def add_include(self, path):
+        self.includes.append(path)
+
+    def add_function(self, code):
+        self.functions[code[:code.index('(')]] = code
+
+    def write(self, line):
+        self.lines.append(line)
+
+
+class LightLibrary(unittest.TestCase):
+    """fuzion_armory.lighting: the fz_direct / fz_ambient code for each of
+    Armory's light modes uses that mode's uniforms and nothing else."""
+
+    @classmethod
+    def setUpClass(cls):
+        import_extension()
+        cls.lighting = importlib.import_module('fuzion_armory.lighting')
+
+    def direct(self, defs):
+        frag = _Frag()
+        return self.lighting._direct_function(frag, defs), frag
+
+    def test_modes(self):
+        code, frag = self.direct('_Sun')
+        self.assertIn('vec4 fzSunData', frag.uniforms)
+        self.assertNotIn('pointPos', code)
+        self.assertNotIn('lightsArray', code)
+        self.assertNotIn('receiveShadow', code)
+        code, frag = self.direct('_SinglePoint_Spot')
+        self.assertIn('vec4 fzPointData', frag.uniforms)
+        self.assertIn('vec4 spotData', frag.uniforms)
+        self.assertNotIn('sunDir', code)
+        code, frag = self.direct('_Sun_Clusters_Spot')
+        self.assertIn('vec4 fzLightsArray[maxLights * 2]', frag.uniforms)
+        self.assertIn('vec4 lightsArraySpot[maxLights * 2]', frag.uniforms)
+        self.assertIn('fzLightCount', code)
+
+    def test_shadow_layouts(self):
+        code, frag = self.direct('_Sun_ShadowMap_CSM_Clusters_Spot')
+        self.assertIn('bool receiveShadow', frag.uniforms)
+        self.assertIn('samplerCubeShadow shadowMapPoint[4]', frag.uniforms)
+        self.assertIn('sampler2DShadow shadowMapSpot[4]', frag.uniforms)
+        code, frag = self.direct('_Sun_ShadowMap_ShadowMapAtlas_Clusters_Spot')
+        self.assertIn('sampler2DShadow shadowMapAtlasPoint', frag.uniforms)
+        self.assertNotIn('samplerCubeShadow shadowMapPoint[4]', frag.uniforms)
+
+    def test_ambient(self):
+        frag = _Frag()
+        code = self.lighting._ambient_function(frag, '_Irr_EnvCol')
+        self.assertIn('fzWorldAmbient.w > 0.5', code, 'a uniform world uses the exported colour exactly')
+        self.assertIn(f'e /= {self.lighting.ARMORY_COLOUR_IRRADIANCE:.6f};', code)
+        self.assertIn('vec4 shirr[7]', frag.uniforms)
+        code = self.lighting._ambient_function(_Frag(), '')
+        self.assertIn('return vec3(0.0);', code)
+
+
+@unittest.skipIf(np is None, 'numpy not installed')
+class ShaderToRGBReference(unittest.TestCase):
+    """tools/parity/references.lit_s2r: the analytic Shader to RGB scene."""
+
+    def s2r(self, closures=None):
+        return {'sphere': {'center': [0, 0, 0], 'radius': 0.6, 'segments': 128, 'rings': 64},
+                'camera': {'ortho_scale': 2.0}, 'world': [0.04, 0.05, 0.07], 'light_threshold': 0.01,
+                'albedo': {'S2R_Sphere_Mat': [0.8, 0.6, 0.4], 'S2R_Plane_Mat': [0.5, 0.5, 0.5]},
+                'states': {'authored': [{'name': 'Sun', 'kind': 'SUN', 'color': [1, 1, 1], 'energy': 2.0,
+                                         'sun_angle': 0.00918, 'direction': [0, 0, -1], 'forward': [0, 0, -1]}]},
+                **({'closures': closures} if closures else {})}
+
+    def test_mix_is_weighted_diffuse_plus_emission(self):
+        import references as ref
+        base = ref.lit_s2r(self.s2r(), width=64, height=64)
+        emission = [0.3, 0.2, 0.1]
+        mixed = ref.lit_s2r(self.s2r({
+            'S2R_Sphere_Mat': {'exact': True, 'diffuse_albedo': [0.8 * 0.7, 0.6 * 0.7, 0.4 * 0.7], 'emission': emission},
+            'S2R_Plane_Mat': {'exact': True, 'diffuse_albedo': [0.5, 0.5, 0.5], 'emission': [0, 0, 0]}}),
+            width=64, height=64)
+        centre = (32, 32)  # on the sphere
+        np.testing.assert_allclose(mixed[centre], base[centre] * 0.7 + emission, rtol=1e-12)
+        np.testing.assert_allclose(mixed[0, 0], base[0, 0], rtol=1e-12)  # the plane
+
+    def test_principled_has_no_exact_reference(self):
+        import references as ref
+        with self.assertRaises(ValueError):
+            ref.lit_s2r(self.s2r({'S2R_Sphere_Mat': {'exact': False}, 'S2R_Plane_Mat': {'exact': True}}),
+                        width=8, height=8)
+
+
+class LitSceneIdentity(unittest.TestCase):
+    """run_tests.scene_only: what a scene with lit-node materials may differ
+    from stock by (the Fuzion light/world fields and context names)."""
+
+    def setUp(self):
+        import json
+        self.tmp = tempfile.mkdtemp()
+        self.rel = 'build/compiled/Assets/LitS2R.json'
+        self.stock = {'objects': [{'name': 'Sphere', 'transform': {'values': [1, 0]}, 'children': []}],
+                      'light_datas': [{'name': 'Point', 'strength': 0.4}],
+                      'world_datas': [{'name': 'World', 'probe': {}}],
+                      'material_datas': [{'name': 'S2R_Sphere_Mat', 'contexts': [{'name': 'mesh'}]},
+                                         {'name': 'Other', 'contexts': [{'name': 'mesh'}]}]}
+        self.json = json
+
+    def write(self, side, data):
+        path = os.path.join(self.tmp, side, self.rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            self.json.dump(data, f)
+
+    def fuzion(self):
+        d = self.json.loads(self.json.dumps(self.stock))
+        d['light_datas'][0].update(fz_diff=253.3, fz_radius=0.1)
+        d['world_datas'][0]['fz_ambient_r'] = 0.04
+        d['material_datas'][0]['contexts'][0]['name'] = 'fz_forward'
+        return d
+
+    def check(self, fuzion, **kw):
+        import run_tests
+        self.write('stock', self.stock)
+        self.write('fuzion', fuzion)
+        return run_tests.scene_only(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'), self.rel,
+                                    lit_material=run_tests.S2R_MATERIAL, **kw)
+
+    def test_fuzion_fields_explained(self):
+        found = self.check(self.fuzion())
+        self.assertEqual(found['moved'], [])
+        self.assertEqual(sorted(found['fuzion_fields']), ['Point.fz_diff', 'Point.fz_radius',
+                                                          'S2R_Sphere_Mat: context fz_forward', 'World.fz_ambient_r'])
+
+    def test_other_differences_are_not(self):
+        d = self.fuzion()
+        d['light_datas'][0]['strength'] = 0.5
+        self.assertIsNone(self.check(d), 'an Armory field changed')
+        d = self.fuzion()
+        d['material_datas'][1]['contexts'][0]['name'] = 'fz_forward'
+        self.assertIsNone(self.check(d), 'context renamed on a material that is not lit-node')
+        d = self.fuzion()
+        d['objects'][0]['transform'] = {'values': [2, 0]}
+        self.assertIsNone(self.check(d), 'a moved object without transforms=True')
+        self.assertEqual(self.check(d, transforms=True)['moved'], ['Sphere'])
+        stock_with_fields = self.json.loads(self.json.dumps(self.stock))
+        stock_with_fields['light_datas'][0]['fz_diff'] = 1.0
+        self.stock = stock_with_fields
+        self.assertIsNone(self.check(self.fuzion()), 'stock data with Fuzion fields is not explained by Fuzion')
+
+
+class PhaseLists(unittest.TestCase):
+    """The suite's phase lists match the harness's (tools/baseline/fuzion_baseline.py)."""
+
+    def test_s2r_phases_match_the_harness(self):
+        import ast
+        import run_tests
+        with open(os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py'), encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+        consts = {t.id: node.value for node in tree.body if isinstance(node, ast.Assign)
+                  for t in node.targets if isinstance(t, ast.Name)}
+        self.assertEqual(ast.literal_eval(consts['S2R_PHASE_LIGHTS']), run_tests.S2R_LIGHT_SETS)
+        self.assertEqual(ast.literal_eval(consts['S2R_EXTRA_PHASES']), run_tests.S2R_EXTRA_PHASES)
+        self.assertEqual(ast.literal_eval(consts['IDENTITY_LIGHTS']), run_tests.IDENTITY_LIGHTS)
+        self.assertEqual(len(set(run_tests.ALL_PHASES)), len(run_tests.ALL_PHASES))
+        self.assertTrue(set(run_tests.STOCK_EXPORT_ONLY_PHASES) <= set(run_tests.ALL_PHASES))
+
+    def test_lit_node_types_match_the_extension(self):
+        import ast
+        import run_tests
+        with open(os.path.join(REPO, 'engine', 'fuzion_armory', 'litnodes.py'), encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+        value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == 'LIT_NODE_TYPES' for t in node.targets))
+        self.assertEqual(ast.literal_eval(value.args[0]), set(run_tests.LIT_NODE_TYPES))
+
+    def test_lit_coverage_materials(self):
+        import run_tests
+        rep = {'node_types': {
+            'ShaderNodeShaderToRGB': {'status': 'unsupported', 'node_type': 'SHADERTORGB', 'material': 'cov_ShaderNodeShaderToRGB'},
+            'ShaderNodeBsdfDiffuse': {'status': 'accepted', 'node_type': 'BSDF_DIFFUSE', 'material': 'cov_ShaderNodeBsdfDiffuse'}}}
+        self.assertEqual(run_tests.lit_coverage_materials(rep), ['cov_ShaderNodeShaderToRGB'])
+        self.assertEqual(run_tests.lit_coverage_materials({}), [])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

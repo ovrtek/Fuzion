@@ -2,7 +2,9 @@
 
 Status: **approved on 13 December 2026** (decisions D7–D12, §9, with the
 conditions recorded there). **M0 is validated** (Windows retest: 0 failures on the
-Fuzion SDK, `docs/phase3/M0_STATUS.md` §5). **M1 is in progress.** M2–M5
+Fuzion SDK, `docs/phase3/M0_STATUS.md` §5). **M1 is implemented and waits
+for its Windows run** (`docs/phase3/M1_STATUS.md`, `WINDOWS_M1.md`); it
+proposes one new decision, **D13** (§9.1). M2–M5
 follow, each only after the previous milestone's Windows run has 0 failures
 on the Fuzion SDK. Phase 2 is validated
 (`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
@@ -434,6 +436,15 @@ today):
 - Haxe: `fuzion/LightLinks.hx` (uniform links), kept in the build only when
   lit-node materials exist
 
+**As built in M1** (`M1_STATUS.md` §1): patch A is `0007` (it also carries the
+exporter's light and world hooks and `Uniforms.hx`), B is `0008`, C is `0009`
+and D is M0's `0006`. The Fuzion files are `litnodes.py` (detection),
+`lights.py` (light fields and warnings), `worlds.py` (world fields),
+`lighting.py` (the generated light library), `hooks.py` (hook registration
+and defines), `glsl/fz_lighting.glsl`, `nodes/shader_to_rgb.py`, and the Haxe
+class `fuzion.Lights` (`engine/Sources/fuzion/Lights.hx`) in place of
+`LightLinks.hx`.
+
 ---
 
 ## 5. Milestones
@@ -618,6 +629,24 @@ Also needed from you:
   definition of "equivalent scene conditions";
 - your GPU model (the run showed a 128-byte row pitch, which suggests the
   vendor), for the performance report.
+
+### 9.1 Proposed in M1: D13, reaching 16 lights without the shadow-map atlas
+
+D8 approved evaluating up to 16 lights. In M1 I found that Armory lights at
+most **4** point and spot lights in clustered mode unless the shadow-map atlas
+is on: `write_data.py` writes `maxLights = 4` into `compiled.inc` and
+`make_renderpath.py` defines `rp_max_lights` for Iron only with the atlas
+(`M0_STATUS.md` §5.5). The Fuzion light loop reads Armory's light array, so
+it has the same cap. M1 reports it (the exporter warns in every project with
+more lights than the cap), but does not lift it.
+
+| # | Decision | Recommendation | Benefits | Risks | Alternatives |
+|---|---|---|---|---|---|
+| **D13** | How a lit-node project gets up to 16 lights without the atlas | **(a) In projects with lit-node materials only, honour the render path's Max Lights whether or not the atlas is on**: a small exporter patch (0010) behind an extension hook, as patches 0007–0008 do | D8 is met with or without the atlas; Goo-free projects stay byte-identical to stock (checked by the identity scenes); M5 measures 16 real lights | Stock materials in the *same* project are also lit by up to Max Lights (Armory's own data, one setting for the project); one more patch to maintain | (b) **Require the atlas** in lit-node projects (no patch; the M1 warning says so): changes the project's shadow-map layout and its limits. (c) **Honour Max Lights in every project**: the smallest patch, but changes the look and cost of existing Goo-free projects such as AV TEST if they have more than 4 lights, so it needs its own approval under requirement 12. |
+
+Until D13 is decided, M1's scenes stay within 4 point/spot lights (the
+largest set, `lights`, has three plus a sun), and `perf_lights_16` is
+described as 16 lights of which 4 are lit.
 
 ---
 

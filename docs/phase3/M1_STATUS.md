@@ -1,0 +1,205 @@
+# Fuzion Engine — Phase 3 milestone M1 status (lit-node infrastructure and Shader to RGB)
+
+Status: **implemented, waiting for its Windows run** (13 December 2026). M1 is
+complete only when the Windows run (`WINDOWS_M1.md`) reports 0 failures on the
+Fuzion SDK. Until then every feature it adds is listed as *Partially
+implemented* in the compatibility matrix. M2 has not started.
+
+M1 builds what Goo's lit nodes need inside a material's node graph: lighting
+computed in Goo Engine's units by Fuzion's own light library, and the light
+data to drive it. Shader to RGB is the first node built on it. Shader Info,
+Light Groups and Light Info (M2–M3) reuse the same infrastructure.
+
+## 1. What M1 delivers
+
+| Item | Files | Plan |
+|---|---|---|
+| **SDK patch 0007** (plan patch A): hook table for extensions; the exporter's `export_light`/`export_world` hooks; optional `fz_*` light and world fields in Iron; `fuzion.Lights` fills its per-light array in `LightObject.updateLightsArray`'s own loop, under `rp_fuzion_lights` | `sdk/patches/0007-*.patch` | §3.3, §4 |
+| **SDK patch 0008** (plan patch B): `make_mesh` hooks `forward_context` (lit-node materials in deferred projects are built with the forward builder into an `fz_forward` context) and `forward_lighting` (the extension writes the material's lighting) | `sdk/patches/0008-*.patch` | §3.1, §3.7 |
+| **SDK patch 0009** (plan patch C): `RenderPathDeferred` draws `fz_forward` after the deferred lighting and the sky, before blended materials, under `rp_fuzion_forward` | `sdk/patches/0009-*.patch` | §3.7 (D1) |
+| **Lit-node detection**: a material is lit-node when a Shader to RGB node (later Shader Info, Light Groups, Light Info) is reachable from its active output, also through node groups; every other material is exported exactly as stock Armory exports it | `engine/fuzion_armory/litnodes.py` | §3.1 |
+| **Light values in Goo's units** (D7): per light, the exporter writes `fz_diff`, `fz_spec`, `fz_radius`, `fz_soft`, `fz_infl`, `fz_cutoff`, `fz_spot_blend`, per unit of Armory's runtime colour × strength, so lights changed at run time keep the right brightness | `engine/fuzion_armory/lights.py` | §3.3 |
+| **World lighting**: a uniform world's colour × strength (`fz_ambient_*`), exact; other worlds use Armory's irradiance | `engine/fuzion_armory/worlds.py` | §3.2 |
+| **Runtime light data**: `fuzion.Lights` uploads the sun's, the single point light's and every clustered light's Goo values at the same index as Armory's own light array, and recomputes Goo's influence radius each frame from the current colour and strength | `engine/Sources/fuzion/Lights.hx` | §3.3 |
+| **Light library**: `fz_direct` (every light Armory provides in the project's light mode, Goo's diffuse terms, sphere integral, spot cone, influence window, Armory's shadow maps), `fz_ambient`, `fz_shade` (Goo's closure radiance); generated per project for its light mode and shadow layout | `engine/fuzion_armory/lighting.py`, `engine/fuzion_armory/glsl/fz_lighting.glsl` | §3.2 |
+| **Shader to RGB** node: the incoming closure is reduced by Armory's own closure parser, then lit by `fz_shade`; Color and Alpha outputs | `engine/fuzion_armory/nodes/shader_to_rgb.py` | §3.4 |
+| **Hook registration and defines** (`rp_fuzion_lights`, `rp_fuzion_forward`) only in projects with lit-node materials | `engine/fuzion_armory/hooks.py` | §3.10 |
+| **Exporter warnings** (D8, no light dropped silently): more point/spot lights than Armory lights in the project (with the count and the fix), more than one sun, area lights in lit-node projects | `engine/fuzion_armory/lights.py` | §2 |
+| **Sixteen test scenes** `lit_s2r_*` (§2) | `tools/baseline/fuzion_baseline.py` | §6.1 |
+| **GL check against the analytic reference**: draws the exported scene with its generated shaders and the light uniforms the compiled game uploaded (recorded by the headless runner) | `tools/tests/lit_scene_check.py`, `tools/tests/headless_krom/headless_krom.js`, `tools/parity/references.py` | §6.2 |
+| **Suite checks** `npr.s2r.*`, `parity.s2r.*` (glsl_vs_analytic, krom_vs_analytic, goo_renders, goo_vs_analytic, krom_vs_goo), identity checks for every lit scene; unit tests for light values, warnings, hooks, the Shader to RGB parser, the light library, the references and the phase lists | `tools/tests/run_tests.py`, `tools/tests/unit_tests.py` | §6.5 |
+
+The Phase 2 patches 0001–0005 and M0's patch 0006 are unchanged. The plan's
+patch letters map to numbers as follows: A = 0007, B = 0008, C = 0009,
+D = 0006 (M0), E = the Shadow ID patch (M4).
+
+## 2. Test scenes
+
+A sphere on a plane, both with Shader to RGB materials (Diffuse BSDF →
+Shader to RGB → Emission unless noted), under a uniform world. Forward scenes
+use JSON scene data, deferred scenes binary (ArmPack). The probe captures the
+authored state and three changed states: lights moved, turned, recoloured and
+given another strength at run time.
+
+| Scene | Lights | Reference | What it covers |
+|---|---|---|---|
+| `lit_s2r_sun_forward`, `_deferred` | sun | analytic | sun units, turned twice, recoloured |
+| `lit_s2r_point_forward`, `_deferred` | point, soft falloff | analytic | single-point mode (`_SinglePoint`), moved to three places |
+| `lit_s2r_spot_forward`, `_deferred` | spot | analytic | spot cone and blend, moved, turned, recoloured |
+| `lit_s2r_lights_forward`, `_deferred` | sun, two points (soft falloff on and off), spot | analytic | clustered mode, all light types together |
+| `lit_s2r_mix_forward`, `_deferred` | as `lights` | analytic | Mix (Diffuse, Emission) on the sphere, Add (Diffuse, Emission) on the plane |
+| `lit_s2r_shadows_forward` | as `lights`, shadowed | Goo only | 4-cascade sun, cube maps, spot maps |
+| `lit_s2r_atlas_deferred` | as `lights`, shadowed | Goo only | the same through the shadow-map atlas |
+| `lit_s2r_shadowspot_forward` | sun and spot, shadowed | Goo only | single-cascade sun, spot shadow |
+| `lit_s2r_shadowpoint_deferred` | one point, shadowed | Goo only | point cube map in single-point mode |
+| `lit_s2r_rig_forward` | sun and point | Goo only | skinned, animated rig with a Shader to RGB material, arm held at 1.2 rad |
+| `lit_s2r_principled_forward` | sun and point | Goo only | Principled BSDF into Shader to RGB (D10 approximation) |
+
+`krom_vs_goo` is the M1 acceptance check, held to the plan §6.4 tolerances
+in every state, for the analytic scenes and the skinned rig (unshadowed, with
+Diffuse closures). The shadowed and Principled scenes report it as **INFO**
+with the measured numbers: shadow edges get pass marks with `lit_shadows` in
+M2 (PCF vs EEVEE filtering, plan §7), and specular is approximate (D10).
+
+## 3. Results here (Linux, no GPU)
+
+Built with the official Haxe 4.2.5 and Node 10.13.0, the pinned Kha, a Fuzion
+SDK built from the 9 patches, and Mesa llvmpipe for the GL check. The SDK's
+own toolchain binaries were not run.
+
+- **Unit tests:** 89 passed with `bpy` 4.4.0 and the Goo source (0 skipped);
+  89 run, 3 skipped without `bpy` and the Goo source.
+- **Full suite, every phase, headless** (`--headless`, stock and Fuzion SDKs):
+  - `bpy` 4.4.0: 719 passed, 1 failed, 35 skipped, 42 expected stock failures
+    (C10, C12), 0 stock failures.
+  - `bpy` 4.5.17: 716 passed, 1 failed, 38 skipped, 42 expected stock
+    failures, 0 stock failures.
+  - The one failure, the same on both, was in the test harness, not the SDK
+    (§3.1). After the fix the `materials` phase passes on both builds (108
+    passed, 0 failed each), so both suites have **0 failures on the Fuzion
+    SDK**.
+- Skips are the checks that need Krom, Goo renders, the Goo source or the
+  original SDK.
+
+### 3.1 The one failure: the coverage scene now contains a lit-node material
+
+`regression.identical_output.materials` compares the exports of the
+material-coverage scene, which has one material per Blender shader node. Its
+Shader to RGB material is now a lit-node material in Fuzion, so the scene's
+lights and world get the Fuzion fields and the material gets Fuzion shaders;
+stock rejects the node. The check did not expect that. It now accepts exactly
+those differences for coverage materials whose node is a lit-node type
+(`lit_coverage_materials`, unit-tested, and kept equal to the extension's
+`LIT_NODE_TYPES` by a unit test). On `bpy` 4.4.0 the coverage material is still
+reported unsupported on both SDKs, because that build's Diffuse BSDF type
+name is wrong (C7, fixed in Blender 4.4.1, so not in Goo 4.4.3); on 4.5.17
+the coverage check reports Shader to RGB as newly supported
+(`unsupported -> accepted`).
+
+### 3.2 Results by scene
+
+`parity.s2r.<scene>.glsl_vs_analytic` (level G): the generated shaders drawn
+on llvmpipe with the uniforms the compiled game uploaded, against the
+analytic reference, in all four states. Thresholds as plan §6.4 (mean
+ΔE_OK × 100 ≤ 1, at most 1 % of pixels over 2). Forward and deferred give the
+same numbers, and so do `bpy` 4.4.0 and 4.5.17. Worst state of each scene:
+
+| Scene | Worst mean ΔE_OK | Worst share over threshold | Lowest share identical |
+|---|---|---|---|
+| `sun` | 0.0128 | 0.013 % | 95.78 % |
+| `point` | 0.0124 | 0.0187 % | 96.13 % |
+| `spot` | 0.0145 | 0.0145 % | 95.18 % |
+| `lights` | 0.019 | 0.021 % | 93.74 % |
+| `mix` | 0.013 | 0.0122 % | 95.49 % |
+
+Also on every scene: the export passes on both SDKs; Fuzion translates Shader
+to RGB and stock rejects it; the Fuzion export is byte-identical to stock
+apart from the lit-node materials' shaders, the `fz_*` light and world fields,
+the `fz_forward` context names (deferred) and, where they apply, C2, C9 and
+C12; the game compiles, starts headless without script exceptions, loads
+every file it asks for, and the probe records every state. The ten Goo-free
+identity scenes are still byte-identical, so projects without lit-node
+materials are unchanged.
+
+## 4. What only the Windows run can verify
+
+- Krom on Direct3D 11: krafix's HLSL translation of the light library, the
+  render path and compositor, and the captures against the analytic reference
+  (`krom_vs_analytic`, level R).
+- Goo Engine 4.4.3 renders of the same states (`goo_renders`,
+  `goo_vs_analytic`) and the M1 acceptance check `krom_vs_goo` (level P).
+- The shadowed, skinned and Principled scenes, measured against Goo.
+- That the frame-time scenes are unaffected (they have no lit-node material).
+
+## 5. Acceptance (plan §5, M1)
+
+| Criterion | Status |
+|---|---|
+| Diffuse BSDF → Shader to RGB → Emission under sun, point and spot | Level G passes here (§3.2); Krom vs Goo on Windows |
+| Forward and deferred | Both, same numbers at level G |
+| JSON and binary scene data | Forward scenes JSON, deferred binary; both load headless; C10 loader check passes on the Fuzion scenes |
+| Static, moving light | Authored state plus three changed states per scene |
+| Skinned | `lit_s2r_rig_forward`: compiles, runs, holds the pose headless; Krom vs Goo on Windows |
+| Krom vs Goo within tolerance (§6.4) | **Windows run** |
+| Goo-free projects byte-identical | Identity scenes pass here |
+| 0 failures on the Fuzion SDK | Here: 0 after the harness fix; **Windows run** |
+
+## 6. Light cap: Armory lights at most 4 point and spot lights without the atlas
+
+D8 approved evaluating up to 16 lights. While building M1 I found that
+Armory, in clustered mode, lights at most **4** point and spot lights unless
+the shadow-map atlas is on:
+
+- `write_data.py` writes `maxLights = 4` into `compiled.inc` unless
+  `rp_shadowmap_atlas` is on; only then is it the render path's Max Lights.
+- `make_renderpath.py` defines `rp_max_lights` for Iron only with the atlas,
+  so `LightObject.getMaxLights()` returns 4 and `updateLightsArray` and
+  `updateClusters` skip the other lights without a message.
+
+Fuzion's light loop reads Armory's light array, so lit-node materials have
+the same cap. Consequences:
+
+- **M0's `perf_lights_16` lit 4 of its 16 point lights** (atlas off). Its
+  numbers are valid for that scene but do not measure 16 lit lights
+  (`M0_STATUS.md` §5.5, corrected).
+- M1 **reports** the cap: the exporter warns in every project with more point
+  and spot lights than Armory lights, giving the count and the fix (turn on
+  the atlas, or raise Max Lights). Stock Armory drops them silently.
+- M1 does **not** lift the cap. How to do that is decision **D13**
+  (`PHASE3_PLAN.md` §9.1); the recommended option changes only projects with
+  lit-node materials, so Goo-free projects such as AV TEST stay byte-identical.
+
+## 7. Flags and limitations
+
+- **Licensing.** `fz_lighting.glsl`, the generated light library and
+  `fz_sphere_integral` are independent rewrites, not clean-room: I had read
+  Goo's GPL light code (`lights_lib.glsl`, `eevee_lights.cc`). They are
+  flagged for legal review in `docs/PROVENANCE.md` before any game that uses
+  Shader to RGB is distributed. No license has been chosen for the repository.
+- **Principled and Glossy** inside Shader to RGB are approximate (D10). They
+  stay a documented limitation, not an equivalent implementation.
+- **Transparent and Holdout** inside Shader to RGB are not exact: Armory's
+  closure parser reduces them to an opacity, so their colour term is not
+  Goo's. Not fixed in M1; listed in the matrix.
+- **Toon BSDF** is ignored by Armory's own parser (default grey surface),
+  in stock and in Fuzion. M2 maps it to Diffuse as Goo does.
+- **Shadowed scenes** are measured against Goo only in M1 (no exact
+  reference for PCF vs EEVEE shadow edges).
+- **Screen-space passes** (SSAO, SSR, screen-space shadows) do not see
+  lit-node materials in deferred projects (they read the G-buffer).
+- **Area lights** are lit like point lights of the same power in lit-node
+  materials, with a warning. **More than one sun:** Armory lights one; warned.
+- **Ambient** is exact for uniform worlds; Armory's irradiance for other
+  worlds is not yet calibrated against Goo.
+- **Rig scenes** turn the Armature modifier's Preserve Volume on, because
+  Armory always skins with dual quaternions (`REFERENCE_RENDER_SETTINGS.md`,
+  test-scene conditions).
+- **C13** (render-target pixel reads on Direct3D 11) is unchanged and still
+  outstanding; M1's captures do not use the affected path.
+
+## 8. Next
+
+1. Your Windows run with `WINDOWS_M1.md`. M1 is complete when it reports 0
+   failures on the Fuzion SDK.
+2. Your decision on D13.
+3. Then M2: Shader Info (five outputs), Toon BSDF, per-node light groups.
