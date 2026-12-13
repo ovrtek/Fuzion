@@ -77,7 +77,7 @@ Builds used in Phase 2:
 | C6 | Stale library paths `iron` and `lib/zui` | **Harmless** (`iron`); `lib/zui` unverified | Armory's khafile adds `<SDK>/iron`, which does not exist in 26.02. Iron is bundled in `armory/Sources/iron`. khamake only adds a nonexistent classpath; your Windows compile succeeded with it. `sdk.iron_source_compiled` now checks where Iron comes from. |
 | C7 | bpy 4.4.0 Diffuse BSDF type name | Not applicable to Goo | — |
 | C8 | One shadowed sun in Armory, many in Goo | Not implemented | Documented. Optional in Phase 5. |
-| C9 | Colour management differs | **Partially implemented** | Parity scenes use Standard view transform with tonemap Off. The Standard → Off mapping is not yet automatic in the exporter. AgX is not implemented. |
+| C9 | Colour management differs | **Partially implemented** | Parity scenes use Standard view transform with tonemap Off. The Standard → Off mapping is not yet automatic in the exporter. With tonemap Off Armory writes linear values with no transfer curve, so only black and white (as in Twirl) are verified; mid-tones are not. Phase 3 plan M0 adds the exact sRGB curve for Standard and a grey-ramp parity scene. AgX is not implemented. |
 | C10 | JSON scene data crashes Krom and HTML5: `irradianceParsed.irradiance.getFloat32 is not a function` | **Fixed: patch 0004** | Found by your Windows run, on stock and Fuzion alike. Cause: `Json.parse` gives plain arrays where Iron expects Kha typed arrays. Every typed field fails, not only irradiance. Still present in upstream `main`. Reproduced and fixed by running Iron's own loaders compiled from each SDK. Stock stays XFAIL. See `RUNTIME_FAILURE_ANALYSIS.md`. E ✅, H ✅, R ✅ (fourth run: stock JSON builds crash in Krom, Fuzion's start and pass every check) |
 | C11 | Test harness on Windows: empty Krom log (Kinc's `WriteConsoleW`), `stderr.txt` written into SDK copies, timeouts hiding exceptions | **Fixed in the harness** | Krom runs in a per-phase `krom-cwd`. The probe writes everything the game logs to its own log. Exceptions are reported. Your second run used it: no `stderr.txt` in the SDK copies. |
 | C12 | Objects exported after an animated armature are written at its last baked frame (rigid bodies, animated or constrained objects start in the wrong place) | **Fixed: patch 0005** | Found through your second run. `write_bone_matrices()` steps the scene frame; stock restores it only after the whole scene. Test scene: a box authored at z = 4 is exported at z = 0.94 by stock and at 4 by Fuzion. Reproduced and fixed in every gameplay phase, on 4.4.0 and 4.5.17; affects AV TEST on the original SDK. Stock physics check stays XFAIL. See `RUNTIME_ANALYSIS_ROUND3.md` §4. E ✅, H ✅, R ✅ (`physics_fall` in Krom) |
@@ -121,28 +121,31 @@ Other findings:
 | SDF Vector Operator (`SDF_VECTOR_OP`) | Not implemented | | | | | | Port from the MIT originals (about 23 operations) | 0.3 | Exact |
 | SDF Noise (`SDF_NOISE`) | Not implemented | | | | | | Port | 0.3 | Exact if hashes match |
 | OKLab Color Ramp (`OKLAB_COLOR_RAMP`) | Not implemented | | | | | | GLSL for few stops; 1-D texture for many | 0.3 | Exact for computed stops; texture sampling within 1/256 |
-| Shader Info (`SHADERINFO`) | Not implemented | | | | | | Lit-node infrastructure (D1), forward pass | 0.2 | Approximate: Armory's light units, falloff and shadow filtering differ from EEVEE Legacy |
-| Light Info (`LIGHT_INFO`) | Not implemented | | | | | | Bind to runtime light data | 0.2 | Exact for constant lights |
+| Shader Info (`SHADERINFO`) | Not implemented | | | | | | Phase 3 plan M2: light loop in Goo's units, all five outputs, Goo's quirks kept | 0.2 | Diffuse Shading, Half-Lambert: exact; Ambient: exact for uniform worlds; Cast Shadows: close (PCF vs EEVEE filtering) |
+| Light Info (`LIGHT_INFO`) | Not implemented | | | | | | Phase 3 plan M3: bind to runtime light data, updated per frame | 0.2 | Exact for constant lights |
 | Screenspace Info (`SCREENSPACEINFO`) | Not implemented | | | | | | Depth copy and scene-colour copy | 0.3 | Close; draw order must match |
 | Set Depth (`SET_DEPTH`) | Not implemented | | | | | | `gl_FragDepth` in mesh and shadow contexts; check krafix → HLSL | 0.3 | Exact |
 | Curvature (`CURVATURE`) | Not implemented | | | | | | Port sampling over the depth copy | 0.3 | Approximate: Goo jitters per TAA sample and accumulates; Armory renders single frames |
 
 ### C.2 Lighting and shading features
 
+Planned in `docs/phase3/PHASE3_PLAN.md` (milestones M0–M5), pending your
+approval of its decisions D7–D12.
+
 | Feature | Status | Remaining work | Phase | Exact-parity outlook |
 |---|---|---|---|---|
-| Lit-node infrastructure (lighting results inside the node graph, D1) | Not implemented | GLSL light-loop library; forward sub-pass in deferred projects | 0.2 | — |
-| Shader to RGB | Not implemented | Evaluate the BSDF with the light loop | 0.2 | Approximate (Armory's BRDF differs) |
-| Half-Lambert (Shader Info output) | Not implemented | Inside the light loop | 0.2 | Exact maths |
-| Custom toon lighting (Shader Info / Shader to RGB → ramp) | Not implemented | Follows from the two rows above, plus colour ramps (stock ramps already export) | 0.2 | Depends on the light-loop match |
-| Cast shadows and self-shadows as separate outputs | Not implemented | Shader Info outputs; Shadow ID | 0.2 | Approximate filtering (PCF vs Goo soft shadows) |
-| Shadow ID filtering (Check Self Shadowing) | Not implemented | ID layer in the shadow-map pass; 4-tap compare | 0.2 | Close; atlas layout and bias differ |
-| Light Groups (lighting mask) | Not implemented | Export the packed bits; per-light uniform | 0.2 | Exact |
-| Light Groups (shadow mask) | Not implemented | Same data; gate shadow lookups | 0.2 | Exact |
-| Per-node light groups | Not implemented | Constants in the generated GLSL | 0.2 | Exact |
-| Ambient lighting (Shader Info output) | Not implemented | Irradiance spherical harmonics | 0.2 | Approximate (probe resolution) |
-| Area lights in Shader Info | Not implemented | Include in the light loop | 0.2 | Approximate |
-| Toon BSDF (falls back to Diffuse in Goo) | Not implemented | Map to Diffuse | 0.2 | Exact (same fallback) |
+| Lit-node infrastructure (lighting results inside the node graph, D1) | Not implemented | M1: `fz_lighting.glsl` light loop in Goo's units over every light; `fz_forward` pass in deferred projects; light data patch | 0.2 | — |
+| Shader to RGB | Not implemented | M1: evaluate the incoming closure with the light loop | 0.2 | Exact for Diffuse/Emission/Toon and mixes; specular approximate (D10) |
+| Half-Lambert (Shader Info output) | Not implemented | M2, inside the light loop (a sum over lights, as in Goo) | 0.2 | Exact |
+| Custom toon lighting (Shader Info / Shader to RGB → ramp) | Not implemented | M2 `lit_toon` scene; needs Goo's light units (D7) and the exact sRGB output (M0) | 0.2 | Exact away from shadow edges |
+| Cast shadows and self-shadows as separate outputs | Not implemented | M2 (Cast Shadows; Self Shadows provisional), M4 (Self Shadows with Shadow ID) | 0.2 | Close; shadow edges differ (PCF vs EEVEE filtering) |
+| Shadow ID filtering (Check Self Shadowing) | Not implemented | M4: ID layer in the shadow-map pass; 4-tap compare (D12) | 0.2 | Close; atlas layout and bias differ |
+| Light Groups (lighting mask) | Not implemented | M3: export the packed bits; masked materials lit by the Fuzion library (D11) | 0.2 | Exact |
+| Light Groups (shadow mask) | Not implemented | M3: same data; gate shadow lookups | 0.2 | Exact |
+| Per-node light groups | Not implemented | M2: constants in the generated GLSL | 0.2 | Exact |
+| Ambient lighting (Shader Info output) | Not implemented | M2: Armory's irradiance SH, calibrated in M0 | 0.2 | Exact for uniform worlds; close otherwise |
+| Area lights in Shader Info | Not implemented | Not in Phase 3 beyond Armory's own LTC area light (plan §2) | 0.4 | Approximate |
+| Toon BSDF (falls back to Diffuse in Goo) | Not implemented | M2: map to Diffuse | 0.2 | Exact (same fallback) |
 | Multiple shadowed suns | Not implemented | Optional second cascaded sun | 0.4 | Limited by Armory's single-sun design (C8) |
 
 ### C.3 Depth and screen space
@@ -194,7 +197,7 @@ supports. On 4.4.0: 66 accepted, 2 accepted with warnings, 26 unsupported.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Skinned and animated meshes with NPR materials | Not implemented | Every lit-node and depth feature needs a skinned test variant (S column) |
+| Skinned and animated meshes with NPR materials | Not implemented | Every lit-node and depth feature needs a skinned test variant (S column); Phase 3 `lit_rig` scene from M1 |
 | Animated node inputs (keyframes or drivers on node sockets) | Not implemented | Needed for Water Ripples Time and similar; phase 0.3 |
-| Forward NPR pass in deferred projects (D1) | Not implemented | Phase 0.2 |
+| Forward NPR pass in deferred projects (D1) | Not implemented | Phase 3 plan M1 (`fz_forward` context) |
 | Direct support for Goo materials (no manual shader recreation) | **Architecture in place and validated** | The extension point routes Goo node types to Fuzion parsers. Twirl is the first, with exact parity in Krom. |

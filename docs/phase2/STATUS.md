@@ -303,7 +303,7 @@ the traits and rigid bodies are attached, and both scenes are exported.
 2. Start Goo Engine through `fuzion_profile.py`. This gives a separate
    profile, `ARMSDK` pointing at the Fuzion SDK, and leaves your normal
    profile and AV TEST untouched.
-3. Open a *copy* or a separate git branch of AV TEST in that profile (D12:
+3. Open a *copy* or a separate git branch of AV TEST in that profile (engineering requirement 12:
    the stable AV TEST branch stays on the original SDK).
 4. Goo materials whose nodes Fuzion supports export directly. Unsupported
    nodes are still reported by Armory as "not supported"; nothing is
