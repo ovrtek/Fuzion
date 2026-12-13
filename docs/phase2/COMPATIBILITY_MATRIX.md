@@ -16,7 +16,14 @@ radius, soft and contact shadows, and the colour-management, anti-aliasing and
 dither rows in C.4. M0 counts as complete only after a Windows run with 0
 failures on the Fuzion SDK (`docs/phase3/M0_STATUS.md`).
 
-**First M0 Windows run (13 December 2026): provisional.** 510 passed, 3 failed.
+**M0 validated (13 December 2026).** The Windows retest on the same SDK
+reported 526 passed, 0 failed, 0 skipped, 0 failures on the Fuzion SDK, and
+you approved M0 as validated. The colour transfer (C9 Standard) and the
+sphere integral passed on your GPU; the six frame-time runs rendered on the
+RTX 5070 Laptop GPU. Results: `docs/phase3/test-results/goo-4.4.3-windows-m0-final/`;
+details: `docs/phase3/M0_STATUS.md` §5. M1 has started.
+
+**First M0 Windows run (13 December 2026), superseded by the retest above.** 510 passed, 3 failed.
 The colour transfer, the light states, the identity corpus and every Phase 2
 check passed in real Krom. The 3 failures had one cause: the reference-render
 check asked for `eevee.use_motion_blur`, which Blender 4.2 removed. Motion
@@ -93,7 +100,7 @@ Builds used in Phase 2:
 | C6 | Stale library paths `iron` and `lib/zui` | **Harmless** (`iron`); `lib/zui` unverified | Armory's khafile adds `<SDK>/iron`, which does not exist in 26.02. Iron is bundled in `armory/Sources/iron`. khamake only adds a nonexistent classpath; your Windows compile succeeded with it. `sdk.iron_source_compiled` now checks where Iron comes from. |
 | C7 | bpy 4.4.0 Diffuse BSDF type name | Not applicable to Goo | — |
 | C8 | One shadowed sun in Armory, many in Goo | Not implemented | Documented. Optional in Phase 5. |
-| C9 | Colour management differs | **Partially implemented** | **M0:** SDK patch 0006 adds a tonemap option "Standard (sRGB)". It applies the exact piecewise sRGB curve of Blender's Standard view transform. Armory's "None" uses `pow(c, 1/2.2)`, which is up to 9 8-bit steps off near black; "Off" writes linear values. The option is chosen in the render path, not mapped automatically from the view transform: an automatic mapping would change how existing projects look and break the byte-identity guarantee for Goo-free projects (plan §3.9, as amended). Verified here: export, define and shader compile (headless), and the reference maths (unit tests). Goo-free projects still export byte-identically, except that the compositor shader source carries the inactive `#ifdef _CToneStandard` block; the identity test accepts only that block (`docs/phase3/M0_STATUS.md` §3). **Pending on Windows:** the `lit_transfer` grey ramp in Krom and in Goo, each within one 8-bit step of the analytic Standard values (`parity.transfer.*`). AgX, Filmic and looks are not implemented (Phase 5). |
+| C9 | Colour management differs | **Partially implemented** | **M0:** SDK patch 0006 adds a tonemap option "Standard (sRGB)". It applies the exact piecewise sRGB curve of Blender's Standard view transform. Armory's "None" uses `pow(c, 1/2.2)`, which is up to 9 8-bit steps off near black; "Off" writes linear values. The option is chosen in the render path, not mapped automatically from the view transform: an automatic mapping would change how existing projects look and break the byte-identity guarantee for Goo-free projects (plan §3.9, as amended). Verified here: export, define and shader compile (headless), and the reference maths (unit tests). Goo-free projects still export byte-identically, except that the compositor shader source carries the inactive `#ifdef _CToneStandard` block; the identity test accepts only that block (`docs/phase3/M0_STATUS.md` §3). **Verified on Windows (M0 final run):** the `lit_transfer` grey ramp in Krom is within one 8-bit step of the analytic Standard values on all 64 patches and of Goo's render; Goo's render is exact (`parity.transfer.*`). AgX, Filmic and looks are not implemented (Phase 5). |
 | C10 | JSON scene data crashes Krom and HTML5: `irradianceParsed.irradiance.getFloat32 is not a function` | **Fixed: patch 0004** | Found by your Windows run, on stock and Fuzion alike. Cause: `Json.parse` gives plain arrays where Iron expects Kha typed arrays. Every typed field fails, not only irradiance. Still present in upstream `main`. Reproduced and fixed by running Iron's own loaders compiled from each SDK. Stock stays XFAIL. See `RUNTIME_FAILURE_ANALYSIS.md`. E ✅, H ✅, R ✅ (fourth run: stock JSON builds crash in Krom, Fuzion's start and pass every check) |
 | C11 | Test harness on Windows: empty Krom log (Kinc's `WriteConsoleW`), `stderr.txt` written into SDK copies, timeouts hiding exceptions | **Fixed in the harness** | Krom runs in a per-phase `krom-cwd`. The probe writes everything the game logs to its own log. Exceptions are reported. Your second run used it: no `stderr.txt` in the SDK copies. |
 | C12 | Objects exported after an animated armature are written at its last baked frame (rigid bodies, animated or constrained objects start in the wrong place) | **Fixed: patch 0005** | Found through your second run. `write_bone_matrices()` steps the scene frame; stock restores it only after the whole scene. Test scene: a box authored at z = 4 is exported at z = 0.94 by stock and at 4 by Fuzion. Reproduced and fixed in every gameplay phase, on 4.4.0 and 4.5.17; affects AV TEST on the original SDK. Stock physics check stays XFAIL. See `RUNTIME_ANALYSIS_ROUND3.md` §4. E ✅, H ✅, R ✅ (`physics_fall` in Krom) |
@@ -146,8 +153,9 @@ Other findings:
 ### C.2 Lighting and shading features
 
 Planned in `docs/phase3/PHASE3_PLAN.md` (milestones M0–M5). Decisions D7–D12
-were approved on 13 December 2026. M0 (test foundation) is implemented and
-awaits its Windows run; M1–M5 follow after it passes.
+were approved on 13 December 2026. M0 (test foundation) is validated on
+Windows; M1 is in progress; M2–M5 follow, each after the previous milestone's
+Windows run has 0 Fuzion failures.
 
 | Feature | Status | Remaining work | Phase | Exact-parity outlook |
 |---|---|---|---|---|
@@ -164,7 +172,7 @@ awaits its Windows run; M1–M5 follow after it passes.
 | Area lights in Shader Info | Not implemented | Not in Phase 3 beyond Armory's own LTC area light (plan §2) | 0.4 | Approximate |
 | Toon BSDF (falls back to Diffuse in Goo) | Not implemented | M2: map to Diffuse | 0.2 | Exact (same fallback) |
 | Multiple shadowed suns | Not implemented | Optional second cascaded sun | 0.4 | Limited by Armory's single-sun design (C8) |
-| Soft-falloff sphere integral (`fz_sphere_integral`) | Partially implemented (M0) | GLSL written from the published closed form, sampled at Goo's 64 × 64 nodes. Level G: on Mesa llvmpipe it is within 2.7e-4 of Goo's own table lookup (M0 target 1e-3). The exact curve would differ from Goo by up to 2e-2. Not yet used by any material (M1). Legal review flagged in `docs/PROVENANCE.md`. | 0.2 | Exact (within 3e-4) |
+| Soft-falloff sphere integral (`fz_sphere_integral`) | Partially implemented (M0) | GLSL written from the published closed form, sampled at Goo's 64 × 64 nodes. Level G: on Mesa llvmpipe it is within 2.7e-4 of Goo's own table lookup (M0 target 1e-3); the same check passed on your GPU in the final M0 run. The exact curve would differ from Goo by up to 2e-2. Not yet used by any material (M1). Legal review flagged in `docs/PROVENANCE.md`. | 0.2 | Exact (within 3e-4) |
 | Light units and per-type diffuse terms (sun, point, spot; soft falloff on and off) | Not implemented | M1. The analytic reference is in `tools/parity/light_model.py` (M0, unit-tested): point and spot lights are 2.533 times brighter in Goo than in stock Armory, a sun 0.979 times (D7) | 0.2 | Exact |
 | Light influence radius (light threshold, custom distance) and its smooth cut-off | Not implemented | M1 (`fz_influence`). Modelled in `light_model.py`. Stock Armory culls clustered lights at a hard radius instead. | 0.2 | Exact |
 | Number of lights | Not implemented | Goo evaluates up to 128 lights. Fuzion's lit-node loop is capped at Armory's `rp_max_lights` (16 by default, D8). M1: the exporter warns about every light past the cap, naming it, so no light is dropped silently. Stock Armory already drops lights past the cap without a warning. | 0.2 | Limited to 16 by default (**documented limitation**, D8); frame times at 1, 4 and 16 lights in M0 (stock) and M5 (lit-node) |
@@ -197,7 +205,7 @@ awaits its Windows run; M1–M5 follow after it passes.
 | Bloom (restored EEVEE settings) | Not implemented | Map `eevee.bloom_*` to Armory bloom (C3) | 0.4 | Approximate (different kernel) |
 | Ambient Occlusion node and GTAO | Not implemented | Map to Armory SSAO | 0.4 | Approximate |
 | Render passes (bloom pass, AOVs, cryptomatte) and the compositor | **Technically blocked (as offline passes)** | Reproduce chosen effects as Armory post-process passes instead | 0.4 (document) | Blender's compositor runs after rendering on finished passes; Armory has no runtime compositor graph |
-| Colour management: Standard | Partially implemented (M0) | Tonemap "Standard (sRGB)" (patch 0006, see C9). Krom and Goo grey-ramp comparison pending on Windows. Not chosen automatically from the view transform. | 0.2 | Exact (within one 8-bit step) |
+| Colour management: Standard | Partially implemented (M0) | Tonemap "Standard (sRGB)" (patch 0006, see C9). Krom and Goo grey ramp within one 8-bit step on Windows (M0 final run). Not chosen automatically from the view transform. | 0.2 | Exact (within one 8-bit step) |
 | Colour management: Filmic, AgX, looks | Not implemented | LUT or new operator. AgX is Goo's **default** view transform, so a Goo scene left at its defaults will not match until this is done (**flagged deviation**). | 0.4 | Close with a LUT |
 | Render anti-aliasing (64 samples and a 1.5 px film filter by default) | Not implemented | Armory has its own FXAA, SMAA and TAA; none is the same filter. Parity renders use one sample and no filter on both sides. **Flagged deviation from Goo's default look.** | 0.4 | Approximate |
 | Output dither (on by default in Goo) | Not implemented | Cosmetic noise of up to one 8-bit step. Not planned unless requested. **Flagged deviation.** | — | Exact if added (noise pattern aside) |
@@ -222,7 +230,7 @@ supports. On 4.4.0: 66 accepted, 2 accepted with warnings, 26 unsupported.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Frame-time measurement (VSync off) | Implemented in the harness (M0) | `perf_lights_1`, `perf_lights_4`, `perf_lights_16`: a deferred 1920×1080 scene with a shadowed sun and 1, 4 or 16 point lights, stock vs Fuzion; mean, p50, p95, p99 and max frame time over at least 300 frames and 8 s after a 2 s warm-up. The report records which GPU Krom used, sampled inside the timed window and decided by which adapter holds Krom's GPU memory (`runtime.gpu`). **First Windows run:** means of 1.26, 3.38 and 3.55 ms (Fuzion SDK) against 1.24, 3.41 and 3.56 ms (stock). The step from 1 to 4 lights is Armory switching from its single-light path to CPU-built light clusters. GPU label provisional until the retest. Lit-node materials are added in M5. |
+| Frame-time measurement (VSync off) | Implemented in the harness (M0) | `perf_lights_1`, `perf_lights_4`, `perf_lights_16`: a deferred 1920×1080 scene with a shadowed sun and 1, 4 or 16 point lights, stock vs Fuzion; mean, p50, p95, p99 and max frame time over at least 300 frames and 8 s after a 2 s warm-up. The report records which GPU Krom used, sampled inside the timed window and decided by which adapter holds Krom's GPU memory (`runtime.gpu`). **Final M0 run, RTX 5070 Laptop GPU:** means of 1.315, 3.369 and 3.571 ms (Fuzion SDK) against 1.325, 3.397 and 3.576 ms (stock). The step from 1 to 4 lights is CPU-bound: Armory switches from its single-light path to light clusters rebuilt on the CPU every frame (Krom used over one full core, the RTX's 3D engine 27–29 % busy). The rendering adapter is named only when the memory counters single it out. Lit-node materials are added in M5. |
 | Skinned and animated meshes with NPR materials | Not implemented | Every lit-node and depth feature needs a skinned test variant (S column); Phase 3 `lit_rig` scene from M1 |
 | Animated node inputs (keyframes or drivers on node sockets) | Not implemented | Needed for Water Ripples Time and similar; phase 0.3 |
 | Forward NPR pass in deferred projects (D1) | Not implemented | Phase 3 plan M1 (`fz_forward` context) |

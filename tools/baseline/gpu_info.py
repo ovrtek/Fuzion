@@ -11,17 +11,19 @@ while Krom runs, from several signals that are all recorded:
 1. Windows' "GPU Process Memory" counters: how much memory Krom holds on each
    adapter (dedicated and shared). The adapter with Krom's Direct3D device
    holds its render targets, textures and meshes; on a hybrid laptop the
-   other adapter only holds the few frame-sized buffers used to show frames.
-   This decides the rendering adapter when one adapter holds clearly more
-   (MEMORY_RATIO, MIN_RENDER_MB).
+   other adapter only holds a few frame-sized buffers. This alone names the
+   rendering adapter, and only when one adapter holds clearly more
+   (MEMORY_RATIO, MIN_RENDER_MB). Otherwise no adapter is named.
 2. Windows' "GPU Engine" counters: how busy each engine of each adapter is
-   for Krom. On a hybrid laptop the integrated GPU drives the built-in display
-   and copies every frame the discrete GPU renders, so its 3D engine is busy
-   for Krom too, and when the game is limited by the CPU it can be the busier
-   one. Engine load alone therefore does not identify the rendering adapter;
-   it is the fallback when the memory counters are missing, and is labelled so.
+   for Krom. On the M0 test laptop both GPUs' 3D engines worked for Krom, and
+   when the game was limited by the CPU the integrated GPU's was the busier
+   one, so engine load is recorded for every adapter but never names the
+   rendering adapter.
 3. DXGI (CreateDXGIFactory1, EnumAdapters1, GetDesc1, EnumOutputs) maps each
-   adapter LUID to its name and vendor and says which adapters drive a display.
+   adapter LUID to its name and vendor. The output count is recorded but not
+   interpreted: on the M0 laptop DXGI listed every display output on the
+   NVIDIA adapter while the Intel adapter's 3D engine worked for Krom, so it
+   does not show which GPU drives the panel.
 4. nvidia-smi, when installed, lists the processes on each NVIDIA GPU. It is
    run first, while Krom certainly still runs.
 5. Krom's CPU time over the sample (GetProcessTimes), to tell a CPU-limited
@@ -234,28 +236,28 @@ def classify(info, engines, memory):
                       'dedicated_mb': round(m.get('dedicated_mb', 0.0), 1),
                       'shared_mb': round(m.get('shared_mb', 0.0), 1)}
     info['per_adapter'] = list(rows.values())
-    render, basis = None, None
     held = sorted(((r['dedicated_mb'] + r['shared_mb'], luid) for luid, r in rows.items()), reverse=True)
-    if held and held[0][0] >= MIN_RENDER_MB and (len(held) == 1 or held[0][0] >= MEMORY_RATIO * held[1][0]):
-        render, basis = held[0][1], 'memory'
-    elif engines:
-        render, _ = busiest_3d(engines)
-        basis = '3D engine load only'
-        info['errors'].append('memory counters did not single out one adapter; engine load alone does not identify '
-                              'the rendering GPU on a laptop with two GPUs')
-    if render is None:
+    if not (held and held[0][0] >= MIN_RENDER_MB and (len(held) == 1 or held[0][0] >= MEMORY_RATIO * held[1][0])):
+        # No adapter is named from engine load alone: on a laptop with two GPUs
+        # both work for Krom (first M0 Windows run), so the busiest one is not
+        # necessarily the one Krom renders on.
+        info['errors'].append('memory counters did not single out one adapter, so no adapter is named; '
+                              'per-adapter memory and engine load are recorded')
         return info
+    render = held[0][1]
     r = rows[render]
     info.update({'render_luid': render, 'render_adapter': r['adapter'], 'render_vendor': r['vendor'],
-                 'render_basis': basis, 'render_memory_mb': round(r['dedicated_mb'] + r['shared_mb'], 1),
+                 'render_basis': 'memory', 'render_memory_mb': round(r['dedicated_mb'] + r['shared_mb'], 1),
                  'render_3d_utilisation': r['3d_pct']})
-    displays = [a for a in info.get('adapters') or [] if a.get('outputs')]
-    if r['outputs'] == 0 and displays and all(a['luid'].upper() != render.upper() for a in displays):
-        d = displays[0]
-        row = rows.get(next((k for k in rows if k.upper() == d['luid'].upper()), ''), {})
-        info.update({'hybrid': True, 'display_adapter': d['description'],
-                     'display_3d_utilisation': row.get('3d_pct'),
-                     'display_memory_mb': round(row.get('dedicated_mb', 0.0) + row.get('shared_mb', 0.0), 1)})
+    # Other adapters that also worked for Krom. On a hybrid laptop that is how
+    # frames reach the display, but DXGI's output list does not tell which GPU
+    # drives the panel (the final M0 run listed every output on the NVIDIA
+    # adapter while the Intel adapter's 3D engine worked for Krom), so this
+    # records what was measured and draws no conclusion from it.
+    info['also_working'] = [{'adapter': o['adapter'], '3d_pct': o['3d_pct'],
+                             'memory_mb': round(o['dedicated_mb'] + o['shared_mb'], 1)}
+                            for luid, o in rows.items()
+                            if luid != render and (o['3d_pct'] >= 1.0 or o['dedicated_mb'] + o['shared_mb'] >= 1.0)]
     return info
 
 
@@ -315,8 +317,8 @@ def adapter_key(info):
         return 'not sampled'
     if info.get('alive_throughout') is False:
         return 'not sampled (Krom ended first)'
-    if info.get('render_adapter'):
-        return info['render_adapter'] + ('' if info.get('render_basis') == 'memory' else ' (by engine load only)')
+    if info.get('render_adapter') and info.get('render_basis') == 'memory':
+        return info['render_adapter']
     return 'not identified'
 
 
@@ -326,21 +328,20 @@ def summary(info):
         return 'GPU not identified (no sample)'
     if info.get('alive_throughout') is False:
         return 'GPU not sampled: Krom ended before the sample finished'
-    if info.get('render_adapter'):
-        if info.get('render_basis') == 'memory':
-            text = (f"{info['render_adapter']} (holds {info.get('render_memory_mb')} MB of Krom's GPU memory; "
-                    f"3D engine {info.get('render_3d_utilisation')}% busy)")
-        else:
-            text = (f"{info['render_adapter']} (by 3D engine load only, {info.get('render_3d_utilisation')}%: "
-                    f"not conclusive)")
+    if info.get('render_adapter') and info.get('render_basis') == 'memory':
+        text = (f"{info['render_adapter']} (holds {info.get('render_memory_mb')} MB of Krom's GPU memory; "
+                f"3D engine {info.get('render_3d_utilisation')}% busy)")
     elif info.get('render_luid'):
         text = f"adapter {info['render_luid']} (name not found in the DXGI list)"
     else:
-        text = 'GPU not identified'
-    if info.get('hybrid'):
-        text += (f"; frames shown through {info['display_adapter']}, which drives the display "
-                 f"(its 3D engine {info.get('display_3d_utilisation')}% busy for Krom, "
-                 f"{info.get('display_memory_mb')} MB)")
+        rows = info.get('per_adapter') or []
+        text = 'GPU not identified' + (': ' + ', '.join(
+            f"{r['adapter']} {round(r['dedicated_mb'] + r['shared_mb'], 1)} MB, 3D {r['3d_pct']}%" for r in rows)
+            if rows else '')
+    also = info.get('also_working') or []
+    if also:
+        text += '; also working for Krom: ' + ', '.join(
+            f"{a['adapter']} (3D engine {a['3d_pct']}%, {a['memory_mb']} MB)" for a in also)
     smi = info.get('nvidia_smi')
     if smi:
         text += f"; nvidia-smi {'lists' if smi.get('lists_process') else 'does not list'} Krom"
