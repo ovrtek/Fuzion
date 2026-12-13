@@ -7,7 +7,8 @@ iron/data/WorldData.hx. Armory's khafile adds <SDK>/armory as a library unless
 the project has its own Libraries/armory or Libraries/iron folder, which then
 replaces it. khamake records the classpaths it passed to Haxe in
 <build>/debug/project-krom.hxml; this script reads that file (read-only) and
-reports where iron/data/WorldData.hx and iron/data/Data.hx came from, and
+reports where iron/data/WorldData.hx and iron/data/Data.hx came from, which
+Kha was compiled (a Kha folder inside the project replaces the SDK's), and
 whether the compiled krom.js contains the Fuzion C10 loader.
 
     python tools/sdk/which_iron.py --build <project>/build_<name> [--sdk <FuzionSDK>]
@@ -56,6 +57,10 @@ def main(argv=None):
         elif args.sdk and not krom_runner.same_path(found[0], os.path.join(args.sdk, 'armory', 'Sources')):
             ok = False
             print(f"  expected {os.path.normpath(os.path.join(args.sdk, 'armory', 'Sources'))}")
+    kha = krom_runner.module_sources(cps, krom_runner.KHA_MODULE)
+    print(f"Kha sources (kha/System.hx): {', '.join(kha) if kha else 'NOT FOUND on the classpath'}")
+    if args.sdk and kha and not any(krom_runner.same_path(k, os.path.join(args.sdk, 'Kha', 'Sources')) for k in kha):
+        print('  note: not the SDK\'s Kha (a Kha folder in the project replaces it)')
     krom_js = os.path.join(os.path.dirname(hxml), 'krom', 'krom.js')
     text = krom_runner.read_text(krom_js)
     if text:

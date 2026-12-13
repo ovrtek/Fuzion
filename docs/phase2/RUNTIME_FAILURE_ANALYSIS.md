@@ -82,6 +82,10 @@ fixing them, the runtime checks could not pass on Windows even after C10:
   harmless.
 - So Haxe compiles `iron.data.Probe` from `<SDK>\armory\Sources\iron\data\WorldData.hx`
   of the SDK that built the game. Nothing else on the machine is involved.
+- Kha works the same way. Armory uses a `Kha` folder inside the project
+  instead of `<SDK>\Kha` when there is one (`arm/utils.py`,
+  `get_kha_path`). Iron and Kha then come from different places, possibly at
+  revisions that do not match. The test projects have no such folder.
 
 **The builds now record which Iron they compiled.**
 - khamake writes the exact classpaths it gives Haxe to
@@ -96,7 +100,8 @@ fixing them, the runtime checks could not pass on Windows even after C10:
   py tools\sdk\which_iron.py --build <project>\build_<name> --sdk <SDK>
   ```
 
-  It also reports whether `krom.js` contains the Fuzion C10 loader.
+  It also reports which Kha was compiled, and whether `krom.js` contains the
+  Fuzion C10 loader.
 
 **SDK construction does not drop source files.** `make_fuzion_sdk.py` copies
 the whole SDK, compares file lists, sizes and modification times, and records

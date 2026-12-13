@@ -131,4 +131,9 @@ def iron_source(hxml_path, sdk):
     found = {m: module_sources(cps, m) for m in IRON_MODULES}
     ok = all(len(v) == 1 and same_path(v[0], expected) for v in found.values())
     return {'hxml': hxml_path, 'found': True, 'expected': expected, 'modules': found, 'ok': ok,
-            'classpaths': cps}
+            'classpaths': cps, 'kha_sources': module_sources(cps, KHA_MODULE)}
+
+
+# Armory uses a Kha folder inside the project instead of <SDK>/Kha when there is
+# one (arm.utils.get_kha_path); recorded for information.
+KHA_MODULE = 'kha/System.hx'

@@ -276,8 +276,12 @@ Check which Iron the game was compiled from:
 py tools\sdk\which_iron.py --build "$Results\fuzion\gameplay_forward\project\build_fuzion_baseline" --sdk $NewSdk
 ```
 
-Expected: both Iron modules come from `...\FuzionSDK-c10\armory\Sources`, the
-Fuzion C10 loader is present, and it prints `OK`.
+Expected:
+
+- both Iron modules come from `...\FuzionSDK-c10\armory\Sources`
+- Kha comes from `...\FuzionSDK-c10\Kha\Sources`
+- the Fuzion C10 loader is present
+- it prints `OK`
 
 For comparison, the stock build of the same scene shows the original crash:
 
@@ -322,8 +326,12 @@ otherwise keeps its first SDK path:
 py tools\sdk\fuzion_profile.py --blender $Goo --sdk $NewSdk --profile C:\Fuzion\GooProfile --force-setup
 ```
 
-Use the same `--profile` folder as before. Your normal Goo Engine profile and
-the stable AV TEST setup are not touched by any of this.
+- Replace `C:\Fuzion\GooProfile` with the profile folder you used before.
+  If you never set one up, skip this step.
+- The command then starts Goo Engine with that profile. Add `--setup-only` to
+  only update the profile.
+- Your normal Goo Engine profile and the stable AV TEST setup are not touched
+  by any of this.
 
 **Retire the old Fuzion SDK.** Rename it rather than deleting it, until you
 are sure nothing refers to it:
@@ -345,3 +353,5 @@ Never run a delete command on `$Original`.
 - A `Libraries\iron` or `Libraries\armory` folder in a project replaces the
   SDK's Iron. `which_iron.py` shows that case as two sources, or as a source
   outside the SDK.
+- A `Kha` folder in a project replaces the SDK's Kha. `which_iron.py` notes
+  that case.

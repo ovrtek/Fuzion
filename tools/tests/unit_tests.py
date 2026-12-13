@@ -433,9 +433,11 @@ elif mode == 'linux':  # Linux/macOS Krom: exception on stdout as "Trace: "
                 f.write(''.join(f'-cp {cp}\n' for cp in cps) + '-D arm_json\n-js krom.js\n-main Main\n')
 
         sdk_fwd = sdk.replace('\\', '/')  # Armory writes khafile paths with forward slashes
+        open(os.path.join(sdk, 'Kha', 'Sources', 'kha', 'System.hx'), 'w').close()
         write('../../Sources', f'{sdk_fwd}/armory/Sources', f'{sdk_fwd}/armory', f'{sdk_fwd}/Kha/Sources')
         r = self.kr.iron_source(hxml, sdk)
         self.assertTrue(r['ok'], r)
+        self.assertEqual(r['kha_sources'], [os.path.normpath(os.path.join(sdk, 'Kha', 'Sources'))])
         self.assertIn(os.path.normpath(os.path.join(project, 'Sources')), r['classpaths'])
 
         # A project Libraries/iron copy also on the classpath: two sources, not ok.
