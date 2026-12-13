@@ -1,10 +1,19 @@
 # Fuzion Engine — Phase 3 milestone M1 status (lit-node infrastructure and Shader to RGB)
 
-Status: **first Windows run had 4 failures; fixed, waiting for the Windows
-retest** (13 December 2026). M1 is complete only when a Windows run reports
-0 failures on the Fuzion SDK. Until then every feature it adds is listed as
-*Partially implemented* in the compatibility matrix. M2 (with D13 option (a),
-approved) has not started.
+Status: **Windows retest: the 4 failures of the first run are fixed; the 2
+remaining failures are explained and the comparison is corrected; waiting
+for one more full Windows run** (13 December 2026). M1 is complete only when
+a Windows run reports 0 failures on the Fuzion SDK. Until then every feature
+it adds is listed as *Partially implemented* in the compatibility matrix. M2
+(with D13 option (a), approved) has not started.
+
+- Windows retest (`WINDOWS_M1_RETEST.md`, `FuzionSDK-m1b`): 1,114 passed,
+  2 failed, 0 skipped, 79 expected stock failures, 35 informational
+  (§10). Results archived in `docs/phase3/test-results/goo-4.4.3-windows-m1b/`.
+- The 2 failures: cmft's radiance maps differ by a level or two between
+  exports. cmft splits its work between the GPU and the CPU threads by
+  timing. Test harness fix only; `FuzionSDK-m1b` is reused
+  (`M1_RETEST_ANALYSIS.md` §9; procedure `WINDOWS_M1_ENVMAP.md`).
 
 - First Windows run (`WINDOWS_M1.md`): 1,072 passed, 4 failed, 79 expected
   stock failures, 31 informational. Results archived in
@@ -150,8 +159,8 @@ materials are unchanged.
 | Static, moving light | Authored state plus three changed states per scene |
 | Skinned | `lit_s2r_rig_forward`: compiles, runs, holds the pose headless; Krom vs Goo on Windows |
 | Krom vs Goo within tolerance (§6.4) | **Windows run** |
-| Goo-free projects byte-identical | Identity scenes pass here |
-| 0 failures on the Fuzion SDK | Here: 0 after the harness fix; **Windows run** |
+| Goo-free projects byte-identical | Identity scenes pass here. Windows retest: 34 of 36 pass; the other 2 differ only in cmft's radiance maps, by cmft's own run-to-run jitter (§10) |
+| 0 failures on the Fuzion SDK | Windows retest: 2 (both explained, harness corrected). **Next Windows run** |
 
 ## 6. Light cap: Armory lights at most 4 point and spot lights without the atlas
 
@@ -279,3 +288,60 @@ The new C14 check passes in all 16 lit-node scenes (the atlas scene uploads
 (the M1 scenes are diffuse-only, so the view vector does not change them).
 Every identity check still passes: Goo-free projects are byte-identical to
 stock apart from the documented differences each check allows (C2, C9).
+
+## 10. Windows retest results
+
+Your retest (Goo 4.4.3, `FuzionSDK-m1b`, test code `fe65b64`, RTX 5070
+Laptop GPU): **1,114 passed, 2 failed**, 0 skipped, 79 expected stock
+failures, 35 informational, 0 unexpected stock failures. Every Krom window
+looked correct. Archived in `docs/phase3/test-results/goo-4.4.3-windows-m1b/`.
+
+**The four failures of the first run are fixed:**
+
+| Check | First run | Retest |
+|---|---|---|
+| `lit_s2r_atlas_deferred.state_point_moved`, `state_spot_moved`, `state_point2_recoloured` | captures identical to the authored state | 3 point and spot lights uploaded in every state; captures change by 89.4 %, 71.7 % and 63.5 % |
+| `parity.s2r.lit_s2r_rig_forward.krom_vs_goo` | 5.25–5.50 % of pixels over threshold | **pass**: worst mean ΔE_OK 0.0507, 0.033 % over threshold (limit 1 %) |
+
+**The two remaining failures:**
+
+- `regression.identical_output.gameplay_forward`;
+- `regression.identical_output.lit_states`.
+
+In both scenes, the stock and Fuzion exports differ only in
+`env_World_radiance_0.jpg`. The difference is 1,024 and 768 pixels, by at
+most 2 and 1 levels, each inside one cube face. cmft's input map and the
+irradiance are byte-identical. The cause is cmft's radiance filter: it
+shares mip 0's faces between the GPU (OpenCL) and the CPU threads by timing,
+and the two compute slightly differently. It is not Fuzion code, not JPEG
+encoding and not metadata. Details: `M1_RETEST_ANALYSIS.md` §9.
+
+**Correction (test harness only):**
+
+- A differing radiance map is accepted as cmft's jitter only when four
+  things hold:
+  - the generator is identical (Armory's probe scripts, cmft, kraffiti);
+  - the inputs are identical;
+  - the JPEG coding is identical;
+  - no channel differs by more than 2 levels, and the mean difference is at
+    most 0.1 levels.
+- Accepted differences are reported as INFO
+  `regression.envmap_cmft_jitter.<scene>`.
+- Every other file is still compared byte for byte.
+- Negative tests show that meaningful changes are still rejected: a 1 %
+  brightness change, a tint, a 3-level patch, a bright spot, a whole face +1,
+  a different JPEG quality or size, and different inputs or generator.
+- `tools/baseline/envmap_repeat.py` checks the cause on Windows.
+
+**Results here after the correction (Linux, no GPU):**
+
+- Unit tests: 110 passed with `bpy` 4.4.0 and the Goo source.
+- Short headless suite (`gameplay_forward`, `lit_states`), `bpy` 4.4.0:
+  191 passed, 0 failed.
+- World probes are off here, so the radiance-map path is exercised only by
+  the unit tests, which use your four files.
+
+**Next:** one full Windows run with `FuzionSDK-m1b` reused, and the repeat
+tool (`WINDOWS_M1_ENVMAP.md`). M1 is complete when that run reports 0
+failures on the Fuzion SDK.
+

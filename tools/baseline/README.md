@@ -180,3 +180,5 @@ results are in `docs/phase2/test-results/`.
 | `krom_runner.py` | Starts Krom in its own working folder, collects script exceptions and probe lines, stops a frozen Krom; reads a build's Haxe classpaths |
 | `export_check.py` | Lists every file an exported scene refers to that does not exist |
 | `armpack_read.py` | Reads Armory's binary `.arm` files (ArmPack) in Python, so the harness can inspect binary exports |
+| `envmap_compare.py` | Stock-vs-Fuzion comparison of cmft's radiance maps: accepts cmft's GPU/CPU run-to-run jitter only with the same generator, inputs and JPEG coding and within 2 levels (mean 0.1); `docs/phase3/M1_RETEST_ANALYSIS.md` §9 |
+| `envmap_repeat.py` | Repeats Armory's radiance-map step (cmft, kraffiti) several times with OpenCL on and off and reports whether and where the results vary; run on Windows (`docs/phase3/WINDOWS_M1_ENVMAP.md`) |

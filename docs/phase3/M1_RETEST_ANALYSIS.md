@@ -10,6 +10,9 @@ That run reported 1,072 passed, 4 failed, 79 expected stock failures and
 31 informational results. All 4 failures were on the Fuzion SDK. M1 stays
 provisional until a Windows retest reports 0 failures on the Fuzion SDK.
 
+§9 covers the retest (`FuzionSDK-m1b`): the four failures above are fixed,
+and the two that remained are explained there.
+
 ## 1. Summary
 
 | Finding | Kind | Cause | Fixed by | Changes the SDK? |
@@ -255,5 +258,226 @@ Only your Windows run can verify:
 - Krom's captures of the atlas scene against Goo;
 - the rig's `krom_vs_goo` with the new normals and Two-Sided;
 - the shadowed scenes' side-by-side images.
+
+## 9. Retest: `env_World_radiance_0.jpg` differs in two scenes
+
+### 9.1 Retest results
+
+Your retest (`FuzionSDK-m1b`, test code `fe65b64`; archived in
+`docs/phase3/test-results/goo-4.4.3-windows-m1b/`) reported 1,114 passed,
+2 failed, 0 skipped, 79 expected stock failures and 35 informational
+results. Every Krom window looked correct.
+
+- All four failures of the first run are fixed:
+  - the atlas scene uploads 3 point and spot lights in every state, and
+    its captures change by 89.4 %, 71.7 % and 63.5 %;
+  - the rig matches Goo with a worst mean ΔE_OK of 0.0507 and 0.033 % of
+    pixels over threshold.
+- The two failures left are `regression.identical_output.gameplay_forward`
+  and `regression.identical_output.lit_states`. In both, the stock and
+  Fuzion exports differ in one file only:
+  `compiled/Assets/envmaps/env_World_radiance_0.jpg`.
+
+### 9.2 What differs
+
+The four files (stock and Fuzion, each of the two scenes), decoded with the
+suite's own baseline JPEG decoder (`tools/parity/jpeg_baseline.py`). It
+gives exactly Pillow's pixels on these files, and your numbers:
+
+| Pair | Pixels that differ | Largest difference | Mean | Where (x, y in the 512 × 256 map) |
+|---|---|---|---|---|
+| `gameplay_forward` stock vs Fuzion | 1,024 (0.78 %) | 2 levels | 0.0079 levels | x 0–63 and 456–511, y 64–183 |
+| `lit_states` stock vs Fuzion | 768 (0.59 %) | 1 level | 0.0059 levels | x 204–317, y 80–191 |
+
+- `gameplay_forward` stock and `lit_states` Fuzion are byte-identical. So
+  the four exports give three different files. The odd file is the Fuzion
+  one in one scene and the stock one in the other. Each differs from the
+  common file in a different single horizontal cube face of the
+  latitude-longitude map: the face that wraps round the map's left and
+  right edges, and the face in the middle of the map.
+- The difference is in whole 8 × 8 blocks inside that one face.
+- Every JPEG header segment is identical: quantisation and Huffman tables,
+  frame header (4:2:0) and scan header. Only the coded image data differs,
+  so it is neither metadata nor a different JPEG setting.
+- Everything before this file is identical in the same run:
+  - the world render `env_World.jpg`, apart from Blender's comment stamps,
+    as before;
+  - cmft's input map `env_World_radiance.jpg`, byte for byte;
+  - the irradiance `env_World_irradiance.json`, byte for byte. cmft
+    computes it with a separate filter that runs on the CPU only.
+
+### 9.3 Cause: cmft splits the radiance filter between the GPU and CPU threads
+
+Armory's `write_probes.py` makes the radiance mips with cmft:
+`--filter radiance --useOpenCL true --numCpuProcessingThreads <physical cores>`.
+OpenCL is Armory's default (preference `cmft_use_opencl`), and the suite's
+isolated Blender profile keeps the default. kraffiti then converts each mip
+to JPEG.
+
+cmft's source (`src/cmft/cubemapfilter.cpp`, BSD-2-Clause, read, not copied)
+shares the work out as follows:
+
+- one task per mip and cube face;
+- the OpenCL device takes tasks from the largest mip down
+  (`RadianceFilterTaskList::getFromTop`);
+- the CPU threads take tasks from the smallest mip up (`getFromBottom`).
+
+The CPU threads finish the small mips quickly and then compete with the GPU
+for mip 0's six faces. Which device filters which face of mip 0 therefore
+depends on timing. The GPU kernel and the CPU code compute the same filter
+with different floating-point arithmetic, so a face filtered on the other
+device comes out slightly different. After conversion to 8 bits, that is a
+level or two in some pixels.
+
+This explains everything in §9.2:
+
+1. The differences are confined to one cube face per file.
+2. They are at most 2 levels.
+3. They are intermittent. All 76 earlier identity comparisons on your
+   machine had byte-identical radiance maps (M0 first run 20, M0 final run
+   20, M1 first run 36). In this run, 34 of 36 did.
+4. They are not tied to an SDK. The stock export of one scene equals the
+   Fuzion export of the other, and the odd file is stock's in one scene and
+   Fuzion's in the other.
+5. cmft's input and the irradiance (computed on the CPU only) are
+   identical.
+
+It is not JPEG encoding:
+
+- kraffiti is the same binary in both SDKs, with identical headers and
+  tables;
+- a change in the encoder would not stay inside one cube face.
+
+It is not Fuzion code:
+
+- none of the ten SDK patches touches `write_probes.py`, `make_world.py`,
+  `nodes_texture.py`, cmft or kraffiti;
+- both scenes are Goo-free, so the Fuzion extension registers no hooks
+  in them.
+
+**Verified and inferred.**
+
+- The task split is read from cmft's source.
+- That it happened on your machine is inferred from the pattern above.
+  `tools/baseline/envmap_repeat.py` (§9.6) checks it directly. It reruns
+  cmft and kraffiti several times on the same input, with OpenCL on and
+  off, and logs which device filtered each face.
+
+### 9.4 The fix: test harness only
+
+Every generated file is still compared byte for byte, with one exception:
+cmft's radiance mips (`compiled/Assets/envmaps/<world>_radiance_<n>.jpg`).
+A radiance mip that differs is accepted as cmft's run-to-run difference
+only when all four of these hold (`tools/baseline/envmap_compare.py`):
+
+1. **Same generator.** These files are byte-identical in the stock and
+   Fuzion SDKs:
+   - Armory's `write_probes.py`, which builds cmft's command line;
+   - its callers `make_world.py` and `nodes_texture.py`;
+   - every cmft file;
+   - the kraffiti binaries.
+
+   The new INFO line `sdk.envmap_generator_identical` reports this. If any
+   of these files differs, or kraffiti is missing, every radiance mip must
+   match byte for byte.
+2. **Same inputs.** cmft's input map and the irradiance are byte-identical
+   in the two exports.
+3. **Same JPEG coding.** Every header segment is identical.
+4. **Small pixel difference.** Decoded, no channel differs by more than
+   2 levels, and the mean difference over the whole map is at most
+   0.1 levels.
+
+An accepted difference is reported as INFO
+`regression.envmap_cmft_jitter.<scene>`, with the pixel count, the largest
+and mean difference, and the region. The identity check's detail names it.
+Any other difference fails, with the reason (for example "cmft input map
+differs" or "mean difference 1.02 levels (limit 0.1)").
+
+**Why the check still detects real regressions.**
+
+- A real change to the world reaches cmft's input map or the irradiance,
+  which stay strict. That covers its colour, its strength, the world
+  render, the colour transform and the scaling.
+- A change to the generator is covered by condition 1.
+- With the same generator and the same input, cmft's output can differ
+  only by the device split. The tolerance therefore covers nothing that
+  Fuzion's code can produce.
+- **What it cannot see:** with all of conditions 1–3 met, a change of at
+  most 2 levels over at most about 5 % of one radiance map. A unit test
+  pins this bound (`EnvmapCmftJitter.test_documented_blind_spot`).
+
+**Tests** (`tools/tests/unit_tests.py`, `JpegBaseline` and
+`EnvmapCmftJitter`). The image changes are made to your
+`gameplay_forward` stock map and written with its own JPEG tables, so the
+change is the only difference:
+
+| Change | Pixels that differ | Largest | Mean | Result |
+|---|---|---|---|---|
+| Your `gameplay_forward` pair | 1,024 | 2 | 0.0079 | accepted |
+| Your `lit_states` pair | 768 | 1 | 0.0059 | accepted |
+| 16 random 16 × 16 blocks of one face ±1 | >0, inside that face | ≤2 | <0.1 | accepted |
+| Whole map 1 % brighter | 131,072 | 2 | 1.015 | **rejected** (mean) |
+| Whole map 1 level darker | 131,008 | 2 | 1.015 | **rejected** (mean) |
+| Tint: red +2, blue −2 | 131,072 | 2 | 1.038 | **rejected** (mean) |
+| One whole face +1 | 16,384 | 2 | 0.126 | **rejected** (mean) |
+| 16 × 16 patch +3 | 320 | 4 | 0.006 | **rejected** (largest) |
+| 4 × 4 bright spot | 52 | 120 | 0.015 | **rejected** (largest) |
+| JPEG quality 90 vs 95 | — | — | — | **rejected** (coding) |
+| Different size | — | — | — | **rejected** |
+| cmft input map, irradiance or generator differs, or inputs not exported | — | — | — | **rejected** |
+| 64 × 64 block +2 (the blind spot) | 4,096 | 2 | 0.062 | accepted |
+
+An end-to-end test runs the suite's identity check on your files. It passes
+with an INFO line, and fails when the generator differs or the map is 1 %
+brighter.
+
+**Alternatives not taken.**
+
+- Excluding the radiance maps from the comparison: it would hide any change
+  to them.
+- Changing Armory or cmft: the renderer is not changed to satisfy a test.
+- Running cmft without OpenCL in the tests. This would probably make the
+  maps byte-identical again, but the tests would no longer use Armory's
+  default setting. It also needs §9.6's measurement first. It stays an
+  option if the measurement shows larger jitter than the bounds allow.
+
+### 9.5 Does `FuzionSDK-m1b` need to be rebuilt?
+
+**No.** Only test tools changed:
+
+- `envmap_compare.py`, `jpeg_baseline.py`, `envmap_repeat.py`;
+- `run_tests.py` and the unit tests and fixtures.
+
+No SDK patch, extension file or runtime file changed. The suite's SDK
+checks (`sdk.fuzion_built_from_these_patches`, `sdk.fuzion_extension_current`)
+compare the SDK against the patches and extension in the checkout, which are
+unchanged.
+
+**A full Windows rerun is needed.** M1 is accepted on one complete run with
+0 failures on the Fuzion SDK, and the new comparison runs inside the suite.
+Procedure: `docs/phase3/WINDOWS_M1_ENVMAP.md`.
+
+### 9.6 Checking the cause on Windows: `envmap_repeat.py`
+
+This tool repeats Armory's radiance step outside Blender. It uses the SDK's
+own cmft and kraffiti, Armory's exact arguments and your exported input map.
+It runs 6 times with OpenCL on (Armory's default) and 6 times with it off,
+and also converts one `.hdr` again with kraffiti 5 times. It writes only to
+its own output folder.
+
+What its verdict means:
+
+| Result | Meaning |
+|---|---|
+| OpenCL on: `.hdr` varies with the mip-0 device split; OpenCL off: identical; kraffiti recodes identical | Cause confirmed: cmft's device split. JPEG coding is deterministic. |
+| OpenCL off varies too | cmft's CPU threads also differ run to run. Still cmft, but §9.3's mechanism is incomplete: I revisit it. |
+| `.hdr` identical but `.jpg` differ, or recodes differ | kraffiti is not deterministic: the diagnosis is wrong and the rule must change. |
+| Nothing varies in 6 runs | Not a contradiction (the effect is intermittent), but no confirmation. Rerun with `--runs 20`. |
+
+It also says whether each of the stock and Fuzion exports' radiance JPEGs
+was reproduced byte for byte by one of its runs, and how large the `.hdr`
+differences are (pixels, largest relative difference, region). If the
+measured jitter exceeds 2 levels or a mean of 0.1, I will report it and
+propose new bounds from the measurement, not widen them silently.
 
 Provenance: original Fuzion analysis; see docs/PROVENANCE.md.

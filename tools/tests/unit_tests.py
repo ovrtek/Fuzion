@@ -11,8 +11,10 @@ numpy are skipped when it is missing.
 import hashlib
 import math
 import importlib
+import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -413,6 +415,390 @@ class EnvmapMetadata(unittest.TestCase):
         self.write('fuzion', self.jpeg(['Blender:Frame:001'], scan=b'\x11\x22\x34'))
         self.assertIsNone(self.rt.envmap_metadata_only(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'),
                                                        'envmaps/env_World.jpg'))
+
+
+class JpegBaseline(unittest.TestCase):
+    """tools/parity/jpeg_baseline.py: the decoder and writer the env-map check uses."""
+
+    def setUp(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest('numpy not installed')
+        import jpeg_baseline
+        self.jb = jpeg_baseline
+
+    def test_round_trip_444_and_420(self):
+        import numpy as np
+        yy, xx = np.mgrid[0:40, 0:56]
+        img = np.stack([xx * 4, yy * 5, (xx + yy) * 2], -1).clip(0, 255).astype(np.uint8)
+        for sub, tol in ((False, 6), (True, 12)):
+            back = self.jb.decode(self.jb.encode(img, quality=95, subsample=sub))
+            self.assertEqual(back['rgb'].shape, img.shape)
+            self.assertLessEqual(int(np.abs(back['rgb'].astype(int) - img.astype(int)).max()), tol, sub)
+            self.assertEqual(back['sampling'], [(2, 2), (1, 1), (1, 1)] if sub else [(1, 1)] * 3)
+
+    def test_kraffiti_file_header(self):
+        path = os.path.join(HERE, 'fixtures', 'envmap_m1_retest', 'gameplay_forward-stock.env_World_radiance_0.jpg')
+        with open(path, 'rb') as f:
+            data = f.read()
+        r = self.jb.decode(data)
+        self.assertEqual((r['width'], r['height']), (512, 256))
+        self.assertEqual(r['sampling'], [(2, 2), (1, 1), (1, 1)])
+        # the coding segments the writer produces for the same tables match kraffiti's
+        luma = [0] * 64
+        chroma = [0] * 64
+        for k in range(64):
+            luma[self.jb.ZIGZAG[k]] = r['qtables'][0][k]
+            chroma[self.jb.ZIGZAG[k]] = r['qtables'][1][k]
+        ours = self.jb.encode(r['rgb'], qtables=(luma, chroma))
+        self.assertEqual(self.jb.header_segments(ours), self.jb.header_segments(data))
+
+    def test_rejects_progressive(self):
+        data = bytearray(self.jb.encode(__import__('numpy').zeros((8, 8, 3), 'uint8')))
+        i = data.index(b'\xff\xc0')
+        data[i + 1] = 0xc2
+        with self.assertRaises(self.jb.JpegError):
+            self.jb.decode(bytes(data))
+
+
+class EnvmapCmftJitter(unittest.TestCase):
+    """regression.identical_output: cmft radiance maps may differ only by cmft's
+    CPU/GPU jitter, and only when generator, inputs and coding are the same."""
+
+    FIX = os.path.join(HERE, 'fixtures', 'envmap_m1_retest')
+    REL = 'build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_0.jpg'
+
+    def setUp(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest('numpy not installed')
+        import envmap_compare
+        import jpeg_baseline
+        self.ec, self.jb = envmap_compare, jpeg_baseline
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-unit-')
+
+    def fixture(self, name):
+        with open(os.path.join(self.FIX, name + '.env_World_radiance_0.jpg'), 'rb') as f:
+            return f.read()
+
+    def variant(self, change):
+        """The stock fixture decoded, changed by `change(rgb float array)`, and
+        written with kraffiti's own tables; returns (base, changed) both written
+        by jpeg_baseline so the only difference is `change`."""
+        import numpy as np
+        r = self.jb.decode(self.fixture('gameplay_forward-stock'))
+        tables = ([0] * 64, [0] * 64)
+        for k in range(64):
+            tables[0][self.jb.ZIGZAG[k]] = r['qtables'][0][k]
+            tables[1][self.jb.ZIGZAG[k]] = r['qtables'][1][k]
+        rgb = r['rgb'].astype(float)
+        changed = np.clip(np.round(change(rgb.copy())), 0, 255)
+        return self.jb.encode(rgb, qtables=tables), self.jb.encode(changed, qtables=tables)
+
+    def test_real_windows_jitter_is_accepted(self):
+        for phase, pixels, level in (('gameplay_forward', 1024, 2), ('lit_states', 768, 1)):
+            r = self.ec.compare_jpegs(self.fixture(phase + '-stock'), self.fixture(phase + '-fuzion'))
+            self.assertTrue(r['ok'], (phase, r['reasons']))
+            self.assertEqual((r['pixels_differing'], r['max_level_diff']), (pixels, level))
+            self.assertLess(r['mean_level_diff'], 0.01)
+        a, b = self.fixture('gameplay_forward-stock'), self.fixture('lit_states-fuzion')
+        self.assertEqual(a, b, 'two of the four exports are byte-identical')
+
+    def test_synthetic_face_jitter_is_accepted(self):
+        import numpy as np
+        rng = np.random.default_rng(7)
+        def jitter(rgb):  # 16 whole 16 x 16 blocks of the face at x 192-319, y 64-191, one level up or down
+            for _ in range(16):
+                by, bx = 64 + 16 * int(rng.integers(8)), 192 + 16 * int(rng.integers(8))
+                rgb[by:by + 16, bx:bx + 16] += float(rng.choice([-1, 1]))
+            return rgb
+        base, changed = self.variant(jitter)
+        r = self.ec.compare_jpegs(base, changed)
+        self.assertTrue(r['ok'], r)
+        self.assertGreater(r['pixels_differing'], 0, 'the jitter must survive JPEG coding to test anything')
+        x0, y0, x1, y1 = r['bbox']
+        self.assertTrue(192 <= x0 and x1 < 320 and 64 <= y0 and y1 < 192, r['bbox'])
+
+    def test_documented_blind_spot(self):
+        # What the rule cannot see when generator, inputs and coding are all
+        # identical: a change of at most 2 levels over at most about 5 % of a
+        # radiance map (mean <= 0.1 levels). Documented in
+        # docs/phase3/M1_RETEST_ANALYSIS.md section 9; this test pins the bound.
+        def patch(y, x, size, delta):
+            def change(rgb):
+                rgb[y:y + size, x:x + size] += delta
+                return rgb
+            return change
+        accepted = {'64 x 64 block +2': patch(64, 192, 64, 2), '16 x 16 block +2': patch(96, 32, 16, 2)}
+        rejected = {'whole face +1': patch(64, 192, 128, 1), '16 x 16 block +3': patch(96, 32, 16, 3)}
+        for name, change in accepted.items():
+            r = self.ec.compare_jpegs(*self.variant(change))
+            self.assertTrue(r['ok'], (name, r))
+        for name, change in rejected.items():
+            r = self.ec.compare_jpegs(*self.variant(change))
+            self.assertFalse(r['ok'], (name, r))
+
+    def test_meaningful_changes_are_rejected(self):
+        cases = {
+            # the world's strength 1 % higher: every pixel of the mid-grey map moves by ~1.35 levels
+            'uniform 1 % brighter': lambda rgb: rgb * 1.01,
+            'uniform 1 level darker': lambda rgb: rgb - 1,
+            # a local artefact: a 16 x 16 patch 3 levels off, or a bright spot
+            'local patch +3': lambda rgb: (rgb.__setitem__((slice(100, 116), slice(40, 56)), rgb[100:116, 40:56] + 3), rgb)[1],
+            'bright spot': lambda rgb: (rgb.__setitem__((slice(10, 14), slice(10, 14)), 255.0), rgb)[1],
+            # a hue shift: red up, blue down by 2 everywhere
+            'tint': lambda rgb: rgb + np_array([2.0, 0.0, -2.0]),
+        }
+        for name, change in cases.items():
+            base, changed = self.variant(change)
+            r = self.ec.compare_jpegs(base, changed)
+            self.assertFalse(r['ok'], (name, r))
+
+    def test_coding_and_size_changes_are_rejected(self):
+        import numpy as np
+        rgb = self.jb.decode(self.fixture('gameplay_forward-stock'))['rgb']
+        q90, q95 = self.jb.encode(rgb, quality=90), self.jb.encode(rgb, quality=95)
+        r = self.ec.compare_jpegs(q90, q95)
+        self.assertFalse(r['ok'])
+        self.assertIn('coding parameters differ', r['reasons'][0])
+        r = self.ec.compare_jpegs(q90, self.jb.encode(np.ascontiguousarray(rgb[:128]), quality=90))
+        self.assertFalse(r['ok'])
+        self.assertTrue(any('differ' in x for x in r['reasons']), r)
+
+    def project(self, side, files):
+        root = os.path.join(self.tmp, side)
+        hashes = {}
+        for rel, data in files.items():
+            path = os.path.join(root, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as f:
+                f.write(data)
+            hashes[rel] = hashlib.sha256(data).hexdigest()
+        return root, hashes
+
+    def explain(self, stock_files, fuzion_files, generator=(True, 'same')):
+        st, hs = self.project('stock', stock_files)
+        fz, hf = self.project('fuzion', fuzion_files)
+        return self.ec.explain_radiance_difference(st, fz, self.REL, hs, hf, generator)
+
+    def test_preconditions(self):
+        d = 'build_fuzion_baseline/compiled/Assets/envmaps/'
+        common = {d + 'env_World_radiance.jpg': b'input map', d + 'env_World_irradiance.json': b'{"irradiance": []}'}
+        stock = dict(common, **{self.REL: self.fixture('gameplay_forward-stock')})
+        fuzion = dict(common, **{self.REL: self.fixture('gameplay_forward-fuzion')})
+        r = self.explain(stock, fuzion)
+        self.assertTrue(r['explained'], r['reasons'])
+        self.assertEqual(r['mip'], 0)
+        # a different cmft input map, a different irradiance, or a different generator: not jitter
+        r = self.explain(stock, dict(fuzion, **{d + 'env_World_radiance.jpg': b'other input'}))
+        self.assertFalse(r['explained'])
+        self.assertIn('cmft input map env_World_radiance.jpg differs', r['reasons'])
+        r = self.explain(stock, dict(fuzion, **{d + 'env_World_irradiance.json': b'{"irradiance": [1]}'}))
+        self.assertFalse(r['explained'])
+        r = self.explain(stock, fuzion, generator=(False, 'cmft.exe differs'))
+        self.assertFalse(r['explained'])
+        r = self.explain({self.REL: stock[self.REL]}, {self.REL: fuzion[self.REL]})
+        self.assertFalse(r['explained'], 'inputs must have been exported')
+        # Blender's world render and cmft's input map are not cmft output: never jitter
+        for rel in (d + 'env_World.jpg', d + 'env_World_radiance.jpg'):
+            self.assertIsNone(self.ec.RADIANCE_MIP.search(rel), rel)
+        self.assertIsNotNone(self.ec.RADIANCE_MIP.search(d + 'env_World_radiance_9.jpg'))
+
+    def test_generator_identity(self):
+        for side in ('a', 'b'):
+            for rel in self.ec.GENERATOR_SCRIPTS + ('lib/armory_tools/cmft/cmft.exe',
+                                                    'Kha/Kinc/Tools/windows_x64/kraffiti.exe'):
+                path = os.path.join(self.tmp, side, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(rel.encode())
+        ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
+        self.assertTrue(ok, detail)
+        with open(os.path.join(self.tmp, 'b', 'lib/armory_tools/cmft/cmft.exe'), 'wb') as f:
+            f.write(b'patched')
+        ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
+        self.assertFalse(ok)
+        self.assertIn('cmft.exe', detail)
+        # the code that sets cmft's arguments counts too
+        with open(os.path.join(self.tmp, 'b', 'lib/armory_tools/cmft/cmft.exe'), 'wb') as f:
+            f.write(b'lib/armory_tools/cmft/cmft.exe')
+        with open(os.path.join(self.tmp, 'b', 'armory/blender/arm/make_world.py'), 'a') as f:
+            f.write('# changed')
+        ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
+        self.assertFalse(ok)
+        self.assertIn('make_world.py', detail)
+        # an SDK without kraffiti (no Kha folder) cannot vouch for the JPEG coding
+        os.remove(os.path.join(self.tmp, 'a', 'Kha/Kinc/Tools/windows_x64/kraffiti.exe'))
+        os.remove(os.path.join(self.tmp, 'b', 'Kha/Kinc/Tools/windows_x64/kraffiti.exe'))
+        os.remove(os.path.join(self.tmp, 'b', 'armory/blender/arm/make_world.py'))
+        shutil.copy(os.path.join(self.tmp, 'a', 'armory/blender/arm/make_world.py'),
+                    os.path.join(self.tmp, 'b', 'armory/blender/arm/make_world.py'))
+        ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
+        self.assertFalse(ok)
+        self.assertIn('0 kraffiti', detail)
+
+    def test_identity_check_end_to_end(self):
+        import contextlib
+        import io
+        import run_tests
+        d = 'build_fuzion_baseline/compiled/Assets/envmaps/'
+        common = {d + 'env_World_radiance.jpg': b'input map', d + 'env_World_irradiance.json': b'{}',
+                  'build_fuzion_baseline/compiled/Shaders/a.glsl': b'void main(){}'}
+        # as in the retest: the world render also differs, in Blender's comment stamps only
+        render = {side: EnvmapMetadata.jpeg([f'Blender:File:C:/w/{side}/p.blend', f'Blender:Date:2026/12/13 1{n}:00:01'])
+                  for n, side in enumerate(('stock', 'fuzion'))}
+        def run(fuzion_mip, generator=(True, 'same')):
+            st, hs = self.project('stock', dict(common, **{self.REL: self.fixture('gameplay_forward-stock'),
+                                                           d + 'env_World.jpg': render['stock']}))
+            fz, hf = self.project('fuzion', dict(common, **{self.REL: fuzion_mip, d + 'env_World.jpg': render['fuzion']}))
+            reports = {'stock': {'lit_transfer': {'output_hashes': hs, 'build_dir': os.path.join(st, 'build_fuzion_baseline')}},
+                       'fuzion': {'lit_transfer': {'output_hashes': hf, 'build_dir': os.path.join(fz, 'build_fuzion_baseline')}}}
+            res = run_tests.Results()
+            with contextlib.redirect_stdout(io.StringIO()):   # its FAIL lines are expected; keep them off the console
+                run_tests.check_identical(res, reports, generator)
+            return {c['id']: c for c in res.cases}
+        cases = run(self.fixture('gameplay_forward-fuzion'))
+        self.assertEqual(cases['regression.identical_output.lit_transfer']['status'], 'pass')
+        self.assertEqual(cases['regression.envmap_cmft_jitter.lit_transfer']['status'], 'info')
+        self.assertIn('1024 of 131072 pixels differ, at most 2 levels', cases['regression.envmap_cmft_jitter.lit_transfer']['detail'])
+        self.assertIn("Blender's JPEG comment metadata", cases['regression.identical_output.lit_transfer']['detail'])
+        cases = run(self.fixture('gameplay_forward-fuzion'), generator=(False, 'cmft differs'))
+        self.assertEqual(cases['regression.identical_output.lit_transfer']['status'], 'fail')
+        self.assertIn('NOT explained by cmft jitter', cases['regression.identical_output.lit_transfer']['detail'])
+        self.assertIn("Blender's JPEG comment metadata", cases['regression.identical_output.lit_transfer']['detail'])
+        _, brighter = self.variant(lambda rgb: rgb * 1.01)
+        cases = run(brighter)
+        self.assertEqual(cases['regression.identical_output.lit_transfer']['status'], 'fail')
+        self.assertNotIn('regression.envmap_cmft_jitter.lit_transfer', cases)
+
+
+class EnvmapRepeat(unittest.TestCase):
+    """tools/baseline/envmap_repeat.py with stand-in cmft and kraffiti: the
+    stand-in cmft splits mip-0 faces between a 'GPU' and CPU threads at random
+    when OpenCL is on, and the GPU rounds one face differently."""
+
+    CMFT = r"""
+import os, random, struct, sys
+a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+face, opencl = int(float(a['--dstFaceSize'])), a['--useOpenCL'] == 'true'
+print('Radiance -> Utilizing %s CPU processing threads%s.' % (a['--numCpuProcessingThreads'], ' and Stand-in GPU' if opencl else ''))
+rng = random.Random()
+gpu_faces = set(rng.sample(range(6), rng.randint(0, 6))) if opencl else set()
+w = face * 4
+while w >= 4:
+    h = w // 2
+    for f in range(6):
+        dev = '<GPU>' if (f in gpu_faces and w == face * 4) else '[CPU0]'
+        print('Radiance -> %-8s| %4u | %7.3fs | %7.3fs' % (dev, w // 4, 0.01, 0.02))
+    px = bytearray()
+    for y in range(h):
+        for x in range(w):
+            f = min(5, x * 4 // w + (0 if h // 4 <= y < 3 * h // 4 else 4))
+            px += bytes((128, 128, 128 + (1 if (f in gpu_faces and w == face * 4 and (x + y) % 7 == 0) else 0), 129))
+    with open('%s_%d_%dx%d.hdr' % (a['--output0'], (face * 4).bit_length() - w.bit_length(), w, h), 'wb') as o:
+        o.write(b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y %d +X %d\n' % (h, w) + bytes(px))
+    w //= 2
+"""
+
+    KRAFFITI = r"""
+import sys
+sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])
+import numpy as np, jpeg_baseline, envmap_repeat
+a = dict(x.split('=', 1) for x in sys.argv[3:])
+if a['from'].endswith('.hdr'):
+    rgb = np.clip(envmap_repeat.read_hdr(a['from']) * 255.0, 0, 255).round()
+else:
+    with open(a['from'], 'rb') as f:
+        rgb = jpeg_baseline.decode(f.read())['rgb'].astype(float)
+if 'scale' in a:
+    rgb = rgb[::2, ::2] if rgb.shape[0] > 1 else rgb
+with open(a['to'], 'wb') as f:
+    f.write(jpeg_baseline.encode(rgb, quality=90))
+"""
+
+    def setUp(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest('numpy not installed')
+        import envmap_repeat
+        self.er = envmap_repeat
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-unit-')
+        self.cmft = os.path.join(self.tmp, 'cmft.py')
+        with open(self.cmft, 'w') as f:
+            f.write(self.CMFT)
+        self.kraffiti = os.path.join(self.tmp, 'kraffiti.py')
+        with open(self.kraffiti, 'w') as f:
+            f.write(self.KRAFFITI)
+        # kraffiti stand-in needs the repository's modules: run it through a wrapper with their paths
+        wrapper = os.path.join(self.tmp, 'kraffiti_w.py')
+        with open(wrapper, 'w') as f:
+            f.write('import runpy, sys\n'
+                    f'sys.argv = [{self.kraffiti!r}, {os.path.join(REPO, "tools", "parity")!r}, '
+                    f'{os.path.join(REPO, "tools", "baseline")!r}] + sys.argv[1:]\n'
+                    f'runpy.run_path({self.kraffiti!r}, run_name="__main__")\n')
+        self.kraffiti = wrapper
+        self.input = os.path.join(HERE, 'fixtures', 'envmap_m1_retest', 'gameplay_forward-stock.env_World_radiance_0.jpg')
+
+    def go(self, *extra):
+        import contextlib
+        import io
+        out = os.path.join(self.tmp, 'out')
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = self.er.main(['--sdk', self.tmp, '--input', self.input, '--out', out, '--cmft', self.cmft,
+                               '--kraffiti', self.kraffiti, '--threads', '4', '--recode', '2', *extra])
+        self.assertEqual(rc, 0)
+        with open(os.path.join(out, 'envmap_repeat.json'), encoding='utf-8') as f:
+            return json.load(f), out
+
+    def test_reports_where_the_variation_starts(self):
+        s, out = self.go('--runs', '6')
+        on, off = s['modes']['opencl'], s['modes']['cpu']
+        self.assertFalse(on['errors'] or off['errors'], (on['errors'], off['errors']))
+        # the stand-in input is 512 wide: face 64, 7 mips kept, plus 2 kraffiti halvings
+        self.assertEqual(sorted(int(k) for k in on['distinct_jpg']), list(range(9)))
+        self.assertTrue(all(n == 1 for n in off['distinct_hdr'].values()), off['distinct_hdr'])
+        self.assertTrue(off['jpg_follows_hdr'] and on['jpg_follows_hdr'])
+        self.assertTrue(all(x['gpu'] == 0 and x['cpu'] == 6 for x in off['mip0_split']))
+        self.assertTrue(all(x['gpu'] + x['cpu'] == 6 for x in on['mip0_split']))
+        self.assertEqual(s['kraffiti_recode']['distinct'], 1)
+        self.assertTrue(s['kraffiti_recode']['same_as_run'])
+        self.assertEqual(on['opencl_device'], ['Stand-in GPU'])
+        if on['distinct_hdr']['0'] > 1:
+            self.assertTrue(on['mip0_hdr_differences'][0]['pixels_differing'] > 0)
+            self.assertTrue(any('varies between runs in mips' in x for x in s['verdict']), s['verdict'])
+        self.assertTrue(any(x.startswith('OpenCL off: cmft output (.hdr) identical') for x in s['verdict']), s['verdict'])
+        with open(os.path.join(out, 'ENVMAP_REPEAT.md'), encoding='utf-8') as f:
+            self.assertIn('Mip-0 faces filtered per run', f.read())
+
+    def test_finds_exports_reproduced_by_a_run(self):
+        s, out = self.go('--runs', '1', '--modes', 'cpu')
+        export = os.path.join(self.tmp, 'export')
+        os.makedirs(export)
+        shutil.copy(os.path.join(out, 'cpu-1', 'env_World_radiance_0.jpg'), export)
+        shutil.copy(self.input, os.path.join(export, 'env_World_radiance.jpg'))
+        shutil.rmtree(out)
+        s, _ = self.go('--runs', '1', '--modes', 'cpu', '--export', 'fuzion=' + export)
+        self.assertTrue(s['exports']['fuzion']['input_matches'])
+        self.assertEqual(s['exports']['fuzion']['mips_reproduced_by'], {'0': ['cpu run 1']})
+
+    def test_log_and_plan(self):
+        log = ('Radiance -> Utilizing 8 CPU processing threads and NVIDIA GeForce RTX 5070 Laptop GPU.\n'
+               'Radiance ->  <GPU>  |  128 |   0.100s |   0.200s\n'
+               'Radiance -> [CPU3]  |  128 |   0.900s |   1.000s\n'
+               'Radiance -> [CPU12] |   64 |   0.100s |   1.100s\n')
+        info = self.er.parse_cmft_log(log, 128)
+        self.assertEqual((info['device'], info['threads'], info['mip0'], info['tasks']),
+                         ('NVIDIA GeForce RTX 5070 Laptop GPU', 8, {'gpu': 1, 'cpu': 1}, 3))
+        face, mips, sizes = self.er.mip_plan(1024)   # Armory's default radiance size
+        self.assertEqual((face, mips, sizes[0], sizes[-1], len(sizes)), ('128.0', 8, (512, 256), (4, 2), 8))
+
+
+def np_array(values):
+    import numpy as np
+    return np.array(values)
 
 
 class KromRunner(unittest.TestCase):
