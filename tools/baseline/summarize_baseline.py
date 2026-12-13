@@ -12,7 +12,7 @@ def cell(text, limit=110):
     return ' '.join(str(text or '').split()).replace('|', '/')[:limit]
 
 
-for phase in ('gameplay_forward', 'gameplay_deferred', 'materials', 'npr_twirl'):
+for phase in ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl'):
     path = os.path.join(out, phase, 'report.json')
     if not os.path.isfile(path):
         continue
@@ -46,6 +46,9 @@ for phase in ('gameplay_forward', 'gameplay_deferred', 'materials', 'npr_twirl')
         run = r['run']
         lines.append(f"- Krom: return code {run.get('returncode')} in {run.get('seconds')} s; capture "
                      f"{run.get('capture')}; log `{run.get('log')}`")
+        if run.get('script_errors'):
+            first = run['script_errors'].strip().splitlines()[0]
+            lines.append(f"- Krom script exception: `{first[:300]}`")
         timings = run.get('frame_timings') or (run.get('probe') or {}).get('frame_timings')
         if timings:
             lines.append(f"- Frame times: {json.dumps(timings)}")

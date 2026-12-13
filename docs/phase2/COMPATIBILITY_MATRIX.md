@@ -1,9 +1,9 @@
-# Fuzion Engine — compatibility matrix (revised after Phase 2)
+# Fuzion Engine — compatibility matrix (revised after Phase 2 and the Windows test run)
 
 This revision replaces the planning matrix in the Phase 1 report (§7). It covers:
 
 - every Goo Engine 4.4.3 NPR feature found in the source inventory (Phase 1 §5)
-- the Armory compatibility issues C1–C9
+- the Armory compatibility issues C1–C11
 - the gameplay systems that must keep working
 
 **No feature has been dropped.** Anything not yet built stays listed as *Not
@@ -56,7 +56,9 @@ Blender builds used for E and G in Phase 2:
 | Runtime audio | Export-only | ✅ | — | ⏳ | A speaker with a sound is exported. No playback check yet. |
 | Enemy AI and navigation | **Not covered yet** | ⏳ | — | ⏳ | Not in the test scene. To be added with navmesh and agents once the runtime baseline runs (STATUS §9). |
 | UI and HUD (Zui / Armory2D canvas) | **Not covered yet** | ⏳ | — | ⏳ | Not in the test scene. To be added, same condition. |
-| Krom desktop build (D4) | Ready, not run | — | — | ⏳ | `--compile` repeats Armory's own khamake command. It needs the complete Kha toolchain, which is missing from the source checkout used here. |
+| Krom desktop build (D4) | **Compiles on Windows; start-up fix pending rerun** | — | — | ⏳ | Your Windows run (13 Dec 2026) compiled all six game builds (stock and Fuzion, Direct3D 11). Both stock and Fuzion builds then crashed at start-up with C10. The fix (patch 0004) is verified with Iron's own loaders. The Krom run must be repeated (`WINDOWS_RETEST.md`). |
+| Binary scene data (Armory's default) | Export-verified | ✅ | — | ⏳ | New `gameplay_binary` phase: the same gameplay scene with "Binary Scene Data" on. Fuzion's Iron loads every `.arm` file correctly. |
+| JSON scene data ("Binary Scene Data" off) | **Fixed in Fuzion (C10)** | ✅ | — | ⏳ | Stock Iron cannot load it in Krom or HTML5 (C10). Patched Iron loads it, verified. |
 | HTML5 build | Not tested | ⏳ | — | ⏳ | Secondary (D4). The harness accepts `--target html5`. |
 | Frame-time measurement | Ready, not run | — | — | ⏳ | The probe records mean, p50, p95 and max frame times. `run_tests.py` compares stock with Fuzion. |
 
@@ -69,12 +71,24 @@ Blender builds used for E and G in Phase 2:
 | C3 | Goo's restored EEVEE Legacy settings are ignored | Not implemented | Phase 5 settings mapping |
 | C4 | All 13 Goo nodes rejected | **Partially implemented** | Extension point (patch 0003) plus 1 of 13 nodes (Twirl) |
 | C5 | Armory chmods SDK binaries and fails if any is missing | Not changed | The harness disables the chmod in its own process. Change Armory only if it causes problems on a complete SDK. |
-| C6 | Stale library paths `iron` and `lib/zui` | Unverified | Needs the first real compile |
+| C6 | Stale library paths `iron` and `lib/zui` | **Harmless** (`iron`); `lib/zui` unverified | Armory's khafile adds `<SDK>/iron`, which does not exist in 26.02. Iron is bundled in `armory/Sources/iron`. khamake only adds a nonexistent classpath; your Windows compile succeeded with it. `sdk.iron_source_compiled` now checks where Iron comes from. |
 | C7 | bpy 4.4.0 Diffuse BSDF type name | Not applicable to Goo | — |
 | C8 | One shadowed sun in Armory, many in Goo | Not implemented | Documented. Optional in Phase 5. |
 | C9 | Colour management differs | **Partially implemented** | Parity scenes use Standard view transform with tonemap Off. The Standard → Off mapping is not yet automatic in the exporter. AgX is not implemented. |
+| C10 | JSON scene data crashes Krom and HTML5: `irradianceParsed.irradiance.getFloat32 is not a function` | **Fixed: patch 0004**; Krom confirmation pending | Found by your Windows run, on stock and Fuzion alike. Cause: `Json.parse` gives plain arrays where Iron expects Kha typed arrays. Every typed field fails, not only irradiance. Still present in upstream `main`. Reproduced and fixed by running Iron's own loaders compiled from each SDK. Stock stays XFAIL. See `RUNTIME_FAILURE_ANALYSIS.md`. E ✅, R ⏳ |
+| C11 | Test harness on Windows: empty Krom log (Kinc's `WriteConsoleW`), `stderr.txt` written into SDK copies, timeouts hiding exceptions | **Fixed in the harness** | Krom runs in a per-phase `krom-cwd`. The probe writes its own log. Exceptions are reported. Tested with a stand-in Krom; real Windows run pending. |
 
-New finding in Phase 2:
+Other findings:
+
+- **`env_World.jpg` byte differences** between stock and Fuzion builds (Windows run).
+  - Cause: Blender writes the `.blend` path, the date and render timings into
+    every rendered JPEG as comments.
+  - The image data is identical.
+  - The regression test now allows only those per-run fields to differ, and
+    still requires every other byte to be identical (`RUNTIME_FAILURE_ANALYSIS.md` §5).
+- **Haxe 4.3.3** compiles `ArmPack.readMap` into a double read that corrupts
+  binary decoding. The SDK's pinned Haxe and Haxe 4.2.5 are correct. This
+  matters for any future Haxe upgrade (not authorised).
 
 - Armory's stock `tex_checker` applies its edge epsilon differently from Blender's (`(co + 1e-6) * scale` instead of `(co * scale + 1e-6) * 0.999999`). The result differs only when a coordinate lies within about 1e-5 of a cell edge. No pixel differed in the 512×512 parity scene. Not a Fuzion change; noted for exact-parity work.
 

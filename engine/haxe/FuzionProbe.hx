@@ -31,6 +31,14 @@ import kha.input.KeyCode;
 	Input is injected through Iron's own (private) input listeners, the same
 	entry points Kha's real device callbacks use.
 
+	Every trace line containing FUZION_PROBE (this trait's and the logic
+	nodes' Print output) is also written to <probe file>.log (or
+	<capture file>.log): on Windows, Krom's console output never reaches a
+	redirected log, because Kinc writes it with WriteConsoleW.
+
+	The world's spherical-harmonics irradiance as Iron loaded it is reported
+	as "world_irradiance", for comparison with the exported file (Fuzion C10).
+
 	Provenance: original Fuzion code, see docs/PROVENANCE.md ("FuzionProbe").
 **/
 class FuzionProbe extends iron.Trait {
@@ -49,15 +57,35 @@ class FuzionProbe extends iron.Trait {
 	var v: Map<String, Float> = new Map();
 	var isLevel2 = false;
 
+	// Shared by the AVTest and Level2 instances (one JavaScript runtime).
+	static var logLines: Array<String> = null;
+	static var logPath: String = null;
+
 	public function new() {
 		super();
 		readArgs();
 		if (probePath == null && capturePath == null) return;
+		captureTraces();
 		notifyOnInit(function() {
 			isLevel2 = Scene.active.raw.name == "Level2";
 			trace("FUZION_PROBE start scene=" + Scene.active.raw.name + " object=" + object.name);
 		});
 		notifyOnRender(onRender);
+	}
+
+	function captureTraces() {
+		if (logLines != null) return;
+		logLines = [];
+		logPath = (probePath != null ? probePath : capturePath) + ".log";
+		var previous = haxe.Log.trace;
+		haxe.Log.trace = function(v: Dynamic, ?infos: haxe.PosInfos) {
+			var line = Std.string(v);
+			if (line.indexOf("FUZION_PROBE") >= 0) {
+				logLines.push(line);
+				saveText(logPath, logLines.join("\n") + "\n");
+			}
+			previous(v, infos);
+		};
 	}
 
 	function readArgs() {
@@ -114,7 +142,9 @@ class FuzionProbe extends iron.Trait {
 		var mouse = Input.getMouse();
 		var pad = Input.getGamepad(0);
 		switch (s) {
-			case 0: record("start");
+			case 0:
+				record("start");
+				recordIrradiance();
 			case 1:
 				@:privateAccess kb.downListener(KeyCode.R);
 				@:privateAccess kb.downListener(KeyCode.W);
@@ -169,6 +199,13 @@ class FuzionProbe extends iron.Trait {
 		var bullets = 0;
 		for (o in Scene.active.getChildren(true)) if (StringTools.startsWith(o.name, "Bullet")) bullets++;
 		v[prefix + "_bullets"] = bullets;
+	}
+
+	function recordIrradiance() {
+		var world = Scene.active.world;
+		if (world == null || world.probe == null || world.probe.irradiance == null) return;
+		var irr = world.probe.irradiance;
+		Reflect.setField(res, "world_irradiance", [for (i in 0...irr.length) irr[i]]);
 	}
 
 	function boneSignature(): Float {

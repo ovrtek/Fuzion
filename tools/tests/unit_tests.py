@@ -4,8 +4,9 @@
     python tools/tests/unit_tests.py            # or: python -m unittest tools/tests/unit_tests.py
 
 Covers the Fuzion extension package contract, the Twirl maths, the patch
-series' scope, and the parity image tools. Tests that need numpy are skipped
-when it is missing.
+series' scope and content, the ArmPack reader, the C10 field table parser,
+the env-map metadata comparison, and the parity image tools. Tests that need
+numpy are skipped when it is missing.
 """
 import hashlib
 import importlib
@@ -22,6 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(REPO, 'engine'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'parity'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'baseline'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'tests', 'iron_loader'))
 
 try:
     import numpy as np
@@ -139,6 +142,40 @@ class PatchSeries(unittest.TestCase):
             self.assertTrue(text.startswith('From 0000000000000000000000000000000000000000'),
                             f'{p}: regenerate with git format-patch --zero-commit')
 
+    def c10_patch(self):
+        with open(os.path.join(REPO, 'sdk', 'patches', '0004-Load-JSON-scene-data-into-typed-arrays-Fuzion-C10.patch'),
+                  encoding='utf-8') as f:
+            return f.read()
+
+    def test_c10_patch_keeps_armpack_and_converts_json(self):
+        text = self.c10_patch()
+        self.assertEqual(set(re.findall(r'^diff --git a/(\S+) b/', text, re.M)),
+                         {'armory/Sources/iron/data/Data.hx', 'armory/Sources/iron/data/WorldData.hx'})
+        # Both JSON entry points go through the converter; ArmPack.decode stays as it was.
+        self.assertIn('+\t\t\t\tparsed = s.charAt(0) == "{" ? parseJsonSceneRaw(s) : ArmPack.decode(b.toBytes());', text)
+        self.assertIn('+\t\t\t\t\tData.parseJsonSceneRaw(b.toString()) :', text)
+        self.assertIn(' \t\t\t\t\tArmPack.decode(b.toBytes());', text)  # context line: unchanged
+        self.assertNotRegex(text, r'^-.*ArmPack', 'no ArmPack line removed')
+        # The irradiance buffer keeps Iron's layout: 27 coefficients in a 28-float array.
+        self.assertIn(' \t\t\t\tvar irr = new Float32Array(28); // Align to mult of 4 - 27->28', text)
+        self.assertIn('expected 27', text)
+
+    def test_c10_field_table_kinds(self):
+        import iron_loader
+        added = '\n'.join(ln[1:] for ln in self.c10_patch().splitlines() if ln.startswith('+') and not ln.startswith('+++'))
+        kind, names = iron_loader.parse_patch_rules(added)
+        F32, U32, I16, NONE = 0, 1, 2, -1
+        self.assertEqual(kind('vertex_arrays', 'values'), I16)
+        self.assertEqual(kind('index_arrays', 'values'), U32)
+        self.assertEqual(kind('transform', 'values'), F32)
+        self.assertEqual(kind('tracks', 'values'), F32)
+        self.assertEqual(kind('tracks', 'frames'), U32)
+        self.assertEqual(kind('', 'irradiance'), F32)
+        self.assertEqual(kind('skin', 'bone_weight_array'), I16)
+        self.assertEqual(kind('skin', 'transformsI'), 3)
+        self.assertEqual(kind('objects', 'name'), NONE)
+        self.assertEqual(len(names), 26)
+
     def test_hook_calls_the_package_entry_point(self):
         with open(os.path.join(REPO, 'sdk', 'patches', '0003-Add-a-material-node-extension-point-Fuzion-hook.patch'),
                   encoding='utf-8') as f:
@@ -147,6 +184,275 @@ class PatchSeries(unittest.TestCase):
         self.assertIn('register_material_nodes(', text)
         self.assertIn('def register_extension_node(', text)
         self.assertEqual(text.count('node_meta.is_extension_node(node)'), 3, 'all three dispatch tables')
+
+
+class ArmPackReader(unittest.TestCase):
+    """tools/baseline/armpack_read.py mirrors iron/system/ArmPack.hx."""
+
+    def test_typed_arrays_and_scalars(self):
+        import struct
+        import armpack_read as ap
+        data = (b'\x85'                                                   # map of 5
+                + b'\xa1f' + b'\x93\xca' + struct.pack('<3f', 1.5, -2.0, 0.25)  # float32 array
+                + b'\xa1u' + b'\x92\xd2' + struct.pack('<2i', 7, -1)          # int32 -> Uint32Array
+                + b'\xa1h' + b'\x92\xd1' + struct.pack('<2h', -3, 300)        # int16
+                + b'\xa1s' + b'\xa3abc'
+                + b'\xa1m' + b'\x83' + b'\xa1n\xff' + b'\xa1t\xc3' + b'\xa1z\xc0')
+        d = ap.decode(data)
+        self.assertEqual(d['f'], [1.5, -2.0, 0.25])
+        self.assertEqual(d['f'].kind, 'Float32Array')
+        self.assertEqual((d['u'], d['u'].kind), ([7, 0xffffffff], 'Uint32Array'))
+        self.assertEqual((d['h'], d['h'].kind), ([-3, 300], 'Int16Array'))
+        self.assertEqual(d['s'], 'abc')
+        self.assertEqual(d['m'], {'n': -1, 't': True, 'z': None})
+
+    def test_mixed_arrays_and_errors(self):
+        import armpack_read as ap
+        self.assertEqual(ap.decode(b'\x92\xa1a\x05'), ['a', 5])
+        self.assertNotIsInstance(ap.decode(b'\x92\xa1a\x05'), ap.TypedArray)
+        with self.assertRaises(ap.ArmPackError):
+            ap.decode(b'\x93\xca\x00\x00')  # truncated float32 array
+        with self.assertRaises(ap.ArmPackError):
+            ap.decode(b'\xcb' + bytes(8))  # float64: ArmPack.hx has no case for it
+
+
+class IronLoaderRules(unittest.TestCase):
+    """Deriving "which fields are typed arrays" from SceneFormat.hx."""
+
+    SCENE_FORMAT = """
+#if js
+typedef TSceneFormat = {
+#else
+@:structInit class TSceneFormat {
+#end
+	@:optional public var mesh_datas: Array<TMeshData>;
+	@:optional public var objects: Array<TObj>;
+	@:optional public var irradiance: Float32Array;
+}
+
+#if js
+typedef TMeshData = {
+#else
+@:structInit class TMeshData {
+#end
+	public var vertex_arrays: Array<TVertexArray>;
+	public var index_arrays: Array<TIndexArray>;
+}
+
+#if js
+typedef TVertexArray = {
+#else
+@:structInit class TVertexArray {
+#end
+	public var values: Int16Array;
+}
+
+#if js
+typedef TIndexArray = {
+#else
+@:structInit class TIndexArray {
+#end
+	public var values: Uint32Array;
+}
+
+#if js
+typedef TObj = {
+#else
+@:structInit class TObj {
+#end
+	public var transform: TTransform;
+	@:optional public var children: Array<TObj>;
+	@:optional public var dimensions: Float32Array;
+}
+
+#if js
+typedef TTransform = {
+#else
+@:structInit class TTransform {
+#end
+	public var values: Float32Array;
+}
+
+#if js
+typedef TWorldData = {
+#else
+@:structInit class TWorldData {
+#end
+	@:optional public var irradiance: String;
+}
+"""
+
+    def test_rules(self):
+        import iron_loader
+        path = os.path.join(tempfile.mkdtemp(prefix='fuzion-unit-'), 'SceneFormat.hx')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(self.SCENE_FORMAT)
+        rules, unreachable = iron_loader.typed_field_rules(iron_loader.parse_scene_format(path))
+        self.assertEqual(rules, {'irradiance': 0, 'dimensions': 0, 'vertex_arrays/values': 2,
+                                 'index_arrays/values': 1, 'transform/values': 0})
+        self.assertEqual(unreachable, [])
+        data = {'irradiance': [0.5] * 27, 'world_datas': [{'irradiance': 'env_irradiance'}],
+                'mesh_datas': [{'vertex_arrays': [{'values': [1, -2]}], 'index_arrays': [{'values': [0, 1, 2]}]}],
+                'objects': [{'transform': {'values': [1.0] * 16}, 'children': [{'transform': {'values': [2.0] * 16}}]}]}
+        exp = iron_loader.expected_fields(data, rules)
+        self.assertEqual(sorted(exp), ['.irradiance', '.mesh_datas[0].index_arrays[0].values',
+                                       '.mesh_datas[0].vertex_arrays[0].values', '.objects[0].children[0].transform.values',
+                                       '.objects[0].transform.values'])
+        self.assertEqual(exp['.mesh_datas[0].vertex_arrays[0].values']['sum'], -1)
+        self.assertEqual(exp['.objects[0].children[0].transform.values']['sum'], 32.0)
+
+
+class EnvmapMetadata(unittest.TestCase):
+    """regression.identical_output: env maps may differ only in JPEG comments."""
+
+    @staticmethod
+    def jpeg(comments, scan=b'\x11\x22\x33'):
+        seg = lambda m, body: bytes([0xff, m]) + (len(body) + 2).to_bytes(2, 'big') + body  # noqa: E731
+        out = b'\xff\xd8' + seg(0xe0, b'JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00')
+        for c in comments:
+            out += seg(0xfe, c.encode('latin-1') + b'\x00')
+        return out + seg(0xdb, bytes(65)) + seg(0xda, b'\x00' * 10) + scan + b'\xff\xd9'
+
+    def setUp(self):
+        import importlib
+        self.rt = importlib.import_module('run_tests')
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-unit-')
+        for side in ('stock', 'fuzion'):
+            os.makedirs(os.path.join(self.tmp, side, 'envmaps'))
+
+    def write(self, side, data):
+        with open(os.path.join(self.tmp, side, 'envmaps', 'env_World.jpg'), 'wb') as f:
+            f.write(data)
+
+    def test_comment_only_difference_is_explained(self):
+        self.write('stock', self.jpeg(['Blender:File:C:/w/stock/p.blend', 'Blender:Date:2026/12/13 10:00:01',
+                                       'Blender:Frame:001']))
+        self.write('fuzion', self.jpeg(['Blender:File:C:/w/fuzion/p.blend', 'Blender:Date:2026/12/13 10:03:09',
+                                        'Blender:Frame:001']))
+        fields = self.rt.envmap_metadata_only(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'),
+                                              'envmaps/env_World.jpg')
+        self.assertEqual(fields, ['Blender:Date', 'Blender:File'])
+
+    def test_volatile_stamp_fields_only(self):
+        st = os.path.join(self.tmp, 'stock')
+        fz = os.path.join(self.tmp, 'fuzion')
+        # Fields seen in real Cycles env map renders from two project folders.
+        self.write('stock', self.jpeg(['Blender:RenderTime:00:00.08', 'Blender:Memory:18.09M',
+                                       'Blender:cycles.ViewLayer.total_time:00:00.08',
+                                       'Blender:cycles.ViewLayer.synchronization_time:00:00.03',
+                                       'Blender:cycles.ViewLayer.samples:1']))
+        self.write('fuzion', self.jpeg(['Blender:RenderTime:00:00.05', 'Blender:Memory:18.10M',
+                                        'Blender:cycles.ViewLayer.total_time:00:00.04',
+                                        'Blender:cycles.ViewLayer.synchronization_time:00:00.00',
+                                        'Blender:cycles.ViewLayer.samples:1']))
+        self.assertEqual(len(self.rt.envmap_metadata_only(st, fz, 'envmaps/env_World.jpg')), 4)
+        # A different sample count or camera is a real difference even with identical pixels.
+        for changed in ('Blender:cycles.ViewLayer.samples:64', 'Blender:Camera:Other'):
+            self.write('fuzion', self.jpeg(['Blender:RenderTime:00:00.05', changed]))
+            self.write('stock', self.jpeg(['Blender:RenderTime:00:00.08']))
+            self.assertIsNone(self.rt.envmap_metadata_only(st, fz, 'envmaps/env_World.jpg'), changed)
+
+    def test_image_difference_is_not_explained(self):
+        self.write('stock', self.jpeg(['Blender:Frame:001']))
+        self.write('fuzion', self.jpeg(['Blender:Frame:001'], scan=b'\x11\x22\x34'))
+        self.assertIsNone(self.rt.envmap_metadata_only(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'),
+                                                       'envmaps/env_World.jpg'))
+
+
+class KromRunner(unittest.TestCase):
+    """tools/baseline/krom_runner.py with a stand-in Krom (a Python script)."""
+
+    FAKE = r"""
+import os, sys, time
+mode = sys.argv[1]
+if mode == 'c10':      # Windows Krom after the C10 crash: stderr.txt, frozen window, no exit
+    with open('stderr.txt', 'w') as f:
+        f.write('TypeError: irradianceParsed.irradiance.getFloat32 is not a function\n    at <anonymous>:8191:41\n')
+    time.sleep(60)
+elif mode == 'ok':     # a run that finishes: probe log + result, then quits
+    probe = sys.argv[2]
+    with open(probe + '.log', 'w') as f:
+        f.write('FUZION_PROBE start scene=AVTest object=Camera\nFUZION_PROBE logic:init\n')
+    with open(probe, 'w') as f:
+        f.write('{}')
+elif mode == 'linux':  # Linux/macOS Krom: exception on stdout as "Trace: "
+    print('Trace: TypeError: a.getUint32 is not a function', flush=True)
+    print('FuzionProbe.hx:60: FUZION_PROBE start scene=AVTest', flush=True)
+"""
+
+    def setUp(self):
+        import krom_runner
+        self.kr = krom_runner
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-unit-')
+        self.fake = os.path.join(self.tmp, 'fake_krom.py')
+        with open(self.fake, 'w', encoding='utf-8') as f:
+            f.write(self.FAKE)
+
+    def go(self, mode, *extra, done=None, timeout=30):
+        cwd = os.path.join(self.tmp, mode + '-cwd')
+        log = os.path.join(self.tmp, mode + '.log')
+        r = self.kr.run([sys.executable, self.fake, mode, *extra], cwd, log, timeout, done_file=done, error_grace=1.0, poll=0.05)
+        return r, log
+
+    def test_startup_exception_is_collected_and_krom_stopped_early(self):
+        r, log = self.go('c10')
+        self.assertTrue(r['stopped'] and 'script exception' in r['stopped'], r)
+        self.assertLess(r['seconds'], 20)
+        errors = self.kr.script_errors(log, r['stderr_txt'])
+        self.assertRegex(errors, self.kr.C10_SIGNATURE)
+        self.assertEqual(self.kr.probe_lines(log, os.path.join(self.tmp, 'none.log')), [])
+
+    def test_probe_log_file_is_read(self):
+        probe = os.path.join(self.tmp, 'probe.json')
+        r, log = self.go('ok', probe, done=probe)
+        self.assertEqual(r['returncode'], 0)
+        self.assertIsNone(r['stopped'])
+        self.assertEqual(self.kr.script_errors(log, r['stderr_txt']), '')
+        self.assertEqual(self.kr.probe_lines(log, probe + '.log')[0], 'FUZION_PROBE start scene=AVTest object=Camera')
+
+    def test_stdout_traces_on_linux(self):
+        r, log = self.go('linux')
+        self.assertRegex(self.kr.script_errors(log, r['stderr_txt']), self.kr.C10_SIGNATURE)
+        self.assertTrue(any('FUZION_PROBE start' in ln for ln in self.kr.probe_lines(log, log + '.none')))
+
+    def test_iron_source_from_khamake_hxml(self):
+        # Layout khamake produces for an Armory Krom build: <project>/build_x/debug/project-krom.hxml
+        sdk = os.path.join(self.tmp, 'Fuzion SDK')
+        project = os.path.join(self.tmp, 'project')
+        for rel in ('armory/Sources/iron/data', 'Kha/Sources/kha'):
+            os.makedirs(os.path.join(sdk, *rel.split('/')))
+        for m in self.kr.IRON_MODULES:
+            open(os.path.join(sdk, 'armory', 'Sources', *m.split('/')), 'w').close()
+        debug = os.path.join(project, 'build_x', 'debug')
+        os.makedirs(os.path.join(project, 'Sources'))
+        os.makedirs(debug)
+        hxml = os.path.join(debug, 'project-krom.hxml')
+
+        def write(*cps):
+            with open(hxml, 'w', encoding='utf-8') as f:
+                f.write(''.join(f'-cp {cp}\n' for cp in cps) + '-D arm_json\n-js krom.js\n-main Main\n')
+
+        sdk_fwd = sdk.replace('\\', '/')  # Armory writes khafile paths with forward slashes
+        write('../../Sources', f'{sdk_fwd}/armory/Sources', f'{sdk_fwd}/armory', f'{sdk_fwd}/Kha/Sources')
+        r = self.kr.iron_source(hxml, sdk)
+        self.assertTrue(r['ok'], r)
+        self.assertIn(os.path.normpath(os.path.join(project, 'Sources')), r['classpaths'])
+
+        # A project Libraries/iron copy also on the classpath: two sources, not ok.
+        lib = os.path.join(project, 'Libraries', 'iron', 'Sources')
+        for m in self.kr.IRON_MODULES:
+            os.makedirs(os.path.join(lib, *m.split('/')[:-1]), exist_ok=True)
+            open(os.path.join(lib, *m.split('/')), 'w').close()
+        write('../../Libraries/iron/Sources', f'{sdk_fwd}/armory/Sources')
+        r = self.kr.iron_source(hxml, sdk)
+        self.assertFalse(r['ok'])
+        self.assertEqual(len(r['modules']['iron/data/WorldData.hx']), 2)
+
+        # Iron only from another SDK: not ok.
+        write('../../Libraries/iron/Sources')
+        self.assertFalse(self.kr.iron_source(hxml, sdk)['ok'])
+        os.remove(hxml)
+        self.assertEqual(self.kr.iron_source(hxml, sdk)['found'], False)
 
 
 @unittest.skipIf(np is None, 'numpy not installed')

@@ -7,13 +7,20 @@ with the same Blender / Goo Engine build, and checks:
 
   unit.*         extension contract, Twirl maths, patch scope, image tools
   sdk.*          the original SDK is unchanged; both copies intact; the Fuzion
-                 SDK was built from this checkout's patches and extension
+                 SDK was built from this checkout's patches and extension;
+                 (--compile) Haxe compiled Iron from that SDK and nowhere else
   export.*       Armory's export stage succeeds for every phase on both SDKs
   c1.* / c2.*    the two Blender 4.4 compatibility bugs reproduce on stock
                  and are fixed in Fuzion
+  c10.*          JSON scene data in Krom: Iron's own loaders (compiled from
+                 each SDK with Haxe, run under Node.js) read irradiance and
+                 exported scene files into the typed arrays the engine
+                 expects, from JSON and from binary ArmPack data; the stock
+                 runtime shows the known crash and Fuzion's does not
   regression.*   for scenes without Goo nodes, Fuzion's exported files are
                  byte-identical to stock's, apart from the files a fix is
-                 meant to change; no material node lost support
+                 meant to change and the JPEG comment metadata Blender writes
+                 into rendered env maps; no material node lost support
   npr.twirl.*    the Twirl node is translated by Fuzion (and not by stock)
   parity.twirl.* image comparisons: generated GLSL on a software GPU vs the
                  analytic reference and vs Goo Engine's own node GLSL; Krom
@@ -32,6 +39,10 @@ with the same Blender / Goo Engine build, and checks:
 The original SDK is only read: a stock copy is made from it once
 (<work>/stock-sdk, via make_fuzion_sdk.py --stock) and reused afterwards.
 Blender runs with an isolated profile inside the work folder.
+
+Stock results that show a known, documented stock defect (C10 on the JSON
+phases) are XFAIL (expected failure), not FAIL: they are the reference the
+Fuzion fix is measured against. Any other failure, on either SDK, is FAIL.
 
 Writes <work>/<label>/results.json, junit.xml and RESULTS.md, where <label>
 names the Blender build. Exit code: 0 all passed, 1 failures, 2 usage error.
@@ -56,10 +67,19 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'sdk'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'parity'))
 import make_fuzion_sdk  # noqa: E402
 
-ALL_PHASES = ('gameplay_forward', 'gameplay_deferred', 'materials', 'npr_twirl')
+ALL_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
+GAMEPLAY_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary')
+# Phases whose scene data is JSON ("Binary Scene Data" off): stock Krom builds
+# of these crash while loading the world (C10).
+JSON_RUNTIME_PHASES = ('gameplay_forward', 'gameplay_deferred', 'npr_twirl')
+C10_SIGNATURE = re.compile(r'\b(getFloat32|getUint32|getInt16) is not a function')
 # Exported files a Fuzion fix is expected to change in Goo-free scenes.
 # C2: the slotted action that stock Armory bakes from the wrong slot.
-ALLOWED_GAMEPLAY_DIFFS = (re.compile(r'compiled/Assets/meshes/action_.*AV_Shared_Dodge\.json$'),)
+ALLOWED_GAMEPLAY_DIFFS = (re.compile(r'compiled/Assets/meshes/action_.*AV_Shared_Dodge\.(json|arm)$'),)
+# Environment maps Armory renders with Cycles and saves as JPEG. Blender writes
+# render metadata (the .blend path, date, render times) into JPEG comment
+# segments, so two exports never match byte for byte; the image data must.
+ENVMAP_JPEG = re.compile(r'compiled/Assets/envmaps/[^/]+\.jpe?g$')
 STATUS_RANK = {'accepted': 3, 'accepted_with_warnings': 2, 'unsupported': 1, 'export_exception': 0}
 
 
@@ -68,16 +88,16 @@ class Results:
         self.cases = []
 
     def add(self, cid, status, detail=None, data=None):
-        assert status in ('pass', 'fail', 'skip', 'info'), status
+        assert status in ('pass', 'fail', 'skip', 'info', 'xfail'), status
         self.cases.append({'id': cid, 'status': status, 'detail': detail, 'data': data})
-        mark = {'pass': 'PASS', 'fail': 'FAIL', 'skip': 'SKIP', 'info': 'INFO'}[status]
+        mark = {'pass': 'PASS', 'fail': 'FAIL', 'skip': 'SKIP', 'info': 'INFO', 'xfail': 'XFAIL'}[status]
         print(f'  [{mark}] {cid}' + (f' - {detail}' if detail else ''), flush=True)
 
     def check(self, cid, ok, detail_ok=None, detail_fail=None, data=None):
         self.add(cid, 'pass' if ok else 'fail', detail_ok if ok else detail_fail, data)
 
     def counts(self):
-        c = {'pass': 0, 'fail': 0, 'skip': 0, 'info': 0}
+        c = {'pass': 0, 'fail': 0, 'skip': 0, 'info': 0, 'xfail': 0}
         for x in self.cases:
             c[x['status']] += 1
         return c
@@ -261,7 +281,7 @@ def check_exports(res, reports):
 
 
 def check_c1(res, reports, version):
-    for phase in [p for p in ('gameplay_forward', 'gameplay_deferred') if p in reports.get('fuzion', {})]:
+    for phase in [p for p in GAMEPLAY_PHASES if p in reports.get('fuzion', {})]:
         fz = step_ok(reports['fuzion'][phase], 'UI draw check (game running)')
         res.check(f'c1.fixed.{phase}', fz is True, 'Armory player UI draws in the game-running state',
                   step_detail(reports['fuzion'][phase], 'UI draw check (game running)') or 'UI check did not run')
@@ -280,7 +300,7 @@ def check_c1(res, reports, version):
 
 
 def check_c2(res, reports, version):
-    for phase in [p for p in ('gameplay_forward', 'gameplay_deferred') if p in reports.get('fuzion', {})]:
+    for phase in [p for p in GAMEPLAY_PHASES if p in reports.get('fuzion', {})]:
         fz = step_ok(reports['fuzion'][phase], 'baked bone actions move as authored')
         peaks = {f: a['tracks'].get('Arm:transform', {}).get('peak_x_angle')
                  for f, a in (reports['fuzion'][phase].get('actions') or {}).items()}
@@ -313,6 +333,60 @@ def improved_node_files(stock_rep, fz_rep):
     return pats, improved
 
 
+def jpeg_parts(path):
+    """(JPEG bytes without COM segments, [comment texts]) or (None, None) if not a JPEG."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    if data[:2] != b'\xff\xd8':
+        return None, None
+    out, comments, i = bytearray(data[:2]), [], 2
+    while i + 4 <= len(data):
+        if data[i] != 0xff:
+            return None, None
+        marker = data[i + 1]
+        if marker == 0xda:  # start of scan: everything after it is image data
+            out += data[i:]
+            return bytes(out), comments
+        length = int.from_bytes(data[i + 2:i + 4], 'big')
+        if marker == 0xfe:
+            comments.append(data[i + 4:i + 2 + length].rstrip(b'\0').decode('latin-1'))
+        else:
+            out += data[i:i + 2 + length]
+        i += 2 + length
+    return None, None
+
+
+# Stamp fields Blender writes into every render that change from run to run
+# without changing the image: the .blend path, the wall-clock date, timings and
+# memory use. Any other comment field (camera, scene, frame, samples, ...) that
+# differs, or any byte outside the comment segments, is a real difference.
+VOLATILE_STAMP = re.compile(r'^Blender:(File|Date|RenderTime|Memory|PeakMemory|Hostname|cycles\.[^:]+_time)$')
+
+
+def envmap_metadata_only(stock_project, fuzion_project, rel):
+    """Explains an env map difference: None if real, else the comment fields that differ.
+
+    Real means: the JPEG data outside its COM segments (headers, quantisation
+    and Huffman tables, the entropy-coded scan) is not byte-identical, so the
+    decoded pixels can differ; or a differing comment field is not one of
+    Blender's per-run stamp fields (VOLATILE_STAMP)."""
+    a, ca = jpeg_parts(os.path.join(stock_project, rel))
+    b, cb = jpeg_parts(os.path.join(fuzion_project, rel))
+    if a is None or b is None or a != b:
+        return None
+    def fields(comments):  # Blender writes "Blender:<Field>:<value>"
+        out = {}
+        for c in comments:
+            parts = c.split(':', 2)
+            out[':'.join(parts[:2]) if parts[0] == 'Blender' and len(parts) > 2 else parts[0]] = c
+        return out
+    ka, kb = fields(ca), fields(cb)
+    differ = sorted(k for k in set(ka) | set(kb) if ka.get(k) != kb.get(k))
+    if any(not VOLATILE_STAMP.match(k) for k in differ):
+        return None
+    return differ
+
+
 def check_identical(res, reports):
     if 'stock' not in reports:
         return
@@ -334,9 +408,21 @@ def check_identical(res, reports):
         hs, hf = st['output_hashes'], fz['output_hashes']
         diff = sorted(k for k in set(hs) | set(hf) if hs.get(k) != hf.get(k))
         unexpected = [k for k in diff if not any(p.search(k) for p in allowed)]
+        metadata_only = {}
+        for k in [k for k in unexpected if ENVMAP_JPEG.search(k) and k in hs and k in hf]:
+            fields = envmap_metadata_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k)
+            if fields is not None:
+                metadata_only[k] = fields
+        unexpected = [k for k in unexpected if k not in metadata_only]
+        note = ''
+        if metadata_only:
+            note = ('; env maps identical except Blender\'s JPEG comment metadata ('
+                    + ', '.join(f'{k.rsplit("/", 1)[-1]}: {", ".join(v)}' for k, v in metadata_only.items()) + ')')
         res.check(f'regression.identical_output.{phase}', not unexpected,
-                  f'{len(hf)} files compared; differences limited to {why}: {diff or "none"}',
-                  f'unexpected differences: {unexpected[:20]}', data={'differences': diff})
+                  f'{len(hf)} files compared; differences limited to {why}: '
+                  f'{[k for k in diff if k not in metadata_only] or "none"}{note}',
+                  f'unexpected differences: {unexpected[:20]}{note}',
+                  data={'differences': diff, 'envmap_metadata_only': metadata_only})
 
 
 def check_material_coverage(res, reports):
@@ -482,15 +568,30 @@ def check_parity(args, res, reports, work, blender_info):
     return metrics
 
 
+def known_stock_defect(side, phase, rep):
+    """The documented stock defect a stock runtime failure shows, or None."""
+    run = (rep or {}).get('run') or {}
+    errors = run.get('script_errors') or ''
+    if side == 'stock' and phase in JSON_RUNTIME_PHASES and (run.get('c10_signature') or C10_SIGNATURE.search(errors)):
+        first = next((ln for ln in errors.splitlines() if ln.strip()), '')
+        return f'known stock defect C10 (JSON scene data; fixed by sdk/patches/0004): {first.strip()[:200]}'
+    return None
+
+
 def check_runtime(res, reports):
     perf = {}
     for side, by_phase in reports.items():
         for phase, rep in by_phase.items():
+            known = known_stock_defect(side, phase, rep)
             for s in (rep or {}).get('steps', []):
                 name = s['step']
                 if name.startswith(('khamake compile', 'Krom run', 'runtime:')):
                     slug = re.sub(r'[^a-z0-9]+', '_', name.lower().replace('runtime:', '')).strip('_')
-                    res.check(f'runtime.{side}.{phase}.{slug}', s['ok'], s.get('detail'), s.get('detail'))
+                    cid = f'runtime.{side}.{phase}.{slug}'
+                    if not s['ok'] and known and not name.startswith('khamake compile'):
+                        res.add(cid, 'xfail', f"{known}; {s.get('detail') or ''}".rstrip('; '))
+                    else:
+                        res.check(cid, s['ok'], s.get('detail'), s.get('detail'))
             timings = ((rep or {}).get('run') or {}).get('frame_timings') or \
                 (((rep or {}).get('run') or {}).get('probe') or {}).get('frame_timings')
             if timings:
@@ -503,9 +604,132 @@ def check_runtime(res, reports):
     return perf
 
 
+def check_c10_runtime(res, reports):
+    """C10 in the running game: the stock crash reproduces, Fuzion's builds contain the fix and start."""
+    for side, by_phase in reports.items():
+        compiled = {p: ((r or {}).get('compile') or {}) for p, r in by_phase.items() if (r or {}).get('compile')}
+        sources = {p: c['iron_source'] for p, c in compiled.items() if c.get('iron_source')}
+        if sources:
+            bad = {p: (s.get('modules') if s.get('found') else f"no {s.get('hxml')}") for p, s in sources.items()
+                   if not s.get('ok')}
+            expected = next(iter(sources.values())).get('expected')
+            res.check(f'sdk.iron_source_compiled.{side}', not bad,
+                      f'Haxe compiled iron.data.WorldData/Data (Probe) only from {expected} in {sorted(sources)}',
+                      f'Iron compiled from somewhere else: {bad} (expected only {expected}; '
+                      'a Libraries/iron or Libraries/armory folder in the project replaces the SDK\'s Iron)')
+        if compiled:
+            have = {p: c.get('fuzion_markers', {}).get('c10_json_typed_arrays') for p, c in compiled.items()}
+            if side == 'fuzion':
+                res.check('c10.krom_js_has_fix.fuzion', all(have.values()),
+                          f'Data.parseJsonSceneRaw compiled into krom.js of {sorted(have)}',
+                          f'krom.js without the C10 loader: {[p for p, v in have.items() if not v]} '
+                          '(was the Fuzion SDK rebuilt with patch 0004?)')
+            else:
+                res.check('c10.krom_js_has_fix.stock', not any(have.values()), 'stock krom.js has no C10 loader',
+                          f'stock krom.js contains the C10 loader in {[p for p, v in have.items() if v]}: '
+                          'is the stock copy really unpatched?')
+        for phase in [p for p in JSON_RUNTIME_PHASES if p in by_phase]:
+            run = ((by_phase[phase] or {}).get('run'))
+            if run is None:
+                continue
+            errors = run.get('script_errors') or ''
+            first = next((ln for ln in errors.splitlines() if ln.strip()), '')
+            hit = bool(run.get('c10_signature') or C10_SIGNATURE.search(errors))
+            if side == 'stock':
+                if hit:
+                    res.add(f'c10.reproduced_on_stock.{phase}', 'pass', first[:300])
+                else:
+                    res.add(f'c10.reproduced_on_stock.{phase}', 'skip',
+                            'stock Krom build did not show C10' + (f' (other error: {first[:200]})' if first else ''))
+            else:
+                started = step_ok(by_phase[phase], 'Krom run (game started, probe active)')
+                res.check(f'c10.fixed.{phase}', not hit and started is True,
+                          'JSON scene data loaded; game started' + ('' if not first else f' (other script error: {first[:200]})'),
+                          ('C10 crash: ' + first[:300]) if hit else
+                          (f'game did not start: {first[:300]}' if first else 'game did not start (see runtime.*)'))
+
+
+def run_iron_loader(args, sdk, work, scene_dirs):
+    cmd = [sys.executable, os.path.join(HERE, 'iron_loader', 'iron_loader.py'), '--sdk', sdk, '--work', work]
+    for d in scene_dirs:
+        cmd += ['--scene-dir', d]
+    for opt in ('kha', 'haxe', 'node'):
+        if getattr(args, opt):
+            cmd += [f'--{opt}', getattr(args, opt)]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return {'status': 'crashed', 'detail': (r.stdout + r.stderr)[-2000:], 'cases': []}
+
+
+def check_iron_loader(args, res, reports, sides, out_root):
+    """C10 at the source: the SDK's Iron loaders, compiled with Haxe, run under Node.js."""
+    for side, sdk in sides:
+        dirs = {}
+        for phase, rep in reports.get(side, {}).items():
+            if rep and rep.get('build_dir') and phase != 'materials':
+                d = os.path.join(rep['build_dir'], 'compiled')
+                if os.path.isdir(d):
+                    dirs[phase] = d
+        rep = run_iron_loader(args, sdk, os.path.join(out_root, 'iron_loader', side), list(dirs.values()))
+        if rep.get('status') != 'ran':
+            status = 'skip' if rep.get('status') == 'skipped' else 'fail'
+            res.add(f'c10.loader.{side}', status, f"{rep.get('status')}: {str(rep.get('detail'))[-600:]}")
+            continue
+        cases = rep.get('cases', [])
+        irr = {c['name']: c for c in cases if c['kind'] in ('irradiance', 'skip')}
+        if side == 'fuzion':
+            problems = rep.get('patch_rule_problems')
+            if problems is None:
+                res.add('c10.loader.rules_match_sceneformat', 'fail', 'Data.hx has no C10 field table (patch 0004 missing)')
+            else:
+                res.check('c10.loader.rules_match_sceneformat', not problems,
+                          f"patch converts exactly the {len(rep['typed_field_rules'])} typed-array fields of "
+                          f"SceneFormat.hx (unreferenced: {rep.get('unreachable_typed_fields') or 'none'})",
+                          '; '.join(problems[:6]))
+            for name, c in irr.items():
+                if c['ok'] is None:
+                    res.add(f'c10.loader.irradiance.{name}', 'skip', c['detail'])
+                else:
+                    res.check(f'c10.loader.irradiance.{name}', c['ok'], c['detail'], c['detail'])
+        else:
+            j, a = irr.get('sh27_json'), irr.get('sh27_armpack')
+            if j is not None:
+                hit = bool(C10_SIGNATURE.search(j.get('error') or ''))
+                res.add('c10.reproduced_on_stock.loader', 'pass' if hit else 'skip',
+                        j.get('error') if hit else f"stock Iron loaded JSON irradiance ({j['detail']}): is the copy patched?")
+            if a is not None and a['ok'] is not None:
+                res.check('c10.loader.stock_armpack_irradiance', a['ok'],
+                          'stock Iron reads ArmPack irradiance correctly (the binary path the fix leaves unchanged)',
+                          a['detail'])
+        for phase, d in dirs.items():
+            mine = [c for c in cases if c['kind'] == 'scene' and os.path.normpath(c['ref']).startswith(os.path.normpath(d))]
+            if not mine:
+                continue
+            bad = [c for c in mine if not c['ok']]
+            fields = sum((c.get('stats') or {}).get('typed_fields', 0) for c in mine)
+            objects = sum((c.get('stats') or {}).get('objects', 0) for c in mine)
+            cid = f'c10.loader.{side}.scenes.{phase}'
+            ok_text = (f'{len(mine)} exported files through Data.getSceneRaw: {fields} typed-array fields hold the '
+                       f'file\'s values, {objects} object transforms load')
+            bad_text = '; '.join(f"{os.path.basename(c['ref'])}: {c['detail']}" for c in bad[:3])
+            if bad and side == 'stock' and phase in JSON_RUNTIME_PHASES and \
+                    all(C10_SIGNATURE.search(c['detail'] or '') or 'plain Array' in (c['detail'] or '') for c in bad):
+                res.add(cid, 'xfail', f'known stock defect C10: {len(bad)}/{len(mine)} files fail, e.g. {bad_text[:300]}')
+            else:
+                res.check(cid, not bad, ok_text, f'{len(bad)}/{len(mine)} files fail: {bad_text}')
+
+
 # --------------------------------------------------------------------------
 # Reports.
 # --------------------------------------------------------------------------
+def is_stock_case(cid):
+    """Results about the stock reference copy rather than the Fuzion SDK."""
+    return '.stock.' in cid or cid.endswith('.stock') or '.stock_' in cid or 'reproduced_on_stock' in cid \
+        or cid.startswith('export.stock') or cid.startswith('sdk.stock')
+
+
 def write_junit(path, res, label):
     suites = ET.Element('testsuites', name=f'fuzion-{label}')
     groups = {}
@@ -514,13 +738,14 @@ def write_junit(path, res, label):
     for g, cases in groups.items():
         suite = ET.SubElement(suites, 'testsuite', name=f'{label}.{g}', tests=str(len(cases)),
                               failures=str(sum(c['status'] == 'fail' for c in cases)),
-                              skipped=str(sum(c['status'] == 'skip' for c in cases)))
+                              skipped=str(sum(c['status'] in ('skip', 'xfail') for c in cases)))
         for c in cases:
             tc = ET.SubElement(suite, 'testcase', classname=f'{label}.{g}', name=c['id'])
             if c['status'] == 'fail':
                 ET.SubElement(tc, 'failure', message=str(c['detail'] or '')[:1000])
-            elif c['status'] == 'skip':
-                ET.SubElement(tc, 'skipped', message=str(c['detail'] or '')[:1000])
+            elif c['status'] in ('skip', 'xfail'):
+                prefix = 'expected failure (known stock defect): ' if c['status'] == 'xfail' else ''
+                ET.SubElement(tc, 'skipped', message=(prefix + str(c['detail'] or ''))[:1000])
             elif c['detail']:
                 ET.SubElement(tc, 'system-out').text = str(c['detail'])
     ET.ElementTree(suites).write(path, encoding='utf-8', xml_declaration=True)
@@ -545,7 +770,10 @@ def write_markdown(path, summary, res):
         f"- Phases: {', '.join(summary['phases'])}; target {summary['target']}; "
         f"compile {summary['compile']}; run {summary['run']}; world probes "
         f"{'off' if summary['skip_world_probes'] else 'on'}",
-        f"- Totals: **{c['pass']} passed, {c['fail']} failed, {c['skip']} skipped, {c['info']} informational**",
+        f"- Totals: **{c['pass']} passed, {c['fail']} failed, {c['skip']} skipped, "
+        f"{c['xfail']} expected failures (known stock defects), {c['info']} informational**",
+        f"- Failures on the Fuzion SDK: **{summary['fuzion_failures']}**; on the stock reference: "
+        f"{summary['stock_failures']} (XFAIL = the stock copy shows a documented defect that Fuzion fixes)",
         '',
         '| Test | Result | Detail |',
         '|---|---|---|',
@@ -578,6 +806,9 @@ def main(argv=None):
     ap.add_argument('--goo-render', action='store_true', help='render a Goo Engine reference of npr_twirl (needs --blender = Goo)')
     ap.add_argument('--goo-source', help='Goo Engine source checkout, for the node-GLSL cross-check')
     ap.add_argument('--gl-python', help='interpreter with moderngl for glsl_exec_check.py (default: this one)')
+    ap.add_argument('--kha', help='Kha checkout for the Iron loader test (default <SDK>/Kha)')
+    ap.add_argument('--haxe', help='Haxe compiler for the Iron loader test (default <Kha>/Tools/<platform>/haxe)')
+    ap.add_argument('--node', help='Node.js for the Iron loader test (default <SDK>/nodejs/node)')
     ap.add_argument('--unit-only', action='store_true', help='run only the unit tests')
     args = ap.parse_args(argv)
 
@@ -628,6 +859,8 @@ def main(argv=None):
     check_material_coverage(res, reports)
     check_twirl_export(res, reports)
     perf = check_runtime(res, reports)
+    check_c10_runtime(res, reports)
+    check_iron_loader(args, res, reports, sides, out_root)
     parity = check_parity(args, res, reports, out_root, blender) or {}
 
     for side, sdk in sides:
@@ -661,6 +894,8 @@ def main(argv=None):
         'run': args.run,
         'skip_world_probes': args.skip_world_probes,
         'counts': res.counts(),
+        'fuzion_failures': sum(1 for x in res.cases if x['status'] == 'fail' and not is_stock_case(x['id'])),
+        'stock_failures': sum(1 for x in res.cases if x['status'] == 'fail' and is_stock_case(x['id'])),
         'perf': perf,
         'parity': parity,
         'cases': res.cases,
@@ -670,7 +905,9 @@ def main(argv=None):
     write_junit(os.path.join(out_root, 'junit.xml'), res, label)
     write_markdown(os.path.join(out_root, 'RESULTS.md'), summary, res)
     c = res.counts()
-    print(f"\n{c['pass']} passed, {c['fail']} failed, {c['skip']} skipped, {c['info']} informational")
+    print(f"\n{c['pass']} passed, {c['fail']} failed, {c['skip']} skipped, "
+          f"{c['xfail']} expected failures (known stock defects), {c['info']} informational")
+    print(f"Failures on the Fuzion SDK: {summary['fuzion_failures']}; on the stock reference: {summary['stock_failures']}")
     print(f'Results: {os.path.join(out_root, "RESULTS.md")}')
     return 1 if c['fail'] else 0
 

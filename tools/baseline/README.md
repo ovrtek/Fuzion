@@ -15,6 +15,7 @@ once per SDK and phase.
 |---|---|
 | `gameplay_forward` | AV TEST-style scene, forward renderer. Contents below the table. |
 | `gameplay_deferred` | The same scene with the deferred renderer. |
+| `gameplay_binary` | The same scene, forward renderer, with Armory's default "Binary Scene Data" on (`.arm` files). The other phases export JSON (C10). |
 | `materials` | One plane per shader-node type found in the build, Goo Engine nodes included. Records whether Armory translates each one. |
 | `npr_twirl` | Parity scene for Goo Engine's Twirl node. Orthographic camera over a 2×2 plane: emission = Checker(Twirl(UV)), Standard view transform, tonemap and anti-aliasing off, 512×512. Without Goo nodes in the build, a Python stand-in with the same sockets is used. |
 
@@ -58,6 +59,19 @@ Each phase inspects:
 
   It needs a desktop session (window and GPU). Without these arguments the
   trait does nothing, so Armory's normal Play button is unaffected.
+
+  Where Krom runs and what it leaves:
+
+  - Krom runs in `<out>/<phase>/krom-cwd`, never in the SDK. On Windows,
+    Krom writes script exceptions to `stderr.txt` in that folder.
+  - Its console output is in `krom.log`. On Windows, that log stays empty:
+    Kinc writes with `WriteConsoleW`, which writes nothing to a redirected file.
+  - So the probe also writes its `FUZION_PROBE` lines, including the logic
+    nodes' Print output, to `probe.json.log`.
+  - After a script exception, Krom is stopped 10 s later. The exception's
+    first line becomes the step's detail.
+  - `report.json` records the Haxe classpaths of the build (`compile.iron_source`),
+    which show where Iron was compiled from.
 
 ## Safety
 
@@ -106,11 +120,11 @@ Open `<out>/summary.md`. On a Goo Engine 4.4.3 build with the Fuzion SDK:
 |---|---|
 | `Blender:` line | `4.4.3 … (Goo Engine nodes present: True)` |
 | Steps | All PASS. A FAIL line shows the error; an export failure also appends its traceback. |
-| `SDK copy:` line | `Fuzion`, with three patches |
+| `SDK copy:` line | `Fuzion`, with four patches |
 | `UI draw …` (C1) | `ok` for both panels. Stock Armory on 4.4.x fails with `SEQUENCE_COLOR_01`. |
 | `Baked action …AV_Shared_Dodge` (C2) | The Arm track moves. Stock Armory bakes it frozen. |
 | Twirl line (`npr_twirl`) | Node `ShaderNodeTwirl (goo_engine_node)`, one shader using `fz_twirl` |
-| khamake / Krom lines | Return code 0. `runtime:` steps PASS. Capture written. |
+| khamake / Krom lines | Return code 0. `runtime:` steps PASS, including "no script exceptions" and the world irradiance check. Capture written. |
 
 Per-phase raw data is in `<out>/<phase>/report.json`. The exported project
 (`.blend`, `build_*/`, generated shaders, Haxe sources) is in
@@ -126,3 +140,5 @@ results are in `docs/phase2/test-results/`.
 | `run_baseline.sh` | Launcher: isolated profile per phase, logs, summary |
 | `fuzion_baseline.py` | The harness. Runs inside Blender (`blender -b --python … -- args`) or with a Python that has the `bpy` module. |
 | `summarize_baseline.py` | Writes `summary.md` from the per-phase reports |
+| `krom_runner.py` | Starts Krom in its own working folder, collects script exceptions and probe lines, stops a frozen Krom; reads a build's Haxe classpaths |
+| `armpack_read.py` | Reads Armory's binary `.arm` files (ArmPack) in Python, so the harness can inspect binary exports |

@@ -19,7 +19,7 @@
 set -euo pipefail
 
 BLENDER="" PY="" SDK="" OUT="" EXTRA=()
-PHASES="gameplay_forward gameplay_deferred materials npr_twirl"
+PHASES="gameplay_forward gameplay_deferred gameplay_binary materials npr_twirl"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --blender) BLENDER="$2"; shift 2 ;;

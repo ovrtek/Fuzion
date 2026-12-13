@@ -12,6 +12,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0001-Fix-Armory-stop-button-icon-on-Blender-4.4-Fuzion-C1.patch` | **C1.** `armory/blender/arm/props_ui.py`: the player panel and top bar use `SEQUENCE_COLOR_01` up to 4.5; Blender 4.4 already renamed it to `STRIP_COLOR_01`. The gate changes from `< (4, 5, 0)` to `< (4, 4, 0)`. 1 file, +4/−2. |
 | `patches/0002-Select-an-action-slot-when-exporting-actions-Fuzion-.patch` | **C2.** `armory/blender/arm/exporter.py`. Details below the table. 1 file, +64/−4. |
 | `patches/0003-Add-a-material-node-extension-point-Fuzion-hook.patch` | **Extension point.** `armory/blender/arm/material/node_meta.py` and `cycles.py`. Details below the table. 2 files, +44/−4. |
+| `patches/0004-Load-JSON-scene-data-into-typed-arrays-Fuzion-C10.patch` | **C10.** Iron runtime: `armory/Sources/iron/data/Data.hx` and `WorldData.hx`. Details below the table. 2 files, +97/−3. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -31,9 +32,31 @@ Without the package the patch does nothing.
 The extension package itself is `engine/fuzion_armory/`. It is installed into
 the fork as `armory/blender/fuzion_armory/`.
 
+**Patch 0004 (C10).** With "Binary Scene Data" off, Armory writes scene data
+as JSON. Stock Iron passes `Json.parse`'s plain arrays to code that expects Kha
+typed arrays, so Krom and HTML5 crash at the first one. That is
+`Probe.setIrradiance` while the world loads:
+`irradianceParsed.irradiance.getFloat32 is not a function`. Patch 0004:
+
+- Adds `Data.parseJsonSceneRaw()`, which converts every field `SceneFormat.hx`
+  declares as a typed array after `Json.parse` (JS targets only).
+- Uses it in `Data.getSceneRaw` and `Probe.setIrradiance`. The ArmPack path is
+  unchanged.
+- Checks the irradiance coefficient count (27, or 28 if already padded) and
+  reports bad data by file and field.
+
+The full analysis is in `docs/phase2/RUNTIME_FAILURE_ANALYSIS.md`.
+
 All patches are `git format-patch` files: author "Fuzion Engine", zero commit
-hash. The code is original Fuzion work under the Armory exporter's GPL-2.0;
-see `docs/PROVENANCE.md`.
+hash. Patches 0001–0003 are original Fuzion work under the Armory exporter's
+GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence. See
+`docs/PROVENANCE.md`.
+
+**Updating an existing Fuzion SDK** to a newer patch series means building a
+new one. `make_fuzion_sdk.py` refuses an existing destination, so build into
+a new folder and keep the old one until the new one passes. The Windows steps
+are in `docs/phase2/WINDOWS_RETEST.md`. Check where a build's Iron came from
+with `tools/sdk/which_iron.py`.
 
 ## Build a Fuzion SDK
 
