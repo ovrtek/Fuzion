@@ -22,7 +22,11 @@ lit_transfer (build_transfer_scene): the same camera and plane; emission =
 lit_s2r_<lights>_<renderer> (build_s2r_scene, Phase 3 M1): the same camera
     above a sphere (centre and radius in the report) standing on a plane at
     z = 0; both Diffuse BSDF -> Shader to RGB -> Emission, so the pixel is
-    albedo * (sum of Goo's diffuse light + world colour), no shadows. The
+    albedo * (sum of Goo's diffuse light + world colour). In the shadowed
+    sets (M2) each light is multiplied by the sphere's hard shadow as Goo
+    computes it with soft shadows off, Goo's bias included
+    (goo_shadow_visibility); shadow-map filtering is left out, and its edges
+    are compared apart (s2r_shadow_edge_band). The
     lights are evaluated with tools/parity/light_model.py (Goo's units,
     sphere integral, distance window, spot cone), from the light records the
     harness takes from Blender for each probe state (lit_s2r). The sphere
@@ -189,11 +193,253 @@ def goo_diffuse_light(lights, pos, nrm, threshold=0.01):
     return total
 
 
+GOO_SHADOW_BIAS_SCALE = 0.05  # Goo: cube and cascade bias = 0.05 * the light's Bias, in world units
+
+
+def goo_shadow_offset(li, to_light):
+    """How far Goo's shadow bias moves a shaded point towards the light, in
+    world units along the light direction (Euclidean).
+
+    Goo's legacy EEVEE (soft shadows off) compares, for point and spot lights,
+    the largest axis of the light-to-point vector in the light's own axes
+    (its object matrix's normalised right, up and Z columns; sample_cube_shadow
+    and eevee_light_matrix_get) minus 0.05 * Bias with the cube shadow map,
+    clamped to the shadow clip start; for a sun, the cascade depth minus
+    0.05 * Bias. Moving the point towards the light by the offset returned
+    here gives exactly the same comparison on an exact shadow map: for a sun
+    the depth shrinks by the offset; for a local light the largest axis
+    shrinks by offset * (largest axis / length). Records without the light's
+    axes are taken as unrotated."""
+    bias = GOO_SHADOW_BIAS_SCALE * max(float(li.get('shadow_bias', 1.0)), 0.0)
+    if li['kind'] == 'SUN':
+        return np.full(to_light.shape[:-1], bias)
+    dist = np.linalg.norm(to_light, axis=-1)
+    if all(k in li for k in ('right', 'up', 'forward')):
+        axes = np.array([li['right'], li['up'], [-c for c in li['forward']]], dtype=np.float64)
+        local = to_light @ axes.T
+    else:
+        local = to_light
+    axis = np.max(np.abs(local), axis=-1)
+    near = max(float(li.get('clip_start', 0.05)), 1e-8)
+    shrink = np.clip(np.minimum(bias, axis - near), 0.0, None)  # Goo: max(near, axis - bias)
+    return shrink * dist / np.maximum(axis, 1e-12)
+
+
+def sphere_blocks(origin, direction, t_max, center, radius, eps=1e-7):
+    """True where the segment origin + t * direction, 0 < t < t_max (unit
+    direction), passes through the sphere."""
+    oc = origin - np.asarray(center, dtype=np.float64)
+    b = np.einsum('...i,...i->...', oc, direction)
+    c = np.einsum('...i,...i->...', oc, oc) - radius * radius
+    disc = b * b - c
+    root = np.sqrt(np.maximum(disc, 0.0))
+    t1, t2 = -b - root, -b + root
+    hit = ((t1 > eps) & (t1 < t_max)) | ((t2 > eps) & (t2 < t_max))
+    return (disc >= 0.0) & hit
+
+
+def goo_shadow_visibility(li, pos, sphere):
+    """Hard shadow of the sphere for one light (1 lit, 0 shadowed) as Goo's
+    legacy EEVEE gives it with soft shadows off and an exact shadow map: the
+    shaded point moved towards the light by Goo's bias (goo_shadow_offset),
+    then tested against the sphere. The plane at z = 0 casts no shadow on
+    anything above it from lights above it."""
+    if not li.get('shadow'):
+        return np.ones(pos.shape[:-1])
+    if li['kind'] == 'SUN':
+        L = -np.asarray(li['direction'], dtype=np.float64)
+        L = np.broadcast_to(L / np.linalg.norm(L), pos.shape)
+        t_max = np.full(pos.shape[:-1], np.inf)
+        to_light = L
+    else:
+        to_light = np.asarray(li['position'], dtype=np.float64) - pos
+        dist = np.linalg.norm(to_light, axis=-1)
+        L = to_light / np.maximum(dist, 1e-12)[..., None]
+    off = goo_shadow_offset(li, to_light)
+    origin = pos + L * off[..., None]
+    if li['kind'] != 'SUN':
+        t_max = np.maximum(dist - off, 0.0)
+    blocked = sphere_blocks(origin, L, t_max, sphere['center'], sphere['radius'])
+    return np.where(blocked, 0.0, 1.0)
+
+
+def s2r_shadow_masks(s2r, state='authored', width=512, height=512):
+    """{light name: visibility (height, width)} for the shadow-casting lights
+    of a lit_s2r state."""
+    if s2r.get('objects'):
+        pos, _nrm, _which = cull_geometry(s2r, width, height)
+        return {li['name']: cull_shadow_visibility(li, pos, s2r['objects'])
+                for li in s2r['states'][state] if li.get('shadow')}
+    pos, _nrm, _on = s2r_geometry(s2r['sphere'], width, height, s2r['camera'].get('ortho_scale', 2.0))
+    return {li['name']: goo_shadow_visibility(li, pos, s2r['sphere'])
+            for li in s2r['states'][state] if li.get('shadow')}
+
+
+# lit_s2r_cull (Phase 3 M2, D15): objects on the plane z = 0, each a closed
+# sphere ('sphere') or the lower half of a sphere, open at the top ('bowl'),
+# from the report's s2r.objects: name, shape, center, radius, material,
+# backface_culling, stock (a stock Armory material: a shadow caster whose own
+# pixels are left out of the comparisons, s2r_exclude_mask).
+
+def _sphere_roots(origin, direction, center, radius):
+    oc = origin - np.asarray(center, dtype=np.float64)
+    b = np.einsum('...i,...i->...', oc, direction)
+    c = np.einsum('...i,...i->...', oc, oc) - radius * radius
+    disc = b * b - c
+    root = np.sqrt(np.maximum(disc, 0.0))
+    return disc >= 0.0, -b - root, -b + root
+
+
+def cull_geometry(s2r, width=512, height=512):
+    """First surface seen at each pixel by the orthographic top-down camera:
+    (position, shading normal, object index or -1 for the plane). A bowl is
+    seen from inside: its inner surface is a back face, drawn only with
+    Backface Culling off and then shaded with the normal flipped, as Goo
+    (and Armory, for drawn back faces) shades it; with Backface Culling on
+    the camera sees what lies under it."""
+    xx, yy = _pixel_grid(width, height, s2r['camera'].get('ortho_scale', 2.0))
+    best_z = np.zeros(xx.shape)
+    which = np.full(xx.shape, -1, dtype=np.int64)
+    nrm = np.zeros(xx.shape + (3,))
+    nrm[..., 2] = 1.0
+    for i, ob in enumerate(s2r['objects']):
+        cx, cy, cz = ob['center']
+        r = ob['radius']
+        d2 = (xx - cx) ** 2 + (yy - cy) ** 2
+        inside = d2 < r * r
+        h = np.sqrt(np.maximum(r * r - d2, 0.0))
+        if ob['shape'] == 'sphere':
+            z, sign = cz + h, 1.0
+        elif ob['shape'] == 'bowl':
+            if ob.get('backface_culling'):
+                continue
+            z, sign = cz - h, -1.0
+        else:
+            raise ValueError(f"unknown shape {ob['shape']!r}")
+        hit = inside & (z > best_z)
+        best_z = np.where(hit, z, best_z)
+        which = np.where(hit, i, which)
+        n = np.stack([xx - cx, yy - cy, z - cz], axis=-1) * (sign / r)
+        nrm = np.where(hit[..., None], n, nrm)
+    pos = np.stack([xx, yy, best_z], axis=-1)
+    return pos, nrm, which
+
+
+def cull_shadow_visibility(li, pos, objects, eps=1e-7):
+    """Goo's hard shadow of every object for one light: closed spheres block
+    where the ray to the light crosses them; bowls only where it crosses
+    their lower half (the part that exists), whichever side it meets (Goo's
+    shadow pass draws both sides). The shaded point is moved towards the
+    light by Goo's bias first (goo_shadow_offset)."""
+    if not li.get('shadow'):
+        return np.ones(pos.shape[:-1])
+    if li['kind'] == 'SUN':
+        L = -np.asarray(li['direction'], dtype=np.float64)
+        L = np.broadcast_to(L / np.linalg.norm(L), pos.shape)
+        to_light = L
+    else:
+        to_light = np.asarray(li['position'], dtype=np.float64) - pos
+        dist = np.linalg.norm(to_light, axis=-1)
+        L = to_light / np.maximum(dist, 1e-12)[..., None]
+    off = goo_shadow_offset(li, to_light)
+    origin = pos + L * off[..., None]
+    t_max = np.full(pos.shape[:-1], np.inf) if li['kind'] == 'SUN' else np.maximum(dist - off, 0.0)
+    blocked = np.zeros(pos.shape[:-1], dtype=bool)
+    for ob in objects:
+        real, t1, t2 = _sphere_roots(origin, L, ob['center'], ob['radius'])
+        ok1 = (t1 > eps) & (t1 < t_max)
+        ok2 = (t2 > eps) & (t2 < t_max)
+        if ob['shape'] == 'bowl':
+            cz = ob['center'][2]
+            ok1 &= origin[..., 2] + t1 * L[..., 2] <= cz
+            ok2 &= origin[..., 2] + t2 * L[..., 2] <= cz
+        blocked |= real & (ok1 | ok2)
+    return np.where(blocked, 0.0, 1.0)
+
+
+def s2r_exclude_mask(s2r, state='authored', width=512, height=512):
+    """Pixels the comparisons leave out (the stock-material objects of the
+    cull scene, whose shading is Armory's own), or None."""
+    if not s2r.get('objects') or not any(ob.get('stock') for ob in s2r['objects']):
+        return None
+    _pos, _nrm, which = cull_geometry(s2r, width, height)
+    stock = [i for i, ob in enumerate(s2r['objects']) if ob.get('stock')]
+    return np.isin(which, stock)
+
+
+def lit_cull(s2r, state='authored', width=512, height=512):
+    """Linear radiance of the cull scene: albedo * (shadowed Goo diffuse light
+    of every light + world colour) per lit-node surface; stock objects are
+    filled with their own albedo * world (left out of the comparisons)."""
+    pos, nrm, which = cull_geometry(s2r, width, height)
+    light = np.zeros(pos.shape, dtype=np.float64)
+    for li in s2r['states'][state]:
+        light += goo_diffuse_light([li], pos, nrm, s2r.get('light_threshold', 0.01)) * \
+            cull_shadow_visibility(li, pos, s2r['objects'])[..., None]
+    shaders = s2r['closures']
+    albedo = np.zeros(pos.shape)
+    emission = np.zeros(pos.shape)
+    for i, ob in [(-1, {'material': 'S2R_Plane_Mat'})] + list(enumerate(s2r['objects'])):
+        mask = (which == i)[..., None]
+        if ob.get('stock'):
+            albedo = np.where(mask, np.array(ob.get('albedo', (0.5, 0.5, 0.5))), albedo)
+            continue
+        m = shaders[ob['material']]
+        if not m.get('exact'):
+            raise ValueError(f"material {ob['material']} has no exact reference (specular, D10)")
+        albedo = np.where(mask, np.array(m['diffuse_albedo']), albedo)
+        emission = np.where(mask, np.array(m['emission']), emission)
+    stock = s2r_exclude_mask(s2r, state, width, height)
+    if stock is not None:
+        light = np.where(stock[..., None], 0.0, light)
+    return albedo * (light + np.array(s2r['world'])) + emission
+
+
+def dilate(mask, px):
+    """Square dilation of a boolean mask by px pixels (no SciPy)."""
+    out = mask.copy()
+    h, w = mask.shape
+    for dy in range(-px, px + 1):
+        for dx in range(-px, px + 1):
+            src = mask[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]
+            out[max(0, dy):h - max(0, -dy), max(0, dx):w - max(0, -dx)] |= src
+    return out
+
+
+def s2r_shadow_edge_band(s2r, state='authored', width=512, height=512, px=3):
+    """Pixels within px of a shadow boundary of any shadow-casting light
+    (plan 6.4: shadow edges are measured apart, PCF and EEVEE filters
+    differ). The boundary is where a light's analytic visibility changes
+    between neighbouring pixels; a light that adds nothing visible there
+    still counts (the band is about shadow-map filtering, not brightness)."""
+    band = np.zeros((height, width), dtype=bool)
+    for vis in s2r_shadow_masks(s2r, state, width, height).values():
+        edge = np.zeros_like(band)
+        dx = vis[:, 1:] != vis[:, :-1]
+        dy = vis[1:, :] != vis[:-1, :]
+        edge[:, 1:] |= dx
+        edge[:, :-1] |= dx
+        edge[1:, :] |= dy
+        edge[:-1, :] |= dy
+        band |= edge
+    return dilate(band, px) if band.any() else band
+
+
 def lit_s2r(s2r, state='authored', width=512, height=512):
     """Linear radiance of a lit_s2r scene for one probe state (the report's
-    's2r' record). Returns (height, width, 3) floats."""
+    's2r' record). Returns (height, width, 3) floats. In shadowed scenes
+    each light is multiplied by its Goo hard shadow (goo_shadow_visibility)."""
+    if s2r.get('objects'):
+        return lit_cull(s2r, state, width, height)
     pos, nrm, on_sphere = s2r_geometry(s2r['sphere'], width, height, s2r['camera'].get('ortho_scale', 2.0))
-    light = goo_diffuse_light(s2r['states'][state], pos, nrm, s2r.get('light_threshold', 0.01))
+    lights = s2r['states'][state]
+    if s2r.get('shadows'):
+        light = np.zeros(pos.shape, dtype=np.float64)
+        for li in lights:
+            light += goo_diffuse_light([li], pos, nrm, s2r.get('light_threshold', 0.01)) * \
+                goo_shadow_visibility(li, pos, s2r['sphere'])[..., None]
+    else:
+        light = goo_diffuse_light(lights, pos, nrm, s2r.get('light_threshold', 0.01))
     shaders = s2r.get('closures') or {k: {'exact': True, 'diffuse_albedo': v, 'emission': [0.0, 0.0, 0.0]}
                                       for k, v in s2r['albedo'].items()}
     if not all(m.get('exact') for m in shaders.values()):

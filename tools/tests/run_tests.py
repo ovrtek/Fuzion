@@ -80,26 +80,35 @@ import envmap_compare  # noqa: E402
 LIT_PHASES = ('lit_transfer', 'lit_states')
 PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_PHASES = tuple(f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS)
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas')
+# D15 frame times (fuzion_baseline.build_perf_cull_scene): lit-node materials,
+# so Fuzion only (stock exports them, STOCK_EXPORT_ONLY_PHASES)
+PERF_CULL_MODES = ('off', 'on', 'stockshadow')
+PERF_CULL_PHASES = tuple(f'perf_cull_{m}' for m in PERF_CULL_MODES)
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
-# unshadowed light sets and the Diffuse/Emission mixes, in both renderers, have
-# an analytic reference (the report's s2r.analytic); the shadowed sets, the
-# skinned rig and the Principled BSDF are compared with Goo Engine's render only.
+# unshadowed light sets, the Diffuse/Emission mixes and (from M2) the shadowed
+# sets have an analytic reference (the report's s2r.analytic; shadowed ones
+# with Goo's hard shadows); the skinned rig and the Principled BSDF are
+# compared with Goo Engine's render only.
 S2R_LIGHT_SETS = ('sun', 'point', 'spot', 'lights')
 S2R_EXACT_PHASES = tuple(f'lit_s2r_{lights}_{r}' for lights in S2R_LIGHT_SETS for r in ('forward', 'deferred'))
 S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2r_shadowspot_forward',
                     'lit_s2r_shadowpoint_deferred', 'lit_s2r_rig_forward',
-                    'lit_s2r_mix_forward', 'lit_s2r_mix_deferred', 'lit_s2r_principled_forward')
+                    'lit_s2r_mix_forward', 'lit_s2r_mix_deferred', 'lit_s2r_principled_forward',
+                    'lit_s2r_many_forward', 'lit_s2r_many_deferred',
+                    'lit_s2r_cull_forward', 'lit_s2r_cull_deferred')
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
-              + LIT_PHASES + PERF_PHASES + IDENTITY_PHASES + S2R_PHASES)
+              + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + IDENTITY_PHASES + S2R_PHASES)
+# Scenes whose materials are lit-node (Shader to RGB)
+LIT_NODE_PHASES = S2R_PHASES + PERF_CULL_PHASES
 # Export-only phases: no khamake build, no Krom or headless run.
 EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES
 # Stock Armory rejects the lit-node materials of these scenes ("node type
 # SHADERTORGB not supported"), so its builds are export-only: the rejection
 # and the byte comparison of everything else.
-STOCK_EXPORT_ONLY_PHASES = S2R_PHASES
+STOCK_EXPORT_ONLY_PHASES = S2R_PHASES + PERF_CULL_PHASES
 # Node types that make a material lit-node (engine/fuzion_armory/litnodes.py,
 # LIT_NODE_TYPES; unit test PhaseLists keeps the two equal).
 LIT_NODE_TYPES = ('SHADERTORGB',)
@@ -125,6 +134,8 @@ COMPOSITOR_SHADER = re.compile(r'(^|/)compiled/Shaders/compositor_pass\.frag\.gl
 COMPILED_INC = re.compile(r'(^|/)compiled/Shaders/compiled\.inc$')
 C9_BLOCK = re.compile(r'[ \t]*#ifdef _CToneStandard\r?\n.*?#endif[^\n]*\n', re.S)
 C9_DEFINE = re.compile(r'#define _CToneStandard[^\n]*\n')
+# D13 (sdk/patches/0012): a clustered lit-node project's light limits
+D13_LIMITS = re.compile(r'const int maxLights = (\d+);\r?\nconst int maxLightsCluster = (\d+);')
 # Exported scene files (compiled/Assets/<scene>.json|.arm); with the C12 fix
 # only object transforms may differ from stock's.
 SCENE_FILE = re.compile(r'(^|/)compiled/Assets/[^/]+\.(json|arm)$')
@@ -422,6 +433,13 @@ def lit_coverage_materials(fz_rep):
                   if n.get('node_type') in LIT_NODE_TYPES and n.get('material'))
 
 
+def lit_project(phase, fz_rep):
+    """Whether a phase's project has lit-node materials, as Fuzion's
+    max_lights hook decides it (D13): the lit-node scenes, and the materials
+    phase, whose coverage scene holds the lit nodes."""
+    return phase in LIT_NODE_PHASES or bool(lit_coverage_materials(fz_rep or {}))
+
+
 def improved_node_files(stock_rep, fz_rep):
     """Exported-file name patterns for material nodes Fuzion newly supports."""
     pats, improved = [], []
@@ -528,6 +546,23 @@ def strip_lit_scene_fields(data, lit_material):
     return removed
 
 
+def strip_d15_override(stock, fuzion, lit_material):
+    """D15 (SDK patch 0013, hooks.cull_modes): a lit-node material with Goo's
+    Backface Culling off is drawn from both sides, which Fuzion exports as
+    the material's override_context {'cull_mode': 'none'} (what Armory's
+    Two-Sided writes). Removes that from the Fuzion export where stock's
+    material has no override_context at all; returns what was removed."""
+    have = {m.get('name'): m for m in stock.get('material_datas') or []}
+    removed = []
+    for m in fuzion.get('material_datas') or []:
+        name = m.get('name') or ''
+        if lit_material.search(name) and m.get('override_context') == {'cull_mode': 'none'} \
+                and name in have and 'override_context' not in have[name]:
+            del m['override_context']
+            removed.append(f"{name}: override_context cull_mode none (D15, Backface Culling off)")
+    return removed
+
+
 def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_material=None):
     """Explains a scene-file difference, or None if it is real. With
     transforms, objects whose transform alone differs are allowed (C12); with
@@ -546,6 +581,7 @@ def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_materia
         if strip_lit_scene_fields(json.loads(json.dumps(a, default=list)), lit_material):
             return None  # stock data carrying Fuzion fields is not explained by Fuzion
         fields = strip_lit_scene_fields(b, lit_material)
+        fields += strip_d15_override(a, b, lit_material)
 
     def strip(objs, record):
         out = []
@@ -572,16 +608,14 @@ def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_materia
     return {'moved': moved, 'fuzion_fields': fields}
 
 
-def c9_only(stock_project, fuzion_project, rel, define_allowed=False):
-    """How a file differs from stock when the only difference is C9 (patch 0006),
-    else None. The compositor shader may differ by the #ifdef _CToneStandard
-    block alone; compiled.inc by the _CToneStandard define alone, and only where
-    the scene selects the Standard tonemap (define_allowed)."""
-    if COMPOSITOR_SHADER.search(rel):
-        pattern, what = C9_BLOCK, 'only the inactive _CToneStandard block added'
-    elif COMPILED_INC.search(rel) and define_allowed:
-        pattern, what = C9_DEFINE, 'only #define _CToneStandard added (stock falls back to Off)'
-    else:
+def c9_only(stock_project, fuzion_project, rel, define_allowed=False, max_lights_allowed=False):
+    """How a file differs from stock when the only difference is C9 (patch 0006)
+    or, in compiled.inc of a lit-node project, D13 (patch 0012), else None.
+    The compositor shader may differ by the #ifdef _CToneStandard block alone;
+    compiled.inc by the _CToneStandard define, only where the scene selects
+    the Standard tonemap (define_allowed), and by the values of maxLights and
+    maxLightsCluster where stock has Armory's 4 (max_lights_allowed)."""
+    if not (COMPOSITOR_SHADER.search(rel) or (COMPILED_INC.search(rel) and (define_allowed or max_lights_allowed))):
         return None
     try:
         with open(os.path.join(stock_project, rel), 'rb') as f:
@@ -590,10 +624,23 @@ def c9_only(stock_project, fuzion_project, rel, define_allowed=False):
             fuzion = f.read().decode('utf-8')
     except (OSError, UnicodeDecodeError):
         return None
-    stripped, n = pattern.subn('', fuzion, count=1)
-    if n == 1 and stripped == stock and not pattern.search(stock):
-        return what
-    return None
+    if COMPOSITOR_SHADER.search(rel):
+        stripped, n = C9_BLOCK.subn('', fuzion, count=1)
+        if n == 1 and stripped == stock and not C9_BLOCK.search(stock):
+            return 'only the inactive _CToneStandard block added'
+        return None
+    what = []
+    if define_allowed and not C9_DEFINE.search(stock):
+        fuzion, n = C9_DEFINE.subn('', fuzion, count=1)
+        if n:
+            what.append('#define _CToneStandard added (stock falls back to Off)')
+    if max_lights_allowed:
+        ms, mf = D13_LIMITS.search(stock), D13_LIMITS.search(fuzion)
+        if ms and mf and ms.groups() == ('4', '4') and mf.groups() != ms.groups():
+            fuzion = fuzion[:mf.start()] + ms.group(0) + fuzion[mf.end():]
+            what.append(f'maxLights {mf.group(1)} and maxLightsCluster {mf.group(2)} in place of 4 '
+                        f'(D13, patch 0012: Max Lights without the atlas in lit-node projects)')
+    return 'only ' + ' and '.join(what) if what and fuzion == stock else None
 
 
 def check_identical(res, reports, generator=(False, 'not checked')):
@@ -607,7 +654,7 @@ def check_identical(res, reports, generator=(False, 'not checked')):
             continue
         # scenes with the AV_Rig armature
         rigged = phase.startswith('gameplay') or phase in ('lit_states', 'lit_s2r_rig_forward')
-        lit = phase in S2R_PHASES
+        lit = phase in LIT_NODE_PHASES
         lit_cov_material = None
         if lit:  # the lit-node materials' shaders (stock rejects Shader to RGB); C2 in the rig scene
             allowed = [re.compile(r'compiled/Shaders/S2R_')] + (list(ALLOWED_GAMEPLAY_DIFFS) if rigged else [])
@@ -656,7 +703,8 @@ def check_identical(res, reports, generator=(False, 'not checked')):
         c9 = {}
         for k in [k for k in unexpected if k in hs and k in hf]:
             what = c9_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
-                           define_allowed=phase == 'lit_transfer' or lit)
+                           define_allowed=phase == 'lit_transfer' or lit,
+                           max_lights_allowed=lit_project(phase, fz))
             if what:
                 c9[k] = what
         unexpected = [k for k in unexpected if k not in c9]
@@ -681,7 +729,8 @@ def check_identical(res, reports, generator=(False, 'not checked')):
                      + ', '.join(f"{k.rsplit('/', 1)[-1]}: {'; '.join(v['reasons'])}" for k, v in cmft_rejected.items())
                      + ')')
         if c9:
-            note += ('; identical except the C9 Standard output transform ('
+            note += ('; identical except the C9 Standard output transform'
+                     + (' and the D13 light limits' if any('D13' in v for v in c9.values()) else '') + ' ('
                      + ', '.join(f'{k.rsplit("/", 1)[-1]}: {v}' for k, v in c9.items()) + ')')
         if moved:
             note += ('; scene files identical except C12 object transforms ('
@@ -751,9 +800,16 @@ def run_glsl_check(args, build, out, extra=()):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
-def compare(ref, test, out_prefix):
+def compare(ref, test, out_prefix, band=None, exclude=None):
+    """Plan 6.4 tolerances; with `band` (pixels near shadow edges) the main
+    tolerances apply outside it and the band has its own (S2R_BAND_*).
+    `exclude`: pixels counted nowhere (stock-material objects in a lit-node
+    scene, whose shading is stock Armory's; references.s2r_exclude_mask)."""
     import parity_lib
-    return parity_lib.compare_files(ref, test, out_prefix)
+    if band is None:
+        return parity_lib.compare_files(ref, test, out_prefix, exclude=exclude)
+    return parity_lib.compare_files(ref, test, out_prefix, band=band, band_threshold=S2R_BAND_THRESHOLD,
+                                    band_max_over_pct=S2R_BAND_MAX_OVER_PCT, exclude=exclude)
 
 
 def check_parity(args, res, reports, work, blender_info):
@@ -853,9 +909,17 @@ def run_lit_scene_check(args, rep, state, out):
     headless = (rep.get('headless') or {}).get('report')
     if not headless or not os.path.isfile(headless):
         return None, 'no headless run report (run the suite with --headless: the uniforms come from it)'
-    context = 'fz_forward' if (rep.get('s2r') or {}).get('renderer') == 'Deferred' else 'mesh'
+    s2r = rep.get('s2r') or {}
+    if (s2r.get('shadows') or {}).get('atlas'):
+        return None, 'the shadow-map atlas is not modelled by lit_scene_check (this scene is checked in Krom)'
+    context = 'fz_forward' if s2r.get('renderer') == 'Deferred' else 'mesh'
     cmd = [args.gl_python or sys.executable, os.path.join(HERE, 'lit_scene_check.py'), '--build', rep['build_dir'],
            '--scene', 'LitS2R', '--context', context, '--headless-report', headless, '--state', state, '--out', out]
+    if s2r.get('shadows'):  # draws the shadow maps too, with each light's matrix from the probe's states file
+        cmd.append('--shadows')
+    for ob in s2r.get('objects') or []:  # mixed scene (D15): stock objects only cast shadows here
+        if ob.get('stock'):
+            cmd += ['--stock-material', ob['material']]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if r.returncode == 0:
         return 0, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''
@@ -869,18 +933,60 @@ def state_captures(rep, source='run'):
             if s.get('capture') and os.path.isfile(s['capture'])}
 
 
-# Phase 3 M1 Shader to RGB parity: what each kind of scene is held to.
+# Shader to RGB parity: what each kind of scene is held to.
 #   exact      the analytic scenes (no shadows, Diffuse/Emission closures) and
 #              the skinned rig: Krom and Goo within the plan 6.4 tolerances
-#   measured   shadowed scenes (pass marks with lit_shadows in M2: shadow
-#              edges differ, plan section 7) and the Principled BSDF
-#              (approximate, D10): metrics reported, no pass mark
+#   shadowed   shadowed scenes with Diffuse/Emission closures (Phase 3 M2):
+#              the plan 6.4 tolerances outside a band of S2R_BAND_PX pixels
+#              around the shadow boundaries of Goo's shadow model
+#              (references.s2r_shadow_edge_band), the band held to
+#              S2R_BAND_THRESHOLD / S2R_BAND_MAX_OVER_PCT
+#   measured   the Principled BSDF (approximate, D10): metrics reported, no
+#              pass mark
+# Band limits (docs/phase3/PHASE3_PLAN.md 6.4): Armory's 3x3 PCF against the
+# hard analytic shadow, drawn with the generated shaders and the compiled
+# games' uniforms, puts 0.3-3.3% of band pixels over dE_OK 10 (12 states of
+# the three non-atlas shadowed scenes, M2_STATUS.md); EEVEE's own filter is
+# narrower than Armory's, so Krom vs Goo should not exceed that. A shadow
+# that is missing, or whose edge is more than S2R_BAND_PX pixels out, fails
+# the tolerances outside the band; an edge one or two pixels out along its
+# length fails the band limit.
+S2R_BAND_PX = 3
+S2R_BAND_THRESHOLD = 10.0
+S2R_BAND_MAX_OVER_PCT = 10.0
+
+
+# Every light of an analytic scene must matter: leaving it out of the
+# reference must put more than this share of pixels over dE_OK 2, twice the
+# 1% the comparisons allow, so a light the game drops fails them (D8:
+# lights are not discarded silently; D13: all 16 of lit_s2r_many).
+S2R_LIGHT_VISIBLE_MIN_PCT = 2.0
+
+
+def s2r_light_visibility(s2r, states):
+    """{state: {light: % of pixels over dE_OK 2 without that light}} of an
+    analytic scene's reference."""
+    import parity_lib
+    import references
+    w, h = (s2r.get('camera') or {}).get('resolution') or (512, 512)
+    out = {}
+    for state in states:
+        lights = s2r['states'][state]
+        full = references.lit_s2r8(s2r, state, w, h)
+        out[state] = {}
+        for li in lights:
+            without = dict(s2r, states={state: [x for x in lights if x is not li]})
+            m, _ = parity_lib.compare(full, references.lit_s2r8(without, state, w, h), 2.0)
+            out[state][li['name']] = m['pixels_over_threshold_pct']
+    return out
+
+
 def s2r_kind(rep):
     s2r = (rep or {}).get('s2r') or {}
-    if s2r.get('shadows'):
-        return 'measured', 'shadowed: shadow edges differ (plan section 7); pass marks come with lit_shadows in M2'
     if any(not c.get('exact', True) for c in (s2r.get('closures') or {}).values()):
         return 'measured', 'Principled BSDF: specular approximate (D10), measured only'
+    if s2r.get('shadows'):
+        return 'shadowed', None
     return 'exact', None
 
 
@@ -888,7 +994,15 @@ def summarise(metrics):
     worst = max(metrics.values(), key=lambda m: (m['delta_e_ok_mean'], m['pixels_over_threshold_pct']))
     return (f"{len(metrics)} states; worst mean dE_OK {worst['delta_e_ok_mean']}, worst over-threshold "
             f"{max(m['pixels_over_threshold_pct'] for m in metrics.values())}%, lowest identical pixels "
-            f"{min(m['identical_pixels_pct'] for m in metrics.values())}%")
+            f"{min(m['identical_pixels_pct'] for m in metrics.values())}%"
+            + ('' if not all('band' in m for m in metrics.values()) else
+               f" (outside the {S2R_BAND_PX} px shadow-edge band); band: worst "
+               f"{max(m['band']['pixels_over_threshold_pct'] for m in metrics.values())}% over dE_OK "
+               f"{S2R_BAND_THRESHOLD} (limit {S2R_BAND_MAX_OVER_PCT}%), worst mean "
+               f"{max(m['band']['delta_e_ok_mean'] for m in metrics.values())}")
+            + ('' if not any('excluded_pixels' in m for m in metrics.values()) else
+               f"; {max(m.get('excluded_pixels', 0) for m in metrics.values())} pixels of stock-material objects "
+               f"left out"))
 
 
 def check_s2r(args, res, reports, work, blender_info):
@@ -902,10 +1016,12 @@ def check_s2r(args, res, reports, work, blender_info):
       krom_vs_analytic   the Krom capture vs the analytic reference
       goo_vs_analytic    Goo Engine's render vs the analytic reference: shows
                          the reference is Goo's own model
-      krom_vs_goo        the Krom capture vs Goo Engine's render: the M1
-                         acceptance check for exact scenes; metrics only for
-                         measured ones (s2r_kind)
-    """
+      krom_vs_goo        the Krom capture vs Goo Engine's render: the
+                         acceptance check for exact and shadowed scenes;
+                         metrics only for measured ones (s2r_kind)
+
+    Shadowed scenes are compared outside a band around the shadow boundaries
+    of Goo's shadow model, the band held to its own limit (S2R_BAND_*)."""
     phases = [p for p in S2R_PHASES if p in reports.get('fuzion', {})]
     if not phases:
         return None
@@ -955,19 +1071,48 @@ def check_s2r(args, res, reports, work, blender_info):
             held = {st['name'] for st in (fz.get('states_spec') or {}).get('states') or [] if st.get('actions')}
             states = [st for st in states if st in held]
         found = out.setdefault(phase, {'kind': kind})
-        analytic = {}
+        analytic, bands, excludes = {}, {}, {}
         if s2r.get('analytic'):
             for state in states:
                 path = os.path.join(pdir, f'{phase}.{state}.analytic.png')
                 parity_lib.write_png(path, references.lit_s2r8(s2r, state))
                 analytic[state] = path
+        if analytic:
+            vis = s2r_light_visibility(s2r, states)
+            least = min(((pct, f'{state}/{name}') for state, by in vis.items() for name, pct in by.items()),
+                        default=(None, None))
+            found['light_visibility'] = vis
+            n_lights = max(len(by) for by in vis.values()) if vis else 0
+            res.check(f'parity.s2r.{phase}.every_light_visible',
+                      least[0] is not None and least[0] > S2R_LIGHT_VISIBLE_MIN_PCT,
+                      f'{n_lights} lights; without any one of them at least {least[0]}% of pixels change by more '
+                      f'than dE_OK 2 (least: {least[1]}; must exceed {S2R_LIGHT_VISIBLE_MIN_PCT}%), so a light '
+                      f'the game leaves out fails the comparisons',
+                      f'without {least[1]} only {least[0]}% of pixels change by more than dE_OK 2 '
+                      f'(must exceed {S2R_LIGHT_VISIBLE_MIN_PCT}%): the comparisons would not see it missing',
+                      data=vis)
+        if kind == 'shadowed':
+            w, h = (s2r.get('camera') or {}).get('resolution') or (512, 512)
+            bands = {state: references.s2r_shadow_edge_band(s2r, state, w, h, px=S2R_BAND_PX) for state in states}
+            found['band'] = {'px': S2R_BAND_PX, 'threshold': S2R_BAND_THRESHOLD, 'max_over_pct': S2R_BAND_MAX_OVER_PCT,
+                             'pixels': {state: int(b.sum()) for state, b in bands.items()}}
+        if s2r.get('objects') and s2r.get('analytic'):
+            # Mixed scene (D15): stock-material objects cast shadows on lit-node
+            # surfaces, but their own pixels are stock Armory's shading
+            w, h = (s2r.get('camera') or {}).get('resolution') or (512, 512)
+            for state in states:
+                mask = references.s2r_exclude_mask(s2r, state, w, h)
+                if mask is not None:
+                    excludes[state] = mask
+            found['excluded'] = {state: int(m.sum()) for state, m in excludes.items()}
 
         def judge(cid, pairs, exact=True, note=''):
             """pairs: {state: (reference, test)}; one case over every state."""
             metrics, failed = {}, []
             for state, (ref, test) in pairs.items():
                 # <phase>.<check>.<state>: scenes share state names
-                r = compare(ref, test, os.path.join(pdir, f"{cid.split('.', 2)[-1]}.{state}"))
+                r = compare(ref, test, os.path.join(pdir, f"{cid.split('.', 2)[-1]}.{state}"), band=bands.get(state),
+                            exclude=excludes.get(state))
                 metrics[state] = r['metrics']
                 if not r['ok']:
                     failed.append(f"{state}: {'; '.join(r['reasons'])}")
@@ -1031,7 +1176,7 @@ def check_s2r(args, res, reports, work, blender_info):
                   note='Goo Engine renders: ')
         cid = f'parity.s2r.{phase}.krom_vs_goo'
         if caps and set(caps) >= set(states) and set(goo) >= set(states):
-            judge(cid, {s: (goo[s], caps[s]) for s in states}, exact=kind == 'exact', note='Krom vs Goo Engine: ')
+            judge(cid, {s: (goo[s], caps[s]) for s in states}, exact=kind != 'measured', note='Krom vs Goo Engine: ')
         elif args.run:
             res.add(cid, 'fail', f'Krom captures {sorted(caps)}, Goo renders {sorted(goo)}, states {states}')
         else:
@@ -1058,6 +1203,63 @@ def known_stock_defect(side, phase, rep, step_name, source='run', detail=None):
             not (detail or '').startswith('not reached'):
         return f'{C12_TEXT}: {step_detail(rep, C12_STEP)}'
     return None
+
+
+D15_STEP = "lit-node materials culled as Goo's Backface Culling says (D15)"
+
+
+def check_d15(res, reports):
+    """D15 (SDK patch 0013, hooks.cull_modes), from the export: every lit-node
+    material culled as its Backface Culling setting says (off: both sides
+    everywhere; on: the camera culls back faces, the shadow maps draw both
+    sides), every stock material as stock Armory culls it
+    (fuzion_baseline.inspect_cull). Fuzion only: stock rejects Shader to RGB."""
+    for phase, rep in (reports.get('fuzion') or {}).items():
+        ok = step_ok(rep or {}, D15_STEP)
+        if ok is not None:
+            res.check(f'd15.fuzion.{phase}.cull_modes', ok, step_detail(rep, D15_STEP), step_detail(rep, D15_STEP))
+
+
+def read_max_lights(rep):
+    """(maxLights, maxLightsCluster, khafile rp_max_lights define or None) of
+    a clustered build, or None when the build has no clustered lighting."""
+    inc = os.path.join(rep.get('build_dir') or '', 'compiled', 'Shaders', 'compiled.inc')
+    if not os.path.isfile(inc):
+        return None
+    with open(inc, encoding='utf-8', errors='replace') as f:
+        text = f.read()
+    m = re.search(r'const int maxLights = (\d+);\s*const int maxLightsCluster = (\d+);', text)
+    if not m:
+        return None
+    define = None
+    khafile = os.path.join(os.path.dirname(rep['build_dir']), 'khafile.js')
+    if os.path.isfile(khafile):
+        with open(khafile, encoding='utf-8', errors='replace') as f:
+            d = re.search(r"addDefine\('rp_max_lights=(\d+)'\)", f.read())
+        define = int(d.group(1)) if d else None
+    return int(m.group(1)), int(m.group(2)), define
+
+
+def check_max_lights(res, reports):
+    """D13 (SDK patch 0012): a clustered project with lit-node materials
+    lights up to the render path's Max Lights without the shadow-map atlas
+    (compiled.inc for the shaders, the rp_max_lights define for Iron); a
+    Goo-free one keeps Armory's 4 (and stays byte-identical to stock, which
+    the identity checks show)."""
+    for phase, rep in (reports.get('fuzion') or {}).items():
+        rep = rep or {}
+        got = read_max_lights(rep)
+        want = rep.get('armory_max_lights')
+        if got is None or not want or want.get('shadowmap_atlas'):
+            continue
+        if lit_project(phase, rep):
+            n, k = want['max_lights'], min(want['max_lights_cluster'], want['max_lights'])
+            expect, why = (n, k, n), 'lit-node project: Max Lights without the atlas (D13)'
+        else:
+            expect, why = (4, 4, None), "Goo-free project: Armory's limit without the atlas, as stock"
+        res.check(f'd13.fuzion.{phase}.max_lights', got == expect,
+                  f'maxLights {got[0]}, per cluster {got[1]}, Iron define {got[2]} - {why}',
+                  f'maxLights {got[0]}, per cluster {got[1]}, Iron define {got[2]}; expected {expect} - {why}')
 
 
 def check_c15(res, reports):
@@ -1099,7 +1301,7 @@ def check_runtime(res, reports):
                     else:
                         res.check(cid, s['ok'], s.get('detail'), s.get('detail'))
             run = (rep or {}).get('run') or {}
-            if phase in PERF_PHASES:
+            if phase in PERF_PHASES or phase in PERF_CULL_PHASES:
                 continue  # reported below, with VSync off
             timings = run.get('frame_timings') or (run.get('probe') or {}).get('frame_timings')
             if timings:
@@ -1110,6 +1312,7 @@ def check_runtime(res, reports):
                          for side, t in sorted(sides.items()))
         res.add(f'perf.{phase}', 'info', desc + ' - vsync-limited, informational', data=sides)
     perf.update(check_perf_lights(res, reports))
+    perf.update(check_perf_cull(res, perf))
     check_gpu(res, reports)
     return perf
 
@@ -1120,7 +1323,7 @@ def check_perf_lights(res, reports):
     simulated. Informational: no pass mark is set for frame times in M0."""
     import gpu_info
     out = {}
-    for phase in PERF_PHASES:
+    for phase in PERF_PHASES + PERF_CULL_PHASES:
         sides = {}
         for side, by_phase in reports.items():
             rep = by_phase.get(phase) or {}
@@ -1145,6 +1348,31 @@ def check_perf_lights(res, reports):
                          for side, t in sorted(sides.items()))
         res.add(f'perf.{phase}', 'info', f'{desc}; VSync off; GPU, sampled while frames were timed: {gpus}', data=sides)
     return out
+
+
+def check_perf_cull(res, perf):
+    """D15 cost from the perf_cull_* frame times (Fuzion, real Krom runs):
+    camera two-sided = off - on; two-sided shadow maps = on - stockshadow.
+    Informational, like every frame time in Phase 3."""
+    t = {m: (perf.get(f'perf_cull_{m}') or {}).get('fuzion') for m in PERF_CULL_MODES}
+    if not all(t.values()):
+        return {}
+    mean = {m: t[m].get('mean_ms') for m in PERF_CULL_MODES}
+    p50 = {m: t[m].get('p50_ms') for m in PERF_CULL_MODES}
+    if None in mean.values() or None in p50.values():
+        return {}
+    cost = {'camera_two_sided_mean_ms': round(mean['off'] - mean['on'], 4),
+            'camera_two_sided_p50_ms': round(p50['off'] - p50['on'], 4),
+            'shadow_two_sided_mean_ms': round(mean['on'] - mean['stockshadow'], 4),
+            'shadow_two_sided_p50_ms': round(p50['on'] - p50['stockshadow'], 4)}
+    adapters = sorted({t[m].get('gpu_adapter') or '?' for m in PERF_CULL_MODES})
+    res.add('perf.d15_cost', 'info',
+            f"Backface Culling off vs on (camera draws back faces): {cost['camera_two_sided_mean_ms']:+.3f} ms mean, "
+            f"{cost['camera_two_sided_p50_ms']:+.3f} ms median; two-sided vs stock-culled shadow maps: "
+            f"{cost['shadow_two_sided_mean_ms']:+.3f} ms mean, {cost['shadow_two_sided_p50_ms']:+.3f} ms median "
+            f"(frame means {mean['off']:.3f} / {mean['on']:.3f} / {mean['stockshadow']:.3f} ms for off / on / "
+            f"stockshadow; GPU: {', '.join(adapters)})", data={'cost': cost, 'mean_ms': mean, 'p50_ms': p50})
+    return {'d15_cost': cost}
 
 
 def check_gpu(res, reports):
@@ -1646,6 +1874,8 @@ def main(argv=None):
     check_twirl_export(res, reports)
     perf = check_runtime(res, reports)
     check_c15(res, reports)
+    check_max_lights(res, reports)
+    check_d15(res, reports)
     check_c10_runtime(res, reports)
     check_iron_loader(args, res, reports, sides, out_root)
     parity = check_parity(args, res, reports, out_root, blender) or {}

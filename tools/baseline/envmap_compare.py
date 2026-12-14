@@ -6,14 +6,15 @@ spherical harmonics (`env_<world>_irradiance.*`) and the mip-mapped radiance
 filter (`env_<world>_radiance_<n>.hdr`, converted to JPEG by kraffiti; mips 8
 and 9 are kraffiti downscales of mip 7).
 
-cmft's radiance filter is not deterministic when OpenCL is on (Armory's
-default preference `cmft_use_opencl`): an OpenCL device takes (mip, face)
-tasks from the top mip down while CPU threads take them from the bottom up
-(cmft `cubemapfilter.cpp`, `RadianceFilterTaskList::getFromTop` and
-`getFromBottom`), so which device filters a given face depends on timing, and
-the two devices round differently. Two exports of the same world can then
-differ by a level or two in whole cube faces of the radiance maps
-(`docs/phase3/M1_RETEST_ANALYSIS.md` §9).
+Two exports of the same world on the same SDK were seen to differ by a level
+or two in whole cube faces of the radiance maps (M1 Windows retest). The
+suspected cause, not experimentally confirmed (`docs/phase3/M1_RETEST_ANALYSIS.md`
+§9.3, §9.7): with OpenCL on (Armory's default preference `cmft_use_opencl`)
+cmft's OpenCL device takes (mip, face) tasks from the top mip down while CPU
+threads take them from the bottom up (cmft `cubemapfilter.cpp`,
+`RadianceFilterTaskList::getFromTop` and `getFromBottom`), so which device
+filters a given face depends on timing, and the two devices round
+differently.
 
 `explain_radiance_difference` accepts such a difference only when all of
 these hold, and reports any that does not:

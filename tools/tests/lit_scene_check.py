@@ -44,6 +44,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'parity'))
 sys.path.insert(0, os.path.join(HERE, '..', 'baseline'))
 import parity_lib  # noqa: E402
 import references  # noqa: E402
+import shadow_maps  # noqa: E402
 from glsl_exec_check import find_object, ortho, perspective, resolve_includes, row_major  # noqa: E402
 
 
@@ -93,7 +94,7 @@ def set_uniform(prog, name, value):
     u.write(data[:want].tobytes())
 
 
-def render(build, scene_name, context, uniforms, width, height):
+def render(build, scene_name, context, uniforms, width, height, shadows=False, light_vps=None, stock=()):
     import moderngl
     shaders = os.path.join(build, 'compiled', 'Shaders')
     assets = os.path.join(build, 'compiled', 'Assets')
@@ -116,42 +117,14 @@ def render(build, scene_name, context, uniforms, width, height):
     except Exception as e:  # noqa: BLE001
         raise RuntimeError(f'no OpenGL 4.5 context: {e}')
     info = {k: ctx.info.get(k) for k in ('GL_RENDERER', 'GL_VERSION', 'GL_VENDOR')}
-    fbo = ctx.framebuffer(color_attachments=[ctx.renderbuffer((width, height), components=4, dtype='f4')],
-                          depth_attachment=ctx.depth_renderbuffer((width, height)))
-    fbo.use()
-    ctx.viewport = (0, 0, width, height)
-    ctx.enable(moderngl.DEPTH_TEST)
-    ctx.clear(1.0, 0.0, 1.0, 1.0)  # magenta: anything left uncovered shows up in the comparison
-    drawn = []
+    meshes = {}
 
-    def walk(objs):
-        for o in objs or []:
-            yield o
-            yield from walk(o.get('children'))
-
-    for obj in walk(scene['objects']):
-        if obj.get('type') != 'mesh_object' or not obj.get('material_refs'):
-            continue
-        mat = obj['material_refs'][0]
-        sdata = load_data(os.path.join(shaders, f'{mat}_data'))
-        con = next((c for c in sdata['shader_datas'][0]['contexts'] if c['name'] == context), None)
-        if con is None:
-            raise RuntimeError(f'material {mat} has no {context!r} context '
-                               f"({[c['name'] for c in sdata['shader_datas'][0]['contexts']]})")
-        vert = resolve_includes(os.path.join(shaders, con['vertex_shader'] + '.glsl'), [shaders])
-        frag = resolve_includes(os.path.join(shaders, con['fragment_shader'] + '.glsl'), [shaders])
-        prog = ctx.program(vertex_shader=vert, fragment_shader=frag)
-        mesh_file, mesh_name = obj['data_ref'].split('/')
-        mesh = load_data(os.path.join(assets, 'meshes', os.path.splitext(mesh_file)[0]))['mesh_datas'][0]
-        W = row_major(obj['transform']['values'])
-        for name, value in (('WVP', P @ V @ W), ('W', W), ('N', np.linalg.inv(W[:3, :3]).T), ('eye', eye),
-                            ('fzEyeLook', look), ('fzProj', P),
-                            ('posUnpack', mesh.get('scale_pos', 1.0)), ('texUnpack', mesh.get('scale_tex', 1.0))):
-            set_uniform(prog, name, value)
-        for name, value in uniforms.items():
-            set_uniform(prog, name, value)
-        if 'receiveShadow' in prog:
-            prog['receiveShadow'].value = True
+    def mesh_buffers(prog, obj):
+        """A vertex array of the object's exported mesh for `prog`."""
+        if obj['name'] not in meshes:
+            mesh_file, _mesh_name = obj['data_ref'].split('/')
+            meshes[obj['name']] = load_data(os.path.join(assets, 'meshes', os.path.splitext(mesh_file)[0]))['mesh_datas'][0]
+        mesh = meshes[obj['name']]
         content = []
         for va in mesh['vertex_arrays']:
             if va['attrib'] not in prog:
@@ -160,14 +133,84 @@ def render(build, scene_name, context, uniforms, width, height):
             data = np.maximum(np.asarray(va['values'], dtype=np.float64) / 32767.0, -1.0).astype(np.float32)
             content.append((ctx.buffer(data.tobytes()), f'{comps}f', va['attrib']))
         idx = np.asarray(mesh['index_arrays'][0]['values'], dtype=np.uint32)
-        vao = ctx.vertex_array(prog, content, index_buffer=ctx.buffer(idx.tobytes()), index_element_size=4)
+        return ctx.vertex_array(prog, content, index_buffer=ctx.buffer(idx.tobytes()), index_element_size=4)
+
+    shadow_textures, shadow_record, zero2d, zerocube = {}, None, None, None
+    defs = shadow_maps.defines(shaders)
+    if shadows and '_ShadowMap' in defs:
+        if '_ShadowMapAtlas' in defs:
+            raise RuntimeError('the shadow-map atlas is not modelled here (lit_s2r_atlas_* are checked in Krom)')
+        casters = shadow_maps.make_casters(ctx, shaders, assets, scene, load_data, mesh_buffers,
+                                           mesh_scale=lambda o: meshes[o['name']].get('scale_pos', 1.0))
+        shadow_textures, shadow_record = shadow_maps.build(ctx, shaders, assets, scene, uniforms, casters, defs,
+                                                           load_data, light_vps=light_vps)
+        shadow_record['casters'] = [{'object': c.obj['name'], 'material': c.material, 'cull_mode': c.cull_mode}
+                                    for c in casters]
+        zero2d, zerocube = shadow_maps.zero_shadow_textures(ctx)
+
+    fbo = ctx.framebuffer(color_attachments=[ctx.renderbuffer((width, height), components=4, dtype='f4')],
+                          depth_attachment=ctx.depth_renderbuffer((width, height)))
+    fbo.use()
+    ctx.viewport = (0, 0, width, height)
+    ctx.enable(moderngl.DEPTH_TEST)
+    ctx.depth_func = '<'
+    ctx.clear(1.0, 0.0, 1.0, 1.0)  # magenta: anything left uncovered shows up in the comparison
+    drawn, not_drawn = [], []
+
+    for obj in shadow_maps.walk(scene['objects']):
+        if obj.get('type') != 'mesh_object' or not obj.get('material_refs'):
+            continue
+        mat = obj['material_refs'][0]
+        if mat in stock:  # a shadow caster only; its pixels are left out of the comparison
+            not_drawn.append({'object': obj['name'], 'material': mat})
+            continue
+        sdata = load_data(os.path.join(shaders, f'{mat}_data'))
+        con = next((c for c in sdata['shader_datas'][0]['contexts'] if c['name'] == context), None)
+        if con is None:
+            raise RuntimeError(f'material {mat} has no {context!r} context '
+                               f"({[c['name'] for c in sdata['shader_datas'][0]['contexts']]})")
+        vert = resolve_includes(os.path.join(shaders, con['vertex_shader'] + '.glsl'), [shaders])
+        frag = resolve_includes(os.path.join(shaders, con['fragment_shader'] + '.glsl'), [shaders])
+        consts = {k: shadow_maps.compiled_const(shaders, k) for k in ('maxLights', 'maxLightsCluster')}
+        frag, units, free_unit = shadow_maps.assign_bindings(frag, consts)
+        vert, _vunits, _ = shadow_maps.assign_bindings(vert, consts, start=free_unit, shared=units)
+        prog = ctx.program(vertex_shader=vert, fragment_shader=frag)
+        vao = mesh_buffers(prog, obj)
+        mesh = meshes[obj['name']]
+        # Iron draws with worldUnpack: positions are exported divided by scale_pos
+        W = shadow_maps.world_unpack(row_major(obj['transform']['values']), mesh.get('scale_pos', 1.0))
+        for name, value in (('WVP', P @ V @ W), ('W', W), ('N', np.linalg.inv(W[:3, :3]).T), ('eye', eye),
+                            ('fzEyeLook', look), ('fzProj', P),
+                            ('posUnpack', mesh.get('scale_pos', 1.0)), ('texUnpack', mesh.get('scale_tex', 1.0))):
+            set_uniform(prog, name, value)
+        for name, value in uniforms.items():
+            set_uniform(prog, name, value)
+        if 'receiveShadow' in prog:
+            prog['receiveShadow'].value = True
+        bound = None
+        if zero2d is not None:
+            bound = shadow_maps.bind(shadow_textures, units, zero2d, zerocube)
+        fbo.use()
+        ctx.viewport = (0, 0, width, height)
+        cull_mode = shadow_maps.material_cull_mode(scene, mat, con)
+        shadow_maps.cull(ctx, cull_mode)
         vao.render(moderngl.TRIANGLES)
-        drawn.append({'object': obj['name'], 'material': mat, 'vertex_shader': con['vertex_shader'],
-                      'fragment_shader': con['fragment_shader'],
-                      'light_uniforms': sorted(n for n in uniforms if n in prog)})
+        ctx.disable(moderngl.CULL_FACE)
+        entry = {'object': obj['name'], 'material': mat, 'vertex_shader': con['vertex_shader'],
+                 'fragment_shader': con['fragment_shader'], 'cull_mode': cull_mode,
+                 'light_uniforms': sorted(n for n in uniforms if n in prog)}
+        if bound is not None:
+            entry['shadow_samplers'] = bound
+        drawn.append(entry)
     raw = np.frombuffer(fbo.read(components=4, dtype='f4'), dtype=np.float32).reshape(height, width, 4)
     linear = raw[::-1, :, :3].astype(np.float64)  # GL rows start at the bottom
-    return linear, {'gl': info, 'drawn': drawn}
+    unknown = sorted(set(stock) - {e['material'] for e in not_drawn})
+    if unknown:
+        raise RuntimeError(f'--stock-material names no material of a mesh object: {unknown}')
+    out = {'gl': info, 'drawn': drawn, 'not_drawn_stock': not_drawn}
+    if shadow_record is not None:
+        out['shadows'] = shadow_record
+    return linear, out
 
 
 def main(argv=None):
@@ -180,6 +223,13 @@ def main(argv=None):
     ap.add_argument('--width', type=int, default=512)
     ap.add_argument('--height', type=int, default=512)
     ap.add_argument('--out', required=True, help='output image (.ppm or .png), Standard view transform')
+    ap.add_argument('--shadows', action='store_true',
+                    help='draw the shadow maps Armory would (tools/tests/shadow_maps.py) and bind them')
+    ap.add_argument('--states-json', help="the probe's capture.ppm.states.json: each light's own matrix "
+                    'for the shadow maps (default: next to the headless report, if there)')
+    ap.add_argument('--stock-material', action='append', default=[], metavar='NAME',
+                    help='a stock Armory material in the scene (mixed scenes, D15): its objects cast shadows '
+                         'but are not drawn (the comparison leaves their pixels out); repeatable')
     args = ap.parse_args(argv)
     try:
         import moderngl  # noqa: F401
@@ -188,8 +238,16 @@ def main(argv=None):
         return 3
     with open(args.headless_report, encoding='utf-8') as f:
         uniforms = snapshot_for(json.load(f), args.state)
+    states_json = args.states_json or os.path.join(os.path.dirname(args.headless_report), 'capture.ppm.states.json')
+    light_vps = {}
+    if args.shadows and os.path.isfile(states_json):
+        with open(states_json, encoding='utf-8') as f:
+            recs = json.load(f).get('states') or []
+        rec = next((r for r in recs if r.get('name') == args.state), recs[0] if recs and args.state is None else None)
+        light_vps = shadow_maps.light_vps_from_state(rec)
     try:
-        linear, info = render(args.build, args.scene, args.context, uniforms, args.width, args.height)
+        linear, info = render(args.build, args.scene, args.context, uniforms, args.width, args.height,
+                              shadows=args.shadows, light_vps=light_vps, stock=tuple(args.stock_material))
     except RuntimeError as e:
         if str(e).startswith('no OpenGL'):
             print(json.dumps({'skipped': str(e)}))
@@ -198,6 +256,7 @@ def main(argv=None):
     img = np.rint(references.srgb_encode(linear) * 255.0).astype(np.uint8)
     parity_lib.write_image(args.out, img)
     info.update({'image': os.path.abspath(args.out), 'state': args.state, 'context': args.context,
+                 'shadow_maps': bool(args.shadows),
                  'uniforms': uniforms, 'linear_max': float(linear.max())})
     with open(args.out + '.json', 'w', encoding='utf-8') as f:
         json.dump(info, f, indent=2)

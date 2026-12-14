@@ -1,0 +1,141 @@
+{
+ "coarse_sun_texel": 0.537,
+ "scenes": {
+  "lit_s2r_shadows_forward": {
+   "authored": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0247,
+    "pixels_over_threshold_pct": 0.0149,
+    "band_pixels_over_threshold_pct": 0.3455,
+    "excluded_pixels": 94014
+   },
+   "point_moved": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0263,
+    "pixels_over_threshold_pct": 0.0287,
+    "band_pixels_over_threshold_pct": 0.5091,
+    "excluded_pixels": 94014
+   },
+   "spot_moved": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0231,
+    "pixels_over_threshold_pct": 0.015,
+    "band_pixels_over_threshold_pct": 0.2468,
+    "excluded_pixels": 94014
+   },
+   "point2_recoloured": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0239,
+    "pixels_over_threshold_pct": 0.0149,
+    "band_pixels_over_threshold_pct": 0.3455,
+    "excluded_pixels": 94014
+   }
+  },
+  "lit_s2r_shadowspot_forward": {
+   "authored": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0258,
+    "pixels_over_threshold_pct": 0.0181,
+    "band_pixels_over_threshold_pct": 1.2279,
+    "excluded_pixels": 94014
+   },
+   "spot_moved_a": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.021,
+    "pixels_over_threshold_pct": 0.0144,
+    "band_pixels_over_threshold_pct": 1.5967,
+    "excluded_pixels": 94014
+   },
+   "spot_turned": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0189,
+    "pixels_over_threshold_pct": 0.0162,
+    "band_pixels_over_threshold_pct": 0.0525,
+    "excluded_pixels": 94014
+   },
+   "spot_recoloured": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0242,
+    "pixels_over_threshold_pct": 0.0168,
+    "band_pixels_over_threshold_pct": 0.4265,
+    "excluded_pixels": 94014
+   }
+  },
+  "lit_s2r_shadowpoint_deferred": {
+   "authored": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0167,
+    "pixels_over_threshold_pct": 0.0112,
+    "band_pixels_over_threshold_pct": 2.7525,
+    "excluded_pixels": 0
+   },
+   "point_moved_a": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0178,
+    "pixels_over_threshold_pct": 0.0155,
+    "band_pixels_over_threshold_pct": 3.4274,
+    "excluded_pixels": 0
+   },
+   "point_moved_b": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0154,
+    "pixels_over_threshold_pct": 0.0162,
+    "band_pixels_over_threshold_pct": 1.9274,
+    "excluded_pixels": 0
+   },
+   "point_moved_c": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0159,
+    "pixels_over_threshold_pct": 0.0104,
+    "band_pixels_over_threshold_pct": 2.9031,
+    "excluded_pixels": 0
+   }
+  },
+  "lit_s2r_atlas_deferred": {
+   "authored": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0247,
+    "pixels_over_threshold_pct": 0.0149,
+    "band_pixels_over_threshold_pct": 0.3455,
+    "excluded_pixels": 94014
+   },
+   "point_moved": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0263,
+    "pixels_over_threshold_pct": 0.0287,
+    "band_pixels_over_threshold_pct": 0.5091,
+    "excluded_pixels": 94014
+   },
+   "spot_moved": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0231,
+    "pixels_over_threshold_pct": 0.015,
+    "band_pixels_over_threshold_pct": 0.2468,
+    "excluded_pixels": 94014
+   },
+   "point2_recoloured": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0239,
+    "pixels_over_threshold_pct": 0.0149,
+    "band_pixels_over_threshold_pct": 0.3455,
+    "excluded_pixels": 94014
+   }
+  }
+ }
+}

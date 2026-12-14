@@ -1,0 +1,168 @@
+{
+ "coarse_sun_texel": null,
+ "scenes": {
+  "lit_s2r_shadows_forward": {
+   "authored": {
+    "ok": false,
+    "reasons": [
+     "8.8968% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.5258,
+    "pixels_over_threshold_pct": 8.8968,
+    "band_pixels_over_threshold_pct": 4.224,
+    "excluded_pixels": 0
+   },
+   "point_moved": {
+    "ok": false,
+    "reasons": [
+     "8.9127% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.5067,
+    "pixels_over_threshold_pct": 8.9127,
+    "band_pixels_over_threshold_pct": 4.7954,
+    "excluded_pixels": 0
+   },
+   "spot_moved": {
+    "ok": false,
+    "reasons": [
+     "9.7848% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.6149,
+    "pixels_over_threshold_pct": 9.7848,
+    "band_pixels_over_threshold_pct": 8.4155,
+    "excluded_pixels": 0
+   },
+   "point2_recoloured": {
+    "ok": false,
+    "reasons": [
+     "7.8213% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.4436,
+    "pixels_over_threshold_pct": 7.8213,
+    "band_pixels_over_threshold_pct": 2.4733,
+    "excluded_pixels": 0
+   }
+  },
+  "lit_s2r_shadowspot_forward": {
+   "authored": {
+    "ok": false,
+    "reasons": [
+     "1.3022% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)",
+     "17.5993% of the shadow-edge band over dE_OK 10.0 (limit 10.0%)"
+    ],
+    "delta_e_ok_mean": 0.4361,
+    "pixels_over_threshold_pct": 1.3022,
+    "band_pixels_over_threshold_pct": 17.5993,
+    "excluded_pixels": 0
+   },
+   "spot_moved_a": {
+    "ok": false,
+    "reasons": [
+     "1.8619% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.6924,
+    "pixels_over_threshold_pct": 1.8619,
+    "band_pixels_over_threshold_pct": 9.6899,
+    "excluded_pixels": 0
+   },
+   "spot_turned": {
+    "ok": false,
+    "reasons": [
+     "1.3154% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)",
+     "17.0703% of the shadow-edge band over dE_OK 10.0 (limit 10.0%)"
+    ],
+    "delta_e_ok_mean": 0.49,
+    "pixels_over_threshold_pct": 1.3154,
+    "band_pixels_over_threshold_pct": 17.0703,
+    "excluded_pixels": 0
+   },
+   "spot_recoloured": {
+    "ok": false,
+    "reasons": [
+     "1.3017% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)",
+     "17.2902% of the shadow-edge band over dE_OK 10.0 (limit 10.0%)"
+    ],
+    "delta_e_ok_mean": 0.4458,
+    "pixels_over_threshold_pct": 1.3017,
+    "band_pixels_over_threshold_pct": 17.2902,
+    "excluded_pixels": 0
+   }
+  },
+  "lit_s2r_shadowpoint_deferred": {
+   "authored": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0167,
+    "pixels_over_threshold_pct": 0.0112,
+    "band_pixels_over_threshold_pct": 2.7525,
+    "excluded_pixels": 0
+   },
+   "point_moved_a": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0178,
+    "pixels_over_threshold_pct": 0.0155,
+    "band_pixels_over_threshold_pct": 3.4274,
+    "excluded_pixels": 0
+   },
+   "point_moved_b": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0154,
+    "pixels_over_threshold_pct": 0.0162,
+    "band_pixels_over_threshold_pct": 1.9274,
+    "excluded_pixels": 0
+   },
+   "point_moved_c": {
+    "ok": true,
+    "reasons": [],
+    "delta_e_ok_mean": 0.0159,
+    "pixels_over_threshold_pct": 0.0104,
+    "band_pixels_over_threshold_pct": 2.9031,
+    "excluded_pixels": 0
+   }
+  },
+  "lit_s2r_atlas_deferred": {
+   "authored": {
+    "ok": false,
+    "reasons": [
+     "8.8968% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.5258,
+    "pixels_over_threshold_pct": 8.8968,
+    "band_pixels_over_threshold_pct": 4.224,
+    "excluded_pixels": 0
+   },
+   "point_moved": {
+    "ok": false,
+    "reasons": [
+     "8.9127% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.5067,
+    "pixels_over_threshold_pct": 8.9127,
+    "band_pixels_over_threshold_pct": 4.7954,
+    "excluded_pixels": 0
+   },
+   "spot_moved": {
+    "ok": false,
+    "reasons": [
+     "9.7848% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.6149,
+    "pixels_over_threshold_pct": 9.7848,
+    "band_pixels_over_threshold_pct": 8.4155,
+    "excluded_pixels": 0
+   },
+   "point2_recoloured": {
+    "ok": false,
+    "reasons": [
+     "7.8213% of pixels outside the shadow-edge band over dE_OK 2.0 (limit 1.0%)"
+    ],
+    "delta_e_ok_mean": 0.4436,
+    "pixels_over_threshold_pct": 7.8213,
+    "band_pixels_over_threshold_pct": 2.4733,
+    "excluded_pixels": 0
+   }
+  }
+ }
+}

@@ -306,7 +306,10 @@ gives exactly Pillow's pixels on these files, and your numbers:
   - the irradiance `env_World_irradiance.json`, byte for byte. cmft
     computes it with a separate filter that runs on the CPU only.
 
-### 9.3 Cause: cmft splits the radiance filter between the GPU and CPU threads
+### 9.3 Suspected cause: cmft splits the radiance filter between the GPU and CPU threads
+
+**Status after the M1 final run: suspected, not experimentally confirmed**
+(§9.7).
 
 Armory's `write_probes.py` makes the radiance mips with cmft:
 `--filter radiance --useOpenCL true --numCpuProcessingThreads <physical cores>`.
@@ -329,7 +332,7 @@ with different floating-point arithmetic, so a face filtered on the other
 device comes out slightly different. After conversion to 8 bits, that is a
 level or two in some pixels.
 
-This explains everything in §9.2:
+This would explain everything in §9.2:
 
 1. The differences are confined to one cube face per file.
 2. They are at most 2 levels.
@@ -358,7 +361,8 @@ It is not Fuzion code:
 **Verified and inferred.**
 
 - The task split is read from cmft's source.
-- That it happened on your machine is inferred from the pattern above.
+- That it happened on your machine was inferred from the pattern above. The
+  repeat experiment (§9.7) did not reproduce it.
   `tools/baseline/envmap_repeat.py` (§9.6) checks it directly. It reruns
   cmft and kraffiti several times on the same input, with OpenCL on and
   off, and logs which device filtered each face.
@@ -479,5 +483,43 @@ was reproduced byte for byte by one of its runs, and how large the `.hdr`
 differences are (pixels, largest relative difference, region). If the
 measured jitter exceeds 2 levels or a mean of 0.1, I will report it and
 propose new bounds from the measurement, not widen them silently.
+
+### 9.7 Result of the repeat experiment (M1 final run)
+
+`envmap_repeat.py` ran on your machine with `FuzionSDK-m1b` and the
+retest's `gameplay_forward` export (archived in
+`docs/phase3/test-results/goo-4.4.3-windows-m1c/envmap-repeat/`):
+
+| Measured | Result |
+|---|---|
+| cmft `.hdr`, 6 runs with OpenCL on (RTX 5070 found) | identical in every mip |
+| cmft `.hdr`, 6 runs with OpenCL off | identical, and identical to the OpenCL runs |
+| mip-0 faces per OpenCL run (GPU, CPU) | (0, 6) in all 6 runs |
+| kraffiti, the same `.hdr` converted 5 times | identical |
+| stock export's radiance JPEGs | reproduced by every run |
+| Fuzion export's mip 0 (the odd file) | not reproduced by any run |
+| cmft threads | 24 (Armory's fallback: `wmic` is not installed, so the logical count is used, as in the suite) |
+
+What this shows:
+
+- JPEG encoding is ruled out: kraffiti is deterministic, and a run's JPEG
+  always followed its `.hdr`.
+- cmft is deterministic when the CPU threads filter every face.
+- The GPU/CPU split could not be observed. In these runs the CPU threads
+  (24 of them, on 0.4 s of work) took all of mip 0 before the GPU took any
+  face. During an export, Blender and other processes share the CPU, which
+  could leave a face to the GPU. That is plausible, but **not
+  experimentally confirmed**. The odd file shows that something other than
+  these 12 runs' conditions produced it.
+
+Decision (yours, 13 December 2026): document the cause as suspected, and
+keep the comparison and its regression tests as they are. The
+preconditions do not depend on the cause. The comparison accepts a
+difference only with the same generator, inputs and JPEG coding, within
+2 levels and a mean of 0.1. In the M1 final run every radiance map was
+byte-identical, so the tolerance was not used.
+
+To confirm the cause later, the tool would need to run while the CPU is
+loaded, for example during an export. This is not scheduled.
 
 Provenance: original Fuzion analysis; see docs/PROVENANCE.md.

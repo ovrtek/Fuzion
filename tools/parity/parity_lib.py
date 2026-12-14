@@ -241,24 +241,52 @@ def ssim(a, b, data_range=1.0):
     return float(np.mean(num / den))
 
 
-def compare(ref, test, threshold=2.0):
-    """Compares two uint8 RGB images of the same size. Returns (metrics, delta_e)."""
+def _region_metrics(de, same, threshold, where):
+    d = de[where]
+    if d.size == 0:
+        return {'pixels': 0, 'delta_e_ok_mean': 0.0, 'delta_e_ok_p95': 0.0, 'delta_e_ok_max': 0.0,
+                'threshold': threshold, 'pixels_over_threshold_pct': 0.0, 'identical_pixels_pct': 100.0}
+    return {'pixels': int(d.size),
+            'delta_e_ok_mean': round(float(d.mean()), 4),
+            'delta_e_ok_p95': round(float(np.percentile(d, 95)), 4),
+            'delta_e_ok_max': round(float(d.max()), 4),
+            'threshold': threshold,
+            'pixels_over_threshold_pct': round(float((d > threshold).mean() * 100.0), 4),
+            'identical_pixels_pct': round(float(same[where].mean() * 100.0), 4)}
+
+
+def compare(ref, test, threshold=2.0, band=None, band_threshold=None, exclude=None):
+    """Compares two uint8 RGB images of the same size. Returns (metrics, delta_e).
+
+    With `band` (a boolean mask, e.g. pixels near shadow edges), the main
+    metrics cover only the pixels outside it (SSIM still covers the whole
+    image) and metrics['band'] the pixels inside, at `band_threshold`.
+    With `exclude` (a boolean mask, e.g. objects with another engine's own
+    shading), those pixels count nowhere: not in either region and not in
+    SSIM (the test image takes the reference's pixels there for it); their
+    number is metrics['excluded_pixels']."""
     if ref.shape != test.shape:
         raise ValueError(f'image sizes differ: reference {ref.shape[1]}x{ref.shape[0]}, '
                          f'test {test.shape[1]}x{test.shape[0]}')
+    keep = np.ones(ref.shape[:2], dtype=bool)
+    if exclude is not None:
+        exclude = np.asarray(exclude, dtype=bool)
+        keep = ~exclude
+        test = np.where(exclude[..., None], ref, test)
     la, lb = srgb8_to_oklab(ref), srgb8_to_oklab(test)
     de = np.linalg.norm(la - lb, axis=2) * 100.0
-    metrics = {
-        'width': int(ref.shape[1]),
-        'height': int(ref.shape[0]),
-        'delta_e_ok_mean': round(float(de.mean()), 4),
-        'delta_e_ok_p95': round(float(np.percentile(de, 95)), 4),
-        'delta_e_ok_max': round(float(de.max()), 4),
-        'threshold': threshold,
-        'pixels_over_threshold_pct': round(float((de > threshold).mean() * 100.0), 4),
-        'ssim_lightness': round(ssim(la[:, :, 0], lb[:, :, 0]), 5),
-        'identical_pixels_pct': round(float(np.all(ref == test, axis=2).mean() * 100.0), 4),
-    }
+    same = np.all(ref == test, axis=2)
+    outside = np.ones(de.shape, dtype=bool) if band is None else ~np.asarray(band, dtype=bool)
+    metrics = {'width': int(ref.shape[1]), 'height': int(ref.shape[0])}
+    region = _region_metrics(de, same, threshold, outside & keep)
+    metrics.update({k: v for k, v in region.items() if k != 'pixels'})
+    metrics['ssim_lightness'] = round(ssim(la[:, :, 0], lb[:, :, 0]), 5)
+    if exclude is not None:
+        metrics['excluded_pixels'] = int(exclude.sum())
+    if band is not None:
+        metrics['outside_band_pixels'] = region['pixels']
+        metrics['band'] = _region_metrics(de, same, threshold if band_threshold is None else band_threshold,
+                                          ~outside & keep)
     return metrics, de
 
 
@@ -271,34 +299,48 @@ def heatmap(de, scale=20.0):
     return (np.stack([r, g, b], axis=2) * 255.0 + 0.5).astype(np.uint8)
 
 
-def evaluate(metrics, max_mean=1.0, max_over_pct=1.0, min_ssim=None):
+def evaluate(metrics, max_mean=1.0, max_over_pct=1.0, min_ssim=None, band_max_over_pct=None):
     """Applies pass criteria; returns (ok, reasons)."""
     reasons = []
+    where = ' outside the shadow-edge band' if 'band' in metrics else ''
     if metrics['delta_e_ok_mean'] > max_mean:
-        reasons.append(f"mean dE_OK {metrics['delta_e_ok_mean']} > {max_mean}")
+        reasons.append(f"mean dE_OK {metrics['delta_e_ok_mean']}{where} > {max_mean}")
     if metrics['pixels_over_threshold_pct'] > max_over_pct:
-        reasons.append(f"{metrics['pixels_over_threshold_pct']}% of pixels over dE_OK {metrics['threshold']} "
+        reasons.append(f"{metrics['pixels_over_threshold_pct']}% of pixels{where} over dE_OK {metrics['threshold']} "
                        f"(limit {max_over_pct}%)")
     if min_ssim is not None and not (metrics['ssim_lightness'] >= min_ssim):
         reasons.append(f"SSIM {metrics['ssim_lightness']} < {min_ssim}")
+    band = metrics.get('band')
+    if band is not None and band_max_over_pct is not None and band['pixels_over_threshold_pct'] > band_max_over_pct:
+        reasons.append(f"{band['pixels_over_threshold_pct']}% of the shadow-edge band over dE_OK {band['threshold']} "
+                       f"(limit {band_max_over_pct}%)")
     return not reasons, reasons
 
 
 def compare_files(ref_path, test_path, out_prefix=None, threshold=2.0, max_mean=1.0, max_over_pct=1.0,
-                  min_ssim=None):
+                  min_ssim=None, band=None, band_threshold=None, band_max_over_pct=None, exclude=None):
     ref, test = read_image(ref_path), read_image(test_path)
-    metrics, de = compare(ref, test, threshold)
-    ok, reasons = evaluate(metrics, max_mean, max_over_pct, min_ssim)
+    metrics, de = compare(ref, test, threshold, band=band, band_threshold=band_threshold, exclude=exclude)
+    ok, reasons = evaluate(metrics, max_mean, max_over_pct, min_ssim, band_max_over_pct)
     result = {'reference': ref_path, 'test': test_path, 'ok': ok, 'reasons': reasons, 'metrics': metrics,
               'criteria': {'max_mean_delta_e_ok': max_mean, 'max_pixels_over_threshold_pct': max_over_pct,
                            'min_ssim_lightness': min_ssim}}
+    if band is not None:
+        result['criteria'].update({'band_threshold_delta_e_ok': band_threshold,
+                                   'band_max_pixels_over_threshold_pct': band_max_over_pct})
     if out_prefix:
         os.makedirs(os.path.dirname(os.path.abspath(out_prefix)), exist_ok=True)
-        write_png(out_prefix + '.diff.png', heatmap(de))
+        heat = heatmap(de)
+        if band is not None:  # the shadow-edge band, tinted blue in the heat map
+            b = np.asarray(band, dtype=bool)
+            heat[b] = (heat[b] // 2 + np.array([0, 0, 110], dtype=np.uint8)).astype(np.uint8)
+        if exclude is not None:  # pixels left out of the comparison, dark green
+            heat[np.asarray(exclude, dtype=bool)] = (0, 70, 0)
+        write_png(out_prefix + '.diff.png', heat)
         result['diff_image'] = out_prefix + '.diff.png'
         if ref.shape == test.shape:
             # reference | test | heat map, so the folder alone shows what differs
-            write_png(out_prefix + '.sbs.png', np.concatenate([ref, test, heatmap(de)], axis=1))
+            write_png(out_prefix + '.sbs.png', np.concatenate([ref, test, heat], axis=1))
             result['side_by_side_image'] = out_prefix + '.sbs.png'
         with open(out_prefix + '.json', 'w', encoding='utf-8') as f:
             json.dump(result, f, indent=2)

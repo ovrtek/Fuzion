@@ -751,6 +751,7 @@ class FuzionProbe extends iron.Trait {
 				strength: l.data.raw.strength, authored_strength: (authored.get(name): Dynamic).strength});
 		}
 		r.lights = lights;
+		r.light_matrices = lightMatrices();
 		var acts: Dynamic = {};
 		var actSpec: Dynamic = st.actions;
 		if (actSpec != null) for (name in Reflect.fields(actSpec)) {
@@ -760,6 +761,23 @@ class FuzionProbe extends iron.Trait {
 		}
 		r.actions = acts;
 		return r;
+	}
+
+	// Every light's own view-projection matrix as Iron built it for this
+	// frame (the matrix its shadow map is drawn with), in Scene.active.lights
+	// order, column by column as Kha uploads a matrix. Shadow uniforms that
+	// read RenderPath.active.light hold whichever light was drawn last, so a
+	// test that redraws the shadow maps needs each light's matrix from here.
+	function lightMatrices(): Array<Dynamic> {
+		var out: Array<Dynamic> = [];
+		for (l in Scene.active.lights) {
+			var m = l.VP;
+			out.push({name: l.name, type: l.data.raw.type, visible: l.visible, cast_shadow: l.data.raw.cast_shadow,
+				near: l.data.raw.near_plane, far: l.data.raw.far_plane,
+				vp: [m._00, m._01, m._02, m._03, m._10, m._11, m._12, m._13,
+					m._20, m._21, m._22, m._23, m._30, m._31, m._32, m._33]});
+		}
+		return out;
 	}
 
 	function boneReport(o: Object, boneName: String): Dynamic {

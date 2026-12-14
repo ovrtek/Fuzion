@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Declare Goo shadow values for extension lights (Fuzion M2)
+
+Phase 3 M2 lights lit-node materials' shadows with Goo Engine's shadow
+bias (docs/phase3/PHASE3_PLAN.md, section 9.3). The Fuzion exporter
+writes two more optional fields into each light's data, for projects
+with lit-node materials only:
+
+- fz_shadow_bias: Goo's bias in world units, 0.05 * the light's Bias;
+- fz_shadow_near: Goo's shadow clip start, the lower clamp of a point
+  or spot light's biased distance.
+
+This patch declares them in TLightData, next to patch 0007's fields.
+Projects without lit-node materials export neither field, so their
+data and their compiled game are unchanged.
+---
+ armory/Sources/iron/data/SceneFormat.hx | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/armory/Sources/iron/data/SceneFormat.hx b/armory/Sources/iron/data/SceneFormat.hx
+index 0d39c88..abc82a8 100644
+--- a/armory/Sources/iron/data/SceneFormat.hx
++++ b/armory/Sources/iron/data/SceneFormat.hx
+@@ -141,6 +141,8 @@ typedef TLightData = {
+ 	@:optional public var fz_infl: Null<FastFloat>; // Influence radius squared per unit of max(color) * strength
+ 	@:optional public var fz_cutoff: Null<FastFloat>; // Custom influence distance
+ 	@:optional public var fz_spot_blend: Null<FastFloat>;
++	@:optional public var fz_shadow_bias: Null<FastFloat>; // Goo shadow bias, world units (0.05 * Bias)
++	@:optional public var fz_shadow_near: Null<FastFloat>; // Goo shadow clip start
+ }
+ 
+ #if js
