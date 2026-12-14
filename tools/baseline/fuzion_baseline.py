@@ -53,6 +53,10 @@ Phases:
                        shift) and both C18 settings on: still identical to stock
     identity_toon_<R>  a Goo-free scene with Toon BSDF materials (D18): Fuzion
                        leaves them to stock Armory, so identical to stock
+    identity_transparent_<R>  a Goo-free scene with Film > Transparent and
+                       Armory's default probes (Irradiance and Radiance on):
+                       identical to stock, and stock defect C23 as documented
+                       (the world names a radiance map nobody writes)
     lit_s2r_ortho*_<R> C18 (SDK patch 0014): orthographic clip range and lens
                        shift (build_s2r_scene, C18_SCENES and C18_SHADOW_SCENES);
                        lit_s2r_orthoworld_<R> measures stock defect C20 (the
@@ -86,7 +90,7 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent')
 PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cull_scene)
 PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')  # C20 frame times (build_perf_world_scene)
@@ -1297,6 +1301,12 @@ def build_identity_scene(lights, renderer):
             o = cube(spec['object'], scene, 1.0, spec['loc'])
             o.data.materials.append(toon_material(spec['material'], spec['color'], spec['component'], spec['size'],
                                                   spec['smooth'], spec.get('mix')))
+    if lights == 'transparent':
+        # C23 (stock defect): Film > Transparent makes Armory treat the world as
+        # one colour (_EnvCol), write its irradiance only, and still name a
+        # radiance map in the scene; Iron waits for that file for ever
+        add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
+        scene.render.film_transparent = True
     if lights == 'ortho':
         # C18: an orthographic camera with a clip range and a lens shift whose
         # stock export is wrong, and both C18 settings on. The project has no
@@ -1316,6 +1326,9 @@ def build_identity_scene(lights, renderer):
     if lights == 'atlas':
         rpdat.rp_shadowmap_atlas = True
     apply_probe_option(rpdat)
+    if lights == 'transparent':
+        REPORT['c23'] = {'scene': 'identity_transparent', 'film_transparent': True, 'workaround': False,
+                         'irradiance': bool(rpdat.arm_irradiance), 'radiance': bool(rpdat.arm_radiance)}
     REPORT['identity'] = {'lights': lights, 'renderer': rpdat.rp_renderer,
                           'shadowmap_atlas': getattr(rpdat, 'rp_shadowmap_atlas', None),
                           'light_objects': [o.name for o in scene.objects if o.type == 'LIGHT']}
@@ -2532,6 +2545,14 @@ def build_s2r_scene(lights, renderer):
         c18_record['c20']['post'] = {'effect': 'vignette', 'strength': rpdat.arm_vignette_strength,
                                      'compositor_nodes': bool(rpdat.rp_compositornodes),
                                      'render_to_texture': bool(rpdat.rp_render_to_texture)}
+    if c18 and c18.get('transparent'):
+        # Stock defect C23: with Film > Transparent Armory writes no radiance
+        # map but names one, and the game never starts. Radiance off avoids it
+        # and changes nothing else here: such a world (_EnvCol) gets no _Rad
+        # define, so no shader samples a radiance map (checked: c23.*)
+        rpdat.arm_radiance = False
+        REPORT['c23'] = {'scene': lights, 'film_transparent': True, 'workaround': True,
+                         'irradiance': bool(rpdat.arm_irradiance), 'radiance': bool(rpdat.arm_radiance)}
     shadow_settings = None
     if shadowed:
         rpdat.rp_shadows = True
@@ -2947,6 +2968,50 @@ def inspect_c18(build_dir, scene_name):
     REPORT['c18']['notes'] = [n for n in REPORT.get('fuzion_notes', []) if re.search(r'\(C18[; ]', n)]
     step('C18 cameras exported', True, json.dumps(REPORT['c18']['exported'], default=list))
     inspect_c20(build_dir, data)
+
+
+def compiled_defines(build_dir):
+    """The #define names of compiled/Shaders/compiled.inc (any line ending)."""
+    path = os.path.join(build_dir, 'compiled', 'Shaders', 'compiled.inc')
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding='utf-8', errors='replace') as f:
+        return [line.split()[1] for line in f.read().splitlines() if line.startswith('#define ') and len(line.split()) > 1]
+
+
+def inspect_c23(build_dir, scene_name):
+    """C23: what the exported world's probe names (irradiance, radiance) and
+    whether those files exist; whether the world shader draws the background
+    colour (Armory's _EnvCol path) and whether any shader may sample a
+    radiance map (the _Rad define)."""
+    assets = os.path.join(build_dir, 'compiled', 'Assets')
+    rec = REPORT['c23']
+    path = next((os.path.join(assets, scene_name + e) for e in ('.json', '.arm')
+                 if os.path.isfile(os.path.join(assets, scene_name + e))), None)
+    if path is None:
+        rec['exported'] = None
+        return
+    data = load_scene_data(path)
+    world = next(iter(data.get('world_datas') or []), None) or {}
+    probe = world.get('probe') or {}
+    envmaps = os.path.join(assets, 'envmaps')
+
+    def exists(name):
+        return None if not name else any(os.path.isfile(os.path.join(envmaps, name + e)) for e in
+                                         (('',) if os.path.splitext(name)[1] in ('.hdr', '.jpg', '.png')
+                                          else ('', '.json', '.arm')))
+    frag = os.path.join(build_dir, 'compiled', 'Shaders', f"World_{data.get('world_ref')}.frag.glsl")
+    text = ''
+    if os.path.isfile(frag):
+        with open(frag, encoding='utf-8', errors='replace') as f:
+            text = f.read()
+    defines = compiled_defines(build_dir) or []
+    rec['exported'] = {'world': world.get('name'), 'probe_irradiance': probe.get('irradiance'),
+                       'probe_radiance': probe.get('radiance'), 'radiance_mipmaps': probe.get('radiance_mipmaps'),
+                       'irradiance_exists': exists(probe.get('irradiance')),
+                       'radiance_exists': exists(probe.get('radiance')),
+                       'world_shader_background_colour': 'fragColor.rgb = backgroundCol;' in text,
+                       'rad_define': '_Rad' in defines, 'irr_define': '_Irr' in defines}
 
 
 C20_SUFFIX = '_fz_ortho'
@@ -3835,6 +3900,8 @@ def main():
                 inspect_s2r(build_dir)
             if REPORT.get('c18') is not None:
                 inspect_c18(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
+            if REPORT.get('c23') is not None:
+                inspect_c23(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
             if ARGS.phase in ('identity_toon_forward', 'identity_toon_deferred', 'lit_s2r_toon_forward',
                               'lit_s2r_toon_deferred'):
                 inspect_toon(build_dir)

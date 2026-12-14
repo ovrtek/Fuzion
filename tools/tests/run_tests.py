@@ -92,7 +92,7 @@ PERF_CULL_PHASES = tuple(f'perf_cull_{m}' for m in PERF_CULL_MODES)
 PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')
 PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS for r in ('forward', 'deferred')
                           for m in ('off', 'on'))
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
 # unshadowed light sets, the Diffuse/Emission mixes and (from M2) the shadowed
@@ -150,6 +150,11 @@ C20_SHADOW_PHASES = tuple(f'lit_s2r_orthofillshadow_{r}' for r in ('forward', 'd
 # BSDF material on Armory's own path and its Diffuse twin, out of view) it is
 # shaded as Goo shades it, a Diffuse BSDF.
 TOON_IDENTITY_PHASES = tuple(f'identity_toon_{r}' for r in ('forward', 'deferred'))
+# Stock defect C23: Film > Transparent with Armory's default probes. The
+# Goo-free identity scene keeps Radiance on and documents the defect; the C20
+# transparent scenes turn Radiance off (fuzion_baseline.build_s2r_scene)
+C23_PHASES = tuple(f'identity_transparent_{r}' for r in ('forward', 'deferred'))
+C23_WORKAROUND_PHASES = tuple(f'lit_s2r_orthofilltransparent_{r}' for r in ('forward', 'deferred'))
 # fuzion_baseline toon_cache_check: (shader, written) after each export into
 # one build folder with the cache on; 'control' disables patch 0015's
 # signature hook, so the stale stock shader must be kept there
@@ -478,8 +483,97 @@ def check_exports(res, reports):
                 name = 'exported data complete (every referenced file exists)'
                 complete = step_ok(rep, name)
                 if complete is not None:
-                    res.check(f'export.{side}.{phase}.references_complete', complete,
-                              step_detail(rep, name), step_detail(rep, name))
+                    c23 = c23_missing_only(rep) if complete is False and phase in C23_PHASES else None
+                    if c23:
+                        res.add(f'export.{side}.{phase}.references_complete', 'pass', c23)
+                    else:
+                        res.check(f'export.{side}.{phase}.references_complete', complete,
+                                  step_detail(rep, name), step_detail(rep, name))
+
+
+def c23_missing_only(rep):
+    """In the C23 scene: a text when the one missing reference is the radiance
+    map the exported world's probe names (stock defect C23), else None."""
+    missing = (rep.get('export_references') or {}).get('missing') or []
+    exported = (rep.get('c23') or {}).get('exported') or {}
+    radiance = exported.get('probe_radiance')
+    if not radiance or exported.get('radiance_exists') or len(missing) != 1:
+        return None
+    target = missing[0].rsplit(': ', 1)[-1].replace('\\', '/')
+    if target != f'compiled/Assets/envmaps/{radiance}':
+        return None
+    return (f"{(rep['export_references'] or {}).get('checked')} references; the one missing is {radiance}, the "
+            "radiance map the world's probe names and Armory never writes with Film > Transparent: stock defect "
+            "C23, documented (c23.*), not fixed by Fuzion")
+
+
+def check_c23(res, reports):
+    """Stock defect C23 (Film > Transparent with Radiance on: the scene names a
+    radiance map that is never written, so Iron never finishes loading the
+    world and the game does not start).
+
+      c23.<side>.identity_transparent_<R>.as_documented
+          Radiance on: the world draws its background colour (Armory's _EnvCol
+          path), its irradiance file exists, its probe names a radiance map
+          that does not exist, and no shader may sample one (no _Rad define).
+          Passes while the defect is as documented, on either SDK; fails when
+          it changes (e.g. a fixed Armory). Skipped with world probes off.
+      c23.lit_s2r_orthofilltransparent_<R>.workaround
+          The C20 transparent scenes turn Radiance off: the probe names no
+          radiance map, every reference exists, and there is no _Rad define,
+          so no shader would have sampled one anyway."""
+    for side, by_phase in reports.items():
+        for phase in [p for p in C23_PHASES if p in by_phase]:
+            rec = ((by_phase[phase] or {}).get('c23') or {})
+            ex = rec.get('exported')
+            cid = f'c23.{side}.{phase}.as_documented'
+            if ex is None:
+                res.add(cid, 'fail', 'no C23 record in the export report')
+                continue
+            if not rec.get('radiance'):
+                res.add(cid, 'skip', 'Radiance is off (world probes off): Armory names no radiance map')
+                continue
+            problems = []
+            if not ex.get('world_shader_background_colour'):
+                problems.append('the world shader does not draw the background colour (not the _EnvCol path)')
+            if not ex.get('irradiance_exists'):
+                problems.append(f"the irradiance file {ex.get('probe_irradiance')} is missing")
+            if not ex.get('probe_radiance'):
+                problems.append('the probe names no radiance map (C23 no longer happens: recheck)')
+            elif ex.get('radiance_exists'):
+                problems.append(f"{ex['probe_radiance']} exists (C23 no longer happens: recheck)")
+            if ex.get('rad_define'):
+                problems.append('_Rad is defined: shaders may sample the missing radiance map')
+            res.check(cid, not problems,
+                      f"stock defect C23 as documented: the world draws its background colour, "
+                      f"{ex.get('probe_irradiance')} exists, the probe names {ex.get('probe_radiance')} "
+                      f"({ex.get('radiance_mipmaps')} mips), which does not exist, and no shader samples it (no _Rad)",
+                      '; '.join(problems), data=ex)
+    for phase in [p for p in C23_WORKAROUND_PHASES if p in reports.get('fuzion', {})]:
+        for side in [s for s in ('fuzion', 'stock') if phase in reports.get(s, {})]:
+            rep = reports[side][phase] or {}
+            rec = rep.get('c23') or {}
+            ex = rec.get('exported')
+            cid = f'c23.{side}.{phase}.workaround'
+            if ex is None:
+                res.add(cid, 'fail', 'no C23 record in the export report')
+                continue
+            missing = (rep.get('export_references') or {}).get('missing')
+            problems = []
+            if rec.get('radiance') or not rec.get('workaround'):
+                problems.append('Radiance is on')
+            if ex.get('probe_radiance'):
+                problems.append(f"the probe names {ex['probe_radiance']}")
+            if missing:
+                problems.append(f'missing references: {missing[:4]}')
+            if ex.get('rad_define'):
+                problems.append('_Rad is defined')
+            if not ex.get('world_shader_background_colour'):
+                problems.append('the world shader does not draw the background colour')
+            res.check(cid, not problems,
+                      'Radiance off (C23 workaround): the probe names no radiance map, every reference exists, '
+                      'no _Rad define' + ('' if rec.get('irradiance') else '; irradiance off too (world probes off)'),
+                      '; '.join(problems), data=ex)
 
 
 def check_c1(res, reports, version):
@@ -3529,6 +3623,7 @@ def main(argv=None):
     if previous_sdk:
         check_previous_fuzion(res, reports, envmap_compare.generator_identical(previous_sdk, fuzion_sdk))
     check_toon(res, reports)
+    check_c23(res, reports)
     check_material_coverage(res, reports)
     check_twirl_export(res, reports)
     perf = check_runtime(res, reports)

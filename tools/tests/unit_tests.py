@@ -4219,5 +4219,52 @@ class C20WindowsRound2(unittest.TestCase):
             f.write(fuzion.replace('\n', '\r\n') + '#define _Extra\r\n')
         self.assertIsNone(run_tests.c9_only(st, fz, rel, define_allowed=True, c20_allowed=True))
 
+    # --- C23 --------------------------------------------------------------
+    @staticmethod
+    def c23_report(missing, radiance='S2R_World_radiance.hdr', exists=False, **rec):
+        exported = {'world': 'S2R_World', 'probe_irradiance': 'S2R_World_irradiance', 'probe_radiance': radiance,
+                    'radiance_mipmaps': 9, 'irradiance_exists': True, 'radiance_exists': exists,
+                    'world_shader_background_colour': True, 'rad_define': False, 'irr_define': True}
+        exported.update(rec.pop('exported', {}))
+        return {'export_references': {'checked': 40, 'missing': missing},
+                'c23': dict({'film_transparent': True, 'workaround': False, 'irradiance': True,
+                             'radiance': radiance is not None, 'exported': exported}, **rec)}
+
+    def test_c23_missing_only(self):
+        import run_tests
+        one = ['compiled\\Assets\\Identity.json: compiled\\Assets\\envmaps\\S2R_World_radiance.hdr']
+        self.assertIn('stock defect C23', run_tests.c23_missing_only(self.c23_report(one)))
+        for name, rep in (('another file missing', self.c23_report(
+                              ['compiled/Assets/Identity.json: compiled/Assets/mesh_X.arm'])),
+                          ('two missing', self.c23_report(one + ['compiled/Assets/Identity.json: x.arm'])),
+                          ('the radiance map exists', self.c23_report(one, exists=True)),
+                          ('no radiance named', self.c23_report(one, radiance=None))):
+            self.assertIsNone(run_tests.c23_missing_only(rep), name)
+
+    def test_check_c23(self):
+        import run_tests
+        one = ['compiled/Assets/Identity.json: compiled/Assets/envmaps/S2R_World_radiance.hdr']
+
+        def run(reports):
+            res = run_tests.Results()
+            with contextlib.redirect_stdout(io.StringIO()):
+                run_tests.check_c23(res, reports)
+            return {c['id']: c['status'] for c in res.cases}
+        ph, wk = 'identity_transparent_forward', 'lit_s2r_orthofilltransparent_forward'
+        workaround = self.c23_report([], radiance=None, workaround=True)
+        workaround['c23']['radiance'] = False
+        got = run({'fuzion': {ph: self.c23_report(one), wk: workaround}, 'stock': {ph: self.c23_report(one)}})
+        self.assertEqual(got, {f'c23.fuzion.{ph}.as_documented': 'pass', f'c23.stock.{ph}.as_documented': 'pass',
+                               f'c23.fuzion.{wk}.workaround': 'pass'})
+        off = self.c23_report([], radiance=None)
+        off['c23']['radiance'] = False
+        self.assertEqual(run({'fuzion': {ph: off}})[f'c23.fuzion.{ph}.as_documented'], 'skip')
+        for name, rep in (('fixed: the map exists', self.c23_report([], exists=True)),
+                          ('_Rad defined', self.c23_report(one, exported={'rad_define': True})),
+                          ('not the _EnvCol path', self.c23_report(one, exported={'world_shader_background_colour': False}))):
+            self.assertEqual(run({'fuzion': {ph: rep}})[f'c23.fuzion.{ph}.as_documented'], 'fail', name)
+        bad = self.c23_report(one, workaround=True)
+        self.assertEqual(run({'fuzion': {wk: bad}})[f'c23.fuzion.{wk}.workaround'], 'fail')
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
