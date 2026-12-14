@@ -1029,7 +1029,8 @@ cannot fill an orthographic view), not implementing it. The proposal is
   differ with OpenCL off, that is investigated, not given a new exception.
   How the harness meets each requirement: `M2_STATUS.md` §15.12.
 - **D22: the design proposal is approved; implementation is not.** The
-  proposal is `C23_PROPOSAL.md`. No SDK patch is made and no SDK behaviour
+  proposal is `C23_PROPOSAL.md` (written 14 December 2026); it asks for
+  decisions D23 and D24 (§11 there). No SDK patch is made and no SDK behaviour
   changes until you approve a design. C23 stays tracked as an independent
   stock defect.
 

@@ -36,7 +36,8 @@ M2 is complete only when both parts pass on Windows with 0 failures on the
 Fuzion SDK. Still tracked separately: C13, C15, C16, C17, the candidate
 C19, C20 (not fixed; reproduced in Windows Krom; patch 0016 approved for
 orthographic scene cameras only), the candidate C21, the stock defect C23
-(§15.8), harness defect H6, and
+(§15.8; design proposal in `C23_PROPOSAL.md`, §15.13), the candidate C24,
+harness defect H6, and
 the shader licensing review, which is a release blocker that no rendering
 result clears. C18 is fixed by patch 0014 where its settings are on (§13.6).
 The M1 shadow comparisons
@@ -1690,3 +1691,31 @@ mechanism (GPU and CPU work sharing a mip's faces): that stays documented
 as not yet experimentally confirmed. If maps still differ with OpenCL off,
 cmft's CPU path is nondeterministic too; that is a finding to investigate,
 not a reason for an exception.
+
+### 15.13 C23 design proposal (D22, 14 December 2026; nothing built)
+
+`C23_PROPOSAL.md`, with evidence from a new investigation script that runs
+stock Armory's own world build and probe export on 35 cases, in Blender
+4.4.0 and 4.5.17 (`tools/investigations/c23_radiance_reference.py`,
+`docs/phase3/c23/`). Findings:
+
+- **C23 is wider than first reported.** Besides Film > Transparent, any
+  world without a surface (nodes off, which is what `bpy.data.worlds.new()`
+  creates; no World Output node; or its Surface not linked) takes the same
+  colour-only path with an opaque film, and the game cannot start. C23
+  occurs exactly when a colour-only world meets Irradiance and Radiance on
+  and the Full material model. No current test scene and no default
+  Blender world is affected.
+- **The smallest correction needs no SDK patch:** the existing
+  `export_world` extension hook (patch 0007) can drop the probe's two
+  radiance keys for colour-only worlds. That rule matches "a map is named
+  if and only if one is written" in all 35 cases.
+- **Candidate C24:** Armory reads Film > Transparent from the scene open
+  at export, for every world, so multi-scene projects export differently
+  depending on the open scene.
+
+Proposed (not approved): D23, the fix behind a default-off setting
+honoured in every project, declined with a warning where another world
+sets `_Rad`; D24, an export-time warning when the setting is off. C23
+stays an independent stock defect until a fix is approved, built and
+accepted on Windows.

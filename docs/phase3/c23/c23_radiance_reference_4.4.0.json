@@ -1,0 +1,693 @@
+{
+ "active_scene": {
+  "scene_a": {
+   "film_transparent": true,
+   "name": "Scene",
+   "world": "W_scene_a_transparent"
+  },
+  "scene_b": {
+   "film_transparent": false,
+   "name": "C23_B",
+   "world": "W_scene_b_sky"
+  },
+  "world_defs_by_active_scene": {
+   "C23_B active": {
+    "W_scene_a_transparent": "_Irr",
+    "W_scene_b_sky": "_EnvSky"
+   },
+   "Scene active": {
+    "W_scene_a_transparent": "_EnvCol",
+    "W_scene_b_sky": "_EnvCol"
+   }
+  }
+ },
+ "blender": "4.4.0",
+ "cases": {
+  "full_irr_norad/background_node": {
+   "c23": false,
+   "global_defs": "_Irr",
+   "irradiance_named": "env_W_background_node_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": false
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr"
+  },
+  "full_irr_norad/film_transparent": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_film_transparent_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": false
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_irr_norad/film_transparent_sky": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_film_transparent_sky_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": false
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_irr_norad/no_nodes": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_no_nodes_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": false
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "full_irr_norad/no_output_node": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_no_output_node_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": false
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "full_irr_norad/output_unlinked": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_output_unlinked_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": false
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "full_irr_norad/sky_nishita": {
+   "c23": false,
+   "global_defs": "_Irr",
+   "irradiance_named": "env_W_sky_nishita_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": false
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvSky"
+  },
+  "full_irr_rad/background_node": {
+   "c23": false,
+   "global_defs": "_Irr_Rad",
+   "irradiance_named": "env_W_background_node_irradiance",
+   "radiance_mipmaps": 8,
+   "radiance_named": "env_W_background_node_radiance.jpg",
+   "radiance_written": "env_W_background_node_radiance.jpg",
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": "env_W_background_node_radiance.jpg"
+   },
+   "world_defs": "_Irr"
+  },
+  "full_irr_rad/film_transparent": {
+   "c23": true,
+   "global_defs": "",
+   "irradiance_named": "W_film_transparent_irradiance",
+   "radiance_mipmaps": 0,
+   "radiance_named": "W_film_transparent_radiance.hdr",
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_irr_rad/film_transparent_sky": {
+   "c23": true,
+   "global_defs": "",
+   "irradiance_named": "W_film_transparent_sky_irradiance",
+   "radiance_mipmaps": 0,
+   "radiance_named": "W_film_transparent_sky_radiance.hdr",
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_irr_rad/no_nodes": {
+   "c23": true,
+   "global_defs": "",
+   "irradiance_named": "W_no_nodes_irradiance",
+   "radiance_mipmaps": 0,
+   "radiance_named": "W_no_nodes_radiance.hdr",
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "full_irr_rad/no_output_node": {
+   "c23": true,
+   "global_defs": "",
+   "irradiance_named": "W_no_output_node_irradiance",
+   "radiance_mipmaps": 0,
+   "radiance_named": "W_no_output_node_radiance.hdr",
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "full_irr_rad/output_unlinked": {
+   "c23": true,
+   "global_defs": "",
+   "irradiance_named": "W_output_unlinked_irradiance",
+   "radiance_mipmaps": 0,
+   "radiance_named": "W_output_unlinked_radiance.hdr",
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "full_irr_rad/sky_nishita": {
+   "c23": false,
+   "global_defs": "_Irr_Rad",
+   "irradiance_named": "env_W_sky_nishita_irradiance",
+   "radiance_mipmaps": 8,
+   "radiance_named": "env_W_sky_nishita_radiance.jpg",
+   "radiance_written": "env_W_sky_nishita_radiance.jpg",
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": "env_W_sky_nishita_radiance.jpg"
+   },
+   "world_defs": "_EnvSky"
+  },
+  "full_noirr_rad/background_node": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": false,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": ""
+  },
+  "full_noirr_rad/film_transparent": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": false,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_noirr_rad/film_transparent_sky": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": false,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_noirr_rad/no_nodes": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": false,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_noirr_rad/no_output_node": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": false,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_noirr_rad/output_unlinked": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": false,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "full_noirr_rad/sky_nishita": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": false,
+    "material_model": "Full",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvSky"
+  },
+  "mobile_irr_rad/background_node": {
+   "c23": false,
+   "global_defs": "_Irr",
+   "irradiance_named": "env_W_background_node_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Mobile",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr"
+  },
+  "mobile_irr_rad/film_transparent": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_film_transparent_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Mobile",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "mobile_irr_rad/film_transparent_sky": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_film_transparent_sky_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Mobile",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "mobile_irr_rad/no_nodes": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_no_nodes_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Mobile",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "mobile_irr_rad/no_output_node": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_no_output_node_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Mobile",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "mobile_irr_rad/output_unlinked": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": "W_output_unlinked_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Mobile",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_Irr_EnvCol"
+  },
+  "mobile_irr_rad/sky_nishita": {
+   "c23": false,
+   "global_defs": "_Irr",
+   "irradiance_named": "env_W_sky_nishita_irradiance",
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Mobile",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvSky"
+  },
+  "solid_irr_rad/background_node": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Solid",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": ""
+  },
+  "solid_irr_rad/film_transparent": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Solid",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "solid_irr_rad/film_transparent_sky": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": true,
+    "irradiance": true,
+    "material_model": "Solid",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "solid_irr_rad/no_nodes": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Solid",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "solid_irr_rad/no_output_node": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Solid",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "solid_irr_rad/output_unlinked": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Solid",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvCol"
+  },
+  "solid_irr_rad/sky_nishita": {
+   "c23": false,
+   "global_defs": "",
+   "irradiance_named": null,
+   "radiance_mipmaps": null,
+   "radiance_named": null,
+   "radiance_written": null,
+   "settings": {
+    "film_transparent": false,
+    "irradiance": true,
+    "material_model": "Solid",
+    "radiance": true
+   },
+   "smallest_fix": {
+    "consistent": true,
+    "radiance_named": null
+   },
+   "world_defs": "_EnvSky"
+  }
+ },
+ "sdk": "<stock SDK copy>"
+}
