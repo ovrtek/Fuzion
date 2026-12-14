@@ -487,3 +487,70 @@ Tests added to §5 by the decision:
   unchanged.
 
 C19 stays an investigation candidate; no fix is authorised.
+
+## 10. As built (14 December 2026)
+
+Built as one separate commit, the first step of M2 part 2, after part 1 was
+validated. Status: **implemented, passing here; awaiting its Windows run**
+(`WINDOWS_M2P2_C18.md`). Results: `M2_STATUS.md` §13.
+
+### 10.1 What was built
+
+- **SDK patch 0014** (`sdk/patches/0014-*.patch`, 3 files, +24 lines):
+  - `exporter.py`: the hook call of §3.2, after `extract_ortho` in
+    `export_camera`'s orthographic branch, exactly as proposed;
+  - `material/node_meta.py`: the hook list documents `export_ortho_camera`,
+    `register_ui` and `unregister_ui`;
+  - `start.py`: `register_ui` after Armory's own panels are registered and
+    `unregister_ui` before they are removed, so an extension can add project
+    settings. A failing extension is logged and does not stop Armory. This
+    second part was not in §3.2; it is what lets the settings appear in
+    Armory's project panel without changing `props_ui.py`.
+- **Fuzion** (`engine/fuzion_armory/cameras.py`, `hooks.export_ortho_camera`,
+  `litnodes.project_has_goo_nodes`):
+  - two `World` properties on Armory's project world, `fz_correct_ortho_clip`
+    (D16, "Correct Orthographic Clipping (C18)") and `fz_correct_ortho_shift`
+    (D17, "Correct Orthographic Lens Shift (C18)"), both default off, shown
+    in a "Fuzion" sub-panel of Render Properties > Armory Project (closed by
+    default). The descriptions state the tradeoffs: the corrected range
+    clips stock materials too (D16); Get Camera Scale, Set Camera Scale and
+    Set Camera Type (D17). The panel repeats them when a setting is on;
+  - a project has Goo-node materials when a used material reaches, from its
+    active output, a node the extension translates (Shader to RGB, Twirl,
+    and later nodes as they are added);
+  - corrected planes: the camera's Clip Start and Clip End; corrected box:
+    `[-(1 + m03) / m00, (1 - m03) / m00, -(1 + m13) / m11, (1 - m13) / m11]`
+    from Blender's matrix;
+  - each correction is logged per camera; settings that are on in a project
+    without Goo-node materials are reported once per export and change
+    nothing.
+
+### 10.2 Tests (§5 and §9)
+
+| Proposal | As built |
+|---|---|
+| §5.1 `C18Maths`, `C18Hook` | `unit.C18Maths` (stock values, corrected values, each setting alone, settings read from the project world, notes), `unit.C18Hook` (default off, Goo-free project stock with one note, Goo-node project corrected and logged), and `unit.C18Blender`: the maths against Blender's own `calc_matrix_camera` and `view_frame` for seven cameras (both shift signs, all three sensor fits, portrait and landscape, pixel aspect 2). On Windows it runs with your Goo Engine (`--blender`). "Never called for a perspective camera or on the viewport path": `sdk.c18_hook_only_for_scene_ortho_cameras` parses the built SDK's `exporter.py`; it fails on an unpatched SDK |
+| §5.2 identity | `identity_ortho_forward`/`_deferred`: a Goo-free project, both settings **on**, shift (0.2, −0.1): byte-identical to stock, and the "not applied" note is checked. Every existing `identical_output` check is unchanged; in the C18 scenes the corrected camera fields are the only allowed difference, and they must equal the expected values |
+| §5.2 exported values | `c18.<scene>.exported_camera` against the authored clip and shift; `stock_export`; `perspective_camera_unchanged` (a second, perspective camera with its own lens shift) |
+| §5.3 scenes | `lit_s2r_orthoclip_*` (D16 on, D17 off), `_orthoshift_*` (both on), `_orthoshiftonly_*` (D17 alone), `_orthooff_*` (both off), forward and deferred; shifts (0.2, 0.1), (−0.2, −0.1), (−0.2, 0.1), (0.2, −0.1). Camera clip 2–6 at height 5, scale 10. Panels at depths −1 (roof, behind the camera), 1 (lamp, nearer than Clip Start), 3 (lit-node Diffuse ground with a hole), 4.5 (stock-material panel), 5 (pit) and 7 (far panel) |
+| §5.3 states | authored; `sun_turned`; `camera_forward`: the camera moves 1.25 along its view axis at run time (the proposal said 1.5; 1.25 keeps every panel at least 0.25 from a plane). The ground then crosses the near plane and the far panel comes inside the range |
+| §5.3 coverage | per state, GLSL, Krom and Goo images against references drawn for the expected export ("krom") and for Blender's camera ("goo"); the pixels where nothing or the stock panel is drawn are checked apart: empty pixels must show the background, and the stock panel must be drawn or clipped as predicted |
+| §5.3 negative control | with a setting off, Krom vs Goo must **fail** in the states where stock's planes or box show on pixels both draw (5–28 % of them here), and pass elsewhere. A pass/fail check rather than an XFAIL: the control is part of the evidence. Krom against its own (stock-planes) reference must pass, which places the differing pixels |
+| §5.3 point light behind the camera | not built: the coverage scenes are lit by one sun. Point and spot lights with an orthographic camera are covered by the shadow twins below (two points and a spot) and by the M1/M2 scenes (C14, patch 0010) |
+| §5.3 deferred stock pixels "for information" | the stock panel is an emission material, which C19 does not affect; it is checked as drawn or clipped, not for colour |
+| §5.4 shadows | `lit_s2r_orthoshadow_*` (D16 on) and `_orthoshadowoff_*` (off): M2's shadowed scene (sun, two points, a spot, all shadowed), clip 0.5–6.0. Each goes through the usual M2 checks, and `same_as_setting_off_glsl` / `_krom` require on and off to give the same images |
+| §5.5 performance | no frame-time benchmark was added: the correction changes four exported numbers and no shader, pass or draw call. The twins' frame times appear as the usual vsync-limited `perf.*` INFO lines |
+| §5.6 existing M2 scenes with the setting on | covered by the shadow twins, which are M2's shadowed scene |
+| §9 Get Camera Scale | the probe stores Get Camera Scale's result through a Set Property node at start-up and reads it in every state: `c18.<scene>.get_camera_scale_headless` and `_krom` (10 with D17 off; 14 or 6 with it on) |
+
+### 10.3 Still outstanding
+
+- C18 remains the stock behaviour: in stock Armory, and in Fuzion projects
+  with the settings off or without Goo-node materials.
+- With D17 on, Get Camera Scale reports 2 × the shifted right edge, and Set
+  Camera Scale and Set Camera Type drop the shift. Documented, not fixed.
+- C19 (deferred lighting with an orthographic camera) stays a candidate; no
+  fix is authorised.
+
+Provenance: `docs/PROVENANCE.md` (SDK patch 0014, C18 camera correction, C18
+test tools). No Goo or GPL shader code is involved.

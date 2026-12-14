@@ -840,6 +840,13 @@ independently testable commit.
 Not authorised: a fix for the candidate stock defect C19 (deferred lighting
 with an orthographic camera), which stays an investigation item.
 
+**Built (14 December 2026), waiting for its Windows run:** SDK patch 0014,
+`engine/fuzion_armory/cameras.py` and the two settings, as one separate
+commit, the first step of M2 part 2. What was built, how it is tested and
+where it differs from the proposal: `C18_PROPOSAL.md` §10 and `M2_STATUS.md`
+§13. Windows steps: `WINDOWS_M2P2_C18.md` (a new SDK folder,
+`FuzionSDK-c18`).
+
 ### 9.6 M2 part 1 closed, part 2 authorised (14 December 2026)
 
 M2 part 1 is **validated**: the Windows rerun (M2b) reported 0 failures on the

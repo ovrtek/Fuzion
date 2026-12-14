@@ -760,7 +760,30 @@ class FuzionProbe extends iron.Trait {
 			Reflect.setField(acts, name, boneReport(o, spec.bone));
 		}
 		r.actions = acts;
+		r.camera = cameraReport();
 		return r;
+	}
+
+	// The active camera as Iron uses it this frame (C18): the exported planes
+	// and ortho box, the projection matrix built from them (column by column),
+	// and the camera's properties (the C18 scenes store Get Camera Scale's
+	// result there with a Set Property logic node).
+	function cameraReport(): Dynamic {
+		var cam = Scene.active.camera;
+		if (cam == null) return null;
+		var raw = cam.data.raw;
+		var m = cam.P;
+		var v = cam.V;
+		var props: Dynamic = {};
+		if (cam.properties != null) for (k in cam.properties.keys()) Reflect.setField(props, k, cam.properties.get(k));
+		return {name: cam.name, ortho: raw.ortho == null ? null : [raw.ortho[0], raw.ortho[1], raw.ortho[2], raw.ortho[3]],
+			near: raw.near_plane, far: raw.far_plane,
+			world_loc: [cam.transform.worldx(), cam.transform.worldy(), cam.transform.worldz()],
+			p: [m._00, m._01, m._02, m._03, m._10, m._11, m._12, m._13,
+				m._20, m._21, m._22, m._23, m._30, m._31, m._32, m._33],
+			v: [v._00, v._01, v._02, v._03, v._10, v._11, v._12, v._13,
+				v._20, v._21, v._22, v._23, v._30, v._31, v._32, v._33],
+			properties: props};
 	}
 
 	// Every light's own view-projection matrix as Iron built it for this

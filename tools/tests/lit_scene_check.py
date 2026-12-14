@@ -100,23 +100,25 @@ def set_uniform(prog, name, value):
 
 
 def render(build, scene_name, context, uniforms, width, height, shadows=False, light_vps=None, stock=(),
-           bias=None):
+           bias=None, view=None):
     """`bias`: Armory's shadow bias matrix the uniforms were computed with;
     by default the one compiled into the build's krom.js (OpenGL or
-    Direct3D 11, shadow_maps.compiled_bias)."""
+    Direct3D 11, shadow_maps.compiled_bias). `view`: the camera's view
+    matrix (row-major) when a probe state moved the camera; by default the
+    exported camera's."""
     import moderngl
     shaders = os.path.join(build, 'compiled', 'Shaders')
     assets = os.path.join(build, 'compiled', 'Assets')
     scene = load_data(os.path.join(assets, scene_name))
     cam = find_object(scene['objects'], scene['camera_ref'])
     cam_data = next(c for c in scene['camera_datas'] if c['name'] == cam['data_ref'])
-    V = np.linalg.inv(row_major(cam['transform']['values']))
+    V = np.linalg.inv(row_major(cam['transform']['values'])) if view is None else np.asarray(view, dtype=np.float64)
     if cam_data.get('ortho'):
         l, r, b, t = cam_data['ortho']
         P = ortho(l, r, b, t, cam_data['near_plane'], cam_data['far_plane'])
     else:
         P = perspective(cam_data['fov'], width / height, cam_data['near_plane'], cam_data['far_plane'])
-    cam_world = row_major(cam['transform']['values'])
+    cam_world = row_major(cam['transform']['values']) if view is None else np.linalg.inv(V)
     eye = cam_world[:3, 3]
     look = -cam_world[:3, 2] / np.linalg.norm(cam_world[:3, 2])  # Iron's _cameraLook
 
@@ -224,6 +226,21 @@ def render(build, scene_name, context, uniforms, width, height, shadows=False, l
     return linear, out
 
 
+def moved_camera_view(build, scene_name, state_record):
+    """The view matrix the probe recorded for a state (FuzionProbe.cameraReport,
+    Kha's column-major order), when that state moved the camera away from its
+    exported place (the C18 camera_forward state); None otherwise."""
+    cam = (state_record or {}).get('camera') or {}
+    if not cam.get('v') or len(cam['v']) != 16 or not cam.get('world_loc'):
+        return None
+    scene = load_data(os.path.join(build, 'compiled', 'Assets', scene_name))
+    obj = find_object(scene['objects'], scene['camera_ref'])
+    exported = row_major(obj['transform']['values'])[:3, 3]
+    if np.abs(np.asarray(cam['world_loc'], dtype=np.float64) - exported).max() < 1e-5:
+        return None
+    return shadow_maps.glsl_mat4(cam['v'])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--build', required=True, help='Armory build folder (contains compiled/)')
@@ -250,15 +267,17 @@ def main(argv=None):
     with open(args.headless_report, encoding='utf-8') as f:
         uniforms = snapshot_for(json.load(f), args.state)
     states_json = args.states_json or os.path.join(os.path.dirname(args.headless_report), 'capture.ppm.states.json')
-    light_vps = {}
-    if args.shadows and os.path.isfile(states_json):
+    light_vps, view = {}, None
+    if os.path.isfile(states_json):
         with open(states_json, encoding='utf-8') as f:
             recs = json.load(f).get('states') or []
         rec = next((r for r in recs if r.get('name') == args.state), recs[0] if recs and args.state is None else None)
-        light_vps = shadow_maps.light_vps_from_state(rec)
+        if args.shadows:
+            light_vps = shadow_maps.light_vps_from_state(rec)
+        view = moved_camera_view(args.build, args.scene, rec)
     try:
         linear, info = render(args.build, args.scene, args.context, uniforms, args.width, args.height,
-                              shadows=args.shadows, light_vps=light_vps, stock=tuple(args.stock_material))
+                              shadows=args.shadows, light_vps=light_vps, stock=tuple(args.stock_material), view=view)
     except RuntimeError as e:
         if str(e).startswith('no OpenGL'):
             print(json.dumps({'skipped': str(e)}))

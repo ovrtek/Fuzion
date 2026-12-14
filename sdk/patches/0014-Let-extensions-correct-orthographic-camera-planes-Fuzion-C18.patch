@@ -1,0 +1,99 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Mon, 14 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Let extensions correct orthographic camera planes (Fuzion
+ C18)
+
+Armory's extract_ortho reads row 3 of the camera matrix, which is always
+(0, 0, 0, 1) for an orthographic camera. It exports near_plane and
+far_plane as -(end - start) and +(end - start) in place of Blender's clip
+start and end, and drops the lens shift from the ortho box.
+
+export_camera now calls the 'export_ortho_camera' extension hook after
+extract_ortho, for orthographic scene cameras only (not perspective
+cameras, not the viewport camera). Two more hooks, 'register_ui' and
+'unregister_ui', are called from start.register and start.unregister so
+an extension can add its project settings and panels beside Armory's.
+Without an extension, or when the hook declines, the exported data is
+byte-identical to stock.
+
+Fuzion uses the hook for two opt-in project settings, both off by default
+and honoured only in projects with Goo-node materials: the camera's clip
+start and end as its planes (D16), and the box with the lens shift (D17).
+---
+ armory/blender/arm/exporter.py           |  3 +++
+ armory/blender/arm/material/node_meta.py |  8 ++++++++
+ armory/blender/start.py                  | 13 +++++++++++++
+ 3 files changed, 24 insertions(+)
+
+diff --git a/armory/blender/arm/exporter.py b/armory/blender/arm/exporter.py
+index f1d49d1..c4412ae 100644
+--- a/armory/blender/arm/exporter.py
++++ b/armory/blender/arm/exporter.py
+@@ -2220,6 +2220,9 @@ Make sure the mesh only has tris/quads.""")
+             self.extract_projection(o, proj)
+         else:
+             self.extract_ortho(o, proj)
++            # An installed extension may correct the orthographic planes and
++            # box it opts into; without one, or when it declines, o is as above
++            node_meta.call_extension_hook('export_ortho_camera', self, objref, proj, o)
+ 
+         o['frustum_culling'] = objref.arm_frustum_culling
+         o['clear_color'] = self.get_camera_clear_color()
+diff --git a/armory/blender/arm/material/node_meta.py b/armory/blender/arm/material/node_meta.py
+index 50f0646..1b6d478 100644
+--- a/armory/blender/arm/material/node_meta.py
++++ b/armory/blender/arm/material/node_meta.py
+@@ -253,6 +253,14 @@ def is_extension_node(node: bpy.types.Node) -> bool:
+ #                       Cull Mode, 'camera': 'none' (every context draws both
+ #                       sides, as Two-Sided) or 'clockwise' (back faces culled,
+ #                       except in the shadow map when 'shadowmap' is 'none')
++#   'export_ortho_camera' (exporter, camera, proj, out_camera) -> None: may
++#                       change an orthographic camera's exported near_plane,
++#                       far_plane and ortho box (export_camera, after
++#                       extract_ortho; never the viewport camera)
++#   'register_ui'       () -> None: register the extension's project settings
++#                       and panels (start.register, after Armory's own)
++#   'unregister_ui'     () -> None: unregister them (start.unregister, before
++#                       Armory's own)
+ EXTENSION_HOOKS: dict[str, Callable] = {}
+ 
+ 
+diff --git a/armory/blender/start.py b/armory/blender/start.py
+index 1c8b14a..b068e67 100644
+--- a/armory/blender/start.py
++++ b/armory/blender/start.py
+@@ -53,6 +53,17 @@ else:
+ registered = False
+ 
+ 
++def _call_extension_hook(name):
++    """Lets an installed extension add or remove its own project settings
++    and panels beside Armory's (arm.material.node_meta hooks). Without one
++    this does nothing; a failing extension does not stop Armory."""
++    try:
++        from arm.material import node_meta
++        node_meta.call_extension_hook(name)
++    except Exception as e:
++        arm.log.error(f'Extension hook {name} failed: {e!r}')
++
++
+ def register(local_sdk=False):
+     global registered
+     registered = True
+@@ -67,6 +78,7 @@ def register(local_sdk=False):
+     arm.props_properties.register()
+     arm.props.register()
+     arm.props_ui.register()
++    _call_extension_hook('register_ui')
+     arm.props_camera_render_filter.register()
+     arm.nodes_logic.register()
+     arm.nodes_material.register()
+@@ -88,6 +100,7 @@ def unregister():
+     arm.nodes_material.unregister()
+     arm.nodes_logic.unregister()
+     arm.handlers.unregister()
++    _call_extension_hook('unregister_ui')
+     arm.props_ui.unregister()
+     arm.props.unregister()
+     arm.props_traits_props.unregister()

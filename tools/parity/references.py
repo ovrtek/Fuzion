@@ -425,10 +425,96 @@ def s2r_shadow_edge_band(s2r, state='authored', width=512, height=512, px=3):
     return dilate(band, px) if band.any() else band
 
 
+# --------------------------------------------------------------------------
+# C18 scenes (SDK patch 0014; D16, D17): horizontal panels at depths either
+# side of an orthographic camera's stock and corrected clip planes. Which
+# panel a pixel shows depends on the planes and the view box the engine
+# uses, so the reference is drawn for a given camera model:
+#   'krom'  what the Fuzion SDK should export (c18['expected_fuzion'])
+#   'goo'   Blender's camera (clip start/end, box with the lens shift), what
+#           Goo Engine renders
+#   a dict  {'ortho': [l, r, b, t], 'near_plane': n, 'far_plane': f}
+# --------------------------------------------------------------------------
+def quad_camera(s2r, which='krom', state='authored'):
+    """The camera of `state` (a state may move it: camera_states)."""
+    c18 = s2r['c18']
+    cam = c18['camera']
+    model = which if isinstance(which, dict) else \
+        (cam['corrected'] if which == 'goo' else c18['expected_fuzion'])
+    location = (s2r.get('camera_states') or {}).get(state) or cam['location']
+    return {'location': location, 'box': list(model['ortho']), 'near': model['near_plane'],
+            'far': model['far_plane']}
+
+
+def quad_geometry(s2r, width=512, height=512, which='krom', state='authored'):
+    """(position, normal, panel index or -1 where no panel is drawn) of the
+    top-down orthographic camera `which` (quad_camera) in `state`. A panel is
+    drawn where its depth (camera height - z) lies within the near and far
+    planes; the nearest drawn panel wins (behind-the-camera depths are
+    negative)."""
+    cam = quad_camera(s2r, which, state)
+    l, r, b, t = cam['box']
+    cx, cy, cz = cam['location']
+    x = cx + l + (np.arange(width) + 0.5) * ((r - l) / width)
+    y = cy + t - (np.arange(height) + 0.5) * ((t - b) / height)
+    xx, yy = np.meshgrid(x, y)
+    best = np.full(xx.shape, np.inf)
+    which_q = np.full(xx.shape, -1, dtype=np.int64)
+    zz = np.zeros(xx.shape)
+    for i, q in enumerate(s2r['quads']):
+        d = cz - q['z']
+        if not cam['near'] <= d <= cam['far']:
+            continue
+        inside = np.zeros(xx.shape, dtype=bool)
+        for x0, x1, y0, y1 in q['rects']:
+            inside |= (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)
+        hit = inside & (d < best)
+        best = np.where(hit, d, best)
+        which_q = np.where(hit, i, which_q)
+        zz = np.where(hit, q['z'], zz)
+    pos = np.stack([xx, yy, zz], axis=-1)
+    nrm = np.zeros(pos.shape)
+    nrm[..., 2] = 1.0
+    return pos, nrm, which_q
+
+
+def quad_masks(s2r, width=512, height=512, which='krom', state='authored'):
+    """{'empty': no panel drawn, 'stock': a stock-material panel drawn,
+    'which': panel index map} for the camera `which` in `state`."""
+    _pos, _nrm, wq = quad_geometry(s2r, width, height, which, state)
+    stock = [i for i, q in enumerate(s2r['quads']) if q.get('stock')]
+    return {'empty': wq < 0, 'stock': np.isin(wq, stock), 'which': wq}
+
+
+def lit_quads(s2r, state='authored', width=512, height=512, which='krom'):
+    """Linear radiance of a C18 scene: lit-node panels as their closures
+    (Emission, or Diffuse lit by the state's lights and the world); a stock
+    panel and the empty background are filled with their colour and the
+    world colour (both left out of the comparisons, quad_masks)."""
+    pos, nrm, wq = quad_geometry(s2r, width, height, which, state)
+    world = np.array(s2r['world'])
+    light = goo_diffuse_light(s2r['states'][state], pos, nrm, s2r.get('light_threshold', 0.01))
+    out = np.broadcast_to(world, pos.shape).copy()
+    for i, q in enumerate(s2r['quads']):
+        mask = (wq == i)[..., None]
+        if q.get('stock'):
+            out = np.where(mask, np.array(q['emission']), out)
+            continue
+        m = s2r['closures'][q['material']]
+        out = np.where(mask, np.array(m['diffuse_albedo']) * (light + world) + np.array(m['emission']), out)
+    return out
+
+
+def lit_quads8(s2r, state='authored', width=512, height=512, which='krom'):
+    return np.rint(srgb_encode(lit_quads(s2r, state, width, height, which)) * 255.0).astype(np.uint8)
+
+
 def lit_s2r(s2r, state='authored', width=512, height=512):
     """Linear radiance of a lit_s2r scene for one probe state (the report's
     's2r' record). Returns (height, width, 3) floats. In shadowed scenes
     each light is multiplied by its Goo hard shadow (goo_shadow_visibility)."""
+    if s2r.get('quads'):
+        return lit_quads(s2r, state, width, height)
     if s2r.get('objects'):
         return lit_cull(s2r, state, width, height)
     pos, nrm, on_sphere = s2r_geometry(s2r['sphere'], width, height, s2r['camera'].get('ortho_scale', 2.0))

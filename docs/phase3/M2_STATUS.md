@@ -4,6 +4,8 @@ Status: **part 1 VALIDATED** (14 December 2026). The Windows rerun reported
 1422 passed, 0 failed, 0 failures on the Fuzion SDK, and you approved part 1's
 closure (§11). Validated with `FuzionSDK-m2` built from commit `713e3ef`,
 test code at commit `0e55e1f`. **Part 2 is authorised** and in progress (§12).
+Its first step, the C18 correction (SDK patch 0014), is built and passes
+here; it waits for its Windows run (§13).
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -554,3 +556,90 @@ Authorised on 14 December 2026, under the decisions already approved:
 
 Part 2, and so M2, is complete only when its Windows run reports 0 failures
 on the Fuzion SDK.
+
+## 13. Part 2, step 1: the C18 correction (SDK patch 0014)
+
+Built on 14 December 2026 as one separate commit, under D16 and D17
+(`PHASE3_PLAN.md` §9.5). Design and the full list of tests:
+`C18_PROPOSAL.md` §10. Windows steps: `WINDOWS_M2P2_C18.md`, with a new SDK
+folder (`FuzionSDK-c18`), because patch 0014 changes the exporter.
+
+**What changes for a project:**
+
+- Two Fuzion project settings, Render Properties > Armory Project > Fuzion,
+  both **off by default**:
+  - **Correct Orthographic Clipping (C18)** (D16): orthographic cameras are
+    exported with their Clip Start and Clip End as near and far planes, as
+    Goo renders them. The camera then also clips **stock materials** at that
+    range.
+  - **Correct Orthographic Lens Shift (C18)** (D17): the view box keeps the
+    lens shift. Turning on D16 does not turn this on. The stock Get Camera
+    Scale node then returns 2 × the shifted box's right edge (scale 10 gives
+    14 for shift X +0.2, 6 for −0.2), and Set Camera Scale and Set Camera
+    Type rebuild a centred box. Documented, not fixed.
+- Both apply only in projects with Goo-node materials. In a Goo-free project,
+  AV TEST included, the export stays byte-identical to stock with either
+  setting on, and the export log says the settings were not applied.
+- Perspective cameras and the Play-in-viewport camera never reach the hook.
+
+**New test scenes** (all orthographic, forward and deferred): the four
+setting combinations (`lit_s2r_orthoclip_*`, `_orthoshift_*`,
+`_orthoshiftonly_*`, `_orthooff_*`) with panels behind the camera, nearer
+than Clip Start, inside the range and beyond Clip End, a stock-material
+panel, a perspective second camera, and three states (authored, the sun
+turned, the camera moved forward at run time); the shadowed M2 scene with
+D16 on and off (`_orthoshadow_*`, `_orthoshadowoff_*`); and a Goo-free
+project with both settings on (`identity_ortho_*`).
+
+**Checks** (`c18.*`, `parity.c18.*`, `sdk.c18_hook_only_for_scene_ortho_cameras`,
+`unit.C18*`):
+
+- the settings and the panel are registered;
+- the exported near, far and box against the authored values, in every
+  combination; the stock copy exports C18's values; the perspective camera
+  exports as stock; the right note is logged;
+- at run time (headless and Krom), Iron uses the exported values, and Get
+  Camera Scale returns 10, 14 or 6 as documented;
+- per state, GLSL, Krom and Goo images against references drawn for the
+  expected export and for Blender's camera; empty pixels show the
+  background; the stock panel is drawn or clipped as predicted;
+- Krom vs Goo: equal with both settings on; with a setting off, it must
+  differ where stock's planes or box show (the negative control);
+- a wrong export would change enough pixels to fail
+  (`scene_detects_wrong_export`: 25–88 % of pixels here);
+- the shadowed scene gives the same images with D16 on and off;
+- the hook is called only in `export_camera`'s orthographic branch of the
+  built SDK (fails on an unpatched SDK);
+- the camera maths against Blender's own cameras (seven cameras; on Windows
+  with your Goo Engine).
+
+**Results here (Linux, no GPU; headless runs, GLSL drawn with Mesa):**
+
+- C18 scenes with a regression subset (the shadowed and multi-light M2
+  scenes, `gameplay_forward`, `npr_twirl`): 655 passed, 0 failed, 0 failures
+  on the Fuzion SDK. Every GLSL image matched its reference exactly (mean
+  ΔE_OK 0.0, 100 % identical pixels), in every state; D16 on and off gave
+  identical shadowed images.
+- The Krom and Goo checks need your machine. Their code was exercised here
+  with reference images standing in for the captures: correct images pass,
+  including the negative control (Krom and Goo differ where predicted, at
+  5–28 % of the pixels both draw); a Krom image with a setting ignored, or
+  applied when off, fails `krom_vs_analytic`, `empty_krom` and `krom_vs_goo`.
+- Full suites on Blender 4.4.0 and 4.5.17: see §13.1.
+
+**Not changed:** every M2 part 1 scene, its pass marks and its checks. The
+only part 1 file edits are the probe's camera record (new fields; nothing
+reads them in part 1 scenes), the GLSL check's moved-camera view (used only
+when a state moves the camera) and a corrected comment.
+
+**Still tracked separately:** C13, C15, C16, C17, C19 (candidate; no fix
+authorised), and the GPL shader-provenance review, a release blocker that no
+rendering result clears. C18 itself stays the default behaviour (settings
+off) and the stock behaviour.
+
+### 13.1 Full suites here
+
+At the time of the C18 commit, the unit tests had passed on both Blender
+versions (151 tests each, including `C18Maths`, `C18Hook` and `C18Blender`),
+with no failure so far in the full suites, which were still running. Their
+totals are added in the next commit.

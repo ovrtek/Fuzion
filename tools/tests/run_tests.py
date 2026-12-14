@@ -84,7 +84,7 @@ PERF_PHASES = tuple(f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS)
 # so Fuzion only (stock exports them, STOCK_EXPORT_ONLY_PHASES)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')
 PERF_CULL_PHASES = tuple(f'perf_cull_{m}' for m in PERF_CULL_MODES)
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
 # unshadowed light sets, the Diffuse/Emission mixes and (from M2) the shadowed
@@ -98,6 +98,14 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
                     'lit_s2r_mix_forward', 'lit_s2r_mix_deferred', 'lit_s2r_principled_forward',
                     'lit_s2r_many_forward', 'lit_s2r_many_deferred',
                     'lit_s2r_cull_forward', 'lit_s2r_cull_deferred')
+# C18 (SDK patch 0014, D16 and D17; fuzion_baseline.C18_SCENES): panels at
+# depths either side of an orthographic camera's stock and corrected planes,
+# the four on/off combinations of the two settings (check_c18), and the
+# shadowed sphere scene with D16 on and off, which must look the same.
+C18_COVERAGE_SCENES = ('orthoclip', 'orthoshift', 'orthoshiftonly', 'orthooff')
+C18_COVERAGE_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in C18_COVERAGE_SCENES for r in ('forward', 'deferred'))
+C18_SHADOW_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in ('orthoshadow', 'orthoshadowoff') for r in ('forward', 'deferred'))
+S2R_EXTRA_PHASES += C18_COVERAGE_PHASES + C18_SHADOW_PHASES
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
               + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + IDENTITY_PHASES + S2R_PHASES)
@@ -109,6 +117,9 @@ EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES
 # SHADERTORGB not supported"), so its builds are export-only: the rejection
 # and the byte comparison of everything else.
 STOCK_EXPORT_ONLY_PHASES = S2R_PHASES + PERF_CULL_PHASES
+# C18: exported and recorded camera values match the expected ones within this
+# (relative; binary scene data and Krom hold 32-bit floats)
+C18_TOL = 1e-5
 # Node types that make a material lit-node (engine/fuzion_armory/litnodes.py,
 # LIT_NODE_TYPES; unit test PhaseLists keeps the two equal).
 LIT_NODE_TYPES = ('SHADERTORGB',)
@@ -332,6 +343,57 @@ def fuzion_identity(res, fuzion_sdk):
     same = os.path.isdir(hx) and tree_hashes(hx) == tree_hashes(os.path.join(REPO, 'engine', 'Sources', 'fuzion'))
     res.check('sdk.fuzion_runtime_sources_current', same, 'armory/Sources/fuzion matches engine/Sources/fuzion',
               'runtime sources differ from engine/Sources/fuzion: run make_fuzion_sdk.py --dest <sdk> --update-extension')
+    exporter = os.path.join(fuzion_sdk, 'armory', 'blender', 'arm', 'exporter.py')
+    if os.path.isfile(exporter):
+        ok, text = c18_hook_scope(exporter)
+        res.check('sdk.c18_hook_only_for_scene_ortho_cameras', ok, text, text)
+
+
+def c18_hook_scope(exporter_path):
+    """(ok, text): in the SDK's exporter the C18 hook (patch 0014) is called
+    once, in export_camera's orthographic branch right after extract_ortho;
+    the viewport camera (create_default_camera) and the perspective branch
+    never call it."""
+    import ast
+    with open(exporter_path, encoding='utf-8') as f:
+        tree = ast.parse(f.read())
+
+    def calls(node, attr):
+        return [c for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
+                and c.func.attr == attr]
+    hook_in = {}
+    funcs = {f.name: f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)}
+    for name, f in funcs.items():
+        n = sum(1 for c in calls(f, 'call_extension_hook')
+                if c.args and isinstance(c.args[0], ast.Constant) and c.args[0].value == 'export_ortho_camera')
+        if n:
+            hook_in[name] = n
+    problems = []
+    if hook_in != {'export_camera': 1}:
+        problems.append(f"'export_ortho_camera' is called in {hook_in or 'no function'} (expected export_camera, once)")
+    ec = funcs.get('export_camera')
+    branch = None
+    for node in ast.walk(ec) if ec else ():
+        if isinstance(node, ast.If) and calls(ast.Module(body=node.orelse, type_ignores=[]), 'extract_ortho'):
+            branch = node
+    if branch is None:
+        problems.append('export_camera has no if/else with extract_ortho in its else branch')
+    else:
+        body = [s for s in branch.orelse if isinstance(s, ast.Expr)]
+        names = [s.value.func.attr for s in body if isinstance(s.value, ast.Call) and isinstance(s.value.func, ast.Attribute)]
+        if names[:2] != ['extract_ortho', 'call_extension_hook']:
+            problems.append(f'the orthographic branch calls {names} (expected extract_ortho, then the hook)')
+        if calls(ast.Module(body=branch.body, type_ignores=[]), 'call_extension_hook'):
+            problems.append('the perspective branch calls an extension hook')
+    dc = funcs.get('create_default_camera')
+    if dc is None or not calls(dc, 'extract_ortho'):
+        problems.append('create_default_camera (the viewport camera) no longer calls extract_ortho: recheck C18 scope')
+    elif calls(dc, 'call_extension_hook'):
+        problems.append('create_default_camera (the viewport camera) calls an extension hook')
+    if problems:
+        return False, '; '.join(problems)
+    return True, ('export_camera calls the hook once, after extract_ortho in its orthographic branch; the '
+                  'perspective branch and create_default_camera (the viewport camera) do not')
 
 
 def ensure_stock_copy(args, work):
@@ -563,12 +625,46 @@ def strip_d15_override(stock, fuzion, lit_material):
     return removed
 
 
-def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_material=None):
+def c18_close(a, b, tol=C18_TOL):
+    """Equal within tol (relative, absolute below 1): scalars or sequences.
+    Binary scene data stores 32-bit floats."""
+    if a is None or b is None:
+        return a is None and b is None
+    if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)) or hasattr(a, '__len__') or hasattr(b, '__len__'):
+        a, b = list(a), list(b)
+        return len(a) == len(b) and all(c18_close(x, y, tol) for x, y in zip(a, b))
+    return abs(float(a) - float(b)) <= tol * max(1.0, abs(float(b)))
+
+
+def strip_c18_camera(a, b, c18):
+    """C18 (patch 0014): the orthographic camera's near_plane, far_plane and
+    ortho may differ from stock, only where the Fuzion export holds the
+    expected corrected value and the stock export the stock one (both from
+    Blender's matrix, fuzion_baseline.c18_camera_record). Puts stock's values
+    into b and returns the fields; None if a camera differs otherwise."""
+    cam = c18.get('camera') or {}
+    want, stock = c18.get('expected_fuzion') or {}, cam.get('stock') or {}
+    fields = []
+    for ca, cb in zip(a.get('camera_datas') or [], b.get('camera_datas') or []):
+        if ca.get('name') != cam.get('data') or cb.get('name') != cam.get('data'):
+            continue
+        for key in ('near_plane', 'far_plane', 'ortho'):
+            if json.dumps(ca.get(key), default=list) == json.dumps(cb.get(key), default=list):
+                continue
+            if not (c18_close(ca.get(key), stock.get(key)) and c18_close(cb.get(key), want.get(key))):
+                return None
+            cb[key] = ca[key]
+            fields.append(f"C18 camera {cam['data']}.{key}")
+    return fields
+
+
+def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_material=None, c18=None):
     """Explains a scene-file difference, or None if it is real. With
     transforms, objects whose transform alone differs are allowed (C12); with
     lit_material (a regex of lit-node material names), what Fuzion adds for
     lit-node materials is allowed (strip_lit_scene_fields; stock must not have
-    any of it). Returns {'moved': [...], 'fuzion_fields': [...]}."""
+    any of it); with c18 (the report's C18 record), the corrected camera
+    fields (strip_c18_camera). Returns {'moved': [...], 'fuzion_fields': [...]}."""
     try:
         a = load_exported(os.path.join(stock_project, rel))
         b = load_exported(os.path.join(fuzion_project, rel))
@@ -582,6 +678,11 @@ def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_materia
             return None  # stock data carrying Fuzion fields is not explained by Fuzion
         fields = strip_lit_scene_fields(b, lit_material)
         fields += strip_d15_override(a, b, lit_material)
+    if c18 is not None:
+        c18_fields = strip_c18_camera(a, b, c18)
+        if c18_fields is None:
+            return None
+        fields += c18_fields
 
     def strip(objs, record):
         out = []
@@ -713,7 +814,8 @@ def check_identical(res, reports, generator=(False, 'not checked')):
             for k in [k for k in unexpected if SCENE_FILE.search(k) and k in hs and k in hf]:
                 found = scene_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
                                    transforms=rigged,
-                                   lit_material=S2R_MATERIAL if lit else lit_cov_material)
+                                   lit_material=S2R_MATERIAL if lit else lit_cov_material,
+                                   c18=fz.get('c18') if lit else None)
                 if found:
                     if found['moved']:
                         moved[k] = found['moved']
@@ -738,6 +840,9 @@ def check_identical(res, reports, generator=(False, 'not checked')):
         if lit_fields:
             note += ('; scene files identical except the Fuzion light/world fields and context names of lit-node '
                      'materials (' + ', '.join(f'{k.rsplit("/", 1)[-1]}: {len(v)} fields' for k, v in lit_fields.items()) + ')')
+            c18_seen = sorted({f for v in lit_fields.values() for f in v if f.startswith('C18 ')})
+            if c18_seen:
+                note += f'; corrected camera fields (C18, as expected): {c18_seen}'
         if cmft:
             note += ('; radiance maps within cmft\'s run-to-run jitter ('
                      + ', '.join(f"{k.rsplit('/', 1)[-1]}: max {v['max_level_diff']}, mean {v['mean_level_diff']} levels"
@@ -950,6 +1055,8 @@ def run_lit_scene_check(args, rep, state, out):
     for ob in s2r.get('objects') or []:  # mixed scene (D15): stock objects only cast shadows here
         if ob.get('stock'):
             cmd += ['--stock-material', ob['material']]
+    for mat in s2r.get('stock_materials') or []:  # C18 scenes: a stock panel, left out here
+        cmd += ['--stock-material', mat]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if r.returncode == 0:
         return 0, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''
@@ -1090,6 +1197,8 @@ def check_s2r(args, res, reports, work, blender_info):
     pdir = os.path.join(work, 'parity', 's2r')
     os.makedirs(pdir, exist_ok=True)
     for phase in phases:
+        if phase in C18_COVERAGE_PHASES:  # their own references and checks (check_c18)
+            continue
         fz = reports['fuzion'][phase] or {}
         s2r = fz.get('s2r') or {}
         if not s2r.get('states') or not fz.get('build_dir'):
@@ -1212,6 +1321,407 @@ def check_s2r(args, res, reports, work, blender_info):
             res.add(cid, 'fail', f'Krom captures {sorted(caps)}, Goo renders {sorted(goo)}, states {states}')
         else:
             res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+    return out
+
+
+# C18 coverage scenes: what counts as an empty pixel (nothing drawn: the
+# world colour, whatever way the engine fills it) and what counts as drawn.
+C18_EMPTY_DE = 5.0        # an empty pixel is within this of the image's own empty colour
+C18_EMPTY_MAX_PCT = 1.0   # share of predicted-empty pixels allowed further away (edges)
+C18_DRAWN_DE = 10.0       # the empty colour must be at least this far from every panel colour
+C18_DETECT_MIN_PCT = 2.0  # a wrong export (other planes or box) must change this share of pixels
+
+
+def c18_runtime_records(rep, source):
+    return (((rep or {}).get(source) or {}).get('states') or {}).get('states') or []
+
+
+def c18_panel_colours8(ref_path, which_map, quads):
+    """{panel name: its 8-bit colour in the reference image} (the median over
+    the pixels where the reference draws it)."""
+    import numpy as np
+    import parity_lib
+    img = parity_lib.read_image(ref_path)
+    out = {}
+    for i, q in enumerate(quads):
+        m = which_map == i
+        if m.any():
+            out[q['name']] = np.median(img[m].reshape(-1, 3), axis=0).round().astype(int).tolist()
+    return out
+
+
+def c18_empty_check(img_path, empty, always_empty, panel_colours8):
+    """(ok, text, data): pixels predicted empty match the image's own empty
+    colour (its median over pixels empty in every prediction), and that
+    colour is not any panel's (as the reference draws them), so a panel
+    drawn where it must not be fails."""
+    import numpy as np
+    import parity_lib
+    img = parity_lib.read_image(img_path)
+    lab = parity_lib.srgb8_to_oklab(img)
+    if always_empty.sum() < 1000:
+        return False, f'only {int(always_empty.sum())} pixels are empty in every prediction', {}
+    ref8 = np.median(img[always_empty].reshape(-1, 3), axis=0).round().astype(np.uint8)
+    ref = parity_lib.srgb8_to_oklab(ref8.reshape(1, 1, 3))[0, 0]
+    de = np.linalg.norm(lab - ref, axis=2) * 100.0
+    over = float((de[empty] > C18_EMPTY_DE).mean() * 100.0) if empty.any() else 0.0
+    nearest = min(((float(np.linalg.norm(parity_lib.srgb8_to_oklab(np.asarray(c, dtype=np.uint8).reshape(1, 1, 3))[0, 0]
+                                         - ref) * 100.0), name) for name, c in panel_colours8.items()),
+                  default=(float('inf'), 'none'))
+    ok = over <= C18_EMPTY_MAX_PCT and nearest[0] >= C18_DRAWN_DE
+    text = (f'empty colour {ref8.tolist()} (nearest panel colour: {nearest[1]}, dE_OK {round(nearest[0], 2)}; '
+            f'must be >= {C18_DRAWN_DE}); {int(empty.sum())} pixels predicted empty, {round(over, 4)}% of them '
+            f'over dE_OK {C18_EMPTY_DE} from it (limit {C18_EMPTY_MAX_PCT}%)')
+    return ok, text, {'empty_colour': ref8.tolist(), 'nearest_panel': nearest[1], 'nearest_panel_de': nearest[0],
+                      'empty_pixels': int(empty.sum()), 'empty_over_pct': over}
+
+
+def c18_stock_panel_check(img_path, stock_mask, rect_mask, empty_colour8):
+    """(ok, text): the stock-material panel's pixels are drawn (not the empty
+    colour) where predicted, and empty elsewhere in its rectangle."""
+    import numpy as np
+    import parity_lib
+    img = parity_lib.read_image(img_path)
+    ref = parity_lib.srgb8_to_oklab(np.asarray(empty_colour8, dtype=np.uint8).reshape(1, 1, 3))[0, 0]
+    de = np.linalg.norm(parity_lib.srgb8_to_oklab(img) - ref, axis=2) * 100.0
+    drawn = de > C18_DRAWN_DE
+    want = rect_mask & stock_mask
+    clipped = rect_mask & ~stock_mask
+    miss = float((~drawn[want]).mean() * 100.0) if want.any() else 0.0
+    extra = float(drawn[clipped].mean() * 100.0) if clipped.any() else 0.0
+    ok = miss <= C18_EMPTY_MAX_PCT and extra <= C18_EMPTY_MAX_PCT
+    return ok, (f'stock panel predicted {"drawn" if want.any() else "clipped"} ({int(want.sum())} pixels drawn, '
+                f'{int(clipped.sum())} clipped in its rectangle): {round(miss, 4)}% of the drawn ones look empty, '
+                f'{round(extra, 4)}% of the clipped ones look drawn (limit {C18_EMPTY_MAX_PCT}% each)')
+
+
+def check_c18(args, res, reports, work, blender_info):
+    """C18 (SDK patch 0014; D16, D17), per scene with a C18 record:
+
+      settings_registered  both settings are Fuzion project settings
+      exported_camera      the exported near, far and box are the expected
+                           ones (corrected where the setting is on and the
+                           project has Goo-node materials, stock otherwise),
+                           next to the authored clip range and shift
+      stock_export         stock Armory exports the stock (C18) values
+      perspective_camera_unchanged  the scene's perspective camera exports
+                           exactly as stock exports it
+      export_notes         the correction, or the declined settings, logged
+      runtime_camera_*     Iron used the exported values (probe records,
+                           headless and Krom runs)
+      get_camera_scale_*   the stock Get Camera Scale node's result at run
+                           time: 2 x the box's right edge
+
+    Coverage scenes (C18_COVERAGE_PHASES), per probe state: GLSL, Krom and
+    Goo images against references drawn for the expected export ('krom')
+    and for Blender's camera ('goo'), outside the pixels where nothing or a
+    stock panel is drawn; those are checked apart (empty_*, stock_panel_*).
+    Krom vs Goo is a pass/fail check where the expected export equals
+    Blender's camera, and metrics only (the documented stock behaviour)
+    where a setting is off. The shadow twins (C18_SHADOW_PHASES) must give
+    the same images with D16 on and off."""
+    fzs = reports.get('fuzion', {})
+    phases = [p for p in fzs if (fzs[p] or {}).get('c18')]
+    if not phases:
+        return None
+    out = {}
+    for phase in phases:
+        fz = fzs[phase]
+        c = fz['c18']
+        cam = c['camera']
+        st = (reports.get('stock', {}).get(phase) or {})
+        exported = c.get('exported') or {}
+        got = exported.get(cam['data'])
+        want = c['expected_fuzion']
+        regs = {k: (v or {}).get('registered') for k, v in (c.get('settings') or {}).items()}
+        panel = c.get('panel_registered')
+        res.check(f'c18.{phase}.settings_registered', bool(regs) and all(regs.values()) and panel is not False,
+                  f'{sorted(regs)} are registered project settings, and the Fuzion panel under Armory Project '
+                  f'{"is registered" if panel else "was not recorded"} (patch 0014 register_ui)',
+                  f'not registered: settings {regs}, panel {panel}')
+        goo = c.get('goo_nodes', True)
+
+        def fmt(v):
+            return None if v is None else ([round(float(x), 6) for x in v] if hasattr(v, '__len__') else round(float(v), 6))
+        desc = (f"authored clip {fmt(cam['clip'])}, lens shift {fmt(cam['shift'])}, scale {cam['ortho_scale']}; "
+                f"settings D16 {'on' if c['clip'] else 'off'}, D17 {'on' if c['shift'] else 'off'}"
+                f"{'' if goo else ', no Goo-node materials (stock export expected)'}: exported near "
+                f"{fmt((got or {}).get('near_plane'))}, far {fmt((got or {}).get('far_plane'))}, box "
+                f"{fmt((got or {}).get('ortho'))}; expected {fmt(want['near_plane'])}, {fmt(want['far_plane'])}, "
+                f"{fmt(want['ortho'])}; stock Armory {fmt(cam['stock']['near_plane'])}, {fmt(cam['stock']['far_plane'])}, "
+                f"{fmt(cam['stock']['ortho'])}")
+        res.check(f'c18.{phase}.exported_camera',
+                  got is not None and all(c18_close(got.get(k), want[k]) for k in ('near_plane', 'far_plane', 'ortho')),
+                  desc, desc if got is not None else f'no exported camera {cam["data"]}: {exported}',
+                  data={'exported': got, 'expected': want, 'stock': cam['stock'], 'authored_clip': cam['clip'],
+                        'shift': cam['shift']})
+        sexp = (st.get('c18') or {}).get('exported') or {}
+        if st:
+            sgot = sexp.get(cam['data'])
+            res.check(f'c18.{phase}.stock_export',
+                      sgot is not None and all(c18_close(sgot.get(k), cam['stock'][k])
+                                               for k in ('near_plane', 'far_plane', 'ortho')),
+                      f"stock Armory exports near {fmt((sgot or {}).get('near_plane'))}, far "
+                      f"{fmt((sgot or {}).get('far_plane'))}, box {fmt((sgot or {}).get('ortho'))}: C18 as documented",
+                      f'stock export {sgot} is not the expected stock value {cam["stock"]} (is --stock-sdk unpatched?)')
+        pname = c.get('perspective_camera')
+        if pname:
+            pf, ps = exported.get(pname), sexp.get(pname)
+            if not st or ps is None:
+                res.add(f'c18.{phase}.perspective_camera_unchanged', 'skip', 'no stock export to compare with')
+            else:
+                res.check(f'c18.{phase}.perspective_camera_unchanged', pf == ps,
+                          f'{pname}: {pf} in both exports', f'{pname}: Fuzion {pf}, stock {ps}')
+        notes = c.get('notes') or []
+        if not goo and (c['clip'] or c['shift']):
+            ok = any('no Goo-node materials' in n for n in notes)
+            what = 'the settings are on without Goo-node materials: the declined note'
+        elif c['clip'] or c['shift']:
+            ok = any(f'orthographic camera "{cam["data"]}"' in n for n in notes)
+            what = 'the correction is logged'
+        else:
+            ok = not notes
+            what = 'both settings off: no C18 note'
+        res.check(f'c18.{phase}.export_notes', ok, f'{what}: {notes}', f'expected: {what}; got {notes}')
+        for source, label in (('headless', 'headless'), ('run', 'krom')):
+            recs = c18_runtime_records(fz, source)
+            if not recs:
+                if source == 'run' and args.run:
+                    res.add(f'c18.{phase}.runtime_camera_{label}', 'fail', 'no probe state records from Krom')
+                continue
+            bad = []
+            for r in recs:
+                rc = r.get('camera') or {}
+                if not (c18_close(rc.get('near'), want['near_plane']) and c18_close(rc.get('far'), want['far_plane'])
+                        and c18_close(rc.get('ortho'), want['ortho'])):
+                    bad.append(f"{r.get('name')}: near {rc.get('near')}, far {rc.get('far')}, box {rc.get('ortho')}")
+            res.check(f'c18.{phase}.runtime_camera_{label}', not bad,
+                      f'{len(recs)} states: Iron used near {fmt(want["near_plane"])}, far {fmt(want["far_plane"])}, '
+                      f'box {fmt(want["ortho"])}', '; '.join(bad[:4]))
+            if c.get('scale_property'):
+                expect = c['expected_camera_scale']
+                vals = [((r.get('camera') or {}).get('properties') or {}).get(c['scale_property']) for r in recs]
+                ok = all(v is not None and c18_close(v, expect, 1e-4) for v in vals)
+                res.check(f'c18.{phase}.get_camera_scale_{label}', ok,
+                          f'Get Camera Scale returned {sorted({round(float(v), 4) for v in vals})} in {len(vals)} '
+                          f'states; expected {round(expect, 4)} (scale {cam["ortho_scale"]}, shift '
+                          f'{fmt(cam["shift"])}, D17 {"on" if c["shift"] else "off"})',
+                          f'Get Camera Scale returned {vals}; expected {round(expect, 4)}')
+    out['coverage'] = check_c18_coverage(args, res, reports, work, blender_info)
+    out['shadows'] = check_c18_shadow_twins(args, res, reports, work)
+    return out
+
+
+def check_c18_coverage(args, res, reports, work, blender_info):
+    try:
+        import numpy as np
+        import parity_lib
+        import references
+    except ImportError:
+        res.add('parity.c18', 'skip', 'numpy not installed for the test runner')
+        return None
+    pdir = os.path.join(work, 'parity', 'c18')
+    os.makedirs(pdir, exist_ok=True)
+    found = {}
+    for phase in [p for p in C18_COVERAGE_PHASES if p in reports.get('fuzion', {})]:
+        fz = reports['fuzion'][phase] or {}
+        s2r = fz.get('s2r') or {}
+        c = fz.get('c18') or {}
+        if not s2r.get('states') or not s2r.get('quads') or not fz.get('build_dir') or not c:
+            res.add(f'parity.c18.{phase}', 'skip', 'the build did not complete')
+            continue
+        states = list(s2r['states'])
+        w, h = s2r['camera']['resolution']
+        cam = c['camera']
+        # References and panel maps per camera model and state: 'krom' is the
+        # export the Fuzion SDK should produce, 'goo' Blender's camera
+        ref, mask = {'krom': {}, 'goo': {}}, {'krom': {}, 'goo': {}}
+        for which in ('krom', 'goo'):
+            for state in states:
+                mask[which][state] = references.quad_masks(s2r, w, h, which, state)
+                path = os.path.join(pdir, f'{phase}.{state}.analytic_{which}.png')
+                parity_lib.write_png(path, references.lit_quads8(s2r, state, w, h, which))
+                ref[which][state] = path
+        excl = {k: {st: mask[k][st]['empty'] | mask[k][st]['stock'] for st in states} for k in mask}
+        excl['both'] = {st: excl['krom'][st] | excl['goo'][st] for st in states}
+        # Where Krom and Goo should differ: pixels compared in both whose panel differs
+        differ_pct = {st: round(float((~excl['both'][st] & (mask['krom'][st]['which'] != mask['goo'][st]['which'])
+                                       ).mean() * 100.0), 4) for st in states}
+        info = found.setdefault(phase, {'krom_goo_predicted_difference_pct': differ_pct})
+        # The scene must tell the expected export from the wrong ones: the other
+        # planes, and (with a lens shift) the other box, change the panel seen
+        exp = c['expected_fuzion']
+        alts = {'other planes': dict(exp, near_plane=cam['stock' if c['clip'] else 'corrected']['near_plane'],
+                                     far_plane=cam['stock' if c['clip'] else 'corrected']['far_plane'])}
+        if any(abs(x) > 1e-9 for x in cam['shift']):
+            alts['other box'] = dict(exp, ortho=cam['stock' if c['shift'] else 'corrected']['ortho'])
+        detect = {name: {st: round(float((references.quad_masks(s2r, w, h, model, st)['which']
+                                          != mask['krom'][st]['which']).mean() * 100.0), 4) for st in states}
+                  for name, model in alts.items()}
+        info['wrong_export_changes_pct'] = detect
+        res.check(f'parity.c18.{phase}.scene_detects_wrong_export',
+                  all(max(v.values()) > C18_DETECT_MIN_PCT for v in detect.values()),
+                  f'a wrong export changes the panel seen at {detect}% of pixels per state (must exceed '
+                  f'{C18_DETECT_MIN_PCT}% in a state)',
+                  f'a wrong export changes too few pixels: {detect} (must exceed {C18_DETECT_MIN_PCT}% in a state)',
+                  data=detect)
+        stock_quads = [q for q in s2r['quads'] if q.get('stock')]
+
+        def rect_mask(which, state):
+            pos, _n, _w = references.quad_geometry(dict(s2r, quads=[]), w, h, which, state)
+            m = np.zeros((h, w), dtype=bool)
+            for x0, x1, y0, y1 in stock_quads[0]['rects']:
+                m |= (pos[..., 0] >= x0) & (pos[..., 0] < x1) & (pos[..., 1] >= y0) & (pos[..., 1] < y1)
+            return m
+
+        def judge(cid, pairs, which, note='', expect_fail=None):
+            """Compares every state; `expect_fail`: states where the two
+            images are predicted to differ (they must fail the comparison)."""
+            metrics, wrong = {}, []
+            for state, (r, t) in pairs.items():
+                result = compare(r, t, os.path.join(pdir, f"{cid.split('.', 2)[-1]}.{state}"),
+                                 exclude=excl[which][state])
+                metrics[state] = result['metrics']
+                should_fail = state in (expect_fail or ())
+                if result['ok'] == should_fail:
+                    wrong.append(f"{state}: {'passed, predicted to differ' if should_fail else '; '.join(result['reasons'])}")
+            info[cid.rsplit('.', 1)[-1]] = metrics
+            text = note + summarise(metrics).replace('pixels of stock-material objects left out',
+                                                     'pixels left out (nothing drawn, or the stock panel)')
+            res.check(cid, not wrong, text, '; '.join(wrong) + ' | ' + text, data=metrics)
+
+        def empties(cid, images, which, stock=True):
+            bad, texts, data = [], [], {}
+            for state, img in images.items():
+                m = mask[which][state]
+                colours = c18_panel_colours8(ref[which][state], m['which'], s2r['quads'])
+                ok, text, d = c18_empty_check(img, m['empty'], m['empty'], colours)
+                data[state] = d
+                texts.append(f'{state}: {text}')
+                if not ok:
+                    bad.append(f'{state}: {text}')
+                if stock and stock_quads and d.get('empty_colour') is not None:
+                    ok2, text2 = c18_stock_panel_check(img, m['stock'], rect_mask(which, state), d['empty_colour'])
+                    texts.append(f'{state}: {text2}')
+                    if not ok2:
+                        bad.append(f'{state}: {text2}')
+            res.check(cid, not bad, ' | '.join(texts), ' | '.join(bad), data=data)
+
+        # 1. Generated GLSL with the uploaded uniforms (the stock panel is not drawn there)
+        pairs, problem = {}, None
+        for state in states:
+            img = os.path.join(pdir, f'{phase}.{state}.glsl.ppm')
+            rc, text = run_lit_scene_check(args, fz, state, img)
+            if rc != 0:
+                problem = (rc, text)
+                break
+            pairs[state] = (ref['krom'][state], img)
+        cid = f'parity.c18.{phase}.glsl_vs_analytic'
+        if problem is None:
+            judge(cid, pairs, 'krom', note='Armory-generated shaders, uniforms and camera from the compiled game: ')
+            empties(f'parity.c18.{phase}.empty_glsl', {s: t for s, (_r, t) in pairs.items()}, 'krom', stock=False)
+        elif problem[0] in (None, 3):
+            res.add(cid, 'skip', problem[1][-300:])
+        else:
+            res.add(cid, 'fail', problem[1][-500:])
+        # 2. Krom captures
+        caps = state_captures(fz)
+        cid = f'parity.c18.{phase}.krom_vs_analytic'
+        if caps and set(caps) >= set(states):
+            judge(cid, {s: (ref['krom'][s], caps[s]) for s in states}, 'krom', note='Krom captures: ')
+            empties(f'parity.c18.{phase}.empty_krom', {s: caps[s] for s in states}, 'krom')
+        elif args.run:
+            res.add(cid, 'fail', f'Krom captured {sorted(caps)} of the states {states}')
+        else:
+            res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+        # 3. Goo Engine renders
+        if not args.goo_render:
+            res.add(f'parity.c18.{phase}.krom_vs_goo', 'skip', 'no --goo-render requested')
+            continue
+        states_file = fz.get('states_file')
+        ppm = goo_render(args, fz, work, blender_info, phase, extra=('--states', states_file)) \
+            if states_file and os.path.isfile(states_file) else ('fail', 'no states file')
+        if ppm is None:
+            res.add(f'parity.c18.{phase}.krom_vs_goo', 'skip', '--goo-render needs --blender pointing at Goo Engine')
+            continue
+        if not isinstance(ppm, str):
+            res.add(f'parity.c18.{phase}.goo_renders', 'fail', ppm[1])
+            continue
+        with open(ppm[:-len('.ppm')] + '.json', encoding='utf-8') as f:
+            ginfo = json.load(f)
+        done = {d['name']: d for d in ginfo.get('states') or []}
+        bad = [f"{n}: {'; '.join(d['problems'])}" for n, d in done.items() if d.get('problems')]
+        goo = {n: d['ppm'] for n, d in done.items() if os.path.isfile(d.get('ppm') or '') and not d.get('problems')}
+        res.check(f'parity.c18.{phase}.goo_renders', not bad and set(goo) >= set(states),
+                  f'{len(goo)} states rendered by Goo Engine', f'rendered {sorted(goo)} of {states}; problems: {bad or "none"}')
+        if set(goo) >= set(states):
+            judge(f'parity.c18.{phase}.goo_vs_analytic', {s: (ref['goo'][s], goo[s]) for s in states}, 'goo',
+                  note="Goo Engine renders vs Blender's camera: ")
+            empties(f'parity.c18.{phase}.empty_goo', {s: goo[s] for s in states}, 'goo')
+        cid = f'parity.c18.{phase}.krom_vs_goo'
+        if caps and set(caps) >= set(states) and set(goo) >= set(states):
+            # Where a setting is off Krom draws with stock Armory's planes or
+            # centred box (C18, as documented): in states where that shows on
+            # pixels both draw, Krom vs Goo must fail (the negative control)
+            expect_fail = [st for st in states if differ_pct[st] > C18_DETECT_MIN_PCT]
+            unclear = [st for st in states if 0.0 < differ_pct[st] <= C18_DETECT_MIN_PCT]
+            if unclear:
+                res.add(cid, 'fail', f'states {unclear}: Krom and Goo are predicted to differ at only '
+                        f'{[differ_pct[s] for s in unclear]}% of the pixels both draw; the scene cannot tell')
+            else:
+                stock_parts = ([] if c['clip'] else ['clip planes']) + \
+                    ([] if c['shift'] or not any(abs(x) > 1e-9 for x in cam['shift']) else ['centred box'])
+                note = 'Krom vs Goo Engine: ' if not expect_fail else (
+                    f"Krom vs Goo Engine (a C18 setting is off, so Krom draws with stock Armory's "
+                    f"{' and '.join(stock_parts)}; predicted to differ in {expect_fail} at {differ_pct}% of the "
+                    f"pixels both draw, and must; the same in the other states): ")
+                judge(cid, {s: (goo[s], caps[s]) for s in states}, 'both', note=note, expect_fail=expect_fail)
+        elif args.run:
+            res.add(cid, 'fail', f'Krom captures {sorted(caps)}, Goo renders {sorted(goo)}, states {states}')
+        else:
+            res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+    return found
+
+
+def check_c18_shadow_twins(args, res, reports, work):
+    """The shadowed sphere scene with D16 on and with it off: every object is
+    inside both clip ranges and Armory fits shadows to the light's own clip
+    range, so the images must be the same (exact pass marks)."""
+    out = {}
+    fzs = reports.get('fuzion', {})
+    pdir = os.path.join(work, 'parity', 'c18')
+    for r in ('forward', 'deferred'):
+        on, off = fzs.get(f'lit_s2r_orthoshadow_{r}'), fzs.get(f'lit_s2r_orthoshadowoff_{r}')
+        if not on or not off:
+            continue
+        os.makedirs(pdir, exist_ok=True)
+        for source, label in (('glsl', 'glsl'), ('run', 'krom')):
+            if source == 'glsl':
+                pr = os.path.join(work, 'parity', 's2r')
+                a = {st: os.path.join(pr, f'lit_s2r_orthoshadow_{r}.{st}.glsl.ppm') for st in (on.get('s2r') or {}).get('states') or {}}
+                b = {st: os.path.join(pr, f'lit_s2r_orthoshadowoff_{r}.{st}.glsl.ppm') for st in a}
+                a = {k: v for k, v in a.items() if os.path.isfile(v) and os.path.isfile(b[k])}
+            else:
+                ca, cb = state_captures(on), state_captures(off)
+                a = {k: v for k, v in ca.items() if k in cb}
+                b = cb
+            cid = f'c18.lit_s2r_orthoshadow_{r}.same_as_setting_off_{label}'
+            if not a:
+                if source == 'run' and args.run:
+                    res.add(cid, 'fail', 'no Krom captures of both scenes')
+                else:
+                    res.add(cid, 'skip', 'no images of both scenes' + ('' if source == 'run' else
+                                                                       ' (GLSL check did not run)'))
+                continue
+            metrics, failed = {}, []
+            for st, img in a.items():
+                result = compare(b[st], img, os.path.join(pdir, f'orthoshadow_{r}.on_vs_off_{label}.{st}'))
+                metrics[st] = result['metrics']
+                if not result['ok']:
+                    failed.append(f"{st}: {'; '.join(result['reasons'])}")
+            out[f'{r}_{label}'] = metrics
+            text = f'D16 on vs off ({label}): ' + summarise(metrics)
+            res.check(cid, not failed, text, '; '.join(failed) + ' | ' + text, data=metrics)
     return out
 
 
@@ -1847,6 +2357,8 @@ def main(argv=None):
         os.environ['FUZION_GOO_SOURCE'] = os.path.abspath(args.goo_source)
     if args.gl_python:
         os.environ['FUZION_GL_PYTHON'] = args.gl_python
+    if args.blender:  # C18Blender checks the camera maths against this Blender's (Goo Engine's) cameras
+        os.environ['FUZION_BLENDER'] = os.path.abspath(args.blender) if os.path.exists(args.blender) else args.blender
     unit_tests(res)
     if args.unit_only:
         c = res.counts()
@@ -1917,6 +2429,9 @@ def main(argv=None):
     s2r = check_s2r(args, res, reports, out_root, blender)
     if s2r:
         parity['s2r'] = s2r
+    c18 = check_c18(args, res, reports, out_root, blender)
+    if c18:
+        parity['c18'] = c18
     check_goo_settings(res, out_root)
 
     for side, sdk in sides:
