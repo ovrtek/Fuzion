@@ -129,7 +129,7 @@ report (`report.json`, the `s2r` entry):
   far planes as −(end − start) and +(end − start), so 0.1–7.0 becomes
   −6.9..+6.9, which still holds the scenes; a camera clip range that does
   not start near 0 would draw nothing in Armory. C18 is not fixed (matrix,
-  section B).
+  section B); an opt-in correction is proposed in `C18_PROPOSAL.md`.
 - **Shadowed scenes (M2): every shadow receiver in front of Goo's cascade
   fade.** Goo fades its last sun cascade out towards the far end of its range
   (the light's Cascade Fade, 0.1 by default; `lights_lib.glsl`

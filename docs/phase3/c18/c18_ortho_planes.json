@@ -1,0 +1,779 @@
+{
+ "cases": {
+  "blender_default": {
+   "camera": {
+    "clip_start": 0.1,
+    "clip_end": 1000.0,
+    "ortho_scale": 2.0,
+    "resolution": [
+     512,
+     512
+    ],
+    "shift": [
+     0.0,
+     0.0
+    ]
+   },
+   "blender_matrix_row3": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "expected": {
+    "ortho": [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ],
+    "near_plane": 0.09994700140021998,
+    "far_plane": 1000.0000251431969
+   },
+   "actual_stock": {
+    "ortho": [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ],
+    "near_plane": -999.9000781417967,
+    "far_plane": 999.9000781417967
+   },
+   "drawn_distances": {
+    "blender": [
+     0.09994700140021998,
+     1000.0000251431969
+    ],
+    "stock_iron": [
+     -999.9000781417967,
+     999.9000781417967
+    ],
+    "corrected_iron": [
+     0.09994700140021998,
+     1000.0000251431969
+    ]
+   },
+   "corrected_matches_blender": true,
+   "depth_step_mm": {
+    "blender": 0.05959868896852712,
+    "stock": 0.11919737793705425
+   }
+  },
+  "m2_shadowed_scenes": {
+   "camera": {
+    "clip_start": 0.1,
+    "clip_end": 7.0,
+    "ortho_scale": 2.0,
+    "resolution": [
+     512,
+     512
+    ],
+    "shift": [
+     0.0,
+     0.0
+    ]
+   },
+   "blender_matrix_row3": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "expected": {
+    "ortho": [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ],
+    "near_plane": 0.09999997943639688,
+    "far_plane": 7.000000205636031
+   },
+   "actual_stock": {
+    "ortho": [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ],
+    "near_plane": -6.9000002261996345,
+    "far_plane": 6.9000002261996345
+   },
+   "drawn_distances": {
+    "blender": [
+     0.09999997943639688,
+     7.000000205636031
+    ],
+    "stock_iron": [
+     -6.9000002261996345,
+     6.9000002261996345
+    ],
+    "corrected_iron": [
+     0.09999997943639764,
+     7.000000205636031
+    ]
+   },
+   "corrected_matches_blender": true,
+   "depth_step_mm": {
+    "blender": 0.0004112720624327441,
+    "stock": 0.0008225441248654883
+   }
+  },
+  "top_down_game": {
+   "camera": {
+    "clip_start": 2.0,
+    "clip_end": 20.0,
+    "ortho_scale": 12.0,
+    "resolution": [
+     1920,
+     1080
+    ],
+    "shift": [
+     0.0,
+     0.0
+    ]
+   },
+   "blender_matrix_row3": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "expected": {
+    "ortho": [
+     -5.999999821186071,
+     5.999999821186071,
+     -3.3749999748542905,
+     3.3749999748542905
+    ],
+    "near_plane": 1.9999998658895501,
+    "far_plane": 19.999999731779102
+   },
+   "actual_stock": {
+    "ortho": [
+     -5.999999821186071,
+     5.999999821186071,
+     -3.3749999748542905,
+     3.3749999748542905
+    ],
+    "near_plane": -17.99999986588955,
+    "far_plane": 17.99999986588955
+   },
+   "drawn_distances": {
+    "blender": [
+     1.9999998658895501,
+     19.999999731779102
+    ],
+    "stock_iron": [
+     -17.99999986588955,
+     17.99999986588955
+    ],
+    "corrected_iron": [
+     1.9999998658895484,
+     19.999999731779102
+    ]
+   },
+   "corrected_matches_blender": true,
+   "depth_step_mm": {
+    "blender": 0.0010728835979634257,
+    "stock": 0.002145767195926851
+   }
+  },
+  "isometric_shifted": {
+   "camera": {
+    "clip_start": 1.0,
+    "clip_end": 50.0,
+    "ortho_scale": 10.0,
+    "resolution": [
+     1920,
+     1080
+    ],
+    "shift": [
+     0.2,
+     -0.1
+    ]
+   },
+   "blender_matrix_row3": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "expected": {
+    "ortho": [
+     -2.999999925494195,
+     6.999999925494195,
+     -3.8124999318970385,
+     1.8124999318970383
+    ],
+    "near_plane": 0.9999995436519291,
+    "far_plane": 50.00000054761769
+   },
+   "actual_stock": {
+    "ortho": [
+     -4.999999925494195,
+     4.999999925494195,
+     -2.8124999318970385,
+     2.8124999318970385
+    ],
+    "near_plane": -49.00000100396576,
+    "far_plane": 49.00000100396576
+   },
+   "drawn_distances": {
+    "blender": [
+     0.9999995436519291,
+     50.00000054761769
+    ],
+    "stock_iron": [
+     -49.00000100396576,
+     49.00000100396576
+    ],
+    "corrected_iron": [
+     0.9999995436519291,
+     50.00000054761769
+    ]
+   },
+   "corrected_matches_blender": true,
+   "depth_step_mm": {
+    "blender": 0.002920627653835163,
+    "stock": 0.005841255307670326
+   }
+  },
+  "clip_away_from_camera": {
+   "camera": {
+    "clip_start": 3.0,
+    "clip_end": 5.5,
+    "ortho_scale": 2.0,
+    "resolution": [
+     512,
+     512
+    ],
+    "shift": [
+     0.0,
+     0.0
+    ]
+   },
+   "blender_matrix_row3": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "expected": {
+    "ortho": [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ],
+    "near_plane": 3.000000074505805,
+    "far_plane": 5.500000037252902
+   },
+   "actual_stock": {
+    "ortho": [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ],
+    "near_plane": -2.4999999627470975,
+    "far_plane": 2.4999999627470975
+   },
+   "drawn_distances": {
+    "blender": [
+     3.000000074505805,
+     5.500000037252902
+    ],
+    "stock_iron": [
+     -2.4999999627470975,
+     2.4999999627470975
+    ],
+    "corrected_iron": [
+     3.000000074505806,
+     5.500000037252904
+    ]
+   },
+   "corrected_matches_blender": true,
+   "depth_step_mm": {
+    "blender": 0.0001490116097180305,
+    "stock": 0.0002980232194360611
+   }
+  }
+ },
+ "blender": "4.4.0",
+ "perspective": {
+  "clip": [
+   0.1,
+   100.0
+  ],
+  "exported": {
+   "fov": 0.39959649897354615,
+   "near_plane": 0.1,
+   "far_plane": 100.00005954507563
+  }
+ },
+ "demo": {
+  "image": "c18_clipping_demo.png",
+  "panels": [
+   "Blender/Goo projection (clip 2-20)",
+   "stock Armory export in Iron",
+   "pixels that differ (magenta)"
+  ],
+  "objects": [
+   "ground with a hole",
+   "pit floor (19, between stock far 18 and far 20)",
+   "roof beam (1 behind the camera)",
+   "lamp top (1 in front, nearer than clip start 2)"
+  ],
+  "pixels_differing_pct": 24.2
+ },
+ "runtime": {
+  "stock": {
+   "near_far": [
+    -17.99999986588955,
+    17.99999986588955
+   ],
+   "cameraPlaneProj": [
+    0.5,
+    8.999999932944775
+   ],
+   "pick_ray_from_to_distance": [
+    -17.99999986588955,
+    17.99999986588955
+   ],
+   "deferred_getPos_error_at_10": 22.528204060189704
+  },
+  "corrected": {
+   "near_far": [
+    1.9999998658895501,
+    19.999999731779102
+   ],
+   "cameraPlaneProj": [
+    1.1111111044883728,
+    -2.2222220599651354
+   ],
+   "pick_ray_from_to_distance": [
+    1.9999998658895493,
+    19.999999731779102
+   ],
+   "deferred_getPos_error_at_10": 7.120003273484225
+  },
+  "perspective_getPos_error_at_10": 1.9860273225978185e-15
+ },
+ "shadow_cascades": {
+  "light_clip": [
+   3.0,
+   5.5
+  ],
+  "m2_shadowed_scenes": {
+   "same_volume_when_only_the_planes_are_corrected": true,
+   "same_volume_when_the_box_is_corrected_too": true
+  },
+  "isometric_shifted": {
+   "same_volume_when_only_the_planes_are_corrected": true,
+   "same_volume_when_the_box_is_corrected_too": false
+  }
+ },
+ "suite_scenes": [
+  {
+   "phase": "lit_s2r_atlas_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    7.0
+   ],
+   "stock_planes": [
+    -6.9,
+    6.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_cull_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    7.0
+   ],
+   "stock_planes": [
+    -6.9,
+    6.9
+   ],
+   "geometry_depths": [
+    3.95,
+    5.0
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_cull_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    7.0
+   ],
+   "stock_planes": [
+    -6.9,
+    6.9
+   ],
+   "geometry_depths": [
+    3.95,
+    5.0
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_lights_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_lights_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_many_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_many_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_mix_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_mix_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_point_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_point_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_principled_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_shadowpoint_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    7.0
+   ],
+   "stock_planes": [
+    -6.9,
+    6.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_shadows_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    7.0
+   ],
+   "stock_planes": [
+    -6.9,
+    6.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_shadowspot_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    7.0
+   ],
+   "stock_planes": [
+    -6.9,
+    6.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_spot_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_spot_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_sun_deferred",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_s2r_sun_forward",
+   "scene": "LitS2R",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    4.4,
+    5.6
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "lit_transfer",
+   "scene": "LitTransfer",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    5.0,
+    5.0
+   ],
+   "objects_where_stock_and_goo_differ": []
+  },
+  {
+   "phase": "npr_twirl",
+   "scene": "NPRTwirl",
+   "camera": "Camera",
+   "is_scene_camera": true,
+   "clip": [
+    0.1,
+    1000.0
+   ],
+   "stock_planes": [
+    -999.9,
+    999.9
+   ],
+   "geometry_depths": [
+    5.0,
+    5.0
+   ],
+   "objects_where_stock_and_goo_differ": []
+  }
+ ]
+}
