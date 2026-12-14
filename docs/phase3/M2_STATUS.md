@@ -256,9 +256,22 @@ from this commit's patches 0001–0013:
 
 ### 6.1 Final local runs
 
-The full suites on Blender 4.4.0 and 4.5.17 with the rebuilt SDK were still
-running when this was first committed; their results are added here in a
-follow-up commit.
+Full suites with the SDK rebuilt from commit `0cf69e6`'s patches, extension
+and runtime sources (headless runner, `--skip-world-probes`):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 986 | 0 | 45 | 44 | 5 | 0 |
+| 4.5.17 | 983 | 0 | 48 | 44 | 5 | 0 |
+
+- All 45 `regression.identical_output.*` checks pass on both, including the
+  Goo-free identity scenes (byte-identical to stock apart from the
+  documented exceptions).
+- Skipped: 22 Goo comparisons (no Goo Engine here), 20 Krom captures (no
+  Krom here), the atlas scene's GL check (not modelled locally), the
+  original-SDK check and the real Krom run; on 4.5.17 also the three C1
+  checks, which apply to Blender 4.4 only.
+- The expected stock failures are the stock copy's C10 and C12, as before.
 
 ## 7. What only the Windows run can verify
 
