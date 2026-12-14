@@ -34,6 +34,13 @@ Phases:
                        balls, shadowed sun and point light; Deferred, 1920x1080):
                        M = off, on (Goo's Backface Culling), stockshadow ('on'
                        with the shadow maps culled as stock does, measured only)
+    perf_world_<V>_<R>_<M>  frame times with VSync off for C20 (SDK patch 0016):
+                       lit-node spheres on a lit-node ground under the World
+                       background, 1920x1080; V = ortho_plain, ortho_sky
+                       (orthographic camera, plain colour or Nishita sky
+                       world), persp_sky (perspective camera, Nishita: the
+                       setting must change nothing); R = forward, deferred;
+                       M = off, on (the C20 setting)
     identity_<L>_<R>   export-only scenes for the stock-vs-Fuzion byte-identity
                        corpus: lights L = sun, point, spot, points, atlas
                        (shadow-map atlas on), renderer R = forward, deferred
@@ -44,10 +51,15 @@ Phases:
                        data), deferred (binary); probe states move the lights
     identity_ortho_<R> a Goo-free scene with an orthographic camera (lens
                        shift) and both C18 settings on: still identical to stock
+    identity_toon_<R>  a Goo-free scene with Toon BSDF materials (D18): Fuzion
+                       leaves them to stock Armory, so identical to stock
     lit_s2r_ortho*_<R> C18 (SDK patch 0014): orthographic clip range and lens
                        shift (build_s2r_scene, C18_SCENES and C18_SHADOW_SCENES);
                        lit_s2r_orthoworld_<R> measures stock defect C20 (the
                        World background in an orthographic view)
+    lit_s2r_toon_<R>   D18 (SDK patch 0015): the 'lights' scene with Toon BSDFs
+                       in the lit-node materials, and, out of view, a Toon BSDF
+                       material on Armory's own path and its Diffuse BSDF twin
 
 Safety: point --sdk at a *copy* of the SDK. Armory's own start-up code chmods the
 SDK's bundled binaries and rewrites the installed armory.py; this harness installs
@@ -74,9 +86,12 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
 PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cull_scene)
+PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')  # C20 frame times (build_perf_world_scene)
+PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS for r in ('forward', 'deferred')
+                          for m in ('off', 'on'))
 S2R_PHASE_LIGHTS = ('sun', 'point', 'spot', 'lights')
 # Shadowed and skinned Shader to RGB variants, one renderer each
 S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2r_shadowspot_forward',
@@ -95,11 +110,33 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
                     'lit_s2r_orthooff_forward', 'lit_s2r_orthooff_deferred',
                     'lit_s2r_orthoshadow_forward', 'lit_s2r_orthoshadow_deferred',
                     'lit_s2r_orthoshadowoff_forward', 'lit_s2r_orthoshadowoff_deferred',
-                    # C20 (stock): the World background (sky dome) in an orthographic view
-                    'lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred')
+                    # C20 (stock): the World background (sky dome) in an orthographic view, and
+                    # (SDK patch 0016) the same with the C20 setting off for the other D16/D17
+                    # combinations: the negative controls (C20_SCENES)
+                    'lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred',
+                    'lit_s2r_orthoworldshift_forward', 'lit_s2r_orthoworldshift_deferred',
+                    'lit_s2r_orthoworldshiftonly_forward', 'lit_s2r_orthoworldshiftonly_deferred',
+                    'lit_s2r_orthoworldoff_forward', 'lit_s2r_orthoworldoff_deferred',
+                    # D18 (SDK patch 0015): Toon BSDF in a Goo-node project, inside Shader to
+                    # RGB (exact: Goo shades it as Diffuse) and on Armory's own path
+                    'lit_s2r_toon_forward', 'lit_s2r_toon_deferred',
+                    # C20 (SDK patch 0016; D19, D20): the full-screen World pass on, with the
+                    # four D16/D17 combinations and Film > Transparent; open views of a
+                    # Nishita sky and of an environment image, the setting on and off
+                    'lit_s2r_orthofill_forward', 'lit_s2r_orthofill_deferred',
+                    'lit_s2r_orthofillshift_forward', 'lit_s2r_orthofillshift_deferred',
+                    'lit_s2r_orthofillshiftonly_forward', 'lit_s2r_orthofillshiftonly_deferred',
+                    'lit_s2r_orthofilloff_forward', 'lit_s2r_orthofilloff_deferred',
+                    'lit_s2r_orthofilltransparent_forward', 'lit_s2r_orthofilltransparent_deferred',
+                    'lit_s2r_orthosky_forward', 'lit_s2r_orthosky_deferred',
+                    'lit_s2r_orthoenv_forward', 'lit_s2r_orthoenv_deferred',
+                    'lit_s2r_orthoenvoff_forward', 'lit_s2r_orthoenvoff_deferred',
+                    # ... with Armory's Vignette post-process, and with shadows (orthoshadow, the setting on)
+                    'lit_s2r_orthofillpost_forward', 'lit_s2r_orthofillpost_deferred',
+                    'lit_s2r_orthofillshadow_forward', 'lit_s2r_orthofillshadow_deferred')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
-          + [f'perf_cull_{m}' for m in PERF_CULL_MODES]
+          + [f'perf_cull_{m}' for m in PERF_CULL_MODES] + list(PERF_WORLD_PHASES)
           + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')]
           + [f'lit_s2r_{lights}_{r}' for lights in S2R_PHASE_LIGHTS for r in ('forward', 'deferred')]
           + list(S2R_EXTRA_PHASES))
@@ -136,6 +173,7 @@ import armpack_read  # noqa: E402  (reads binary .arm scene data like iron.syste
 import krom_runner  # noqa: E402  (starts Krom, collects stderr.txt and the probe log)
 from glsl_checks import outputs_read_before_written  # noqa: E402
 import export_check  # noqa: E402  (every file an exported scene refers to exists)
+import shader_text  # noqa: E402  (Toon BSDF shaders vs their Diffuse BSDF twins, D18)
 
 SDK = os.path.abspath(ARGS.sdk)
 OUT = os.path.abspath(os.path.join(ARGS.out, ARGS.phase))
@@ -1111,6 +1149,86 @@ def build_perf_cull_scene(mode):
                             'renderer': 'Deferred', 'resolution': [1920, 1080], 'vsync': False}
 
 
+def build_perf_world_scene(view, renderer, mode):
+    """Frame-time scene for C20 (SDK patch 0016): 9 lit-node spheres (64 x 32
+    segments) on a lit-node ground, an unshadowed sun, the World background
+    (a plain colour, or a Nishita sky, the costliest world shader Armory
+    has), 1920x1080, VSync off. The camera looks 40 degrees down across the
+    ground, so the background fills about half the view: orthographic
+    (scale 16, clip 0.5-30: the stock sky dome reaches only part of it) or
+    perspective (50 mm, clip 0.1-100: the stock dome everywhere). 'on' turns
+    the C20 setting on: the orthographic camera then draws the World pass in
+    place of the dome; the perspective one must not change."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'PerfWorld'
+    cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+    cam.location = (0.0, -16.0, 10.0)
+    cam.rotation_euler = (math.radians(50.0), 0.0, 0.0)
+    ortho = view.startswith('ortho')
+    if ortho:
+        cam.data.type = 'ORTHO'
+        cam.data.ortho_scale = 16.0
+        cam.data.clip_start, cam.data.clip_end = 0.5, 30.0
+    else:
+        cam.data.clip_start, cam.data.clip_end = 0.1, 100.0
+    scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.render.resolution_percentage = 100
+    sun = link(bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')), scene)
+    sun.rotation_euler = (0.6, 0.2, 0.5)
+    sun.data.energy = 2.0
+    sun.data.use_shadow = False
+    if view.endswith('sky'):
+        world = c20_sky_world(scene)
+    else:
+        uniform_world(scene, S2R_WORLD)
+        world = {'kind': 'plain', 'colour': list(S2R_WORLD)}
+    ground = plane('Ground', scene, 12)
+    ground.data.materials.append(shader_to_rgb_material('S2R_PerfGround_Mat', (0.5, 0.5, 0.5)))
+    mat = shader_to_rgb_material('S2R_PerfBall_Mat', (0.6, 0.7, 0.8))
+    for i in range(9):
+        o = uv_sphere(f'Perf_ball_{i}', scene, 0.9, 64, 32, ((i % 3) * 3.0 - 3.0, (i // 3) * 3.0 - 3.0, 1.0))
+        o.data.materials.append(mat)
+    add_probe_trait(cam)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = True
+    wrd.arm_vsync = False
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = renderer.capitalize()
+    rpdat.rp_shadows = False
+    rpdat.rp_background = 'World'
+    setting = set_c20_setting(wrd, mode == 'on')
+    apply_probe_option(rpdat)
+    REPORT['perf_scene'] = {'kind': 'world', 'view': view, 'camera': 'orthographic' if ortho else 'perspective',
+                            'camera_data': cam.data.name,
+                            'world': world, 'renderer': renderer.capitalize(), 'mode': mode, 'setting': setting,
+                            'expected_flag': ortho and mode == 'on', 'spheres': 9, 'segments': [64, 32],
+                            'clip': [cam.data.clip_start, cam.data.clip_end], 'resolution': [1920, 1080],
+                            'vsync': False}
+
+
+def inspect_perf_world(build_dir):
+    """perf_world_*: the camera flag and the world contexts as exported."""
+    assets = os.path.join(build_dir, 'compiled', 'Assets')
+    path = next((os.path.join(assets, 'PerfWorld' + e) for e in ('.json', '.arm')
+                 if os.path.isfile(os.path.join(assets, 'PerfWorld' + e))), None)
+    data = load_scene_data(path) if path else {}
+    flags = {c['name']: c.get('fz_ortho_world') for c in data.get('camera_datas') or [] if 'fz_ortho_world' in c}
+    contexts = None
+    world = data.get('world_ref')
+    for ext in ('.json', '.arm'):
+        p = os.path.join(build_dir, 'compiled', 'Shaders', f'World_{world}_data{ext}')
+        if world and os.path.isfile(p):
+            contexts = [c.get('name') for c in load_scene_data(p).get('contexts') or []]
+            break
+    REPORT['perf_scene']['export'] = {'scene_file': bool(path), 'camera_flags': flags, 'world_contexts': contexts}
+    step('C20 frame-time scene exported', bool(path), json.dumps(REPORT['perf_scene']['export']))
+
+
 def override_cull_hook_for_measurement():
     """perf_cull_stockshadow only: wraps the Fuzion 'cull_modes' hook so a
     lit-node material with Backface Culling on has its shadow maps culled as
@@ -1171,6 +1289,14 @@ def build_identity_scene(lights, renderer):
         for i in range(16):
             a = 2.0 * math.pi * i / 16
             add(f'Point_{i:02d}', 'POINT', loc=(4.0 * math.cos(a), 4.0 * math.sin(a), 2.0), energy=200)
+    if lights == 'toon':
+        # D18: Toon BSDF materials in a project without Goo-node materials:
+        # Fuzion must leave them to stock Armory (not supported, defaults)
+        add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
+        for spec in TOON_IDENTITY_MATERIALS:
+            o = cube(spec['object'], scene, 1.0, spec['loc'])
+            o.data.materials.append(toon_material(spec['material'], spec['color'], spec['component'], spec['size'],
+                                                  spec['smooth'], spec.get('mix')))
     if lights == 'ortho':
         # C18: an orthographic camera with a clip range and a lens shift whose
         # stock export is wrong, and both C18 settings on. The project has no
@@ -1198,7 +1324,10 @@ def build_identity_scene(lights, renderer):
         REPORT['c18'] = {'scene': 'identity_ortho', 'settings': set_c18_settings(wrd, True, True), 'panel_registered': c18_panel_registered(), 'clip': True,
                          'shift': True, 'camera': camrec, 'goo_nodes': False,
                          # no Goo-node materials: both settings declined, stock values
-                         'expected_fuzion': c18_expected(camrec, False, False)}
+                         'expected_fuzion': c18_expected(camrec, False, False),
+                         # C20 (patch 0016) on too: declined in the same way, no flag, no extra context
+                         'c20': {'setting': set_c20_setting(wrd, True), 'fill': True, 'layout': None,
+                                 'world': None, 'transparent': False, 'expected_flag': False}}
 
 
 # --------------------------------------------------------------------------
@@ -1216,6 +1345,10 @@ S2R_SHADERS = {
     'mix': {'S2R_Sphere_Mat': {'shader': 'mix', 'fac': 0.3, 'emission': (0.9, 0.2, 0.1), 'strength': 1.5},
             'S2R_Plane_Mat': {'shader': 'add', 'emission': (0.02, 0.04, 0.08), 'strength': 1.0}},
     'principled': {'S2R_Sphere_Mat': {'shader': 'principled', 'roughness': 0.4, 'metallic': 0.0}},
+    # D18: Toon BSDFs (Goo shades them as Diffuse: exact), both components,
+    # Size and Smooth away from their defaults
+    'toon': {'S2R_Sphere_Mat': {'shader': 'toon', 'component': 'DIFFUSE', 'size': 0.3, 'smooth': 0.15},
+             'S2R_Plane_Mat': {'shader': 'toon', 'component': 'GLOSSY', 'size': 0.7, 'smooth': 0.4}},
 }
 # Every light: kind, colour, energy (W, or W/m^2 for a sun), radius (point/spot)
 # or angle (sun, radians), location, rotation (XYZ Euler), spot size and blend.
@@ -1271,7 +1404,8 @@ S2R_SET_LIGHTS = {'sun': ('Sun',), 'point': ('Point',), 'spot': ('Spot',),
                   'shadows': ('Sun', 'Point', 'Point2', 'Spot'), 'atlas': ('Sun', 'Point', 'Point2', 'Spot'),
                   'shadowspot': ('Sun', 'Spot'), 'shadowpoint': ('Point',), 'rig': ('Sun', 'Point'),
                   'mix': ('Sun', 'Point', 'Point2', 'Spot'), 'principled': ('Sun', 'Point'),
-                  'many': S2R_RING, 'cull': ('Sun', 'CullPoint')}
+                  'many': S2R_RING, 'cull': ('Sun', 'CullPoint'),
+                  'toon': ('Sun', 'Point', 'Point2', 'Spot')}
 # Shadowed sets (Armory's shadow maps and filtering; "close" to Goo, not exact,
 # plan section 7): which light mode and shadow-map layout each one covers.
 # Equal shadow conditions for the shadowed sets (docs/phase3/
@@ -1337,7 +1471,7 @@ S2R_STATES = {
 S2R_STATES['shadows'] = S2R_STATES['atlas'] = S2R_STATES['lights']
 S2R_STATES['shadowspot'] = S2R_STATES['spot']
 S2R_STATES['shadowpoint'] = S2R_STATES['point']
-S2R_STATES['mix'] = S2R_STATES['lights']
+S2R_STATES['mix'] = S2R_STATES['toon'] = S2R_STATES['lights']
 S2R_STATES['cull'] = [{'name': 'sun_turned', 'objects': {'Sun': {'rot': (0.7, 0.15, -2.2)}}},
                       {'name': 'point_moved', 'objects': {'CullPoint': {'loc': (-0.3, -0.4, 1.5)}}}]
 # The first and the last ring lights change: light data past Armory's old
@@ -1419,8 +1553,16 @@ C18_SCALE_PROPERTY = 'fz_camera_scale'  # Get Camera Scale's result, stored by a
 # Shadows on surfaces visible with either clip range: the shadowed sphere
 # scene (depths 4.4-5.0 from the camera) with clip 0.5-6.0, whose stock
 # planes (-5.5..+5.5) still hold it; D16 on and off must draw the same image.
-C18_SHADOW_SCENES = {'orthoshadow': True, 'orthoshadowoff': False}
+C18_SHADOW_SCENES = {'orthoshadow': True, 'orthoshadowoff': False, 'orthofillshadow': True}
 C18_SHADOW_CAMERA_CLIP = (0.5, 6.0)
+# C20 (SDK patch 0016) with shadows: 'orthoshadow' (which has Armory's default
+# World background) with the C20 setting on, so the World pass is drawn. Its
+# ground covers the whole view: in forward the pass, drawn after the meshes,
+# fills no pixel; in deferred it is drawn after the light pass and before the
+# lit-node materials (fz_forward), which draw over it with their shadows. The
+# images must equal orthoshadow's in every light state
+# (run_tests.check_c18_shadow_twins).
+C20_SHADOW_SCENES = {'orthofillshadow': 'orthoshadow'}
 # camera_forward moves the camera 1.25 along its view axis at run time (z 5 to
 # 3.75): the ground (depth 1.75) crosses the near plane, the far panel
 # (5.75) comes inside the corrected range, and with stock's planes the roof
@@ -1434,6 +1576,138 @@ for _name in C18_SHADOW_SCENES:
     S2R_SET_LIGHTS[_name] = S2R_SET_LIGHTS['shadows']
     S2R_SHADOW_SETS[_name] = dict(S2R_SHADOW_SETS['shadows'])
     S2R_STATES[_name] = S2R_STATES['lights']
+
+
+# --------------------------------------------------------------------------
+# C20 (SDK patch 0016; decisions D19 and D20, docs/phase3/C20_PROPOSAL.md):
+# stock Armory draws the World background as a sky dome that an orthographic
+# camera looking down with a short Clip End barely sees. A Fuzion project
+# setting, off by default and honoured only in projects with Goo-node
+# materials and the World background, draws it for orthographic scene
+# cameras with a full-screen pass at the far plane (fuzion.OrthoWorld). The
+# C20 scenes are C18 scenes with the World background:
+#   orthofill*      the setting on, for the four C18 combinations of D16 and
+#                   D17 (orthofill = orthoclip's settings, and so on)
+#   orthoworld*     the setting off: stock C20 as documented
+#                   (run_tests.check_c20), for the same four combinations
+#   orthofilltransparent  'orthofill' with Film > Transparent
+#   orthosky        an open view (nothing in it) of a Nishita Sky Texture
+#                   world, the setting on
+#   orthoenv, orthoenvoff  an open view of an Environment Texture world
+#                   (an HDR image of flat colour cells), the setting on and off
+# In the open views the camera moves, turns and is made perspective at run
+# time (the probe's 'cameras' state, as Set Camera Type does).
+# --------------------------------------------------------------------------
+C20_SETTING = 'fz_ortho_world_fill'
+
+
+def _c20_scene(base, **kw):
+    out = dict(C18_SCENES[base], background='World')
+    out['lens'] = dict(out['lens'])
+    out.update(kw)
+    out['edge'] = out.get('layout', 'panels') == 'panels'
+    return out
+
+
+# The panel scenes also have a panel just inside the far plane (depth 0.999 x
+# Clip End = 5.994) in the hole of the ground: the full-screen pass, drawn at
+# the far plane with a less-or-equal depth test, must not cover it (C20
+# proposal 7.4, negative control 5). Its edges, like the C18 panels', sit on
+# multiples of 0.2 px.
+# A stock Armory material: in deferred projects it is drawn into the G-buffer
+# before the World pass, so the pass's depth test meets it there (lit-node
+# panels are drawn after the World pass, in fz_forward)
+C20_EDGE = {'name': 'C20_Edge', 'z': C18_CAMERA['location'][2] - 0.999 * C18_CAMERA['clip'][1],
+            'rects': [(0.75, 1.25, -4.0, -1.5)], 'material': 'C20_Edge_Mat', 'stock': True,
+            'emission': (0.8, 0.2, 0.7),
+            'where': 'stock Armory material just inside Clip End (depth 0.999 x 6 = 5.994)'}
+
+
+C18_SCENES['orthoworld']['fill'] = False
+C20_SCENES = {
+    'orthofill': _c20_scene('orthoclip', fill=True),
+    'orthofillshift': _c20_scene('orthoshift', fill=True),
+    'orthofillshiftonly': _c20_scene('orthoshiftonly', fill=True),
+    'orthofilloff': _c20_scene('orthooff', fill=True),
+    'orthoworldshift': _c20_scene('orthoshift', fill=False),
+    'orthoworldshiftonly': _c20_scene('orthoshiftonly', fill=False),
+    'orthoworldoff': _c20_scene('orthooff', fill=False),
+    'orthofilltransparent': _c20_scene('orthoclip', fill=True, transparent=True),
+    'orthosky': _c20_scene('orthoclip', fill=True, layout='open', world='sky'),
+    'orthoenv': _c20_scene('orthoclip', fill=True, layout='open', world='env'),
+    'orthoenvoff': _c20_scene('orthoclip', fill=False, layout='open', world='env'),
+    # post-processing: 'orthofill' with Armory's Vignette (compositor); the
+    # images must equal orthofill's with the vignette applied (run_tests.check_c20_post)
+    'orthofillpost': _c20_scene('orthoclip', fill=True, post='vignette'),
+}
+C18_SCENES.update(C20_SCENES)
+# Vignette strength of 'orthofillpost' (Armory's compositor, _CVignette;
+# rounded to 2 decimals when exported, write_data.write_compiledglsl)
+C20_VIGNETTE_STRENGTH = 0.7
+# orthofill also pans the camera sideways and turns it about its view axis
+C20_PAN = (1.5, -1.0, 5.0)
+C20_YAW = (0.0, 0.0, math.radians(30.0))
+
+
+def c20_direction(azimuth_deg, elevation_deg):
+    """Unit vector from Armory's equirectangular angles: azimuth theta =
+    atan2(-y, x) + 180 degrees (std/math.glsl, envMapEquirect) and elevation
+    above the horizon."""
+    a = math.radians(azimuth_deg - 180.0)
+    e = math.radians(elevation_deg)
+    return (math.cos(e) * math.cos(a), -math.cos(e) * math.sin(a), math.sin(e))
+
+
+# Open views: an orthographic camera far from the panels (all of them behind
+# it), clip 0.1-20 (the dome: radius 19, centred 3.5 below the camera). The
+# directions are centres of cells of the environment image (C20_ENV): 67.5
+# degrees down, where stock's dome lies beyond Clip End (C20), and 22.5
+# degrees up, where it is drawn. The sky scene looks up in both, where the
+# Nishita sky is lit.
+C20_OPEN_CAMERA = {'location': (0.0, -40.0, 10.0), 'ortho_scale': 10.0, 'clip': (0.1, 20.0)}
+C20_OPEN_DIRECTIONS = {'env': {'authored': (247.5, -67.5), 'turned': (22.5, 22.5)},
+                       'sky': {'authored': (247.5, 22.5), 'turned': (22.5, 37.5)}}
+C20_OPEN_MOVED = (6.0, -46.0, 14.0)
+# The perspective state: Set Camera Type's inputs (field of view in radians,
+# near, far). Far 1000 puts the dome (radius 950) around the whole view; 69
+# degrees spans several cells of the environment image, so the stock dome's
+# per-pixel directions show (a full-screen pass would show one colour).
+C20_PERSPECTIVE = {'type': 'perspective', 'fov': 1.2, 'near': 0.1, 'far': 1000.0}
+# Environment image: 8 x 4 cells of 32 x 32 pixels, each one linear colour,
+# written as Radiance HDR (linear, as Goo reads it; no 8-bit sRGB step)
+C20_ENV = {'cells': (8, 4), 'cell_px': 32, 'file': 'c20_env.hdr'}
+
+
+def c20_env_colour(i, j):
+    """Linear colour of cell (column i, row j from the top): distinct per
+    cell, inside (0.05, 0.8), on a 1/64 grid that RGBE holds exactly."""
+    r = 0.0625 + 0.09375 * i
+    g = 0.0625 + 0.1875 * j
+    b = 0.0625 + 0.0625 * ((i * 3 + j * 5) % 8)
+    return (r, g, b)
+
+
+def c20_rotation(direction):
+    """Euler (XYZ) of a camera looking along `direction`, its up axis kept
+    towards +Z."""
+    import mathutils
+    return tuple(mathutils.Vector(direction).to_track_quat('-Z', 'Y').to_euler('XYZ'))
+
+
+for _name, _spec in C20_SCENES.items():
+    S2R_SET_LIGHTS[_name] = ('Sun',)
+    if _spec.get('layout') == 'open':
+        dirs = C20_OPEN_DIRECTIONS[_spec['world']]
+        turned = c20_rotation(c20_direction(*dirs['turned']))
+        S2R_STATES[_name] = [{'name': 'camera_moved', 'objects': {'Camera': {'loc': C20_OPEN_MOVED}}},
+                             {'name': 'camera_turned', 'objects': {'Camera': {'rot': turned}}},
+                             {'name': 'camera_perspective', 'objects': {'Camera': {'rot': turned}},
+                              'cameras': {'Camera': dict(C20_PERSPECTIVE)}}]
+    else:
+        S2R_STATES[_name] = [dict(s) for s in S2R_STATES['orthoclip']]
+        if _name == 'orthofill':
+            S2R_STATES[_name] += [{'name': 'camera_pan', 'objects': {'Camera': {'loc': C20_PAN}}},
+                                  {'name': 'camera_yaw', 'objects': {'Camera': {'rot': C20_YAW}}}]
 
 
 def c18_rects(quad):
@@ -1482,6 +1756,202 @@ def emission_material(name, color, strength=1.0):
     return mat
 
 
+# --------------------------------------------------------------------------
+# D18 (SDK patch 0015): Toon BSDF. Goo Engine shades a Toon BSDF as a Diffuse
+# BSDF of its Color and Normal (gpu_shader_material_toon.glsl: Size, Smooth
+# and the Diffuse/Glossy component are ignored); Fuzion does the same, only in
+# projects with Goo-node materials. The scenes use non-default Size, Smooth
+# and both components, so ignoring them is part of what is tested.
+# --------------------------------------------------------------------------
+TOON_IDENTITY_MATERIALS = (
+    # Goo-free project: Toon BSDF straight to the output, and in a Mix Shader
+    {'object': 'ToonBox_A', 'loc': (-2.5, 0.0, 0.5), 'material': 'Toon_Diffuse_Mat', 'color': (0.7, 0.3, 0.2),
+     'component': 'DIFFUSE', 'size': 0.3, 'smooth': 0.2},
+    {'object': 'ToonBox_B', 'loc': (2.5, 0.0, 0.5), 'material': 'Toon_Mix_Mat', 'color': (0.2, 0.4, 0.8),
+     'component': 'GLOSSY', 'size': 0.7, 'smooth': 0.1, 'mix': {'fac': 0.4, 'emission': (0.1, 0.1, 0.0),
+                                                                'strength': 2.0}},
+)
+# lit_s2r_toon: a Toon BSDF material on Armory's own path (not lit-node) and
+# its Diffuse BSDF twin, out of the camera's view (the parity images show the
+# lit-node sphere and plane only): they must draw with the same shader data
+# and shaders except the Toon colour's clamp (shader_text.compare_materials)
+TOON_DIRECT = {'material': 'Toon_Direct_Mat', 'twin': 'Toon_Twin_Mat', 'color': (0.6, 0.45, 0.3),
+               'component': 'DIFFUSE', 'size': 0.3, 'smooth': 0.15,
+               'objects': {'Toon_Direct': (-6.0, 0.0, 0.5), 'Toon_Twin': (6.0, 0.0, 0.5)}}
+
+
+def toon_node(nt, color, component='DIFFUSE', size=0.5, smooth=0.0):
+    toon = nt.nodes.new('ShaderNodeBsdfToon')
+    toon.component = component
+    toon.inputs['Color'].default_value = (*color, 1.0)
+    toon.inputs['Size'].default_value = size
+    toon.inputs['Smooth'].default_value = smooth
+    return toon
+
+
+def toon_material(name, color, component='DIFFUSE', size=0.5, smooth=0.0, mix=None):
+    """A material without Goo nodes: Toon BSDF -> Material Output, or a Mix
+    Shader of the Toon BSDF (input 1) and an Emission (input 2) by mix['fac']."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    closure = toon_node(nt, color, component, size, smooth).outputs['BSDF']
+    if mix:
+        emis = nt.nodes.new('ShaderNodeEmission')
+        emis.inputs['Color'].default_value = (*mix['emission'], 1.0)
+        emis.inputs['Strength'].default_value = mix['strength']
+        comb = nt.nodes.new('ShaderNodeMixShader')
+        comb.inputs['Fac'].default_value = mix['fac']
+        nt.links.new(closure, comb.inputs[1])
+        nt.links.new(emis.outputs['Emission'], comb.inputs[2])
+        closure = comb.outputs['Shader']
+    nt.links.new(closure, nt.nodes.get('Material Output').inputs['Surface'])
+    return mat
+
+
+def diffuse_material(name, color):
+    """Diffuse BSDF (roughness 0, its default) -> Material Output."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    diff = nt.nodes.new('ShaderNodeBsdfDiffuse')
+    diff.inputs['Color'].default_value = (*color, 1.0)
+    diff.inputs['Roughness'].default_value = 0.0
+    nt.links.new(diff.outputs['BSDF'], nt.nodes.get('Material Output').inputs['Surface'])
+    return mat
+
+
+def inspect_toon(build_dir):
+    """What Armory did with each Toon BSDF: whether the extension handled it
+    (node_meta.is_extension_node, SDK patch 0015), the "not supported"
+    warnings, whether Fuzion counts the project as a Goo-node project, and,
+    where the scene has them, the Toon/Diffuse twin shaders."""
+    import importlib.util
+    import arm.material.node_meta as nm
+    rec = {'extension_registered': 'BSDF_TOON' in (getattr(nm, 'EXTENSION_NODES', None) or {}),
+           'conditional': 'BSDF_TOON' in (getattr(nm, 'EXTENSION_CONDITIONS', None) or {}),
+           'nodes': {}, 'materials': [],
+           'warnings': [w['text'] for w in REPORT['warnings'] if 'BSDF_TOON' in w['text']],
+           'warned_materials': sorted({w['material'] for w in REPORT['warnings']
+                                       if 'BSDF_TOON' in w['text'] and w['material']})}
+    for m in bpy.data.materials:
+        if not (m.users and m.use_nodes and m.node_tree):
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_TOON':
+                rec['nodes'][f'{m.name}/{n.name}'] = (bool(nm.is_extension_node(n))
+                                                      if hasattr(nm, 'is_extension_node') else None)
+                if m.name not in rec['materials']:
+                    rec['materials'].append(m.name)
+    rec['project_has_goo_nodes'] = None
+    if importlib.util.find_spec('fuzion_armory') is not None:
+        from fuzion_armory import litnodes
+        rec['project_has_goo_nodes'] = litnodes.project_has_goo_nodes()
+    if bpy.data.materials.get(TOON_DIRECT['twin']):
+        sdir = os.path.join(build_dir, 'compiled', 'Shaders')
+        rec['twins'] = shader_text.compare_materials(sdir, TOON_DIRECT['material'], sdir, TOON_DIRECT['twin'])
+    REPORT['toon'] = rec
+
+
+TOON_CACHE_MATERIAL = 'Toon_Diffuse_Mat'
+
+
+def toon_cache_check():
+    """D18: does Armory's build cache follow a project gaining or losing its
+    Goo-node materials? Patch 0015 puts the conditional node types whose
+    condition holds into the material signature; without that, an untouched
+    Toon material keeps its cached shader. Runs on a copy of the project in
+    its own folder (the phase's own export is already recorded), with the
+    build cache on and world probes off (they do not touch material shaders).
+
+    Armory clears a material's cache flag only when the material itself
+    changes (its depsgraph handler) or the project is cleaned; in a
+    background export every flag is already clear before the exporter runs.
+    So each export here sets the Toon material's flag at the exporter's
+    entry, as an interactive session leaves it for a material nobody edited.
+
+    Steps, all exporting into the same build folder:
+      fresh      Goo-free: stock shader, written
+      again      nothing changed: shader kept (the cache is in use)
+      goo        a Shader to RGB material added: Fuzion's shader, rewritten
+      goo_free   that material removed: stock shader, rewritten
+      control    patch 0015's signature hook disabled, Shader to RGB added:
+                 the stale stock shader is kept (shows the check can fail)
+      restored   hook back: Fuzion's shader, rewritten"""
+    import arm.exporter as ex
+    import arm.material.node_meta as nm
+    import arm.utils
+    rec = {'material': TOON_CACHE_MATERIAL, 'steps': [],
+           'available': 'BSDF_TOON' in (getattr(nm, 'EXTENSION_CONDITIONS', None) or {})
+           and hasattr(nm, 'extension_condition_signature')}
+    REPORT['toon_cache'] = rec
+    if not rec['available']:
+        return
+    blend = os.path.join(OUT, 'toon_cache', 'toon_cache.blend')
+    os.makedirs(os.path.dirname(blend), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=blend)  # the build folder follows the .blend
+    wrd = bpy.data.worlds['Arm']
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.arm_irradiance = False
+    rpdat.arm_radiance = False
+    wrd.arm_cache_build = True
+    rec['cache_build'] = bool(wrd.arm_cache_build)
+    mat = bpy.data.materials[TOON_CACHE_MATERIAL]
+    held = {}
+    original_export_scene = ex.ArmoryExporter.__dict__['export_scene']
+
+    def export_scene(cls, *a, **k):
+        held['flag_cleared_before_exporter'] = not mat.arm_cached
+        mat.arm_cached = True
+        return original_export_scene.__func__(cls, *a, **k)
+    original_hook = nm.extension_condition_signature
+    goo = {'obj': None}
+
+    def set_goo(on):
+        if on and goo['obj'] is None:
+            o = cube('ToonCache_Goo', bpy.context.scene, 1.0, (0.0, 6.0, 0.5))
+            o.data.materials.append(shader_to_rgb_material('ToonCache_S2R_Mat', (0.5, 0.5, 0.5)))
+            goo['obj'] = o
+        elif not on and goo['obj'] is not None:
+            m = bpy.data.materials['ToonCache_S2R_Mat']
+            me = goo['obj'].data
+            bpy.data.objects.remove(goo['obj'])
+            bpy.data.meshes.remove(me)
+            bpy.data.materials.remove(m)
+            goo['obj'] = None
+
+    ex.ArmoryExporter.export_scene = classmethod(export_scene)
+    try:
+        sentinel = 1_000_000_000 * 10 ** 9  # 2001-09-09: any rewrite moves the time on
+        for step_name, eligible, hook in (('fresh', False, True), ('again', False, True), ('goo', True, True),
+                                          ('goo_free', False, True), ('control', True, False),
+                                          ('restored', True, True)):
+            set_goo(eligible)
+            nm.extension_condition_signature = original_hook if hook else (lambda material: '')
+            shader = os.path.join(arm.utils.get_fp_build(), 'compiled', 'Shaders',
+                                  f'{TOON_CACHE_MATERIAL}_mesh.frag.glsl')
+            existed = os.path.isfile(shader)
+            if existed:
+                os.utime(shader, ns=(sentinel, sentinel))
+            held.clear()
+            armory_export()
+            text = open(shader, encoding='utf-8').read() if os.path.isfile(shader) else ''
+            line = next((ln.strip() for ln in text.splitlines() if 'basecol =' in ln), None)
+            rec['steps'].append({
+                'step': step_name, 'project_has_goo_nodes': eligible, 'signature_hook': hook,
+                'flag_cleared_before_exporter': held.get('flag_cleared_before_exporter'),
+                'signature': mat.signature[-40:], 'signature_suffix': original_hook(mat),
+                'basecol': line,
+                'shader': ('fuzion' if line and line.startswith('basecol = max(') else
+                           'stock' if line == 'basecol = vec3(0.8);' else 'other'),
+                'written': (not existed) or os.stat(shader).st_mtime_ns != sentinel})
+    finally:
+        ex.ArmoryExporter.export_scene = original_export_scene
+        nm.extension_condition_signature = original_hook
+
+
 def set_c18_settings(wrd, clip, shift):
     """Sets the C18 project settings: the registered properties (Fuzion SDK,
     patch 0014's 'register_ui'), or plain custom properties of the same
@@ -1495,6 +1965,93 @@ def set_c18_settings(wrd, clip, shift):
             wrd[name] = bool(on)
         rec[name] = {'value': bool(on), 'registered': registered}
     return rec
+
+
+def set_c20_setting(wrd, on):
+    """The C20 project setting (patch 0016's 'register_ui'), or a plain
+    custom property of the same name where it is not registered (an SDK
+    without the patch; Armory ignores it)."""
+    registered = hasattr(bpy.types.World, C20_SETTING)
+    if registered:
+        setattr(wrd, C20_SETTING, bool(on))
+    else:
+        wrd[C20_SETTING] = bool(on)
+    return {C20_SETTING: {'value': bool(on), 'registered': registered}}
+
+
+def c20_sky_world(scene):
+    """C20: a Nishita Sky Texture world (no sun disc, so no sharp feature).
+    Armory evaluates its own Nishita model with the scene's sun light as the
+    sun; Goo uses the node's own sun angles: the colours are compared with
+    Goo for information only (C20_PROPOSAL.md section 4)."""
+    world = bpy.data.worlds.new('C20_Sky_World')
+    world.use_nodes = True
+    nt = world.node_tree
+    bg = nt.nodes.get('Background')
+    sky = nt.nodes.new('ShaderNodeTexSky')
+    sky.sky_type = 'NISHITA'
+    sky.sun_disc = False
+    sky.sun_elevation = math.radians(20.0)
+    sky.sun_rotation = math.radians(60.0)
+    nt.links.new(sky.outputs['Color'], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = 1.0
+    scene.world = world
+    return {'kind': 'sky', 'sky_type': sky.sky_type, 'sun_disc': sky.sun_disc,
+            'sun_elevation': sky.sun_elevation, 'sun_rotation': sky.sun_rotation, 'strength': 1.0}
+
+
+def c20_env_world(scene):
+    """C20: an Environment Texture world with an equirectangular HDR image of
+    flat colour cells (C20_ENV), written next to the .blend. Each camera
+    direction of the open views is a cell centre, so Armory (envMapEquirect)
+    and Goo read the same cell: the expected background is that cell's
+    colour, exactly."""
+    cols, rows = C20_ENV['cells']
+    px = C20_ENV['cell_px']
+    w, h = cols * px, rows * px
+    img = bpy.data.images.new('C20_Env', w, h, alpha=False, float_buffer=True)
+    data = []
+    for y in range(h):  # Blender: bottom row first
+        j = rows - 1 - y // px
+        for x in range(w):
+            data.extend((*c20_env_colour(x // px, j), 1.0))
+    img.pixels.foreach_set(data)
+    path = os.path.join(OUT, 'project', C20_ENV['file'])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.filepath_raw = path
+    img.file_format = 'HDR'
+    img.save()
+    bpy.data.images.remove(img)
+    img = bpy.data.images.load(path, check_existing=False)
+    img.colorspace_settings.name = 'Linear Rec.709'  # what Blender gives a Radiance HDR file anyway
+    world = bpy.data.worlds.new('C20_Env_World')
+    world.use_nodes = True
+    nt = world.node_tree
+    bg = nt.nodes.get('Background')
+    env = nt.nodes.new('ShaderNodeTexEnvironment')
+    env.image = img
+    env.interpolation = 'Linear'
+    env.projection = 'EQUIRECTANGULAR'
+    nt.links.new(env.outputs['Color'], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = 1.0
+    scene.world = world
+    cells = {f'{i},{j}': list(c20_env_colour(i, j)) for i in range(cols) for j in range(rows)}
+    return {'kind': 'env', 'file': C20_ENV['file'], 'size': [w, h], 'cells': [cols, rows], 'cell_px': px,
+            'colourspace': img.colorspace_settings.name, 'cell_colours': cells, 'strength': 1.0}
+
+
+def c20_env_cell(direction, cells):
+    """(column, row from the top, distance of the sample from the nearest
+    cell edge in cells) of Armory's envMapEquirect for `direction`."""
+    cols, rows = cells
+    x, y, z = direction
+    n = math.sqrt(x * x + y * y + z * z)
+    phi = math.acos(max(-1.0, min(1.0, z / n)))
+    theta = math.atan2(-y, x) + math.pi
+    u, v = theta / (2.0 * math.pi) % 1.0, phi / math.pi
+    fu, fv = u * cols, v * rows
+    margin = min(fu - math.floor(fu), math.ceil(fu) - fu, fv - math.floor(fv), math.ceil(fv) - fv)
+    return int(fu) % cols, min(int(fv), rows - 1), margin
 
 
 def c18_panel_registered():
@@ -1651,7 +2208,8 @@ def uv_bowl(name, scene, radius, segments, rings, loc=(0.0, 0.0, 0.0)):
 def shader_to_rgb_material(name, albedo, spec=None):
     """<closure> -> Shader to RGB -> Emission (strength 1) -> output: the
     Shader to RGB colour is what the camera sees. The closure is a Diffuse
-    BSDF (roughness 0) of the albedo, or what spec (S2R_SHADERS) asks for."""
+    BSDF (roughness 0) of the albedo, or what spec (S2R_SHADERS) asks for
+    (a Toon BSDF of the albedo: the same radiance in Goo Engine, D18)."""
     spec = spec or {'shader': 'diffuse'}
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -1664,6 +2222,8 @@ def shader_to_rgb_material(name, albedo, spec=None):
         emis_in.inputs['Color'].default_value = (*spec['emission'], 1.0)
         emis_in.inputs['Strength'].default_value = spec.get('strength', 1.0)
         closure = emis_in.outputs['Emission']
+    elif spec['shader'] == 'toon':  # D18: shaded as a Diffuse BSDF of the albedo
+        closure = toon_node(nt, albedo, spec['component'], spec['size'], spec['smooth']).outputs['BSDF']
     elif spec['shader'] == 'principled':
         bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
         bsdf.inputs['Base Color'].default_value = (*albedo, 1.0)
@@ -1812,7 +2372,20 @@ def build_s2r_scene(lights, renderer):
             cam.data.ortho_scale = C18_CAMERA['ortho_scale']
             cam.data.clip_start, cam.data.clip_end = C18_CAMERA['clip']
             cam.data.shift_x, cam.data.shift_y = c18['lens'][renderer]
-    uniform_world(scene, S2R_WORLD)
+        if c18 and c18.get('layout') == 'open':
+            cam.location = C20_OPEN_CAMERA['location']
+            cam.rotation_euler = c20_rotation(c20_direction(*C20_OPEN_DIRECTIONS[c18['world']]['authored']))
+            cam.data.ortho_scale = C20_OPEN_CAMERA['ortho_scale']
+            cam.data.clip_start, cam.data.clip_end = C20_OPEN_CAMERA['clip']
+    world_info = None
+    if c18 and c18.get('world') == 'sky':
+        world_info = c20_sky_world(scene)
+    elif c18 and c18.get('world') == 'env':
+        world_info = c20_env_world(scene)
+    else:
+        uniform_world(scene, S2R_WORLD)
+    if c18 and c18.get('transparent'):
+        scene.render.film_transparent = True
     shaders = dict(S2R_SHADERS.get(lights, {}))
     if not c18:
         ground = plane('S2R_Plane', scene, {'rig': 12.0, 'cull': 6.0}.get(lights, 4.0))
@@ -1824,7 +2397,7 @@ def build_s2r_scene(lights, renderer):
         # Panels at depths either side of the stock and corrected planes, and a
         # perspective camera (not the active one), whose export must not change
         albedo, quads = {}, []
-        for q in C18_QUADS:
+        for q in C18_QUADS + ((C20_EDGE,) if c18.get('edge') else ()):
             o = c18_panel(q, scene)
             if q.get('stock'):
                 mat = emission_material(q['material'], q['emission'])
@@ -1881,6 +2454,13 @@ def build_s2r_scene(lights, renderer):
                            S2R_SPHERE['center'])
         sphere.data.materials.append(shader_to_rgb_material('S2R_Sphere_Mat', S2R_ALBEDO['S2R_Sphere_Mat'],
                                                             shaders.get('S2R_Sphere_Mat')))
+        if lights == 'toon':  # out of view: Armory's own path for a Toon BSDF, and its Diffuse twin
+            for name, loc in TOON_DIRECT['objects'].items():
+                o = cube(name, scene, 1.0, loc)
+                o.data.materials.append(
+                    toon_material(TOON_DIRECT['material'], TOON_DIRECT['color'], TOON_DIRECT['component'],
+                                  TOON_DIRECT['size'], TOON_DIRECT['smooth']) if name == 'Toon_Direct'
+                    else diffuse_material(TOON_DIRECT['twin'], TOON_DIRECT['color']))
     objs = []
     for name in S2R_SET_LIGHTS[lights]:
         spec = S2R_LIGHTS[name]
@@ -1929,11 +2509,29 @@ def build_s2r_scene(lights, renderer):
                       'scale_property': C18_SCALE_PROPERTY if c18 else None,
                       'expected_camera_scale': 2.0 * c18_expected(camrec, clip, shift)['ortho'][1] if c18 else None,
                       'perspective_camera': 'C18_PerspCamera' if c18 else None}
+    if c18 and 'fill' in c18:
+        c18_record['c20'] = {'setting': set_c20_setting(wrd, c18['fill']), 'fill': bool(c18['fill']),
+                             'layout': c18.get('layout', 'panels'), 'world': c18.get('world', 'plain'),
+                             'transparent': bool(c18.get('transparent')),
+                             # Goo-node materials and the World background: the extension marks
+                             # the orthographic scene camera exactly when the setting is on
+                             'expected_flag': bool(c18['fill'])}
+    if lights in C20_SHADOW_SCENES:
+        c18_record['c20'] = {'setting': set_c20_setting(wrd, True), 'fill': True, 'layout': 'shadow',
+                             'world': 'plain', 'transparent': False, 'expected_flag': True,
+                             'twin': C20_SHADOW_SCENES[lights]}
     rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
     tonemap = set_parity_render_path(rpdat, renderer.capitalize())
     if c18:
         rpdat.rp_background = c18['background']
+    if c18_record is not None:
         c18_record['background'] = rpdat.rp_background
+    if c18 and c18.get('post') == 'vignette':
+        rpdat.arm_vignette = True
+        rpdat.arm_vignette_strength = C20_VIGNETTE_STRENGTH
+        c18_record['c20']['post'] = {'effect': 'vignette', 'strength': rpdat.arm_vignette_strength,
+                                     'compositor_nodes': bool(rpdat.rp_compositornodes),
+                                     'render_to_texture': bool(rpdat.rp_render_to_texture)}
     shadow_settings = None
     if shadowed:
         rpdat.rp_shadows = True
@@ -1964,6 +2562,13 @@ def build_s2r_scene(lights, renderer):
         return [light_record(o) for o in objs]
     per_state = {'authored': record()}
     camera_states = {'authored': list(cam.location)}
+
+    def axes():
+        m = cam.matrix_world.to_3x3()
+        return {'right': list(m.col[0].normalized()), 'up': list(m.col[1].normalized()),
+                'forward': list(-m.col[2].normalized())}
+    camera_axes = {'authored': axes()}
+    camera_types = {'authored': None}
     saved = {o.name: (o.location.copy(), o.rotation_euler.copy(), o.data.color.copy(), o.data.energy) for o in objs}
     # other objects a state moves (the C18 camera): put back after each state
     moved = {name: (bpy.data.objects[name].location.copy(), bpy.data.objects[name].rotation_euler.copy())
@@ -1983,6 +2588,8 @@ def build_s2r_scene(lights, renderer):
                 o.data.energy = o.data.energy * want['strength_scale']
         per_state[st['name']] = record()
         camera_states[st['name']] = list(cam.location)
+        camera_axes[st['name']] = axes()
+        camera_types[st['name']] = (st.get('cameras') or {}).get(cam.name)
         for o in objs:
             loc, rot, col, energy = saved[o.name]
             o.location, o.rotation_euler, o.data.color, o.data.energy = loc, rot, col, energy
@@ -2002,14 +2609,18 @@ def build_s2r_scene(lights, renderer):
                                 'shift': [cam.data.shift_x, cam.data.shift_y],
                                 'clip': [cam.data.clip_start, cam.data.clip_end]},
                      'quads': quads, 'c18': c18_record,
-                     'stock_materials': [q['material'] for q in quads or [] if q['stock']],
+                     # Materials Armory's own path shades (not the lit-node pass): the GLSL
+                     # check leaves them out (C18 panels; the out-of-view Toon cubes)
+                     'stock_materials': [q['material'] for q in quads or [] if q['stock']]
+                                        + ([TOON_DIRECT['material'], TOON_DIRECT['twin']] if lights == 'toon' else []),
                      'shadows': shadow_settings, 'shadow_conditions': shadow_conditions, 'rig': rig_info,
                      'closures': {k: s2r_material_record(v, shaders.get(k)) for k, v in albedo.items()},
                      # Known geometry and no specular (plan section 7); shadowed sets with
                      # Goo's hard shadows (references.goo_shadow_visibility, M2)
                      'analytic': lights != 'rig'
                                  and all(s2r_material_record(v, shaders.get(k))['exact'] for k, v in albedo.items()),
-                     'states': per_state, 'camera_states': camera_states, 'materials': sorted(albedo)}
+                     'states': per_state, 'camera_states': camera_states, 'camera_axes': camera_axes,
+                     'camera_types': camera_types, 'world_info': world_info, 'materials': sorted(albedo)}
 
 
 S2R_VIEW_LINE = 'vec3 vVec = fzProj[3][3] == 0.0 ? normalize(eye - wposition) : -fzEyeLook;'
@@ -2076,10 +2687,15 @@ def inspect_s2r(build_dir):
     REPORT['s2r']['exported_world_fields'] = worlds
     missing = [n for n, f in lights.items() if not {'fz_radius', 'fz_diff', 'fz_spec', 'fz_infl'} <= set(f)]
     world_ok = any({'fz_ambient_r', 'fz_ambient_g', 'fz_ambient_b'} <= set(f) for f in worlds.values())
-    ok = bool(lights) and not missing and world_ok
+    # Only a uniform world exports its ambient colour (worlds.py); the C20 sky
+    # and image worlds keep Armory's harmonics, so must export none
+    world_kind = ((REPORT.get('c18') or {}).get('c20') or {}).get('world', 'plain')
+    uniform = world_kind == 'plain'
+    ok = bool(lights) and not missing and world_ok == uniform
     step('Fuzion light and world fields exported', ok,
-         f'{len(lights)} lights, world ambient {world_ok}' if ok else
-         f'lights without Fuzion fields: {missing or "none"}; world ambient exported: {world_ok}; lights {lights}')
+         f'{len(lights)} lights, world ambient {world_ok} ({world_kind} world)' if ok else
+         f'lights without Fuzion fields: {missing or "none"}; world ambient exported: {world_ok} '
+         f'(must be {uniform} for a {world_kind} world); lights {lights}')
 
 
 D15_STEP = "lit-node materials culled as Goo's Backface Culling says (D15)"
@@ -2237,11 +2853,51 @@ def armory_export():
     # shaders the first one wrote, and Iron waits for them forever (Fuzion H1).
     previous = assets.invalidate_enabled
     assets.invalidate_enabled = False
+    if ARGS.skip_world_probes:
+        env_irradiance_stand_in()
     try:
         make.export_data(fp, arm.utils.get_sdk_path())
     finally:
         assets.invalidate_enabled = previous
     return arm.utils.get_fp_build()
+
+
+def env_irradiance_stand_in():
+    """--skip-world-probes only: Armory's Environment Texture parser bakes
+    the image's irradiance with kraffiti and cmft whatever the irradiance
+    setting (write_probes.write_probes), and skips both when the irradiance
+    file is already in the build. Where those binaries cannot run, write
+    that file first, as write_color_irradiance writes a plain colour's: the
+    image's mean linear colour x 1.13, no higher bands. Both SDKs get the
+    same file; the C20 scenes that use it (orthoenv*) show no surface it
+    lights. Never used in a full run (the user's machine bakes it)."""
+    import arm.utils
+    import numpy as np
+    for world in bpy.data.worlds:
+        if world.node_tree is None:
+            continue
+        for node in world.node_tree.nodes:
+            if node.bl_idname != 'ShaderNodeTexEnvironment' or node.image is None:
+                continue
+            name = arm.utils.extract_filename(node.image.filepath)
+            base, ext = name.rsplit('.', 1)
+            if ext.lower() != 'hdr':
+                raise RuntimeError(f'--skip-world-probes stand-in irradiance handles .hdr images only, not {name}')
+            px = np.array(node.image.pixels[:], dtype=np.float64).reshape(-1, 4)[:, :3]
+            mean = px.mean(axis=0)
+            envpath = os.path.join(arm.utils.get_fp_build(), 'compiled', 'Assets', 'envmaps')
+            os.makedirs(envpath, exist_ok=True)
+            data = {'irradiance': [float(c) * 1.13 for c in mean] + [0.0] * 24}
+            path = os.path.join(envpath, base + '_irradiance.arm')
+            arm.utils.write_arm(path, data)  # '.json' in a JSON project (arm_minimize off), as sh_to_json writes
+            if not bpy.data.worlds['Arm'].arm_minimize:
+                # write_probes' cache check looks for the '.arm' name whatever the
+                # format, so a JSON project also gets the same data there (ArmPack)
+                import arm.lib.armpack
+                with open(path, 'wb') as f:
+                    f.write(arm.lib.armpack.packb(data))
+            HARNESS_NOTES.append(f'stand-in irradiance for {name} (--skip-world-probes: the mean colour, no '
+                                 'kraffiti or cmft run)')
 
 
 def summarize_build(build_dir):
@@ -2280,7 +2936,7 @@ def inspect_c18(build_dir, scene_name):
         step('C18 cameras exported', False, f'no {scene_name} scene file')
         return
     data = load_scene_data(path)
-    keys = ('near_plane', 'far_plane', 'ortho', 'fov')
+    keys = ('near_plane', 'far_plane', 'ortho', 'fov', 'fz_ortho_world')
 
     def plain(v):
         return v if v is None or isinstance(v, (bool, int, float, str)) else [float(x) for x in v]
@@ -2290,6 +2946,69 @@ def inspect_c18(build_dir, scene_name):
     # says '(C18 settings apply ...)'; material names such as S2R_C18_Far_Mat do not count
     REPORT['c18']['notes'] = [n for n in REPORT.get('fuzion_notes', []) if re.search(r'\(C18[; ]', n)]
     step('C18 cameras exported', True, json.dumps(REPORT['c18']['exported'], default=list))
+    inspect_c20(build_dir, data)
+
+
+C20_SUFFIX = '_fz_ortho'
+C20_DEFINE = 'rp_fuzion_ortho_world'
+
+
+def inspect_c20(build_dir, scene_data):
+    """C20: what the export holds for the full-screen World pass: the world's
+    shader contexts (World_<w>_data and shader_datas), the pass's vertex
+    shader, the khafile define, and the extension's notes."""
+    shaders = os.path.join(build_dir, 'compiled', 'Shaders')
+    world = scene_data.get('world_ref')
+    rec = {'world_ref': world, 'contexts': None, 'shader_datas_contexts': None}
+    if world:
+        for ext in ('.json', '.arm'):
+            path = os.path.join(shaders, f'World_{world}_data{ext}')
+            if os.path.isfile(path):
+                d = load_scene_data(path)
+                rec['contexts'] = [c.get('name') for c in d.get('contexts') or []]
+                ortho = next((c for c in d.get('contexts') or [] if str(c.get('name', '')).endswith(C20_SUFFIX)), None)
+                if ortho is not None:
+                    rec['ortho_context'] = {k: ortho.get(k) for k in ('name', 'vertex_shader', 'fragment_shader',
+                                                                       'depth_write', 'compare_mode', 'cull_mode',
+                                                                       'vertex_elements')}
+                    rec['ortho_context']['constants'] = [c.get('link') or c.get('name')
+                                                         for c in ortho.get('constants') or []]
+                break
+    for ext in ('.json', '.arm'):
+        path = os.path.join(shaders, 'shader_datas' + ext)
+        if os.path.isfile(path):
+            d = load_scene_data(path)
+            rec['shader_datas_contexts'] = {s.get('name'): [c.get('name') for c in s.get('contexts') or []]
+                                            for s in d.get('shader_datas') or []
+                                            if str(s.get('name', '')).startswith('World_')}
+            break
+    rec['vertex_shaders'] = sorted(f for f in (os.listdir(shaders) if os.path.isdir(shaders) else [])
+                                   if f.endswith(C20_SUFFIX + '.vert.glsl'))
+    if rec['vertex_shaders']:
+        with open(os.path.join(shaders, rec['vertex_shaders'][0]), encoding='utf-8') as f:
+            rec['vertex_shader_text'] = f.read()
+    khafile = os.path.join(os.path.dirname(build_dir), 'khafile.js')
+    if not os.path.isfile(khafile):
+        khafile = os.path.join(build_dir, '..', 'khafile.js')
+    text = ''
+    if os.path.isfile(khafile):
+        with open(khafile, encoding='utf-8', errors='replace') as f:
+            text = f.read()
+    rec['khafile_define'] = f"'{C20_DEFINE}'" in text or f'"{C20_DEFINE}"' in text
+    rec['khafile_found'] = os.path.isfile(khafile)
+    rec['notes'] = [n for n in REPORT.get('fuzion_notes', []) if re.search(r'\(C20[; ]', n)]
+    # Compositor flags (the post-processing scene: Armory's Vignette)
+    inc = os.path.join(shaders, 'compiled.inc')
+    if os.path.isfile(inc):
+        with open(inc, encoding='utf-8', errors='replace') as f:
+            itext = f.read()
+        m = re.search(r'const float compoVignetteStrength = ([0-9.]+);', itext)
+        rec['compositor'] = {'vignette_define': '#define _CVignette\n' in itext,
+                             'vignette_strength': float(m.group(1)) if m else None,
+                             'tone_standard': '#define _CToneStandard\n' in itext}
+    REPORT['c18']['c20_export'] = rec
+    step('C20 World pass exported', True, json.dumps({k: v for k, v in rec.items() if k != 'vertex_shader_text'},
+                                                       default=list))
 
 
 def inspect_scene_arm(build_dir, scene_name):
@@ -3055,6 +3774,9 @@ def main():
             build_perf_scene(int(ARGS.phase.rsplit('_', 1)[1]))
         elif ARGS.phase.startswith('perf_cull_'):
             build_perf_cull_scene(ARGS.phase[len('perf_cull_'):])
+        elif ARGS.phase.startswith('perf_world_'):
+            view, renderer, mode = ARGS.phase[len('perf_world_'):].rsplit('_', 2)
+            build_perf_world_scene(view, renderer, mode)
         elif ARGS.phase.startswith('identity_'):
             _, lights, renderer = ARGS.phase.split('_')
             build_identity_scene(lights, renderer)
@@ -3113,10 +3835,17 @@ def main():
                 inspect_s2r(build_dir)
             if REPORT.get('c18') is not None:
                 inspect_c18(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
+            if ARGS.phase in ('identity_toon_forward', 'identity_toon_deferred', 'lit_s2r_toon_forward',
+                              'lit_s2r_toon_deferred'):
+                inspect_toon(build_dir)
+                if ARGS.phase == 'identity_toon_forward':
+                    toon_cache_check()
             if ARGS.phase.startswith('lit_s2r_cull_'):
                 inspect_cull(build_dir, 'LitS2R')
             if ARGS.phase.startswith('perf_cull_'):
                 inspect_cull(build_dir, 'PerfCull', stock_shadow=ARGS.phase == 'perf_cull_stockshadow')
+            if ARGS.phase.startswith('perf_world_'):
+                inspect_perf_world(build_dir)
             if ARGS.phase.startswith('gameplay'):
                 REPORT['scene_arm'] = inspect_scene_arm(build_dir, 'AVTest')
                 check_transforms(REPORT['scene_arm'])

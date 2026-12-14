@@ -438,14 +438,24 @@ def s2r_shadow_edge_band(s2r, state='authored', width=512, height=512, px=3):
 #   a dict  {'ortho': [l, r, b, t], 'near_plane': n, 'far_plane': f}
 # --------------------------------------------------------------------------
 def quad_camera(s2r, which='krom', state='authored'):
-    """The camera of `state` (a state may move it: camera_states)."""
+    """The camera of `state` (a state may move it: camera_states, and turn
+    it: camera_axes, its right, up and forward axes in world space)."""
     c18 = s2r['c18']
     cam = c18['camera']
     model = which if isinstance(which, dict) else \
         (cam['corrected'] if which == 'goo' else c18['expected_fuzion'])
     location = (s2r.get('camera_states') or {}).get(state) or cam['location']
+    axes = (s2r.get('camera_axes') or {}).get(state) or \
+        {'right': [1.0, 0.0, 0.0], 'up': [0.0, 1.0, 0.0], 'forward': [0.0, 0.0, -1.0]}
     return {'location': location, 'box': list(model['ortho']), 'near': model['near_plane'],
-            'far': model['far_plane']}
+            'far': model['far_plane'], 'right': list(axes['right']), 'up': list(axes['up']),
+            'forward': list(axes['forward'])}
+
+
+def _top_down(cam):
+    """Raises unless `cam` looks straight down (any turn about its view axis)."""
+    if np.dot(cam['forward'], [0.0, 0.0, -1.0]) < 1.0 - 1e-6:
+        raise ValueError(f"a top-down camera is needed here; this one looks along {cam['forward']}")
 
 
 def quad_geometry(s2r, width=512, height=512, which='krom', state='authored'):
@@ -455,11 +465,16 @@ def quad_geometry(s2r, width=512, height=512, which='krom', state='authored'):
     planes; the nearest drawn panel wins (behind-the-camera depths are
     negative)."""
     cam = quad_camera(s2r, which, state)
+    _top_down(cam)
     l, r, b, t = cam['box']
     cx, cy, cz = cam['location']
-    x = cx + l + (np.arange(width) + 0.5) * ((r - l) / width)
-    y = cy + t - (np.arange(height) + 0.5) * ((t - b) / height)
-    xx, yy = np.meshgrid(x, y)
+    u = l + (np.arange(width) + 0.5) * ((r - l) / width)
+    v = t - (np.arange(height) + 0.5) * ((t - b) / height)
+    uu, vv = np.meshgrid(u, v)
+    rx, ry = cam['right'][0], cam['right'][1]
+    ux, uy = cam['up'][0], cam['up'][1]
+    xx = cx + uu * rx + vv * ux
+    yy = cy + uu * ry + vv * uy
     best = np.full(xx.shape, np.inf)
     which_q = np.full(xx.shape, -1, dtype=np.int64)
     zz = np.zeros(xx.shape)
@@ -521,7 +536,9 @@ def sky_dome_depth(mesh, cam, width=512, height=512):
     """View depth per pixel of the dome's lower inner surface (the faces the
     'clockwise' cull keeps for a camera looking down), inf where the pixel's
     ray misses it; `cam` as quad_camera gives it."""
-    pos, tri = mesh
+    pos, tri = mesh[0], mesh[1]
+    if 'right' in cam and np.dot(cam['right'], [1.0, 0.0, 0.0]) < 1.0 - 1e-6:
+        raise ValueError('sky_dome_depth: a camera turned about its view axis needs sky_dome_rays')
     l, r, b, t = cam['box']
     cx, cy, cz = cam['location']
     centre = np.array([cx, cy, cz - SKY_DOME_DROP])
@@ -549,6 +566,108 @@ def sky_dome_depth(mesh, cam, width=512, height=512):
         dd = np.where((w0 >= 0) & (w1 >= 0) & (w2 >= 0), cz - z, np.inf)
         depth[np.ix_(iy, ix)] = np.minimum(depth[np.ix_(iy, ix)], dd)
     return depth
+
+
+def sky_dome_mesh_normals(sdk):
+    """(vertices, triangles, vertex normals) of Iron's sky dome: the normals
+    (ConstData.skydomeNor) are what the world vertex shader passes on, and the
+    world fragment shader's direction is -normalize(normal)."""
+    import re
+    pos, tri = sky_dome_mesh(sdk)
+    path = os.path.join(sdk, 'armory', 'Sources', 'iron', 'data', 'ConstData.hx')
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    m = re.search(r'static var skydomeNor\s*=\s*\[([^\]]*)\]', text)
+    if not m:
+        raise ValueError(f'skydomeNor not found in {path}')
+    nor = np.array([float(x) for x in m.group(1).split(',') if x.strip()]).reshape(-1, 3)
+    if nor.shape != pos.shape:
+        raise ValueError(f'skydomeNor has {len(nor)} normals for {len(pos)} vertices')
+    return pos, tri, nor
+
+
+def sky_dome_rays(mesh, cam, width=512, height=512):
+    """Stock Armory's sky dome seen by any camera: per pixel, (view depth of
+    the dome's visible inner surface, inf where no ray meets it; the world
+    shader's direction there, -normalize of the interpolated vertex normal).
+
+    `mesh` from sky_dome_mesh_normals; `cam`: location, right, up, forward
+    (world axes), far, and either 'box' (orthographic: parallel rays from
+    the image plane) or 'fov' (perspective, square pixels: rays from the
+    camera). The dome is the unit mesh scaled to SKY_DOME_SCALE x far and
+    centred SKY_DOME_DROP below the camera (Iron's _skydomeMatrix); the
+    rays start inside it, so each meets one inner face (the 'clockwise'
+    cull keeps those)."""
+    pos, tri, nor = mesh
+    loc = np.asarray(cam['location'], dtype=np.float64)
+    right, up, fwd = (np.asarray(cam[k], dtype=np.float64) for k in ('right', 'up', 'forward'))
+    centre = loc - np.array([0.0, 0.0, SKY_DOME_DROP])
+    v = centre + SKY_DOME_SCALE * cam['far'] * pos
+    xs = (np.arange(width) + 0.5) / width
+    ys = (np.arange(height) + 0.5) / height
+    X, Y = np.meshgrid(xs, ys)
+    if 'fov' in cam and cam['fov'] is not None:
+        tan = np.tan(cam['fov'] / 2.0)
+        sx = (2.0 * X - 1.0) * tan * (width / height)
+        sy = (1.0 - 2.0 * Y) * tan
+        d = fwd + sx[..., None] * right + sy[..., None] * up
+        d /= np.linalg.norm(d, axis=-1, keepdims=True)
+        o = np.broadcast_to(loc, d.shape)
+    else:
+        l, r, b, t = cam['box']
+        uu = l + X * (r - l)
+        vv = t - Y * (t - b)
+        o = loc + uu[..., None] * right + vv[..., None] * up
+        d = np.broadcast_to(fwd, o.shape)
+    persp = 'fov' in cam and cam['fov'] is not None
+    best = np.full((height, width), np.inf)
+    direction = np.zeros((height, width, 3))
+    for i0, i1, i2 in tri:
+        p0, p1, p2 = v[i0], v[i1], v[i2]
+        e1, e2 = p1 - p0, p2 - p0
+        nf = np.cross(e1, e2)
+        if np.dot(nf, (p0 + p1 + p2) / 3.0 - centre) < 0:
+            nf = -nf  # outward
+        # Only inner faces are drawn: a ray leaving the sphere through the face
+        inner = np.einsum('...k,k->...', d, nf) > 0.0
+        pv = np.cross(d, e2)
+        det = pv @ e1
+        ok = np.abs(det) > 1e-12
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+        tv = o - p0
+        bu = np.einsum('...k,...k->...', tv, pv) * inv
+        qv = np.cross(tv, e1)
+        bv = np.einsum('...k,...k->...', d, qv) * inv
+        tt = (qv @ e2) * inv
+        # Orthographic rays are whole lines (the clip range decides, and it
+        # may begin behind the camera); perspective rays start at the camera
+        hit = ok & inner & (bu >= 0.0) & (bv >= 0.0) & (bu + bv <= 1.0) & ((tt > 0.0) | (not persp)) & \
+            (np.abs(tt) < np.abs(best))
+        if not hit.any():
+            continue
+        best = np.where(hit, tt, best)
+        n = (1.0 - bu - bv)[..., None] * nor[i0] + bu[..., None] * nor[i1] + bv[..., None] * nor[i2]
+        direction = np.where(hit[..., None], -n, direction)
+    depth = best * np.einsum('...k,k->...', d, fwd)
+    norm = np.linalg.norm(direction, axis=-1, keepdims=True)
+    direction = np.where(norm > 0, direction / np.where(norm > 0, norm, 1.0), 0.0)
+    return depth, direction
+
+
+def env_cells(direction, cells):
+    """Armory's envMapEquirect (std/math.glsl) on cells of an equirectangular
+    image: (column, row from the top, distance from the nearest cell edge in
+    texels of a `px`-texel cell is left to the caller: here in cell units)
+    for directions (..., 3)."""
+    cols, rows = cells
+    d = np.asarray(direction, dtype=np.float64)
+    z = np.clip(d[..., 2] / np.maximum(np.linalg.norm(d, axis=-1), 1e-12), -1.0, 1.0)
+    phi = np.arccos(z)
+    theta = np.arctan2(-d[..., 1], d[..., 0]) + np.pi
+    u = (theta / (2.0 * np.pi)) % 1.0 * cols
+    v = phi / np.pi * rows
+    margin = np.minimum.reduce([u - np.floor(u), np.ceil(u) - u, v - np.floor(v), np.ceil(v) - v])
+    return np.floor(u).astype(np.int64) % cols, np.minimum(np.floor(v).astype(np.int64), rows - 1), margin
 
 
 def sky_dome_visible(s2r, mesh, renderer, width=512, height=512, which='krom', state='authored'):

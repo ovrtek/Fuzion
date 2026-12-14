@@ -4,12 +4,15 @@ Status: **part 1 VALIDATED** (14 December 2026). The Windows rerun reported
 1422 passed, 0 failed, 0 failures on the Fuzion SDK, and you approved part 1's
 closure (§11). Validated with `FuzionSDK-m2` built from commit `713e3ef`,
 test code at commit `0e55e1f`. **Part 2 is authorised** and in progress (§12).
-Its first step, the C18 correction (SDK patch 0014), had 14 failures in its
-first Windows run, none of them in the correction itself: a harness defect
-(H5) and a stock Armory defect in the test scenes (C20, the World background
-in an orthographic view). Both are handled in the test harness, and the
-retest runs on the same SDK (§13.2–13.3). Toon BSDF, Shader Info, per-node
-light groups and Self Shadows wait for that retest.
+Its first step, **the C18 correction (SDK patch 0014), is VALIDATED** (14
+December 2026): the Windows retest reported 2,105 passed, 0 failed, 0
+failures on the Fuzion SDK, with `FuzionSDK-c18` built from commit `35b97e6`
+and test code at commit `7a88bc7`, and you approved C18's closure (§13.6).
+The next steps are Toon BSDF (SDK patch 0015) and the C20 orthographic World
+background (SDK patch 0016), each in its own commit with its own Windows
+acceptance, then Shader Info, per-node light groups and Self Shadows.
+**Toon BSDF is built** and waits for its Windows run (§14,
+`WINDOWS_M2P2_TOON.md`).
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -23,10 +26,12 @@ Shadows output is these shadows):
   passed.
 
 M2 is complete only when both parts pass on Windows with 0 failures on the
-Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18 (until patch
-0014 passes), the candidate C19, C20 (not fixed; measured), and the shader
-licensing review, which is a
-release blocker that no rendering result clears. The M1 shadow comparisons
+Fuzion SDK. Still tracked separately: C13, C15, C16, C17, the candidate
+C19, C20 (not fixed; reproduced in Windows Krom; patch 0016 approved for
+orthographic scene cameras only), the candidate C21, harness defect H6, and
+the shader licensing review, which is a release blocker that no rendering
+result clears. C18 is fixed by patch 0014 where its settings are on (§13.6).
+The M1 shadow comparisons
 are resolved by part 1's validation (§11).
 
 ## 1. What part 1 delivers
@@ -562,12 +567,14 @@ Authorised on 14 December 2026, under the decisions already approved:
 Part 2, and so M2, is complete only when its Windows run reports 0 failures
 on the Fuzion SDK.
 
-**Order of the part 2 steps** (`PHASE3_PLAN.md` §9.8): C18 (built, §13);
-Shader Info with per-node light groups and Self Shadows without Shadow ID
-(proceeding as separate work); Toon BSDF under D18 (`PHASE3_PLAN.md` §9.7:
-only in projects that already contain Goo-specific material nodes; its own
-SDK patch 0015, after the C18 Windows run is accepted); Shadow ID (D12),
-last.
+**Order of the part 2 steps** (`PHASE3_PLAN.md` §9.8 and §9.9, as you set it
+on 14 December 2026): C18 (validated, §13.6); Toon BSDF under D18
+(`PHASE3_PLAN.md` §9.7: only in projects that already contain Goo-specific
+material nodes; SDK patch 0015, its own commit and Windows acceptance); the
+C20 orthographic World background under D19 and D20 (SDK patch 0016, its
+own commit and Windows acceptance, never combined with 0015); then Shader
+Info, per-node light groups and Self Shadows, each through its own
+acceptance gate; Shadow ID (D12), last.
 
 ## 13. Part 2, step 1: the C18 correction (SDK patch 0014)
 
@@ -713,8 +720,11 @@ Armory defect C20, not C18.** It shows with both settings off
   (`ConstData.skydomePos`, 528 triangles), centred 3.5 below the camera with
   a radius of 0.95 × the camera's far plane (`Uniforms.hx`,
   `_skydomeMatrix`), inner faces only, depth-tested, no depth write.
-- Around a perspective camera the sphere encloses the view. An orthographic
-  camera looks along parallel rays. It sees only the part of the sphere's
+- Around a perspective camera the sphere encloses the view, unless the far
+  plane is below about 70 and the camera looks steeply down (corrected
+  14 December 2026, `C20_PROPOSAL.md` §1.4; every perspective camera in the
+  suite is fully covered). An orthographic camera looks along parallel
+  rays. It sees only the part of the sphere's
   lower inner surface inside its clip range: a ring just inside the
   sphere's radius (5.04–5.69 units here with the corrected far plane of 6,
   3.70–3.80 with stock's 4). A 10 × 10 view's corners reach 7.07 units, so
@@ -817,3 +827,532 @@ scenes, the 2 new C20 scenes and a regression subset (`lit_s2r_lights_deferred`,
   background settings).
 - Only your machine can run the Krom checks of the C18 scenes with the
   Clear background, and `c20.*` on fresh captures.
+
+### 13.5 C20 design proposal (14 December 2026)
+
+You approved preparing a C20 design, not implementing it.
+`docs/phase3/C20_PROPOSAL.md` recommends a full-screen world pass for
+orthographic scene cameras, behind a project setting that is off by default
+and honoured only in Goo-node projects (decisions D19 and D20 pending). It
+would be built only after C18 passes on Windows, as its own patch. Nothing
+in the SDK, the test scenes or the C18 thresholds changed. Its measurements
+correct one statement in §13.2: perspective cameras with a far plane below
+about 70 that look steeply down are affected too (none in the suite). It
+also records candidate C21 (Background Strength ignored for a plain-colour
+world) and harness defect H6 (Linux and macOS only).
+
+**Decided on 14 December 2026:** D19 (approach A, a full-screen World pass for
+orthographic scene cameras) and D20 (a setting off by default, honoured only
+in Goo-node projects) are approved, conditional on C18's Windows acceptance,
+which came the same day (§13.6). See `C20_PROPOSAL.md` §13 and
+`PHASE3_PLAN.md` §9.9. You also asked whether AV TEST's camera is exposed to
+C20; that needs AV TEST's `.blend`, which this session cannot reach, so a
+read-only check is provided for your machine (§13.7).
+
+### 13.6 C18 validated (Windows run 2, c18b)
+
+Your retest (14 December 2026), results archived in
+`test-results/goo-4.4.3-windows-c18b/`:
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 2,105 | 0 | 1 | 88 | 54 | 0 | 0 |
+
+**Validated configuration** (the references to keep):
+
+| Item | Reference |
+|---|---|
+| SDK | `C:\Fuzion\FuzionSDK-c18`, built from Fuzion commit `35b97e6` (patches 0001–0014, extension and runtime sources at that commit) |
+| Test code | Fuzion commit `7a88bc7` (`35b97e6` plus the H5/C20 harness fix `1b7b873` and the D18 record `b7f6f67`; nothing under `sdk/` or `engine/` changed) |
+| Goo Engine | 4.4.3 |
+| Runtime | Krom, Direct3D 11, NVIDIA GeForce RTX 5070 Laptop GPU |
+| SDK integrity | `sdk.fuzion_built_from_these_patches` (14 patches), `sdk.fuzion_extension_current`, `sdk.fuzion_runtime_sources_current`, `sdk.c18_hook_only_for_scene_ortho_cameras`, `sdk.original_unchanged` (14180 files unchanged): all PASS |
+
+Kept unchanged as validated baselines: `FuzionSDK-m2` (part 1) and
+`FuzionSDK-c18` (C18). Neither is rebuilt for the next steps; each new
+patch gets a new SDK folder.
+
+- **D16 and D17:** all four setting combinations export and run with the
+  expected planes and box (`exported_camera`, `runtime_camera_krom`), Get
+  Camera Scale returns the documented values in Krom (10 with D17 off; 14
+  with shift +0.2/+0.1 and D17 on), and perspective cameras export
+  unchanged. Forward and deferred `krom_vs_goo` pass where the clip setting
+  is on (`orthoclip`, D16 alone; `orthoshift`, D16 and D17): worst mean
+  ΔE_OK 0.13, 0.0 % of pixels over the threshold. Where a setting is off
+  (`orthoshiftonly`, `orthooff`) the comparison checks the predicted stock
+  difference, and passes.
+  The orthographic shadow scenes pass.
+- **Empty regions:** all 24 `empty_*` checks pass (Krom, Goo and GLSL, both
+  renderers); the clipped stock panel is clipped where predicted.
+- **Goo-free projects:** `identity_ortho_*` export byte for byte as stock
+  with both settings on, and log the declined note. All other identity
+  checks pass.
+- **H5 resolved:** the export-only phases need no run-time records.
+- **C20 reproduced in Windows Krom:** `c20.lit_s2r_orthoworld_*.
+  sky_dome_as_documented` passes in forward and deferred: the World
+  colour covers exactly the predicted ring (forward 1328 px, deferred 1170
+  px in the authored state), and in forward the rest of the view keeps an
+  earlier frame. **C20 stays an open stock defect**: this run confirms the
+  defect, it does not fix it.
+- **Skipped (1):** the atlas scene's GLSL check (not modelled; its Krom
+  comparisons pass).
+- **Informational:** the six C18 frame-time runs are vsync-limited (about
+  16.6 ms) and only recorded.
+
+### 13.7 Is AV TEST's camera exposed to C20?
+
+Not answered yet: AV TEST is on your machine, and no folder of it is shared
+with this session. `tools/investigations/c20_camera_check.py` answers it
+there without changing AV TEST: it copies the `.blend` into an output
+folder outside the project, opens only the copy (scripts in it not run),
+never saves, and fails if the original's size, time or SHA-256 changed.
+It reports for every camera of every scene the type, Clip Start and End,
+orthographic scale or focal length, orientation (pitch below the horizon),
+parent, constraints, animation and Armory traits; the render path's
+renderer and background; the World; and which materials use Goo-specific
+nodes, Shader to RGB or a Toon BSDF. For each camera it ray casts Iron's
+sky dome with the planes stock Armory's own exporter functions give, at
+the authored pose (and how much of any gap no geometry covers) and over
+pitches from straight up to straight down, since a trait can turn the
+camera. Steps: `docs/phase3/WINDOWS_C20_AVTEST_CHECK.md`.
+
+Tested here on five synthetic projects (Blender 4.4.0): an orthographic
+top-down camera with clip end 20 is reported as susceptible at its pose; a
+perspective camera with clip end 50 at 30° down as not susceptible at its
+pose but from 55° down; a Clear background as not susceptible; a scene
+without a World separately (same symptom, not the dome); a camera in a
+library linked by a relative path is found. The original files were
+unchanged in every run.
+
+## 14. Part 2, step 2: Toon BSDF (D18, SDK patch 0015)
+
+Built on 14 December 2026, after C18's acceptance, as one separate commit
+under D18 (`PHASE3_PLAN.md` §9.7). It contains no part of the C20 fix (patch
+0016), which follows as its own commit. Windows steps:
+`WINDOWS_M2P2_TOON.md`, with a new SDK folder (`FuzionSDK-toon`), because
+patch 0015 changes the exporter. `FuzionSDK-m2` and `FuzionSDK-c18` stay
+unchanged as validated baselines.
+
+### 14.1 What changes for a project
+
+- **Only in a project that already contains Goo-specific material nodes**
+  (`litnodes.project_has_goo_nodes`, the test D16 and D17 use: a material in
+  use whose output is fed, directly or through node groups, by a node type
+  Fuzion translates, such as Twirl or Shader to RGB) is a Toon BSDF drawn by
+  Fuzion. A Toon BSDF does not by itself make
+  a project eligible.
+- There it is drawn as Goo draws it: as a **Diffuse BSDF** with the node's
+  colour, clamped to non-negative values, and its normal. Size, Smooth and
+  the Diffuse/Glossy component are ignored, as in Goo
+  (`gpu_shader_material_toon.glsl`: "Fallback to diffuse"). This holds on
+  Armory's own path (forward and deferred) and inside Fuzion's Shader to RGB,
+  where it is lit by Goo's light model exactly as a Diffuse BSDF is.
+- **Toon materials in such projects can look different from stock Armory.**
+  Stock Armory does not read the node: it warns "material node type
+  BSDF_TOON not supported" and leaves the surface at its default values
+  (base colour 0.8 grey, roughness 0, metallic 0, specular 1). In an eligible
+  project the surface takes the Toon BSDF's colour and normal, with specular
+  0, as a Diffuse BSDF has.
+- **Everywhere else nothing changes:** Goo-free projects, including projects
+  with Toon BSDFs and no other Goo node, export byte for byte as stock, with
+  stock's warning; no material without a Toon BSDF changes in any project.
+- AV TEST keeps its behaviour provided it has no Goo-node materials, which is
+  what every check so far assumed. Whether that is so is checked on your
+  machine by `tools/investigations/project_identity.py` (§14.4). If AV TEST
+  did have Goo-node materials and a Toon BSDF, D18 would change that
+  material, against requirement 3: the tool reports it, and it would need
+  your decision.
+- An opt-in for Toon-only projects is not implemented; it may be proposed
+  separately.
+
+### 14.2 How it is built
+
+- **SDK patch 0015** (`node_meta.py` and one line of `exporter.py`, +47/−3):
+  an extension node type can be registered with a condition. Where the
+  condition declines a node, `is_extension_node` answers False and
+  `get_node_meta` raises the same `KeyError` as for a type Armory does not
+  know, so the node takes exactly stock Armory's path. Unconditional
+  registrations (Twirl, Shader to RGB) behave as before.
+- **The build cache follows the condition.** Armory keeps a material's
+  shaders from the previous export when the material's signature (a string
+  built from its node tree) is unchanged and the material is not flagged as
+  edited. Armory clears that flag only for materials the user edits (its
+  depsgraph handler) or when the project is cleaned. The Toon BSDF's
+  condition depends on the rest of the project, so before this was found, an
+  untouched Toon material in an interactive session kept its stock shader
+  after a Shader to RGB material was added elsewhere, with the build cache on
+  (Armory's default). Reproduced on the SDK as first built; background
+  exports hide it, because there the flag is already clear for every
+  material before the exporter runs. The patch now appends the conditional
+  node types whose condition holds to the signature (`|ext:BSDF_TOON`), so a
+  change of eligibility rebuilds the material. Where no condition holds, the
+  signature is exactly stock's, and an unchanged project still uses the
+  cache. The new check `toon.identity_toon_forward.cache_follows_eligibility`
+  (§14.3) covers it.
+- **`engine/fuzion_armory/nodes/toon.py`**: the condition
+  (`project_has_goo_nodes`) and the parser. The parser calls Armory's own
+  helpers to write exactly the surface Armory's Diffuse BSDF parser writes
+  (normal, base colour, roughness 0, specular 0), with the colour wrapped in
+  `max(colour, vec3(0.0))`.
+- The Toon BSDF is kept out of the set of Goo node types, so it never makes a
+  project eligible for D13, D15, D16, D17 or D18 itself.
+- The extension registers the Toon BSDF only on an SDK that has patch 0015;
+  on an older SDK it does not register it at all (no global change).
+
+### 14.3 Tests
+
+New scenes, forward and deferred:
+
+| Scene | Project | Must show |
+|---|---|---|
+| `identity_toon_*` | **Toon only**: two Toon BSDF materials (Diffuse and Glossy components, one mixed with an emission), no other Goo node | Byte-identical to stock (`regression.identical_output`); every Toon BSDF left to stock (`toon.*.left_to_stock`); stock's own warning on both SDKs (`toon.*.stock_warns`) |
+| `lit_s2r_toon_*` | **Toon with Goo nodes**: the `lit_s2r_lights_*` scene (sphere and ground, four lights, four light states) with a Toon BSDF inside each Shader to RGB, plus, out of view, a Toon BSDF material on Armory's own path and its Diffuse BSDF twin | Every Toon BSDF drawn by Fuzion (`parsed_in_goo_project`); the Armory-path material's shader data and shaders equal its Diffuse twin's except the clamp (`armory_path_shaders_equal_diffuse`); the Shader to RGB materials' shaders equal `lit_s2r_lights_*`'s except the clamp (`lit_node_shaders_equal_diffuse`); every other file as stock; GLSL, Krom and Goo images against the exact Diffuse reference in every state (`parity.s2r.lit_s2r_toon_*`, the same pass marks as `lit_s2r_lights_*`) |
+
+- **Goo projects without Toon:** every earlier scene. Fourteen of them are
+  also exported with the validated `FuzionSDK-c18` (`--previous-fuzion-sdk`)
+  and must be byte-identical to the new SDK's export
+  (`regression.previous_fuzion_identical.*`): `npr_twirl`, the M1 and M2
+  lit-node scenes (lights, mix, Principled, shadows, atlas, many lights,
+  culling, rig, C18 shift) and `perf_cull_on`. The suite checks that it left
+  `FuzionSDK-c18` unchanged.
+- **Material coverage:** the materials scene is a Goo-node project (it
+  contains a Shader to RGB coverage material), so its Toon BSDF coverage
+  material is now drawn; `regression.material_coverage` reports
+  `ShaderNodeBsdfToon: unsupported -> accepted` and no node losing support.
+- **Build cache** (`toon.identity_toon_forward.cache_follows_eligibility`):
+  on a copy of the Toon-only project, with the build cache on and world
+  probes off, six exports into one build folder. The Toon material's cache
+  flag is set at the exporter's entry each time, as an interactive session
+  leaves it for a material nobody edited. Expected: fresh export, stock
+  shader written; no change, shader kept (the cache is in use); a Shader to
+  RGB material added, Fuzion's shader written; removed again, stock shader
+  written; **control**, patch 0015's signature term disabled and the Shader
+  to RGB material added, the stale stock shader kept (so the check can
+  fail); signature term back, Fuzion's shader written. Runs on the Fuzion
+  SDK only.
+- **AV TEST:** `project_identity.py` (§14.4).
+- **Unit tests:** `Patch0015` (7: the patch's files and removed lines,
+  including the exporter's signature line; the unconditional path is
+  unchanged; a declining condition gives Armory's `KeyError`; re-registering
+  clears a condition; unknown, stock and custom node types; the signature
+  term in every registration state; node groups, nested and repeated),
+  `ToonBsdf` (3: the parser writes Armory's Diffuse surface plus
+  the clamp and nothing outside the surface pass; the condition across seven
+  material sets; Toon is not a Goo node type),
+  `ExtensionPackage.test_register_conditional_nodes_with_patch_0015`, and
+  `ShaderText` (6: the clamp stripping; the twin comparison, including
+  Armory's reuse of an identical vertex shader under another material's name;
+  the identity explanation below, including that it rejects any other
+  change).
+- **One new identity explanation.** Armory reuses an identical vertex shader
+  under the name of the first material that wrote it. In `lit_s2r_toon_*`,
+  stock's Diffuse twin names the ground's vertex shader, Fuzion's names the
+  Toon material's, with the same text. `check_identical` accepts a
+  `<material>_data` file that differs from stock only in such a name: every
+  other field of the data must be equal and every shader each context uses
+  must have the same text; it is reported in the check's text.
+
+### 14.4 AV TEST: `project_identity.py`
+
+AV TEST is not reachable from this session. `tools/investigations/project_identity.py`
+exports a project with the stock copy and with a Fuzion SDK and compares
+every generated file (`compiled/` and `Sources/`). It copies the whole
+project folder (without `build_*` and `.git`) to a folder outside it and
+exports only the copies, points paths that leave the folder back at the
+originals in memory only, fingerprints the project folder before and after
+and fails if anything changed. It accepts only the differences the suite
+accepts for Goo-free projects (patch 0006's inactive Standard-tonemap block;
+Blender's JPEG comment stamps and cmft's jitter in radiance maps), and
+reports the Goo-node materials, the Toon BSDFs and which of them Fuzion
+draws. Tested here on two synthetic projects (Blender 4.4.0, a Haxe
+`Sources` folder and an image linked from outside the project folder): a
+project with a Toon BSDF and no Goo node is reported **IDENTICAL** apart from
+the Standard-tonemap block, with the same warnings on both SDKs; with a Shader
+to RGB material added, the report says the project has Goo-node materials and
+lists the Toon material Fuzion now draws. Both project folders were
+unchanged.
+
+### 14.5 Results here (Linux, no GPU)
+
+Full suites, headless, with `--previous-fuzion-sdk` set to a copy of the
+C18 SDK (patches 0001–0014):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 1,589 | 0 | 77 | 52 | 5 | 0 |
+| 4.5.17 | 1,586 | 0 | 80 | 52 | 5 | 0 |
+
+- **Toon checks:** all 13 `toon.*` checks pass on both versions, including
+  `toon.identity_toon_forward.cache_follows_eligibility`.
+- **Previous SDK:** all 14 `regression.previous_fuzion_identical.*` checks
+  pass: the Goo-node scenes without a Toon BSDF export byte for byte as
+  they do on the C18 SDK.
+- **Skips:** the Krom captures and Goo renders, which need your machine,
+  and checks that need world probes, which are off here.
+
+**A defect found and fixed before this commit.** With Armory's build cache
+on (Armory's own default when you press Play), a Toon material compiled
+before the project gained its first Goo node kept its stale stock shader:
+nothing in the material itself had changed, so Armory reused the cached
+shader file. Background exports clear the cache flag for every material,
+which hid it from the earlier runs. The patch now adds the eligibility to
+the material's shader signature (`extension_condition_signature`, §14.2),
+so a change of eligibility rebuilds the material and nothing else. The
+build-cache check replays the six steps with the cache on: a fresh export,
+an unchanged one (kept), gaining a Goo node (rebuilt as Fuzion's Diffuse),
+losing it (rebuilt as stock), and two controls.
+
+### 14.6 What only the Windows run can verify
+
+- Krom captures and Goo renders of `lit_s2r_toon_*` against the exact Diffuse
+  reference and against each other, in every light state.
+- The previous-SDK comparison with your `FuzionSDK-c18`, including the
+  radiance maps world probes produce on your machine.
+- AV TEST itself, with `project_identity.py` (`WINDOWS_M2P2_TOON.md` step 9).
+
+### 14.7 Still tracked separately
+
+C13, C15, C16, C17, the candidate C19, C20 (patch 0016 next, its own commit;
+its perspective-camera cases stay open after it), the candidate C21, harness
+defect H6, and the GPL shader-provenance review, a release blocker that this
+step does not clear (`docs/PROVENANCE.md`, Open items).
+
+## 15. Part 2, step 3: the C20 World background (D19, D20, SDK patch 0016)
+
+Built on 14 December 2026, after C18's acceptance, as one separate commit
+under D19 and D20 (`C20_PROPOSAL.md` §13). It contains no part of the Toon
+BSDF step (patch 0015, previous commit), which keeps its own Windows run.
+Windows steps: `WINDOWS_M2P2_C20.md`, with a new SDK folder
+(`FuzionSDK-c20`), because patch 0016 changes the exporter and the render
+paths. `FuzionSDK-m2`, `FuzionSDK-c18` and `FuzionSDK-toon` stay unchanged.
+
+### 15.1 What changes for a project
+
+- **A new project setting, off by default:** *Fill the World Background for
+  Orthographic Cameras (C20)*, in Render Properties > Armory Project >
+  Fuzion, next to the two C18 settings. It neither needs nor changes D16 or
+  D17.
+- **It takes effect only when all of these hold:** the project has Goo-node
+  materials; the render path's Background is World; an exported scene has
+  an orthographic camera. Otherwise the export is stock's, byte for byte.
+  When the setting is on but the first two do not hold, a note says why
+  (once per export). A project whose cameras are all perspective exports as
+  with the setting off, without a note: there is nothing to fill.
+- **Where it takes effect:** every orthographic scene camera is marked
+  (`fz_ortho_world`), and the world's shader data gains one context,
+  `World_<world>_fz_ortho`. For a marked camera that is orthographic at run
+  time, the render path draws that context in place of the sky dome: the
+  world's own fragment shader on a full-screen triangle at the far plane,
+  depth-tested less-or-equal and writing no depth, so it fills exactly the
+  pixels no geometry covers and leaves geometry and the depth buffer alone.
+  Its direction is the camera's forward axis, the same for every pixel.
+- **What the background shows** (`C20_PROPOSAL.md` §4): a plain world, its
+  colour; an Environment Texture, the image along the forward axis; a Sky
+  Texture, Armory's sky model along the forward axis; Film > Transparent,
+  the camera clear colour (opaque, as stock). Moving the camera keeps it;
+  turning the camera changes it.
+- **Unchanged:** perspective cameras (they keep the stock dome, including
+  the perspective cases of C20, which stay open); the Play-in-viewport
+  camera; a marked camera switched to perspective at run time (stock dome);
+  a perspective camera switched to orthographic at run time (it is not
+  marked, so it shows stock C20, a limitation of marking at export);
+  Goo-free projects, AV TEST included.
+
+### 15.2 How it is built
+
+- **SDK patch 0016** (4 files, +23/−3):
+  - `make_world.py`: `create_world_shaders` asks a new extension hook,
+    `world_contexts`, for contexts to add after the world's own; with no
+    extension, or when it adds none, the world data are as before;
+  - `node_meta.py`: the hook's documentation;
+  - `RenderPathForward.hx` and `RenderPathDeferred.hx`: under the khafile
+    define `rp_fuzion_ortho_world`, `if (!fuzion.OrthoWorld.draw(path))`
+    before the existing `drawSkydome` call, which stays as it was.
+- **Extension:** `engine/fuzion_armory/orthoworld.py` (the setting, the
+  vertex shader, the context) and three hooks in `hooks.py`: the camera flag
+  through patch 0014's `export_ortho_camera`, `world_contexts` (the context,
+  its vertex shader file, the define and the world define `_FzOrthoWorld`,
+  which makes Armory rewrite `shader_datas` when the setting changes).
+- **Run time:** `engine/Sources/fuzion/OrthoWorld.hx`, installed into the
+  SDK copy with the other Fuzion run-time sources. It reads the flag from
+  the camera's data and loads the world's `_fz_ortho` context the first
+  time it is needed (and the new world's after a scene switch). If the
+  context is not there, the sky dome is drawn, as stock.
+- **Three differences from the proposal's outline (§11):**
+  - no change to `SceneFormat.hx` or `Scene.hx`: the flag is read with
+    `Reflect` and the context is loaded by `OrthoWorld`, so patch 0016
+    touches four files instead of six;
+  - the World pass context is added only when an exported scene has an
+    orthographic camera (found while testing: a perspective-only Goo-node
+    project would otherwise have carried an unused context);
+  - the Film > Transparent scene is compared with Goo on the whole image,
+    not only on drawn pixels (§7.3 of the proposal): Goo's reference render
+    keeps the film opaque in every scene (`REFERENCE_RENDER_SETTINGS.md`),
+    so it draws the world colour there too, which is what Krom draws. Goo's
+    own default for a transparent film (no background, alpha 0) is not
+    reproduced: a Krom window has no transparency, as before.
+
+### 15.3 Tests
+
+New scenes (each forward and deferred), all with the World background:
+
+| Scene | Settings | Must show |
+|---|---|---|
+| `lit_s2r_orthofill_*` | C20 on; D16 on | The C18 panels plus a **stock-material panel just inside Clip End** (0.999 × far). In every state (`authored`, `sun_turned`, `camera_forward`, `camera_pan`, `camera_yaw` 30°): the world colour exactly where nothing is drawn (±1 level), on no drawn pixel, never on the far panel; GLSL, Krom and Goo against the analytic reference, and Krom against Goo, background included |
+| `lit_s2r_orthofillshift_*`, `_orthofillshiftonly_*`, `_orthofilloff_*` | C20 on; the other three D16/D17 combinations | As above, in `authored`, `sun_turned`, `camera_forward` |
+| `lit_s2r_orthoworld_*`, `_orthoworldshift_*`, `_orthoworldshiftonly_*`, `_orthoworldoff_*` | C20 **off**, all four D16/D17 combinations | Stock C20 exactly as documented (`c20.*.sky_dome_as_documented`): the negative control |
+| `lit_s2r_orthofilltransparent_*` | C20 on, Film > Transparent | As `orthofillshift` and the others: the background is the camera clear colour, which for this world (Strength 1) is the world colour |
+| `lit_s2r_orthoenv_*` | C20 on, an Environment Texture (an HDR image of 8 × 4 flat colour cells), an open view | Orthographic states (`authored`, `camera_moved`, `camera_turned`): one colour, the cell along the forward axis (±1), unchanged by moving, changed by turning; compared with Goo (pass/fail). `camera_perspective` (Set Camera Type at run time): the stock dome, predicted per pixel from Iron's dome mesh |
+| `lit_s2r_orthoenvoff_*` | C20 **off**, the same world | Stock C20; no pixel with the World pass's colour |
+| `lit_s2r_orthosky_*` | C20 on, a Nishita Sky Texture | One colour in each orthographic state, equal (±4) to the centre of the perspective state, which looks the same way; against Goo for information only (Armory's sky model is its own) |
+| `lit_s2r_orthofillpost_*` | `orthofill` with Armory's **Vignette** post-process (compositor, strength 0.7) | **Post-processing:** in `authored`, `sun_turned` and `camera_forward`, each Krom capture equals the same state of `lit_s2r_orthofill_*` with the vignette applied to every pixel (±2 levels on at most 0.1 % of pixels), the World pass's pixels included; the vignette must visibly change at least 25 % of the background, and the capture without it must fail the same comparison (`parity.c20.*.vignette_krom`). No GLSL or Goo comparison: neither has Armory's compositor, and `orthofill` already has both |
+| `lit_s2r_orthofillshadow_*` | The shadowed sphere scene `orthoshadow` (sun, point, second point and spot lights, all shadowed; D16 on) with C20 **on** | **Shadows:** the ground covers the view, so the pass must change no pixel. In forward it is drawn after the meshes; in deferred before the lit-node materials (fz_forward), which then draw over it with their shadows. Every light state must give `orthoshadow`'s image, exactly (`c20.*.same_as_setting_off_glsl` and `_krom`), and the scene keeps the shadowed scenes' own checks against the analytic reference and Goo |
+
+- **Both settings' combinations:** C20 × D16 × D17, all eight, across the
+  fill and world scenes above.
+- **What else each requirement is tested by:** camera movement and turning
+  (`camera_forward`, `camera_pan`, `camera_yaw`, `camera_moved`,
+  `camera_turned`); lens shift and clip-range changes (the eight
+  combinations); world lighting (the lit-node ground in every panel scene is
+  lit by the sun and the world, compared with the analytic reference and
+  Goo with the pass on); the Standard output transform (every C20 scene's
+  background is compared after Armory's compositor). Other post-processes
+  (bloom, SSAO, SSR, fog, depth of field, motion blur) are not tested: they
+  are off in every parity scene because Goo's versions differ from Armory's,
+  and they read the colour and depth buffers the World pass leaves as a
+  perspective camera's dome does (`C20_PROPOSAL.md` §8).
+- **The perspective state** must give the same image with the setting on
+  and off (`c20.lit_s2r_orthoenv_<r>.perspective_same_on_and_off`).
+- **Export checks** for every C20 scene (`c20.<scene>.*`): the setting
+  registered and read; the camera flag exactly where expected; the context's
+  fields, constants, vertex shader text and define, or none when off; the
+  note; the flag at run time in both the headless and the Krom run.
+- **Identity:** with the setting in effect, `check_identical` accepts only
+  the camera flag, the one extra context (in the world's data and in
+  `shader_datas`), its vertex shader file and the `_FzOrthoWorld` define,
+  each checked to be exactly that; every other file must equal stock's. With
+  the setting off, the C20 scenes are ordinary lit-node scenes; three of
+  them are also exported with your `FuzionSDK-toon` and must be
+  byte-identical to the new SDK's export (`regression.previous_fuzion_identical.*`).
+  Goo-free projects (`identity_*`) export byte for byte as stock.
+- **Frame times** (`perf_world_*`, 12 scenes): an orthographic camera with a
+  plain world and with a Nishita sky, and a perspective camera with the sky;
+  forward and deferred; setting off and on; 1920 × 1080, nine lit-node
+  spheres. `perf.c20_cost` reports on − off (information, like every frame
+  time in Phase 3); `c20.perf_world_*.camera_flag` checks that only the
+  orthographic camera with the setting on is marked and has the context.
+- **Unit tests:** `C20Post` (4: Armory's vignette factor; a vignetted
+  capture passes; four negative controls that must fail: no vignette, the
+  vignette everywhere but on the World pass's pixels, the wrong strength, 3
+  levels off; the check reading the reports), `C20Fill` (9: the vertex shader text and its outputs; the
+  context; off by default; a Goo-free project, with its note once; a
+  Background other than World; a Goo-node project with the World
+  background; no orthographic camera; an unknown world output, which keeps
+  the dome with a warning; patch 0016's files, removed lines and guards),
+  `C20OpenView` (3: the equirectangular cell lookup; the open-view check on
+  synthetic captures, which must pass; four negative controls that must
+  fail: nothing drawn behind the orthographic camera, the World pass drawn
+  for the perspective camera, a turned camera keeping its colour, a colour
+  2 levels off), and the phase lists.
+
+**Harness changes found while building this:**
+
+- `lit_scene_check.py` used a state's recorded view matrix only when the
+  camera had moved; a camera turned in place (`camera_yaw`) was drawn
+  unturned. It now compares the whole view matrix. No earlier scene turns
+  its camera, so no earlier result changes.
+- The C18 run-time camera check now expects the perspective planes in a
+  state that switches the camera to perspective.
+- "Fuzion light and world fields exported" now expects no ambient colour
+  for the sky and image worlds: only a uniform world exports one; the others
+  keep Armory's harmonics.
+- **Local runs only:** with world probes off (`--skip-world-probes`, never
+  on your machine), Armory still runs its image tools for an Environment
+  Texture. The harness then writes a stand-in irradiance file (the image's
+  mean colour) first, and says so in the report. In a JSON project
+  (forward) it also writes it under the `.arm` name, because Armory's
+  cache check looks for that name whatever the format (found by the full
+  local runs: the forward environment-image scenes failed there before).
+
+### 15.4 Results here (Linux, no GPU)
+
+Full suites, headless, with `--previous-fuzion-sdk` set to a copy of the
+Toon SDK (patches 0001–0015):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 2,737 | 0 | 117 | 65 | 5 | 0 |
+| 4.5.17 | 2,734 | 0 | 120 | 65 | 5 | 0 |
+
+- **C20 checks** (both versions alike): 164 `c20.*` checks pass and 16
+  skip; 36 `parity.c20.*` pass and 22 skip. Every skip is a Krom capture or
+  a Goo render, which need your machine. The GLSL images of every
+  orthographic state match their references, the background included, and
+  `orthofillshadow` gives `orthoshadow`'s images exactly in every light
+  state.
+- **Identity:** all 103 `regression.identical_output.*` checks pass,
+  including the Goo-free scenes exported with the C20 setting switched on,
+  and all 17 `regression.previous_fuzion_identical.*` checks: the scenes
+  without the setting in effect export byte for byte as on the Toon SDK.
+- **Earlier work:** the 314 `c18.*` and 13 `toon.*` checks that run here
+  pass.
+- **Skips:** besides the Krom and Goo checks, those that need world probes
+  (off here) and, on 4.5.17, the three C1 checks, which apply to Blender
+  4.4 only.
+
+**A harness change these runs called for (radiance maps).** The M1
+radiance-map comparison (`M1_RETEST_ANALYSIS.md` §9) accepts cmft's run-to-run
+jitter only when the map generator is the same in both SDKs, and counts
+Armory's `make_world.py` as part of it. Patch 0016 changes that file, so on
+your machine every radiance map would again have had to match byte for
+byte, as in M1b, where two such differences failed the run. The patch
+changes only `create_world_shaders`, after the world's shaders are written:
+it collects the shader-data contexts and asks the extension hook for more.
+The probe code in the same file, `write_probes.py` and `nodes_texture.py`
+are unchanged. `envmap_compare.generator_identical` now still counts the
+generator as the same when undoing exactly patch 0016's hunk, read from
+`sdk/patches/`, gives the other SDK's file. Any other difference, in or
+outside that hunk, still counts. The other three conditions, identical cmft
+inputs included, are unchanged. Unit tests check both directions, CRLF line
+endings and five negative cases (`EnvmapCmftJitter`). On your machine,
+`sdk.envmap_generator_identical` should begin with `identical:` and name
+`make_world.py differs only by patch 0016`.
+
+### 15.5 What only the Windows run can verify
+
+- Krom captures of every C20 scene: the background fill, the far panel, the
+  camera moving and turning, the perspective state, and the forward and
+  deferred differences (in deferred, the far panel is in the G-buffer when
+  the World pass runs; the lit-node panels are drawn after it).
+- The vignette over the World pass, and the shadowed scene with the pass on
+  against the one with it off (both compare Krom captures).
+- Goo renders and Krom vs Goo with the background included.
+- Frame times on the RTX 5070 Laptop GPU (`perf.c20_cost`).
+- The previous-SDK comparison with your `FuzionSDK-toon`.
+
+### 15.6 Licensing
+
+No GPL code was copied. The full-screen triangle is Iron's own; the
+fragment shader is the one Armory generates for the world; the new vertex
+shader (`orthoworld.vertex_shader`) and `OrthoWorld.hx` were written for
+Fuzion. That Goo uses the camera's forward axis as an orthographic
+background's direction and draws the background at the far plane was
+learnt from reading Goo's GPL code, so both are independent rewrites, not
+clean-room work, and are flagged for the legal review
+(`docs/PROVENANCE.md`). The GPL provenance review stays open as a release
+blocker.
+
+### 15.7 Still tracked separately
+
+C13, C15, C16, C17, the candidate C19, **the perspective-camera cases of
+C20** (unchanged by patch 0016), the candidates C21 (Background Strength)
+and C22 (8-bit environment images, new, below), harness defect H6, and the
+GPL shader-provenance review.
+
+**New candidate C22 (measured at export only).** For an environment image
+Armory stores as 8-bit (`disable_hdr`, the JPEG target), the world shader
+raises the sampled colour to the power 2.2 and then, under `_EnvLDR`, to
+1/2.2 (`make_world.py`), so the two cancel and the image's sRGB-encoded
+values reach the output as if they were linear. Whether the rest of the
+pipeline compensates was not measured in Krom; the C20 scenes use an HDR
+image, so no result here depends on it. No fix is proposed.

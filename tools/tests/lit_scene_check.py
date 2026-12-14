@@ -228,17 +228,20 @@ def render(build, scene_name, context, uniforms, width, height, shadows=False, l
 
 def moved_camera_view(build, scene_name, state_record):
     """The view matrix the probe recorded for a state (FuzionProbe.cameraReport,
-    Kha's column-major order), when that state moved the camera away from its
-    exported place (the C18 camera_forward state); None otherwise."""
+    Kha's column-major order), when that state moved or turned the camera
+    away from its exported transform (the C18 camera_forward state, the C20
+    camera_pan and camera_yaw states); None otherwise. A turn in place keeps
+    the location, so the whole view matrix is compared, not the location."""
     cam = (state_record or {}).get('camera') or {}
     if not cam.get('v') or len(cam['v']) != 16 or not cam.get('world_loc'):
         return None
     scene = load_data(os.path.join(build, 'compiled', 'Assets', scene_name))
     obj = find_object(scene['objects'], scene['camera_ref'])
-    exported = row_major(obj['transform']['values'])[:3, 3]
-    if np.abs(np.asarray(cam['world_loc'], dtype=np.float64) - exported).max() < 1e-5:
+    exported_view = np.linalg.inv(row_major(obj['transform']['values']))
+    recorded = shadow_maps.glsl_mat4(cam['v'])
+    if np.abs(np.asarray(recorded, dtype=np.float64) - exported_view).max() < 1e-5:
         return None
-    return shadow_maps.glsl_mat4(cam['v'])
+    return recorded
 
 
 def main(argv=None):

@@ -5,9 +5,9 @@ or ``bl_idname`` for Python-defined nodes) to a parse function with
 Armory's signature ``parse(node, out_socket, state) -> GLSL expression``.
 """
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Optional
 
-from . import shader_to_rgb, twirl
+from . import shader_to_rgb, toon, twirl
 
 
 @dataclass(frozen=True)
@@ -16,6 +16,7 @@ class NodeSpec:
     parse_func: Callable
     dxdy: str = 'dynamic'   # 'always' | 'never' | 'dynamic', see Armory's ComputeDXDYVariant
     source: str = ''        # Goo Engine node this implements (for reports)
+    applies: Optional[Callable] = None  # condition (SDK patch 0015); None: always
 
 
 MATERIAL_NODES = (
@@ -24,4 +25,15 @@ MATERIAL_NODES = (
     # Blender/Goo Engine: ShaderNodeShaderToRGB, input Shader; outputs Color, Alpha.
     # Lit inside the graph (lit-node material); not re-evaluated for bump derivatives.
     NodeSpec('SHADERTORGB', shader_to_rgb.parse_shader_to_rgb, 'never', 'ShaderNodeShaderToRGB'),
+)
+
+# Stock Blender nodes that stock Armory does not read, handled only where a
+# condition holds (SDK patch 0015). They are not Goo-specific: they never make
+# a project a Goo-node project (litnodes.goo_node_types reads MATERIAL_NODES
+# only), and where the condition declines Armory's own path runs unchanged.
+CONDITIONAL_NODES = (
+    # Blender/Goo Engine: ShaderNodeBsdfToon, inputs Color, Size, Smooth, Normal;
+    # output BSDF. Goo shades it as a Diffuse BSDF (D18): only in projects with
+    # Goo-node materials.
+    NodeSpec('BSDF_TOON', toon.parse_toon, 'dynamic', 'ShaderNodeBsdfToon', applies=toon.applies),
 )

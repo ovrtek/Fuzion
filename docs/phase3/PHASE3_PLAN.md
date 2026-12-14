@@ -897,18 +897,38 @@ extension parse it. Approved with a restricted scope:
   is built for it.
 - An explicit opt-in for Toon-only projects may be proposed separately. It
   is not implemented without approval.
+- **Status (14 December 2026): built, not yet accepted.** SDK patch 0015
+  lets an extension node type be registered with a condition, and puts the
+  conditions that hold into the material signature so Armory's build cache
+  follows them; Fuzion registers the Toon BSDF with `project_has_goo_nodes`. Tests and local
+  results: `M2_STATUS.md` §14; Windows steps: `WINDOWS_M2P2_TOON.md`.
 
 ### 9.8 M2 part 2: order of the steps
 
-1. **C18** (patch 0014): built; awaiting its Windows run.
+*Order as you set it on 14 December 2026, after accepting C18:* C18; Toon
+BSDF (0015); C20 (0016, §9.9); then step 2 below; Shadow ID last. 0015 and
+0016 are never combined: each has its own implementation commit, regression
+tests and Windows acceptance.
+
+1. **C18** (patch 0014): **validated** on Windows (c18b, 14 December 2026;
+   `M2_STATUS.md` §13.6). `FuzionSDK-m2` and `FuzionSDK-c18` are kept
+   unchanged as baselines.
 2. **Shader Info, per-node light groups, Self Shadows without Shadow ID.**
-   Proceeds now, as separate scoped work. Dependencies: the validated M1/M2
+   Separate scoped work, each through its own acceptance gate, after Toon
+   BSDF and C20 (your priority order, 14 December 2026). Dependencies: the validated M1/M2
    light library, light data and shadow code only; no part of C18 or of the
    Toon patch. Expected to need no new SDK patch: the node is parsed by the
    Fuzion extension, as Shader to RGB and Twirl are, and the lights' group
    bits travel in Fuzion's own light data. If an SDK patch turns out to be
    needed, it is proposed first. Tests: below, and §5 (M2).
-3. **Toon BSDF** (D18, patch 0015): after the C18 Windows run is accepted.
+3. **Toon BSDF** (D18, patch 0015): **built** (14 December 2026,
+   `M2_STATUS.md` §14), its own commit; waiting for its Windows acceptance
+   (`WINDOWS_M2P2_TOON.md`, new SDK folder `FuzionSDK-toon`). C20's patch
+   0016 follows as a separate commit.
+   **C20** (D19, D20, patch 0016): **built** (14 December 2026,
+   `M2_STATUS.md` §15), its own commit after Toon's; waiting for its Windows
+   acceptance (`WINDOWS_M2P2_C20.md`, new SDK folder `FuzionSDK-c20`), which
+   follows Toon's.
 4. **Shadow ID** (D12): Self Shadows for materials with Goo's per-material
    Shadow ID option, and the matching change to their cast shadows. Last.
 
@@ -944,6 +964,50 @@ behaviour; the Fuzion code is an independent rewrite, §11):
   lights; a classic toon setup (Diffuse Shading and Shader to RGB through a
   constant Color Ramp); the Goo-free identity corpus and every earlier scene
   unchanged.
+
+### 9.9 C20: D19 and D20 approved (14 December 2026)
+
+You approved preparing a design for stock defect C20 (the World background
+cannot fill an orthographic view), not implementing it. The proposal is
+`docs/phase3/C20_PROPOSAL.md`:
+
+- **D19 (approved):** approach A, a full-screen World-background pass for
+  orthographic scene cameras, drawn at the far plane with the camera's
+  forward axis as the world's direction, as Goo draws it.
+- **D20 (approved):** a separate project setting, off by default, honoured
+  only in projects containing Goo-specific material nodes and only for
+  orthographic scene cameras.
+- **Condition and timing:** approved on condition of C18's Windows
+  acceptance, which came the same day. Built as SDK patch 0016 in its own
+  commit, after Toon's 0015 and never combined with it, with its own
+  regression tests and Windows acceptance. `FuzionSDK-c18` and the C18
+  checkout are not changed for it.
+- **Your requirements** (all in `C20_PROPOSAL.md` §13): byte-identical stock
+  exports for Goo-free projects, AV TEST included; perspective cameras and
+  Play in viewport unchanged; D16 and D17 unchanged and independent; the
+  pass fills background pixels only, never overwriting geometry or depth;
+  solid-colour, sky, image and transparent Worlds in forward and deferred;
+  camera movement, lens shift, clip-range changes, world lighting, shadows
+  and postprocessing; setting-on/off negative controls; GPU frame times;
+  parity thresholds unchanged; C21 separate; the perspective-camera cases of
+  C20 tracked as unresolved after 0016; provenance documented, the GPL
+  release blocker not cleared.
+- **AV TEST's camera:** whether its Clip End and orientation expose it to
+  C20 is checked on your machine with
+  `tools/investigations/c20_camera_check.py` (read-only;
+  `WINDOWS_C20_AVTEST_CHECK.md`).
+- **Built (14 December 2026):** `M2_STATUS.md` §15. Two differences from
+  the proposal's outline, both narrower: no change to `SceneFormat.hx` or
+  `Scene.hx` (the run-time class reads the flag and loads the context
+  itself), and the world gains the pass's context only when an exported
+  scene has an orthographic camera. The Film > Transparent scene is compared
+  with Goo on the whole image, because Goo's reference render keeps the film
+  opaque (`REFERENCE_RENDER_SETTINGS.md`). Shadows and post-processing are
+  tested by two more scene pairs than the proposal listed: the shadowed
+  sphere scene with the setting on (it must equal the scene with it off)
+  and `orthofill` with Armory's Vignette (it must equal `orthofill` with the
+  vignette applied, background included). Bloom, SSAO, SSR, fog, depth of
+  field and motion blur are not tested (§8 of the proposal).
 
 ## 10. Risks
 

@@ -22,7 +22,9 @@ these hold, and reports any that does not:
 1. the generator is the same: Armory's probe scripts (`write_probes.py`,
    which builds cmft's command line, and its callers `make_world.py` and
    `nodes_texture.py`), the cmft binaries and the kraffiti binaries are
-   byte-identical in the two SDKs (`generator_identical`);
+   byte-identical in the two SDKs (`generator_identical`), a script differing
+   only by a Fuzion patch hunk listed in KNOWN_SCRIPT_CHANGES excepted (the
+   hunk must undo to the other SDK's file exactly);
 2. the inputs are the same: cmft's input map (`<world>_radiance.jpg`) and the
    irradiance file are byte-identical in the two exports, so the scene, the
    world render and the scaling did not change;
@@ -65,6 +67,98 @@ def _sha(path):
 GENERATOR_SCRIPTS = ('armory/blender/arm/write_probes.py', 'armory/blender/arm/make_world.py',
                      'armory/blender/arm/material/cycles_nodes/nodes_texture.py')
 
+# Fuzion SDK patches that change a probe script outside its radiance-map
+# code. A script that differs between the two SDKs still counts as the same
+# generator when undoing exactly these patches' hunks for it, and nothing
+# else, gives the other SDK's file (`known_changes_only`).
+#
+# 0016 (C20): make_world.create_world_shaders lists the world's shader-data
+# contexts and asks the 'world_contexts' extension hook for more, after the
+# world's shaders are written; build() then generates the probes as before.
+# Fuzion's hook only adds a context, a khafile define and an `Arm` world
+# define, and returns nothing unless the C20 setting is on in a Goo-node
+# project with an orthographic camera. The probe code (build()'s probe
+# branch, write_probes.py, nodes_texture.py) is untouched, and condition 2
+# below still requires byte-identical cmft inputs.
+PATCHES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                           'sdk', 'patches')
+KNOWN_SCRIPT_CHANGES = {
+    'armory/blender/arm/make_world.py':
+        ('0016-Let-extensions-draw-the-World-background-for-orthographic-cameras-Fuzion-C20.patch',),
+}
+HUNK_HEADER = re.compile(r'^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@')
+
+
+def patch_hunks(patch_path, rel):
+    """[(old_lines, new_lines)] of the hunks a git patch makes to file `rel`
+    (lines without their newline). Reads each hunk's line counts from its
+    header, so a removed line that starts with '--' is still a removed line."""
+    with open(patch_path, encoding='utf-8') as f:
+        lines = f.read().replace('\r\n', '\n').split('\n')
+    hunks, i, in_file = [], 0, False
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if line.startswith('diff --git '):
+            in_file = line == f'diff --git a/{rel} b/{rel}'
+            continue
+        m = HUNK_HEADER.match(line) if in_file else None
+        if not m:
+            continue
+        n_old = int(m.group(1)) if m.group(1) is not None else 1
+        n_new = int(m.group(2)) if m.group(2) is not None else 1
+        old, new = [], []
+        while len(old) < n_old or len(new) < n_new:
+            if i >= len(lines):
+                raise ValueError(f'{os.path.basename(patch_path)}: hunk for {rel} is cut short')
+            body = lines[i]
+            i += 1
+            if body.startswith('\\'):
+                continue  # "\ No newline at end of file"
+            tag, text = body[:1], body[1:]
+            if tag == ' ':
+                old.append(text)
+                new.append(text)
+            elif tag == '-':
+                old.append(text)
+            elif tag == '+':
+                new.append(text)
+            else:
+                raise ValueError(f'{os.path.basename(patch_path)}: unexpected line in a hunk for {rel}: {body!r}')
+        hunks.append((old, new))
+    return hunks
+
+
+def known_changes_only(base_path, patched_path, rel, patches_dir=None):
+    """(True, detail) when undoing the hunks KNOWN_SCRIPT_CHANGES lists for
+    `rel` in `patched_path`, each found exactly once, gives `base_path`'s file
+    (line endings aside); else (False, why)."""
+    names = KNOWN_SCRIPT_CHANGES.get(rel)
+    if not names:
+        return False, 'no known Fuzion change'
+    with open(base_path, 'rb') as f:
+        base = f.read().decode('utf-8').replace('\r\n', '\n')
+    with open(patched_path, 'rb') as f:
+        text = f.read().decode('utf-8').replace('\r\n', '\n')
+    for name in names:
+        path = os.path.join(patches_dir or PATCHES_DIR, name)
+        if not os.path.isfile(path):
+            return False, f'{name} not found'
+        try:
+            hunks = patch_hunks(path, rel)
+        except ValueError as e:
+            return False, str(e)
+        if not hunks:
+            return False, f'{name} has no hunk for {rel}'
+        for old, new in hunks:
+            block, original = '\n'.join(new) + '\n', '\n'.join(old) + '\n'
+            if text.count(block) != 1:
+                return False, f'a {name[:4]} hunk is not in it exactly once'
+            text = text.replace(block, original)
+    if text != base:
+        return False, f'differs by more than {", ".join(n[:4] for n in names)}'
+    return True, f'differs only by patch {", ".join(n[:4] for n in names)}'
+
 
 def generator_files(sdk):
     """{relative path: sha256} of the files that turn a world render into
@@ -97,13 +191,25 @@ def generator_identical(stock_sdk, fuzion_sdk):
     if missing:
         return False, f'{", ".join(missing)} not found in both SDKs'
     differ = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
+    known = []
+    for rel in [k for k in differ if k in KNOWN_SCRIPT_CHANGES and k in a and k in b]:
+        sides = [os.path.join(sdk, *rel.split('/')) for sdk in (stock_sdk, fuzion_sdk)]
+        ok, why = known_changes_only(sides[0], sides[1], rel)
+        if not ok:  # either SDK may be the patched one (previous-SDK comparisons)
+            ok, why = known_changes_only(sides[1], sides[0], rel)
+        if ok:
+            differ.remove(rel)
+            known.append(f'{rel.rsplit("/", 1)[-1]} {why}')
     if differ:
         return False, f'differ between the SDKs: {differ}'
     cmft = sum(1 for k in a if k.startswith('lib/armory_tools/cmft/'))
     kraffiti = sum(1 for k in a if k.startswith('Kha/'))
     if not cmft or not kraffiti:
         return False, f'found {cmft} cmft files and {kraffiti} kraffiti binaries; need both'
-    return True, f'{len(GENERATOR_SCRIPTS)} Armory probe scripts, {cmft} cmft files and {kraffiti} kraffiti binaries identical'
+    if not known:
+        return True, f'{len(GENERATOR_SCRIPTS)} Armory probe scripts, {cmft} cmft files and {kraffiti} kraffiti binaries identical'
+    return True, (f'{len(GENERATOR_SCRIPTS) - len(known)} Armory probe scripts, {cmft} cmft files and {kraffiti} '
+                  f'kraffiti binaries identical; {"; ".join(known)}, outside the radiance-map code')
 
 
 def compare_jpegs(a_bytes, b_bytes):

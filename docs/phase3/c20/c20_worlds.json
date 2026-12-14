@@ -1,0 +1,119 @@
+{
+ "blender": "4.4.0",
+ "worlds": {
+  "background_strength_2": {
+   "arm_envtex_color": [
+    0.2,
+    0.3,
+    0.4,
+    1.0
+   ],
+   "arm_envtex_strength": 1.0,
+   "main": "void main() {\n\tvec3 n = normalize(normal);\n\tfragColor.rgb = vec3(0.20000000298023224, 0.30000001192092896, 0.4000000059604645);\n\tfragColor.a = 0.0;\n}\n",
+   "uniforms": [],
+   "uses_direction": true,
+   "world_defs": "_Irr"
+  },
+  "environment_texture": {
+   "arm_envtex_color": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "arm_envtex_strength": 1.5,
+   "main": "void main() {\n\tvec3 n = normalize(normal);\n\tvec3 pos = -n;\n\tvec3 EnvironmentTexture_Color_res = texture(envmap, envMapEquirect(pos)).rgb * envmapStrength;\n\tfragColor.rgb = EnvironmentTexture_Color_res;\n\tfragColor.rgb = pow(fragColor.rgb, vec3(2.2));\n\tfragColor.rgb = pow(fragColor.rgb, vec3(1.0 / 2.2));\n\tfragColor.a = 0.0;\n}\n",
+   "uniforms": [
+    "envmap",
+    "envmapStrength"
+   ],
+   "uses_direction": true,
+   "world_defs": "_EnvTex_EnvLDR"
+  },
+  "film_transparent": {
+   "arm_envtex_color": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "arm_envtex_strength": 1.0,
+   "main": "void main() {\n\tvec3 n = normalize(normal);\n\tfragColor.rgb = backgroundCol;\n}\n",
+   "uniforms": [
+    "backgroundCol"
+   ],
+   "uses_direction": true,
+   "world_defs": "_EnvCol"
+  },
+  "sky_hosek_wilkie": {
+   "arm_envtex_color": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "arm_envtex_strength": 0.1,
+   "main": "void main() {\n\tvec3 n = normalize(normal);\n\tvec3 pos = -n;\n\tfloat cos_theta = clamp(pos.z, 0.0, 1.0);\n\tfloat cos_gamma = dot(pos, hosekSunDirection);\n\tfloat gamma_val = acos(cos_gamma);\n\tvec3 SkyTexture_Color_res = Z * hosekWilkie(cos_theta, gamma_val, cos_gamma) * envmapStrength;;\n\tfragColor.rgb = SkyTexture_Color_res;\n\tfragColor.a = 0.0;\n}\n",
+   "uniforms": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "Z",
+    "envmapStrength",
+    "hosekSunDirection"
+   ],
+   "uses_direction": true,
+   "world_defs": "_EnvSky"
+  },
+  "sky_nishita": {
+   "arm_envtex_color": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "arm_envtex_strength": 1.0,
+   "main": "void main() {\n\tvec3 n = normalize(normal);\n\tvec3 pos = -n;\n\tvec3 SkyTexture_Color_res = nishita_atmosphere(pos, vec3(0, 0, 6360000.0), sunDir, 6360000.0)* sun_disk(pos, sunDir, 0.004756004314708402, 1.0);\n\tfragColor.rgb = SkyTexture_Color_res;\n\tfragColor.a = 0.0;\n}\n",
+   "uniforms": [
+    "envmapStrength",
+    "sunDir"
+   ],
+   "uses_direction": true,
+   "world_defs": "_EnvSky"
+  },
+  "solid_no_nodes": {
+   "arm_envtex_color": [
+    0.2,
+    0.3,
+    0.4,
+    1.0
+   ],
+   "arm_envtex_strength": 1.0,
+   "main": "void main() {\n\tvec3 n = normalize(normal);\n\tfragColor.rgb = backgroundCol;\n\tfragColor.a = 0.0;\n}\n",
+   "uniforms": [],
+   "uses_direction": true,
+   "world_defs": "_Irr_EnvCol"
+  },
+  "window_coordinates": {
+   "arm_envtex_color": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "arm_envtex_strength": 1.0,
+   "main": "void main() {\n\tvec3 n = normalize(normal);\n\tvec3 TextureCoordinate_Window_res = vec3(gl_FragCoord.xy / screenSize, 0.0);\n\tTextureCoordinate_Window_res = (TextureCoordinate_Window_res);\n\tfragColor.rgb = TextureCoordinate_Window_res;\n\tfragColor.a = 0.0;\n}\n",
+   "uniforms": [
+    "screenSize"
+   ],
+   "uses_direction": true,
+   "world_defs": ""
+  }
+ }
+}

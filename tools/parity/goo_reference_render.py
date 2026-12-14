@@ -32,7 +32,9 @@ applied one state at a time, each from the authored scene, and every state is
 rendered to OUT-stem.<state>.png (+ .ppm): object location and rotation
 (Iron quaternion order x, y, z, w), light colour and strength scale, and an
 action held at an exported frame index (the scene frame is the action's
-first frame plus the index, as Armory's exporter numbers baked frames).
+first frame plus the index, as Armory's exporter numbers baked frames), and a
+camera made perspective with a given field of view and clip range (the
+probe's 'cameras' key, C20).
 
 If the .blend was produced on a build without Goo nodes (the harness then
 uses a Python stand-in node called "Twirl"), the stand-in is replaced by Goo
@@ -279,16 +281,21 @@ def snapshot(scene):
     objs = {o.name: (o.location.copy(), o.rotation_mode, o.rotation_quaternion.copy(), o.rotation_euler.copy())
             for o in scene.objects}
     lights = {o.name: (tuple(o.data.color), o.data.energy) for o in scene.objects if o.type == 'LIGHT'}
+    cams = {o.name: (o.data.type, o.data.angle, o.data.clip_start, o.data.clip_end)
+            for o in scene.objects if o.type == 'CAMERA'}
     actions = {}
     for o in scene.objects:
         if o.type == 'ARMATURE':
             ad = o.animation_data
             actions[o.name] = (ad.action if ad else None, getattr(ad, 'action_slot', None) if ad else None)
-    return objs, lights, actions, scene.frame_current
+    return objs, lights, actions, cams, scene.frame_current
 
 
 def restore(scene, snap):
-    objs, lights, actions, frame = snap
+    objs, lights, actions, cams, frame = snap
+    for name, (kind, angle, start, end) in cams.items():
+        d = scene.objects[name].data
+        d.type, d.angle, d.clip_start, d.clip_end = kind, angle, start, end
     for name, (loc, mode, q, e) in objs.items():
         o = scene.objects[name]
         o.location, o.rotation_mode, o.rotation_quaternion, o.rotation_euler = loc, mode, q, e
@@ -326,6 +333,15 @@ def apply_state(scene, st):
             o.data.color = spec['color'][:3]
         if 'strength_scale' in spec:
             o.data.energy *= spec['strength_scale']
+    for name, spec in (st.get('cameras') or {}).items():
+        # C20: the probe makes the camera perspective as Set Camera Type does
+        o = scene.objects.get(name)
+        if o is None or o.type != 'CAMERA' or spec.get('type') != 'perspective':
+            problems.append(f'{name}: no camera, or camera type {spec.get("type")} not handled')
+            continue
+        o.data.type = 'PERSP'
+        o.data.angle = spec['fov']
+        o.data.clip_start, o.data.clip_end = spec['near'], spec['far']
     frame = None
     for name, spec in (st.get('actions') or {}).items():
         o = scene.objects.get(name)

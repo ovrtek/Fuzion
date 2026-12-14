@@ -15,9 +15,13 @@
                       (SDK patch 0013, D15)
     export_ortho_camera  corrects orthographic cameras' planes (D16) and lens
                       shift (D17) when the project opts in and has Goo-node
-                      materials (SDK patch 0014, C18; cameras.py)
-    register_ui, unregister_ui  the C18 project settings and the Fuzion panel
-                      (SDK patch 0014)
+                      materials (SDK patch 0014, C18; cameras.py), and marks
+                      them for the full-screen World pass (C20, D19 and D20;
+                      SDK patch 0016, orthoworld.py)
+    world_contexts    the full-screen World pass's shader context for each
+                      world (C20, same condition; SDK patch 0016)
+    register_ui, unregister_ui  the C18 and C20 project settings and the
+                      Fuzion panel (SDK patch 0014)
 
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
 """
@@ -27,7 +31,7 @@ import arm.assets as assets
 import arm.log as log
 import arm.utils
 
-from . import cameras, lighting, lights, litnodes, worlds
+from . import cameras, lighting, lights, litnodes, orthoworld, worlds
 
 DEFINE_FORWARD = 'rp_fuzion_forward'
 
@@ -106,7 +110,9 @@ def export_ortho_camera(exporter, camera, proj, out_camera) -> None:
     """C18 (D16, D17): both settings default off; honoured only in projects
     with Goo-node materials. Every correction is logged, and settings that
     are on in a project without Goo-node materials are reported once per
-    export, never ignored silently."""
+    export, never ignored silently. C20 (D19, D20): marks the camera for the
+    full-screen World pass, under its own setting (ortho_world_camera)."""
+    ortho_world_camera(exporter, camera, out_camera)
     settings = cameras.project_settings()
     if not any(settings.values()):
         return
@@ -121,10 +127,67 @@ def export_ortho_camera(exporter, camera, proj, out_camera) -> None:
         log.info(cameras.declined_note(settings))
 
 
+def _ortho_world_active():
+    """(active, goo_nodes, world_background) for the C20 setting: active only
+    when it is on, the project has Goo-node materials and the render path
+    draws the World background (D20); None when the setting is off."""
+    if not orthoworld.read_setting(bpy.data.worlds.get('Arm')):
+        return None
+    goo = litnodes.project_has_goo_nodes()
+    background = orthoworld.world_background(arm.utils.get_rp())
+    return goo and background, goo, background
+
+
+def ortho_world_camera(exporter, camera, out_camera) -> None:
+    """C20: marks an orthographic scene camera (this hook is never reached
+    for perspective or viewport cameras) so the render paths draw the world's
+    full-screen context for it. Declines, with a note, as world_contexts does."""
+    st = _state(exporter)
+    if 'c20' not in st:
+        st['c20'] = _ortho_world_active()
+    if st['c20'] is None:
+        return
+    active, goo, background = st['c20']
+    if active:
+        out_camera[orthoworld.FIELD] = True
+        log.info(f'Fuzion: orthographic camera "{out_camera.get("name", camera.name)}" draws the World background '
+                 f'with the full-screen pass (C20; project setting {orthoworld.LABEL})')
+    elif not st.get('c20_declined'):
+        st['c20_declined'] = True
+        log.info(orthoworld.declined_note(goo, background))
+
+
+def world_contexts(world, shader_context):
+    """C20: the '_fz_ortho' context of a world's shader data (orthoworld.py),
+    its vertex shader file, the khafile define for the run-time pass and a
+    world define, so Armory rewrites shader_datas.arm when the setting
+    changes. None (stock: the world's own context only) unless active and
+    an exported scene has an orthographic camera."""
+    state = _ortho_world_active()
+    if state is None or not state[0] or not orthoworld.project_has_ortho_camera(bpy.data):
+        return None
+    try:
+        text = orthoworld.vertex_shader(list(shader_context.vert.outs))
+    except ValueError as e:
+        log.warn(f'Fuzion: world "{world.name}": {e}; orthographic cameras keep Armory\'s sky dome for it (C20)')
+        return None
+    ctx = orthoworld.ortho_context(shader_context.data)
+    import os
+    path = os.path.join(arm.utils.get_fp_build(), 'compiled', 'Shaders', ctx['vertex_shader'] + '.glsl')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    assets.add_khafile_def(orthoworld.DEFINE)
+    wrd = bpy.data.worlds['Arm']
+    if orthoworld.WORLD_DEF not in wrd.world_defs:
+        wrd.world_defs += orthoworld.WORLD_DEF
+    return [ctx]
+
+
 def register(node_meta) -> None:
     for name, func in (('export_light', export_light), ('export_world', export_world),
                        ('forward_context', forward_context), ('forward_lighting', forward_lighting),
                        ('max_lights', max_lights), ('cull_modes', cull_modes),
-                       ('export_ortho_camera', export_ortho_camera),
+                       ('export_ortho_camera', export_ortho_camera), ('world_contexts', world_contexts),
                        ('register_ui', cameras.register_ui), ('unregister_ui', cameras.unregister_ui)):
         node_meta.register_extension_hook(name, func)

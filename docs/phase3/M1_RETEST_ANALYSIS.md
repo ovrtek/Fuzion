@@ -384,6 +384,12 @@ only when all four of these hold (`tools/baseline/envmap_compare.py`):
    The new INFO line `sdk.envmap_generator_identical` reports this. If any
    of these files differs, or kraffiti is missing, every radiance mip must
    match byte for byte.
+
+   *Added with C20 (patch 0016):* a script that differs only by a Fuzion
+   patch hunk listed in `KNOWN_SCRIPT_CHANGES` still counts as the same,
+   when undoing exactly that hunk gives the other SDK's file. The one entry
+   is patch 0016's change to `make_world.create_world_shaders`, which
+   touches the world's shader data, not its probes (`M2_STATUS.md` §15.4).
 2. **Same inputs.** cmft's input map and the irradiance are byte-identical
    in the two exports.
 3. **Same JPEG coding.** Every header segment is identical.
