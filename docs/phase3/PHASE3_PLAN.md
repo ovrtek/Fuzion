@@ -1009,7 +1009,33 @@ cannot fill an orthographic view), not implementing it. The proposal is
   vignette applied, background included). Bloom, SSAO, SSR, fog, depth of
   field and motion blur are not tested (§8 of the proposal).
 
-### 9.10 Proposed after C20 Windows run 1: D21 and D22 (not approved)
+### 9.10 After C20 Windows run 1: D21 (approved) and D22 (proposal approved, not built)
+
+**Decided on 14 December 2026:**
+
+- **D21 option (a) is approved** for the C20 retest and every later Fuzion
+  SDK acceptance run, with these requirements:
+  1. OpenCL is switched off only inside the isolated Blender profile the
+     harness creates for each export; your Goo Engine and Armory
+     preferences are not read or changed.
+  2. Radiance maps must be byte-identical. No tolerance is widened and no
+     difference is accepted silently.
+  3. The cmft mode is recorded in the reports.
+  4. The CPU path's reproducibility is checked on Windows.
+  5. Armory's default OpenCL path can still be tested separately.
+
+  A pass under D21 establishes compatibility with cmft on the CPU; **it
+  does not validate the default OpenCL path.** If radiance maps still
+  differ with OpenCL off, that is investigated, not given a new exception.
+  How the harness meets each requirement: `M2_STATUS.md` §15.12.
+- **D22: the design proposal is approved; implementation is not.** The
+  proposal is `C23_PROPOSAL.md` (written 14 December 2026); it asks for
+  decisions D23 and D24 (§11 there). No SDK patch is made and no SDK behaviour
+  changes until you approve a design. C23 stays tracked as an independent
+  stock defect.
+
+The options as proposed:
+
 
 **D21: radiance maps in the acceptance runs.** cmft, run on the same input
 with the same generator, wrote differing radiance maps in 5 of 65 identity
@@ -1032,8 +1058,9 @@ experimentally confirmed.
   spot.
 - **(c)** No change: a run can fail on a radiance map by chance.
 
-The option exists in the harness now but is off by default; the retest
-procedure uses it only if you approve (a).
+The option exists in the harness and is off by default; since (a) was
+approved, the retest procedure and later acceptance runs use it, and with
+it a differing radiance map always fails (`M2_STATUS.md` §15.12).
 
 **D22: a design proposal for an SDK fix of stock defect C23** (Film >
 Transparent with Radiance on names a radiance map that is never written,

@@ -534,8 +534,10 @@ identity comparisons (Toon run) and 14 of 103 (C20 run 1), always in mip 0.
 Three were outside this allowance (one JPEG by 4 levels, two HDR maps,
 which it never covered) and failed; the allowance was not widened. HDR
 radiance maps are now decoded and reported, never accepted. The mechanism
-is still not experimentally confirmed. Proposed: decision D21, running the
-acceptance exports with cmft's OpenCL off and requiring byte identity
-(`M2_STATUS.md` §15.9, `PHASE3_PLAN.md` §9.10).
+is still not experimentally confirmed. Decision D21 (approved 14 December
+2026): the acceptance exports run cmft with OpenCL off and require byte
+identity, with no tolerance; this allowance then no longer applies to them,
+and stays only for runs on Armory's default OpenCL path, which D21 does not
+validate (`M2_STATUS.md` §15.9 and §15.12, `PHASE3_PLAN.md` §9.10).
 
 Provenance: original Fuzion analysis; see docs/PROVENANCE.md.

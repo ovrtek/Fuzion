@@ -4441,6 +4441,69 @@ class C20WindowsRound2(unittest.TestCase):
             _meta, cmft, rejected = run_tests.explain_envmaps(a, b, [rel], (True, 'same'))
             self.assertEqual(rel in cmft, explained, (a_ocl, b_ocl))
             self.assertEqual(rel in rejected, not explained, (a_ocl, b_ocl))
+        # D21 approved: with --cmft-opencl-off the run requires identity even
+        # where a report recorded OpenCL on or no mode at all
+        for a_ocl, b_ocl in ((None, None), (False, True), (True, True)):
+            a = dict(rep['stock'], cmft_opencl=a_ocl) if a_ocl is not None else rep['stock']
+            b = dict(rep['fuzion'], cmft_opencl=b_ocl) if b_ocl is not None else rep['fuzion']
+            _meta, cmft, rejected = run_tests.explain_envmaps(a, b, [rel], (True, 'same'), require_identity=True)
+            self.assertEqual((rel in cmft, rel in rejected), (False, True), (a_ocl, b_ocl))
+
+
+class D21CmftMode(unittest.TestCase):
+    """D21 (approved 2026-12-14): with --cmft-opencl-off every export must
+    record cmft without OpenCL, and every radiance map compared between two
+    exports must be byte-identical; without it both are INFO only."""
+
+    D = 'build_fuzion_baseline/compiled/Assets/envmaps/'
+
+    def report(self, opencl, maps):
+        hashes = {'build_fuzion_baseline/compiled/Assets/Scene.arm': 'scene'}
+        hashes.update({self.D + k: v for k, v in maps.items()})
+        r = {'output_hashes': hashes}
+        if opencl is not None:
+            r['cmft_opencl'] = opencl
+        return r
+
+    def run_check(self, reports, opencl_off):
+        import run_tests
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests.check_cmft_mode(res, reports, opencl_off)
+        return {c['id']: (c['status'], c['detail']) for c in res.cases}
+
+    def maps(self, mip0='a'):
+        return {'env_World_radiance.jpg': 'in', 'env_World_radiance_0.jpg': mip0, 'env_World_radiance_1.jpg': 'b',
+                'c20_env_radiance_0.hdr': 'h', 'env_World.jpg': 'not a radiance map', 'env_World_irradiance.json': 'i'}
+
+    def test_mode_recorded_in_every_export(self):
+        same = {'stock': {'p': self.report(False, self.maps())}, 'fuzion': {'p': self.report(False, self.maps())},
+                'previous': {'p': self.report(False, self.maps())}}
+        got = self.run_check(same, True)
+        self.assertEqual(got['sdk.cmft_mode'][0], 'pass')
+        self.assertIn('all 3 exports', got['sdk.cmft_mode'][1])
+        for bad in (True, None):
+            reports = {'stock': {'p': self.report(False, self.maps())}, 'fuzion': {'p': self.report(bad, self.maps())}}
+            self.assertEqual(self.run_check(reports, True)['sdk.cmft_mode'][0], 'fail', bad)
+        self.assertEqual(self.run_check({}, True)['sdk.cmft_mode'][0], 'fail', 'no exports at all')
+        self.assertEqual(self.run_check(same, False)['sdk.cmft_mode'][0], 'info')
+
+    def test_radiance_maps_reproducible(self):
+        cid = 'regression.radiance_maps_reproducible'
+        same = {'stock': {'p': self.report(False, self.maps())}, 'fuzion': {'p': self.report(False, self.maps())},
+                'previous': {'p': self.report(False, self.maps())}}
+        status, detail = self.run_check(same, True)[cid]
+        # 4 radiance maps (base, two JPEG mips, one HDR mip) in 2 pairs; the
+        # env map and the irradiance are not radiance maps
+        self.assertEqual(status, 'pass')
+        self.assertTrue(detail.startswith('8 of 8 radiance maps byte-identical in 2 compared export pairs'), detail)
+        diff = {'stock': {'p': self.report(False, self.maps())}, 'fuzion': {'p': self.report(False, self.maps('x'))}}
+        status, detail = self.run_check(diff, True)[cid]
+        self.assertEqual(status, 'fail')
+        self.assertIn('stock/p: env_World_radiance_0.jpg', detail)
+        self.assertEqual(self.run_check(diff, False)[cid][0], 'info', 'Armory default: evidence only')
+        none = {'stock': {'p': self.report(False, {})}, 'fuzion': {'p': self.report(False, {})}}
+        self.assertEqual(self.run_check(none, True)[cid][0], 'skip')
 
 
 if __name__ == '__main__':

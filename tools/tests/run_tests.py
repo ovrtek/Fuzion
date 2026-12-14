@@ -1002,11 +1002,13 @@ def c9_only(stock_project, fuzion_project, rel, define_allowed=False, max_lights
     return 'only ' + ' and '.join(what) if what and fuzion == stock else None
 
 
-def explain_envmaps(a, b, keys, generator):
+def explain_envmaps(a, b, keys, generator, require_identity=False):
     """Env-map differences between two exports (reports a and b) that are not
     real: ({JPEG differing only in Blender's comment fields: the fields},
     {radiance map within cmft's run-to-run jitter: details},
-    {radiance map that differs and is not explained: details})."""
+    {radiance map that differs and is not explained: details}).
+    require_identity: the run asked for cmft without OpenCL (--cmft-opencl-off,
+    D21): no radiance-map difference is explained, whatever the reports say."""
     ha, hb = a['output_hashes'], b['output_hashes']
     da, db = os.path.dirname(a['build_dir']), os.path.dirname(b['build_dir'])
     metadata_only = {}
@@ -1017,7 +1019,7 @@ def explain_envmaps(a, b, keys, generator):
     # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare);
     # HDR mips are compared decoded for the evidence but never accepted; with
     # cmft's OpenCL off on both sides (--cmft-opencl-off, D21 option a) none is
-    opencl_off = a.get('cmft_opencl') is False and b.get('cmft_opencl') is False
+    opencl_off = require_identity or (a.get('cmft_opencl') is False and b.get('cmft_opencl') is False)
     cmft, rejected = {}, {}
     for k in [k for k in keys if k not in metadata_only and k in ha and k in hb
               and (envmap_compare.RADIANCE_MIP.search(k) or envmap_compare.RADIANCE_HDR_MIP.search(k))]:
@@ -1026,8 +1028,9 @@ def explain_envmaps(a, b, keys, generator):
     return metadata_only, cmft, rejected
 
 
-def check_identical(res, reports, generator=(False, 'not checked')):
-    """`generator`: envmap_compare.generator_identical(stock SDK, Fuzion SDK)."""
+def check_identical(res, reports, generator=(False, 'not checked'), require_identity=False):
+    """`generator`: envmap_compare.generator_identical(stock SDK, Fuzion SDK).
+    require_identity: --cmft-opencl-off (D21), radiance maps must be byte-identical."""
     if 'stock' not in reports:
         return
     for phase in reports['fuzion']:
@@ -1065,7 +1068,7 @@ def check_identical(res, reports, generator=(False, 'not checked')):
         hs, hf = st['output_hashes'], fz['output_hashes']
         diff = sorted(k for k in set(hs) | set(hf) if hs.get(k) != hf.get(k))
         unexpected = [k for k in diff if not any(p.search(k) for p in allowed)]
-        metadata_only, cmft, cmft_rejected = explain_envmaps(st, fz, unexpected, generator)
+        metadata_only, cmft, cmft_rejected = explain_envmaps(st, fz, unexpected, generator, require_identity)
         unexpected = [k for k in unexpected if k not in metadata_only and k not in cmft]
         if cmft:
             res.add(f'regression.envmap_cmft_jitter.{phase}', 'info',
@@ -1322,7 +1325,7 @@ PREVIOUS_SDK_PHASES = ('npr_twirl', 'lit_s2r_lights_forward', 'lit_s2r_lights_de
                        'lit_s2r_orthoenvoff_deferred')
 
 
-def check_previous_fuzion(res, reports, generator):
+def check_previous_fuzion(res, reports, generator, require_identity=False):
     """regression.previous_fuzion_identical.<phase>: byte-identical exports
     on this Fuzion SDK and on --previous-fuzion-sdk (env maps: Blender's JPEG
     comment metadata and cmft's jitter only, as in check_identical)."""
@@ -1334,7 +1337,7 @@ def check_previous_fuzion(res, reports, generator):
             continue
         hp, hf = pr['output_hashes'], fz['output_hashes']
         diff = sorted(k for k in set(hp) | set(hf) if hp.get(k) != hf.get(k))
-        metadata_only, cmft, rejected = explain_envmaps(pr, fz, diff, generator)
+        metadata_only, cmft, rejected = explain_envmaps(pr, fz, diff, generator, require_identity)
         unexpected = [k for k in diff if k not in metadata_only and k not in cmft]
         note = ''
         if metadata_only:
@@ -1345,6 +1348,79 @@ def check_previous_fuzion(res, reports, generator):
                   f'differs from the previous Fuzion SDK\'s export: {unexpected[:20]}{note}',
                   data={'differences': diff, 'envmap_metadata_only': metadata_only, 'envmap_cmft_jitter': cmft,
                         'envmap_not_explained': rejected})
+
+
+# Every radiance map Armory writes for a world probe: cmft's mips and the
+# base map, JPEG or Radiance HDR
+RADIANCE_ANY = re.compile(r'(^|/)compiled/Assets/envmaps/[^/]+_radiance(_\d+)?\.(jpe?g|hdr)$')
+
+
+def radiance_pairs(reports):
+    """[(label, report a, report b)] of the export pairs whose radiance maps the
+    suite compares: stock and Fuzion, and the previous and this Fuzion SDK."""
+    pairs = []
+    for other in ('stock', 'previous'):
+        for phase, rep in sorted((reports.get(other) or {}).items()):
+            fz = (reports.get('fuzion') or {}).get(phase)
+            if rep and fz and 'output_hashes' in rep and 'output_hashes' in fz:
+                pairs.append((f'{other}/{phase}', rep, fz))
+    return pairs
+
+
+def check_cmft_mode(res, reports, opencl_off):
+    """D21: the cmft mode of every export, and with --cmft-opencl-off whether
+    cmft's CPU path wrote the same radiance maps in every compared pair.
+
+      sdk.cmft_mode
+          with --cmft-opencl-off: every export recorded Armory's preference
+          'CMFT: Use OpenCL' off (set in the harness's isolated Blender
+          profile); fails if any export recorded it on or not at all.
+          Otherwise INFO: Armory's default (OpenCL on).
+      regression.radiance_maps_reproducible
+          with --cmft-opencl-off: every radiance map present in both exports
+          of a compared pair is byte-identical (two independent cmft runs on
+          the same world); fails naming the maps that differ. Skipped when no
+          export wrote radiance maps (world probes off). Without the option
+          INFO: the same count, for the record."""
+    modes = {}
+    for side, by_phase in reports.items():
+        for phase, rep in (by_phase or {}).items():
+            if rep is not None:
+                modes[f'{side}/{phase}'] = rep.get('cmft_opencl')
+    on = sorted(k for k, v in modes.items() if v is True)
+    unknown = sorted(k for k, v in modes.items() if v is None)
+    if opencl_off:
+        res.check('sdk.cmft_mode', not on and not unknown and bool(modes),
+                  f"cmft without OpenCL (--cmft-opencl-off, D21): Armory's preference 'CMFT: Use OpenCL' recorded "
+                  f"off in all {len(modes)} exports",
+                  f"--cmft-opencl-off was given, but {len(on)} export(s) recorded OpenCL on {on[:6]} and "
+                  f"{len(unknown)} recorded no cmft mode {unknown[:6]}", data={'exports': modes})
+    else:
+        res.add('sdk.cmft_mode', 'info',
+                f"Armory's default, cmft with OpenCL, in {sum(1 for v in modes.values() if v)} of {len(modes)} "
+                f"exports; this run does not establish byte-identical radiance maps (D21: --cmft-opencl-off)",
+                data={'exports': modes})
+    compared, same, differing = 0, 0, []
+    for label, a, b in radiance_pairs(reports):
+        ha, hb = a['output_hashes'], b['output_hashes']
+        for k in sorted(k for k in set(ha) & set(hb) if RADIANCE_ANY.search(k)):
+            compared += 1
+            if ha[k] == hb[k]:
+                same += 1
+            else:
+                differing.append(f"{label}: {k.rsplit('/', 1)[-1]}")
+    cid = 'regression.radiance_maps_reproducible'
+    text = f'{same} of {compared} radiance maps byte-identical in {len(radiance_pairs(reports))} compared export pairs'
+    if not compared:
+        res.add(cid, 'skip', 'no export wrote radiance maps (world probes off)')
+    elif opencl_off:
+        res.check(cid, not differing, text + ' (cmft on the CPU in every export)',
+                  text + f'; cmft without OpenCL still wrote different maps: {differing[:12]}',
+                  data={'compared': compared, 'identical': same, 'differing': differing})
+    else:
+        res.add(cid, 'info', text + " (Armory's default, OpenCL on; not the D21 acceptance mode)"
+                + (f'; differing: {differing[:12]}' if differing else ''),
+                data={'compared': compared, 'identical': same, 'differing': differing})
 
 
 def check_twirl_export(res, reports):
@@ -3681,9 +3757,11 @@ def main(argv=None):
         res.add('sdk.envmap_generator_identical', 'info',
                 ('identical: ' if generator[0] else 'NOT identical, so radiance maps must match byte for byte: ')
                 + generator[1])
-    check_identical(res, reports, generator)
+    check_identical(res, reports, generator, args.cmft_opencl_off)
     if previous_sdk:
-        check_previous_fuzion(res, reports, envmap_compare.generator_identical(previous_sdk, fuzion_sdk))
+        check_previous_fuzion(res, reports, envmap_compare.generator_identical(previous_sdk, fuzion_sdk),
+                              args.cmft_opencl_off)
+    check_cmft_mode(res, reports, args.cmft_opencl_off)
     check_toon(res, reports)
     check_c23(res, reports)
     check_material_coverage(res, reports)
