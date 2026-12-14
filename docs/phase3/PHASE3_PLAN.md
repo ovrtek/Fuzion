@@ -785,9 +785,59 @@ output is these shadows):
   and mixed lit-node/stock objects, D15) and `perf_cull_*` (frame times).
   Details: `M2_STATUS.md`.
 - **Part 2:** Shader Info (five outputs), Toon BSDF, per-node light groups,
-  Self Shadows provisional, as in §5.
+  Self Shadows provisional, as in §5; and the C18 correction (SDK patch 0014,
+  D16 and D17, §9.5) as its own commit.
 
 M2 is complete only when both parts pass on Windows with 0 Fuzion failures.
+
+### 9.5 D16 and D17: the C18 correction (approved 14 December 2026)
+
+Approved on condition that M2 part 1 passes its Windows validation. Analysis
+and design: `C18_PROPOSAL.md`. Nothing is built until part 1 has passed, and
+part 1 is not changed before its validation.
+
+**D16: orthographic near and far planes. Approved.**
+
+- An opt-in Fuzion project setting, **off by default**.
+- Effective only in projects that contain Goo-node materials.
+- Goo-free projects stay byte-identical to stock Armory, **even with the
+  setting on** (the exporter notes that it was not applied).
+- Perspective cameras and the Play-in-viewport camera are unchanged.
+- Documented clearly: correcting a camera's clip range also changes how that
+  camera clips **stock materials** in the same project, not only Goo-node
+  materials (the range belongs to the camera).
+
+**D17: orthographic lens shift. Approved, as a separate setting.**
+
+- Its own project setting, **off by default**, with the same Goo-node
+  condition. Turning on D16 does not turn it on.
+- Off: stock behaviour (a centred box).
+- Its interaction with the stock **Get Camera Scale** logic node is tested.
+  The node returns `ortho[1] × 2`, so with a shifted box it reports a wrong
+  scale (scale 10 with shift X +0.2 gives 14; with −0.2 it gives 6). Set
+  Camera Scale and Set Camera Type rebuild a centred box at run time and
+  drop the shift. This tradeoff is documented, not fixed.
+- Tested with positive and negative shifts, in X and Y.
+
+**Timing:** M2 part 2, after part 1 has passed on Windows. SDK patch 0014
+(the exporter hook) and the Fuzion settings and hook are one separate,
+independently testable commit.
+
+**Required tests:**
+
+- forward and deferred orthographic rendering;
+- authored near and far against the exported values;
+- objects behind the camera, before the near plane, inside the clip range
+  and beyond the far plane;
+- lens shift on and off independently of D16 (all four combinations);
+- Goo against Krom visual comparisons;
+- shadows on surfaces visible in both configurations (Krom with the
+  correction on against off);
+- the Goo-free project identity checks and the AV TEST (gameplay)
+  regression checks.
+
+Not authorised: a fix for the candidate stock defect C19 (deferred lighting
+with an orthographic camera), which stays an investigation item.
 
 ## 10. Risks
 

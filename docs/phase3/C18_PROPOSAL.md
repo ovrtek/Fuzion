@@ -1,8 +1,10 @@
 # C18: orthographic camera clip planes — analysis and proposed opt-in correction
 
-**Status: proposal only, not implemented.** No SDK patch was written, the M2
-SDK (`FuzionSDK-m2`, patches 0001–0013) is unchanged, and no test scene was
-changed. Everything below is for your decision (§8).
+**Status: D16 and D17 approved on 14 December 2026, on condition that M2
+part 1 passes its Windows validation (§9). Not implemented yet.** No SDK
+patch was written, the M2 SDK (`FuzionSDK-m2`, patches 0001–0013) is
+unchanged, and no test scene was changed. The correction will be built in M2
+part 2 as SDK patch 0014, in its own commit.
 
 Evidence:
 
@@ -445,10 +447,43 @@ other GPL shader code is involved, and the patch touches Armory's exporter,
 which is GPL-2.0 as before (`docs/PROVENANCE.md`). The investigation script is
 original Fuzion code.
 
-## 8. Decisions requested
+## 8. Decisions requested (answered on 14 December 2026, §9)
 
 - **D16, scope:** approve option A (opt-in setting, honoured only in Goo-node
   projects), or choose B–F (§3.4).
 - **D17, lens shift:** a separate opt-in setting (recommended), the same
   setting as the planes, or not now (stays in the matrix).
 - **Timing:** with M2 part 2, or as its own step after it.
+
+## 9. Decisions (14 December 2026)
+
+Approved on condition that M2 part 1 passes its Windows validation; recorded
+in `PHASE3_PLAN.md` §9.5.
+
+- **D16 approved: option A.** The planes correction is a Fuzion project
+  setting, off by default, effective only in projects with Goo-node
+  materials. Goo-free projects stay byte-identical to stock even with it on.
+  Perspective cameras and the Play-in-viewport camera are unchanged. The
+  documentation must say clearly that the corrected clip range applies to
+  stock materials drawn by that camera too (§3.1, §6.1).
+- **D17 approved: a separate setting** for the lens shift, off by default,
+  never turned on by D16. Off means stock behaviour. Its interaction with Get
+  Camera Scale is tested and the tradeoff documented (§4); positive and
+  negative shifts are tested.
+- **Timing: M2 part 2,** after part 1 has passed, as one separate commit
+  (SDK patch 0014 plus the Fuzion settings and hook).
+
+Tests added to §5 by the decision:
+
+- all four combinations of the two settings (planes on/off × shift on/off),
+  in forward and deferred scenes;
+- shifts of +0.2 and −0.2 in X and +0.1 and −0.1 in Y, compared Goo against
+  Krom and checked against Blender's matrix;
+- Get Camera Scale read at run time by the probe in each combination: with
+  the shift setting off it must return the authored scale; with it on, the
+  documented value (scale 10, shift X +0.2 gives 14, −0.2 gives 6); Set
+  Camera Scale then rebuilds a centred box (documented);
+- the AV TEST gameplay regressions and every Goo-free identity check,
+  unchanged.
+
+C19 stays an investigation candidate; no fix is authorised.
