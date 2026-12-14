@@ -1,10 +1,11 @@
 # Fuzion Engine — Phase 3 milestone M2 status (part 1: shadows, D13, D15)
 
-Status: **part 1 implemented; Windows run 1 had 2 failures, both from a
-test-harness defect (H4), now fixed; waiting for the rerun on the same SDK**
-(14 December 2026). Part 1 stays provisional until a Windows run reports 0
-failures on the Fuzion SDK. Run 1 and H4: §7; the rerun:
-`WINDOWS_M2_RETEST.md`.
+Status: **part 1 VALIDATED** (14 December 2026). The Windows rerun reported
+1422 passed, 0 failed, 0 failures on the Fuzion SDK, and you approved part 1's
+closure (§11). Validated with `FuzionSDK-m2` built from commit `713e3ef`,
+test code at commit `0e55e1f`. **Part 2 is authorised** and in progress (§12).
+Its first step, the C18 correction (SDK patch 0014), is built and passes
+here; it waits for its Windows run (§13).
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -13,15 +14,15 @@ Shadows output is these shadows):
 - **Part 1 (this document):** shadow parity in lit-node materials, D13
   option (a) and D15.
 - **Part 2:** Shader Info (five outputs), Toon BSDF, per-node light groups,
-  Self Shadows provisional (plan §5). It starts after part 1 passes on
-  Windows.
+  Self Shadows (plan §5), and the C18 correction (SDK patch 0014, D16 and
+  D17) as its own commit. Authorised on 14 December 2026, after part 1
+  passed.
 
 M2 is complete only when both parts pass on Windows with 0 failures on the
-Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18, the candidate
-C19, the shader licensing review (a release blocker), and the M1 shadow
-comparisons. Those comparisons passed in Krom in Windows run 1, but they are
-not treated as resolved until part 1 is accepted on a run with 0 Fuzion
-failures.
+Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18 (until patch
+0014 passes), the candidate C19, and the shader licensing review, which is a
+release blocker that no rendering result clears. The M1 shadow comparisons
+are resolved by part 1's validation (§11).
 
 ## 1. What part 1 delivers
 
@@ -488,11 +489,179 @@ shadow code. No code is copied. They are flagged for legal review before any
 game with lit-node shadows is distributed (`docs/PROVENANCE.md`). No licence
 has been chosen for the repository yet.
 
-## 11. Next
+## 11. Part 1 validated (Windows run 2, M2b)
 
-1. Your Windows rerun, `WINDOWS_M2_RETEST.md`, on the same
-   `FuzionSDK-m2` (no rebuild). Part 1 passes when it reports 0 failures on
-   the Fuzion SDK. (Run 1, `WINDOWS_M2.md`: §7.)
-2. Then part 2: Shader Info, Toon BSDF, per-node light groups, Self Shadows
-   provisional, and the C18 correction (SDK patch 0014, D16 and D17) as its
-   own commit (`PHASE3_PLAN.md` §9.5).
+Your rerun (14 December 2026), results archived in
+`test-results/goo-4.4.3-windows-m2b/`:
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 1422 | 0 | 1 | 81 | 40 | 0 | 0 |
+
+**Validated configuration** (the references to keep):
+
+| Item | Reference |
+|---|---|
+| SDK | `C:\Fuzion\FuzionSDK-m2`, built from Fuzion commit `713e3ef` (patches 0001–0013, extension and runtime sources at that commit) |
+| Test code | Fuzion commit `0e55e1f` (`713e3ef` plus the H4 harness fix, `49a8e6a`) |
+| Goo Engine | 4.4.3 |
+| Runtime | Krom, Direct3D 11, NVIDIA GeForce RTX 5070 Laptop GPU |
+| SDK integrity | `sdk.fuzion_built_from_these_patches`, `sdk.fuzion_extension_current`, `sdk.fuzion_runtime_sources_current`, `sdk.original_unchanged` (14180 files unchanged): all PASS |
+
+- **H4 confirmed fixed:** both `glsl_vs_analytic` checks pass, and every
+  shadowed scene's GLSL check reports "shadow maps for the direct3d bias
+  compiled into the game". The spot scene's bias is confirmed by
+  `fzSpotShadowMatrix` and `fzSunShadowMatrix`, the four-light scene's by
+  `LWVPSpotArray[2]`.
+- **Unchanged from run 1 and passing:** D13, D15, all 45 identity checks,
+  and Krom vs Goo, Krom vs analytic and Goo vs analytic in every shadowed
+  scene. The Krom vs Goo numbers equal run 1's.
+- **The M1 shadow comparisons are resolved:** the shadowed scenes that M1
+  only measured (INFO) now pass their pass marks in Krom and against Goo.
+- **Skipped (1):** the atlas scene's GLSL check, which does not model the
+  atlas; the atlas scene's Krom comparisons pass.
+- **Informational:** the Principled scene's Krom vs Goo stays at 3.24 % of
+  pixels over the threshold (D10 approximation, measured only).
+
+**Frame times of D15, both runs** (RTX 5070 Laptop GPU, means in ms):
+
+| Run | Culling off | Culling on | Stock-style shadow maps | Camera pass (off − on) | Shadow maps (on − stock) | D15 in total (off − stock) |
+|---|---|---|---|---|---|---|
+| 1 | 1.770 | 1.745 | 1.627 | +0.025 | +0.118 | +0.143 |
+| 2 | 1.835 | 1.725 | 1.693 | +0.110 | +0.032 | +0.142 |
+
+D15's total cost, with Backface Culling off and two-sided shadow maps against
+stock Armory's culled maps, came out at **0.14 ms in both runs**. How that
+splits between the camera pass and the shadow maps is **not resolved** by
+these measurements: the split swapped between runs, so it is within the
+run-to-run variation of whole-frame timing (about 0.1 ms). The probe times
+whole frames only: Kha's graphics API in this SDK has no GPU query functions,
+so a Krom game cannot time its passes separately on the GPU. Both runs are recorded as measured;
+neither split is quoted as D15's cost.
+
+## 12. Next: part 2
+
+Authorised on 14 December 2026, under the decisions already approved:
+
+1. **The C18 correction**, SDK patch 0014, in its own commit that can be
+   tested alone: D16 (orthographic near and far planes) and D17 (lens
+   shift) as two separate project settings, both off by default and
+   effective only in projects with Goo-node materials. Goo-free projects,
+   AV TEST included, keep stock behaviour byte for byte, even with the
+   settings on (`PHASE3_PLAN.md` §9.5, `C18_PROPOSAL.md` §9).
+2. **Shader Info** (five outputs), **Toon BSDF**, **per-node light groups**
+   and **Self Shadows** (Shadow ID, D12), as planned in `PHASE3_PLAN.md` §5,
+   with forward and deferred tests, stock-compatibility checks and the
+   Windows acceptance gate.
+
+Part 2, and so M2, is complete only when its Windows run reports 0 failures
+on the Fuzion SDK.
+
+## 13. Part 2, step 1: the C18 correction (SDK patch 0014)
+
+Built on 14 December 2026 as one separate commit, under D16 and D17
+(`PHASE3_PLAN.md` §9.5). Design and the full list of tests:
+`C18_PROPOSAL.md` §10. Windows steps: `WINDOWS_M2P2_C18.md`, with a new SDK
+folder (`FuzionSDK-c18`), because patch 0014 changes the exporter.
+
+**What changes for a project:**
+
+- Two Fuzion project settings, Render Properties > Armory Project > Fuzion,
+  both **off by default**:
+  - **Correct Orthographic Clipping (C18)** (D16): orthographic cameras are
+    exported with their Clip Start and Clip End as near and far planes, as
+    Goo renders them. The camera then also clips **stock materials** at that
+    range.
+  - **Correct Orthographic Lens Shift (C18)** (D17): the view box keeps the
+    lens shift. Turning on D16 does not turn this on. The stock Get Camera
+    Scale node then returns 2 × the shifted box's right edge (scale 10 gives
+    14 for shift X +0.2, 6 for −0.2), and Set Camera Scale and Set Camera
+    Type rebuild a centred box. Documented, not fixed.
+- Both apply only in projects with Goo-node materials. In a Goo-free project,
+  AV TEST included, the export stays byte-identical to stock with either
+  setting on, and the export log says the settings were not applied.
+- Perspective cameras and the Play-in-viewport camera never reach the hook.
+
+**New test scenes** (all orthographic, forward and deferred): the four
+setting combinations (`lit_s2r_orthoclip_*`, `_orthoshift_*`,
+`_orthoshiftonly_*`, `_orthooff_*`) with panels behind the camera, nearer
+than Clip Start, inside the range and beyond Clip End, a stock-material
+panel, a perspective second camera, and three states (authored, the sun
+turned, the camera moved forward at run time); the shadowed M2 scene with
+D16 on and off (`_orthoshadow_*`, `_orthoshadowoff_*`); and a Goo-free
+project with both settings on (`identity_ortho_*`).
+
+**Checks** (`c18.*`, `parity.c18.*`, `sdk.c18_hook_only_for_scene_ortho_cameras`,
+`unit.C18*`):
+
+- the settings and the panel are registered;
+- the exported near, far and box against the authored values, in every
+  combination; the stock copy exports C18's values; the perspective camera
+  exports as stock; the right note is logged;
+- at run time (headless and Krom), Iron uses the exported values, and Get
+  Camera Scale returns 10, 14 or 6 as documented;
+- per state, GLSL, Krom and Goo images against references drawn for the
+  expected export and for Blender's camera; empty pixels show the
+  background; the stock panel is drawn or clipped as predicted;
+- Krom vs Goo: equal with both settings on; with a setting off, it must
+  differ where stock's planes or box show (the negative control);
+- a wrong export would change enough pixels to fail
+  (`scene_detects_wrong_export`: 25–88 % of pixels here);
+- the shadowed scene gives the same images with D16 on and off;
+- the hook is called only in `export_camera`'s orthographic branch of the
+  built SDK (fails on an unpatched SDK);
+- the camera maths against Blender's own cameras (seven cameras; on Windows
+  with your Goo Engine).
+
+**Results here (Linux, no GPU; headless runs, GLSL drawn with Mesa):**
+
+- C18 scenes with a regression subset (the shadowed and multi-light M2
+  scenes, `gameplay_forward`, `npr_twirl`): 655 passed, 0 failed, 0 failures
+  on the Fuzion SDK. Every GLSL image matched its reference exactly (mean
+  ΔE_OK 0.0, 100 % identical pixels), in every state; D16 on and off gave
+  identical shadowed images.
+- The Krom and Goo checks need your machine. Their code was exercised here
+  with reference images standing in for the captures: correct images pass,
+  including the negative control (Krom and Goo differ where predicted, at
+  5–28 % of the pixels both draw); a Krom image with a setting ignored, or
+  applied when off, fails `krom_vs_analytic`, `empty_krom` and `krom_vs_goo`.
+- Full suites on Blender 4.4.0 and 4.5.17: see §13.1.
+
+**Not changed:** every M2 part 1 scene, its pass marks and its checks. The
+only part 1 file edits are the probe's camera record (new fields; nothing
+reads them in part 1 scenes), the GLSL check's moved-camera view (used only
+when a state moves the camera) and a corrected comment.
+
+**Still tracked separately:** C13, C15, C16, C17, C19 (candidate; no fix
+authorised), and the GPL shader-provenance review, a release blocker that no
+rendering result clears. C18 itself stays the default behaviour (settings
+off) and the stock behaviour.
+
+### 13.1 Full suites here
+
+Full headless suites with the C18 SDK (`fuzion-sdk-c18`: patches 0001–0014),
+every phase, Krom and Goo not available (Linux, no GPU):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 1,385 | 0 | 71 | 50 | 5 | **0** |
+| 4.5.17 | 1,382 | 0 | 74 | 50 | 5 | **0** |
+
+- Against the M2 part 1 suites (986 and 983 passed), the new passes are the
+  C18 checks (120 per Blender version: `c18.*`, `parity.c18.*`,
+  `sdk.c18_hook_only_for_scene_ortho_cameras`, `unit.C18*`) and the new
+  scenes' standard checks (export, identity, GLSL, headless gameplay probe).
+- The six new expected stock failures are stock defect C10 in the six new
+  forward scenes (`c10.loader.stock.scenes.lit_s2r_ortho*_forward`), as in
+  every other forward scene. No other expected failure changed.
+- The skips are the Krom and Goo checks (18 of them C18 checks) and the
+  checks that need your original SDK; 4.5.17 skips three more, as before:
+  stock defect C1 affects Blender 4.4 only, so it cannot be reproduced there.
+- Every C18 GLSL image matched its reference exactly (mean ΔE_OK 0.0), in
+  every state and scene. Get Camera Scale read 10, 14 or 6 at run time as
+  documented. A wrong export would change 28–88 % of the pixels
+  (`scene_detects_wrong_export`).
+- Every M2 part 1 check still passes, with unchanged pass marks.
+
+Unit tests: 151 on each Blender version, all passed, including `C18Maths`,
+`C18Hook` and `C18Blender`.

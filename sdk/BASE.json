@@ -24,7 +24,8 @@
     "armory/Sources/armory/renderpath/RenderPathDeferred.hx": "508b9fe1a97878f23b6955ae7f47f52a6d767019ac7d7bf6a8043bca052522f8",
     "armory/blender/arm/write_data.py": "ea3dc5d5976431814f274f69c2d5e8be73e15d98a7232c0703e3ff040df3cb33",
     "armory/blender/arm/material/make_depth.py": "e58e6a32a042f13534eaad64ecdeba10a78e09532ca17a571804543fbc5fb009",
-    "armory/blender/arm/material/mat_batch.py": "d95dabe07374dca385689e71ea5925f099e7dfa53f2feda60347c01e20d4c335"
+    "armory/blender/arm/material/mat_batch.py": "d95dabe07374dca385689e71ea5925f099e7dfa53f2feda60347c01e20d4c335",
+    "armory/blender/start.py": "4c558ace7afda650fddf3c07e83b9f8b1389ca03dc674093fed3a02ad4fcb98c"
   },
   "required_paths": [
     "armory.py",

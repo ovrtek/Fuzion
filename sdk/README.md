@@ -22,6 +22,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0011-Declare-Goo-shadow-values-for-extension-lights-Fuzio.patch` | **Phase 3 M2, shadow values.** Iron `SceneFormat.hx`: two optional light fields, `fz_shadow_bias` and `fz_shadow_near`. Details below the table. 1 file, +2. |
 | `patches/0012-Honour-Max-Lights-without-the-shadow-map-atlas-for-e.patch` | **Phase 3 M2, D13 option (a).** Exporter `make_renderpath.py`, `write_data.py`, `props_ui.py` and the hook list in `node_meta.py`. Details below the table. 4 files, +32/−3. |
 | `patches/0013-Let-extensions-choose-a-material-s-cull-modes-per-pa.patch` | **Phase 3 M2, D15.** Exporter `exporter.py`, `material/make_depth.py`, `make_mesh.py`, `mat_batch.py` and `node_meta.py`. Details below the table. 5 files, +49/−5. |
+| `patches/0014-Let-extensions-correct-orthographic-camera-planes-Fuzion-C18.patch` | **C18 (Phase 3 M2 part 2, D16 and D17).** Exporter `exporter.py`, the hook list in `material/node_meta.py`, and `armory/blender/start.py`. Details below the table. 3 files, +24. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -143,6 +144,22 @@ signature so a change rebuilds it. With the render path's culling off, or a
 material the hook does not answer for, Armory's own Two-Sided and Cull Mode
 apply, unchanged.
 
+**Patch 0014 (C18; D16, D17).** `export_camera` calls a new extension hook,
+`export_ortho_camera(exporter, camera, proj, out_camera)`, right after
+`extract_ortho`, in its orthographic branch only: perspective cameras and
+the Play-in-viewport camera (`create_default_camera`, which calls
+`extract_ortho` itself) never reach it. Two more hooks, `register_ui` and
+`unregister_ui`, are called from `start.register` (after Armory's own panels)
+and `start.unregister`, so an extension can add project settings; a failing
+extension is logged and does not stop Armory. Fuzion uses them for two
+project settings under Render Properties > Armory Project > Fuzion, both off
+by default and honoured only in projects with Goo-node materials: **Correct
+Orthographic Clipping** (D16: near and far are the camera's Clip Start and
+Clip End) and **Correct Orthographic Lens Shift** (D17: the view box keeps
+the lens shift). With both off, without Goo-node materials (a note says so
+when a setting is on), or without the extension, the exported data is
+byte-identical to stock. Details: `docs/phase3/C18_PROPOSAL.md` §10.
+
 Without the extension installed, or in a project with no lit-node material,
 the hooks return their defaults, the defines are not set, and the exported
 data and compiled code are byte-identical to stock (checked by the identity
@@ -155,8 +172,8 @@ exporter's GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence.
 Patch 0006 changes the exporter (GPL-2.0) and Armory's compositor shader (zlib).
 Patches 0007 and 0008 change the exporter (GPL-2.0) and, for 0007, Iron and
 Armory runtime sources (zlib); patch 0009 changes only Armory's render path
-(zlib). Patches 0010 and 0011 change only Iron (zlib); patches 0012 and
-0013 change only the exporter (GPL-2.0).
+(zlib). Patches 0010 and 0011 change only Iron (zlib); patches 0012,
+0013 and 0014 change only the exporter and the add-on's Python (GPL-2.0).
 See `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a

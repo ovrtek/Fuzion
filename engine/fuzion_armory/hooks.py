@@ -13,6 +13,11 @@
     cull_modes        lit-node materials are culled as Goo culls them: the
                       camera passes by Backface Culling, shadow maps never
                       (SDK patch 0013, D15)
+    export_ortho_camera  corrects orthographic cameras' planes (D16) and lens
+                      shift (D17) when the project opts in and has Goo-node
+                      materials (SDK patch 0014, C18; cameras.py)
+    register_ui, unregister_ui  the C18 project settings and the Fuzion panel
+                      (SDK patch 0014)
 
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
 """
@@ -22,7 +27,7 @@ import arm.assets as assets
 import arm.log as log
 import arm.utils
 
-from . import lighting, lights, litnodes, worlds
+from . import cameras, lighting, lights, litnodes, worlds
 
 DEFINE_FORWARD = 'rp_fuzion_forward'
 
@@ -97,8 +102,29 @@ def max_lights() -> bool:
     return litnodes.project_has_lit_nodes()
 
 
+def export_ortho_camera(exporter, camera, proj, out_camera) -> None:
+    """C18 (D16, D17): both settings default off; honoured only in projects
+    with Goo-node materials. Every correction is logged, and settings that
+    are on in a project without Goo-node materials are reported once per
+    export, never ignored silently."""
+    settings = cameras.project_settings()
+    if not any(settings.values()):
+        return
+    st = _state(exporter)
+    if 'goo' not in st:
+        st['goo'] = litnodes.project_has_goo_nodes()
+    changes = cameras.correct(camera, proj, out_camera, settings, st['goo'])
+    if changes:
+        log.info(cameras.describe(out_camera.get('name', camera.name), changes))
+    elif not st['goo'] and not st.get('c18_declined'):
+        st['c18_declined'] = True
+        log.info(cameras.declined_note(settings))
+
+
 def register(node_meta) -> None:
     for name, func in (('export_light', export_light), ('export_world', export_world),
                        ('forward_context', forward_context), ('forward_lighting', forward_lighting),
-                       ('max_lights', max_lights), ('cull_modes', cull_modes)):
+                       ('max_lights', max_lights), ('cull_modes', cull_modes),
+                       ('export_ortho_camera', export_ortho_camera),
+                       ('register_ui', cameras.register_ui), ('unregister_ui', cameras.unregister_ui)):
         node_meta.register_extension_hook(name, func)

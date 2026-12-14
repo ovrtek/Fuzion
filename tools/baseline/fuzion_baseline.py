@@ -42,6 +42,10 @@ Phases:
                        world, no shadows; L = sun, point, spot, lights (all
                        four: Armory's clustered mode); R = forward (JSON scene
                        data), deferred (binary); probe states move the lights
+    identity_ortho_<R> a Goo-free scene with an orthographic camera (lens
+                       shift) and both C18 settings on: still identical to stock
+    lit_s2r_ortho*_<R> C18 (SDK patch 0014): orthographic clip range and lens
+                       shift (build_s2r_scene, C18_SCENES and C18_SHADOW_SCENES)
 
 Safety: point --sdk at a *copy* of the SDK. Armory's own start-up code chmods the
 SDK's bundled binaries and rewrites the installed armory.py; this harness installs
@@ -68,7 +72,7 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho')
 PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cull_scene)
 S2R_PHASE_LIGHTS = ('sun', 'point', 'spot', 'lights')
@@ -80,7 +84,15 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
                     # 16 point lights at once (D8, D13: Max Lights without the atlas)
                     'lit_s2r_many_forward', 'lit_s2r_many_deferred',
                     # Backface Culling: open and closed meshes, lit-node and stock materials (D15)
-                    'lit_s2r_cull_forward', 'lit_s2r_cull_deferred')
+                    'lit_s2r_cull_forward', 'lit_s2r_cull_deferred',
+                    # C18 (SDK patch 0014, D16 and D17): orthographic clip range and lens shift, the
+                    # four on/off combinations of the two settings, and shadows with D16 on and off
+                    'lit_s2r_orthoclip_forward', 'lit_s2r_orthoclip_deferred',
+                    'lit_s2r_orthoshift_forward', 'lit_s2r_orthoshift_deferred',
+                    'lit_s2r_orthoshiftonly_forward', 'lit_s2r_orthoshiftonly_deferred',
+                    'lit_s2r_orthooff_forward', 'lit_s2r_orthooff_deferred',
+                    'lit_s2r_orthoshadow_forward', 'lit_s2r_orthoshadow_deferred',
+                    'lit_s2r_orthoshadowoff_forward', 'lit_s2r_orthoshadowoff_deferred')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
           + [f'perf_cull_{m}' for m in PERF_CULL_MODES]
@@ -244,7 +256,14 @@ def hook_armory():
         REPORT['errors'].append({'material': CURRENT_MATERIAL[0], 'text': str(text)})
         return orig_error(text)
 
-    arm.log.warn, arm.log.error = warn, error
+    orig_info = arm.log.info
+
+    def info(text):
+        if str(text).startswith('Fuzion:'):  # the extension's export notes (C18, D15)
+            REPORT.setdefault('fuzion_notes', []).append(str(text))
+        return orig_info(text)
+
+    arm.log.warn, arm.log.error, arm.log.info = warn, error, info
     # Modules that did `from arm.log import ...` are not used for warnings in
     # the material pipeline (they call log.warn via the module), so this is enough.
 
@@ -1148,11 +1167,20 @@ def build_identity_scene(lights, renderer):
         for i in range(16):
             a = 2.0 * math.pi * i / 16
             add(f'Point_{i:02d}', 'POINT', loc=(4.0 * math.cos(a), 4.0 * math.sin(a), 2.0), energy=200)
+    if lights == 'ortho':
+        # C18: an orthographic camera with a clip range and a lens shift whose
+        # stock export is wrong, and both C18 settings on. The project has no
+        # Goo-node materials, so Fuzion must still export it as stock does.
+        add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
+        cam.data.type = 'ORTHO'
+        cam.data.ortho_scale = 14.0
+        cam.data.clip_start, cam.data.clip_end = 2.0, 20.0
+        cam.data.shift_x, cam.data.shift_y = 0.2, -0.1
 
     import arm.utils
     arm.utils.check_default_props()
     wrd = bpy.data.worlds['Arm']
-    wrd.arm_minimize = False
+    wrd.arm_minimize = renderer == 'deferred' and lights == 'ortho'  # ArmPack camera data too
     rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
     rpdat.rp_renderer = renderer.capitalize()
     if lights == 'atlas':
@@ -1161,6 +1189,12 @@ def build_identity_scene(lights, renderer):
     REPORT['identity'] = {'lights': lights, 'renderer': rpdat.rp_renderer,
                           'shadowmap_atlas': getattr(rpdat, 'rp_shadowmap_atlas', None),
                           'light_objects': [o.name for o in scene.objects if o.type == 'LIGHT']}
+    if lights == 'ortho':
+        camrec = c18_camera_record(scene, cam)
+        REPORT['c18'] = {'scene': 'identity_ortho', 'settings': set_c18_settings(wrd, True, True), 'panel_registered': c18_panel_registered(), 'clip': True,
+                         'shift': True, 'camera': camrec, 'goo_nodes': False,
+                         # no Goo-node materials: both settings declined, stock values
+                         'expected_fuzion': c18_expected(camrec, False, False)}
 
 
 # --------------------------------------------------------------------------
@@ -1243,7 +1277,7 @@ S2R_SET_LIGHTS = {'sun': ('Sun',), 'point': ('Point',), 'spot': ('Spot',),
 # texels of about 0.54 m):
 #   Goo splits -clip_end..+clip_end of the camera into its cascades
 #   (eevee_shadows_cascade.cc, linear splits for an orthographic camera); with
-#   clip_end 7.0 and four cascades the scene (sphere tops 4.25, ground 5.0
+#   clip_end 7.0 and four cascades the scene (sphere tops 4.4, ground 5.0
 #   from the camera) falls in the last cascade, -3.15..-7.0, with texels of
 #   about 4.7 mm at 1024 (about one image pixel);
 #   Goo also fades the last cascade out towards its far end (cascade_fade,
@@ -1319,6 +1353,206 @@ S2R_STATES['rig'] = [
     {'name': 'pose_held_point_moved', 'actions': {'AV_Frame': 'hold'}, 'objects': {'Point': {'loc': (-1.2, -1.0, 1.6)}}},
     {'name': 'pose_held_sun_turned', 'actions': {'AV_Frame': 'hold'}, 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}},
 ]
+
+
+# --------------------------------------------------------------------------
+# C18 (SDK patch 0014; decisions D16 and D17, docs/phase3/C18_PROPOSAL.md):
+# stock Armory exports an orthographic camera's near and far planes as
+# -(end - start) and +(end - start) and centres its view whatever the lens
+# shift. Two Fuzion project settings, default off and honoured only in
+# projects with Goo-node materials, correct the planes (D16) and the shift
+# (D17). Each C18 scene sets them as listed and gives the camera its own lens
+# shift, so the four on/off combinations and both shift signs are covered.
+# --------------------------------------------------------------------------
+C18_SETTINGS = ('fz_correct_ortho_clip', 'fz_correct_ortho_shift')
+C18_SCENES = {
+    'orthoclip': {'clip': True, 'shift': False, 'lens': {'forward': (0.0, 0.0), 'deferred': (0.0, 0.0)}},
+    'orthoshift': {'clip': True, 'shift': True, 'lens': {'forward': (0.2, 0.1), 'deferred': (-0.2, -0.1)}},
+    'orthoshiftonly': {'clip': False, 'shift': True, 'lens': {'forward': (-0.2, 0.1), 'deferred': (0.2, -0.1)}},
+    'orthooff': {'clip': False, 'shift': False, 'lens': {'forward': (0.2, -0.1), 'deferred': (-0.2, 0.1)}},
+}
+# Top-down camera 5 above z = 0 with a 10 x 10 view, clip 2.0-6.0: stock
+# Armory's planes are -4.0..+4.0. A panel's depth is 5 - z. Edges sit 0.1 px
+# or more from pixel centres for every lens shift used (0.2 px steps).
+C18_CAMERA = {'location': (0.0, 0.0, 5.0), 'ortho_scale': 10.0, 'clip': (2.0, 6.0)}
+# Horizontal panels (x0, x1, y0, y1), facing the camera, at depths that
+# separate the stock and the corrected clip ranges. The ground (lit-node
+# Diffuse, lit by the sun and the world) has a hole: through it the pit and
+# the stock-material panel show only with the corrected far plane, and the
+# far panel never does. The roof and the lamp cover parts of the ground and
+# show only with stock's planes.
+C18_HOLE = (-3.5, 3.5, -4.5, -1.0)
+C18_QUADS = (
+    {'name': 'C18_Roof', 'z': 6.0, 'rects': [(-4.5, -1.5, 1.0, 4.5)], 'material': 'S2R_C18_Roof_Mat',
+     'emission': (0.8, 0.1, 0.1), 'where': 'behind the camera (depth -1)'},
+    {'name': 'C18_Lamp', 'z': 4.0, 'rects': [(1.5, 4.5, 1.0, 4.5)], 'material': 'S2R_C18_Lamp_Mat',
+     'emission': (0.1, 0.7, 0.1), 'where': 'nearer than Clip Start (depth 1)'},
+    {'name': 'C18_Ground', 'z': 2.0, 'grid': ((-8.0, -3.5, 3.5, 8.0), (-8.0, -4.5, -1.0, 8.0)),
+     'material': 'S2R_C18_Ground_Mat', 'albedo': (0.5, 0.5, 0.5), 'where': 'inside both ranges (depth 3)'},
+    {'name': 'C18_Pit', 'z': 0.0, 'rects': [(-4.0, 0.5, -5.0, -0.5)], 'material': 'S2R_C18_Pit_Mat',
+     'emission': (0.1, 0.2, 0.9), 'where': 'between End - Start and End (depth 5)'},
+    {'name': 'C18_Stock', 'z': 0.5, 'rects': [(1.5, 3.0, -3.5, -2.0)], 'material': 'C18_Stock_Mat', 'stock': True,
+     'emission': (0.9, 0.9, 0.9), 'where': 'stock Armory material, between End - Start and End (depth 4.5)'},
+    {'name': 'C18_Far', 'z': -2.0, 'rects': [(-1.0, 4.0, -5.0, -0.5)], 'material': 'S2R_C18_Far_Mat',
+     'emission': (0.9, 0.8, 0.1), 'where': 'beyond Clip End (depth 7)'},
+)
+C18_SCALE_PROPERTY = 'fz_camera_scale'  # Get Camera Scale's result, stored by a Set Property logic node
+# Shadows on surfaces visible with either clip range: the shadowed sphere
+# scene (depths 4.4-5.0 from the camera) with clip 0.5-6.0, whose stock
+# planes (-5.5..+5.5) still hold it; D16 on and off must draw the same image.
+C18_SHADOW_SCENES = {'orthoshadow': True, 'orthoshadowoff': False}
+C18_SHADOW_CAMERA_CLIP = (0.5, 6.0)
+# camera_forward moves the camera 1.25 along its view axis at run time (z 5 to
+# 3.75): the ground (depth 1.75) crosses the near plane, the far panel
+# (5.75) comes inside the corrected range, and with stock's planes the roof
+# and the lamp behind the camera are drawn (C18_PROPOSAL.md 5.3)
+C18_CAMERA_FORWARD = (0.0, 0.0, 3.75)
+for _name in C18_SCENES:
+    S2R_SET_LIGHTS[_name] = ('Sun',)
+    S2R_STATES[_name] = [{'name': 'sun_turned', 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}},
+                         {'name': 'camera_forward', 'objects': {'Camera': {'loc': C18_CAMERA_FORWARD}}}]
+for _name in C18_SHADOW_SCENES:
+    S2R_SET_LIGHTS[_name] = S2R_SET_LIGHTS['shadows']
+    S2R_SHADOW_SETS[_name] = dict(S2R_SHADOW_SETS['shadows'])
+    S2R_STATES[_name] = S2R_STATES['lights']
+
+
+def c18_rects(quad):
+    """A C18 panel's rectangles; the ground's are the cells of its grid
+    without the hole."""
+    if 'grid' not in quad:
+        return [tuple(r) for r in quad['rects']]
+    xs, ys = quad['grid']
+    return [(xs[i], xs[i + 1], ys[j], ys[j + 1]) for i in range(len(xs) - 1) for j in range(len(ys) - 1)
+            if (xs[i], xs[i + 1], ys[j], ys[j + 1]) != C18_HOLE]
+
+
+def c18_panel(quad, scene):
+    """A panel as one mesh: shared vertices on its grid (no T-junctions),
+    faces wound counter-clockwise seen from above (normals +Z)."""
+    xs = sorted({x for r in c18_rects(quad) for x in r[:2]})
+    ys = sorted({y for r in c18_rects(quad) for y in r[2:]})
+    verts = [(x, y, 0.0) for y in ys for x in xs]
+
+    def v(x, y):
+        return ys.index(y) * len(xs) + xs.index(x)
+    faces = []
+    for x0, x1, y0, y1 in c18_rects(quad):
+        for i in range(xs.index(x0), xs.index(x1)):
+            for j in range(ys.index(y0), ys.index(y1)):
+                faces.append((v(xs[i], ys[j]), v(xs[i + 1], ys[j]), v(xs[i + 1], ys[j + 1]), v(xs[i], ys[j + 1])))
+    me = bpy.data.meshes.new(quad['name'])
+    me.from_pydata(verts, [], faces)
+    me.validate()
+    me.update()
+    o = link(bpy.data.objects.new(quad['name'], me), scene)
+    o.location = (0.0, 0.0, quad['z'])
+    return o
+
+
+def emission_material(name, color, strength=1.0):
+    """A stock Armory material: Emission -> Material Output."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    emis = nt.nodes.new('ShaderNodeEmission')
+    emis.inputs['Color'].default_value = (*color, 1.0)
+    emis.inputs['Strength'].default_value = strength
+    nt.links.new(emis.outputs['Emission'], nt.nodes.get('Material Output').inputs['Surface'])
+    return mat
+
+
+def set_c18_settings(wrd, clip, shift):
+    """Sets the C18 project settings: the registered properties (Fuzion SDK,
+    patch 0014's 'register_ui'), or plain custom properties of the same
+    names where they are not registered (stock SDK; Armory ignores them)."""
+    rec = {}
+    for name, on in zip(C18_SETTINGS, (clip, shift)):
+        registered = hasattr(bpy.types.World, name)
+        if registered:
+            setattr(wrd, name, bool(on))
+        else:
+            wrd[name] = bool(on)
+        rec[name] = {'value': bool(on), 'registered': registered}
+    return rec
+
+
+def c18_panel_registered():
+    # The Fuzion panel under Render Properties > Armory Project (patch 0014 register_ui)
+    return hasattr(bpy.types, 'FUZION_PT_ProjectPanel')
+
+
+def c18_camera_record(scene, cam):
+    """What each engine should use for the orthographic camera `cam`, from
+    Blender's own matrix (what Goo Engine renders with):
+      stock      what stock Armory's extract_ortho exports (C18)
+      corrected  clip start and end, and the box from the matrix's column 3
+      box_from_shift  the same box from the shift and the scale (square
+                 image, Auto sensor fit), a check on the matrix reading"""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    r = scene.render
+    proj = cam.calc_matrix_camera(dg, x=r.resolution_x, y=r.resolution_y,
+                                  scale_x=r.pixel_aspect_x, scale_y=r.pixel_aspect_y)
+    P = [[float(x) for x in row] for row in proj]
+    stock = {'ortho': [-(1 + P[3][0]) / P[0][0], (1 - P[3][0]) / P[0][0],
+                       -(1 + P[3][1]) / P[1][1], (1 - P[3][1]) / P[1][1]],
+             'near_plane': 2 * (1 + P[3][2]) / P[2][2], 'far_plane': 2 * -(1 - P[3][2]) / P[2][2]}
+    corrected = {'ortho': [-(1 + P[0][3]) / P[0][0], (1 - P[0][3]) / P[0][0],
+                           -(1 + P[1][3]) / P[1][1], (1 - P[1][3]) / P[1][1]],
+                 'near_plane': float(cam.data.clip_start), 'far_plane': float(cam.data.clip_end)}
+    sc, sx, sy = cam.data.ortho_scale, cam.data.shift_x, cam.data.shift_y
+    return {'name': cam.name, 'data': cam.data.name, 'location': list(cam.matrix_world.translation),
+            'ortho_scale': sc, 'shift': [sx, sy], 'clip': [cam.data.clip_start, cam.data.clip_end],
+            'sensor_fit': cam.data.sensor_fit, 'resolution': [r.resolution_x, r.resolution_y], 'matrix': P,
+            'stock': stock, 'corrected': corrected,
+            'box_from_shift': box_from_shift(cam.data, r.resolution_x * r.pixel_aspect_x,
+                                             r.resolution_y * r.pixel_aspect_y)}
+
+
+def box_from_shift(cam_data, w, h):
+    """An orthographic camera's view box from Blender's rules: the scale
+    spans the wider side (Auto sensor fit) or the fitted one, and both shifts
+    are fractions of the scale."""
+    sc, sx, sy = cam_data.ortho_scale, cam_data.shift_x, cam_data.shift_y
+    fit = cam_data.sensor_fit
+    horizontal = fit == 'HORIZONTAL' or (fit == 'AUTO' and w >= h)
+    hw, hh = (sc / 2, sc / 2 * h / w) if horizontal else (sc / 2 * w / h, sc / 2)
+    return [-hw + sx * sc, hw + sx * sc, -hh + sy * sc, hh + sy * sc]
+
+
+def c18_expected(camrec, clip, shift):
+    """The camera the Fuzion SDK should export: stock, with the planes (D16)
+    and the box (D17) corrected where the setting is on (these scenes have
+    Goo-node materials)."""
+    out = {k: (list(v) if isinstance(v, list) else v) for k, v in camrec['stock'].items()}
+    if clip:
+        out['near_plane'], out['far_plane'] = camrec['corrected']['near_plane'], camrec['corrected']['far_plane']
+    if shift:
+        out['ortho'] = list(camrec['corrected']['ortho'])
+    return out
+
+
+def add_camera_scale_tree(cam):
+    """On Init -> Set Property C18_SCALE_PROPERTY of the camera to Get Camera
+    Scale(camera): the probe records what the stock logic node returns at run
+    time (D17 changes it with a lens shift: 2 x the box's right edge)."""
+    tree = bpy.data.node_groups.new('C18_CameraScale', 'ArmLogicTreeType')
+    n = tree.nodes
+    on_init = n.new('LNOnInitNode')
+    get = n.new('LNGetCameraScaleNode')
+    get.inputs['Camera'].default_value_raw = cam
+    setp = n.new('LNSetPropertyNode')
+    setp.inputs['Object'].default_value_raw = cam
+    setp.inputs['Property'].default_value_raw = C18_SCALE_PROPERTY
+    tree.links.new(on_init.outputs[0], setp.inputs[0])
+    tree.links.new(get.outputs[0], setp.inputs['Value'])
+    tree.use_fake_user = True
+    t = cam.arm_traitlist.add()
+    t.type_prop = 'Logic Nodes'
+    t.node_tree_prop = tree
+    return tree
 
 
 def is_s2r_phase(phase=None):
@@ -1406,7 +1640,12 @@ def shader_to_rgb_material(name, albedo, spec=None):
     nt.nodes.remove(nt.nodes.get('Principled BSDF'))
     out = nt.nodes.get('Material Output')
     s2r = nt.nodes.new('ShaderNodeShaderToRGB')
-    if spec['shader'] == 'principled':
+    if spec['shader'] == 'emission':  # Emission alone (C18 panels): Shader to RGB gives its colour
+        emis_in = nt.nodes.new('ShaderNodeEmission')
+        emis_in.inputs['Color'].default_value = (*spec['emission'], 1.0)
+        emis_in.inputs['Strength'].default_value = spec.get('strength', 1.0)
+        closure = emis_in.outputs['Emission']
+    elif spec['shader'] == 'principled':
         bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
         bsdf.inputs['Base Color'].default_value = (*albedo, 1.0)
         bsdf.inputs['Roughness'].default_value = spec['roughness']
@@ -1447,6 +1686,9 @@ def s2r_material_record(albedo, spec=None):
     if spec['shader'] == 'principled':
         return {'shader': 'principled', 'exact': False, 'albedo': list(albedo), 'roughness': spec['roughness'],
                 'metallic': spec['metallic']}
+    if spec['shader'] == 'emission':
+        return {'shader': 'emission', 'exact': True, 'diffuse_albedo': [0.0, 0.0, 0.0],
+                'emission': [c * spec.get('strength', 1.0) for c in spec['emission']]}
     emission = [0.0, 0.0, 0.0]
     weight = 1.0
     if spec['shader'] in ('mix', 'add'):
@@ -1532,6 +1774,7 @@ def build_s2r_scene(lights, renderer):
     scene = bpy.context.scene
     scene.name = 'LitS2R'
     shadowed = lights in S2R_SHADOW_SETS
+    c18 = C18_SCENES.get(lights)
     if lights == 'rig':
         cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
         cam.location = (0.0, -5.5, 2.4)
@@ -1545,14 +1788,43 @@ def build_s2r_scene(lights, renderer):
         cam = parity_camera(scene)
         if lights == 'cull':
             cam.data.ortho_scale = S2R_CULL_ORTHO_SCALE
+        if c18:
+            cam.location = C18_CAMERA['location']
+            cam.data.ortho_scale = C18_CAMERA['ortho_scale']
+            cam.data.clip_start, cam.data.clip_end = C18_CAMERA['clip']
+            cam.data.shift_x, cam.data.shift_y = c18['lens'][renderer]
     uniform_world(scene, S2R_WORLD)
-    ground = plane('S2R_Plane', scene, {'rig': 12.0, 'cull': 6.0}.get(lights, 4.0))
-    shaders = S2R_SHADERS.get(lights, {})
-    ground.data.materials.append(shader_to_rgb_material('S2R_Plane_Mat', S2R_ALBEDO['S2R_Plane_Mat'],
-                                                        shaders.get('S2R_Plane_Mat')))
-    rig_info = cull_objects = None
+    shaders = dict(S2R_SHADERS.get(lights, {}))
+    if not c18:
+        ground = plane('S2R_Plane', scene, {'rig': 12.0, 'cull': 6.0}.get(lights, 4.0))
+        ground.data.materials.append(shader_to_rgb_material('S2R_Plane_Mat', S2R_ALBEDO['S2R_Plane_Mat'],
+                                                            shaders.get('S2R_Plane_Mat')))
+    rig_info = cull_objects = quads = None
     albedo = dict(S2R_ALBEDO)
-    if lights == 'cull':
+    if c18:
+        # Panels at depths either side of the stock and corrected planes, and a
+        # perspective camera (not the active one), whose export must not change
+        albedo, quads = {}, []
+        for q in C18_QUADS:
+            o = c18_panel(q, scene)
+            if q.get('stock'):
+                mat = emission_material(q['material'], q['emission'])
+            else:
+                spec = ({'shader': 'emission', 'emission': q['emission'], 'strength': 1.0} if 'emission' in q
+                        else {'shader': 'diffuse'})
+                shaders[q['material']] = spec
+                albedo[q['material']] = q.get('albedo', (0.0, 0.0, 0.0))
+                mat = shader_to_rgb_material(q['material'], albedo[q['material']], spec)
+            o.data.materials.append(mat)
+            quads.append({'name': q['name'], 'z': q['z'], 'rects': [list(r) for r in c18_rects(q)],
+                          'material': q['material'], 'stock': bool(q.get('stock')), 'where': q['where'],
+                          'emission': list(q['emission']) if 'emission' in q else None})
+        persp = link(bpy.data.objects.new('C18_PerspCamera', bpy.data.cameras.new('C18_PerspCamera')), scene)
+        persp.location = (0.0, -12.0, 6.0)
+        persp.rotation_euler = (1.1, 0.0, 0.0)
+        persp.data.clip_start, persp.data.clip_end = 0.5, 40.0
+        persp.data.shift_x, persp.data.shift_y = 0.15, -0.05
+    elif lights == 'cull':
         del albedo['S2R_Sphere_Mat']
         cull_objects = []
         for spec in S2R_CULL_OBJECTS:
@@ -1617,15 +1889,27 @@ def build_s2r_scene(lights, renderer):
         objs.append(o)
     shadow_conditions = None
     if shadowed:
-        cam.data.clip_start, cam.data.clip_end = S2R_SHADOW_CAMERA_CLIP
-        shadow_conditions = {'camera_clip': list(S2R_SHADOW_CAMERA_CLIP), 'sun_arm_clip': list(S2R_SHADOW_CLIP),
+        camera_clip = C18_SHADOW_CAMERA_CLIP if lights in C18_SHADOW_SCENES else S2R_SHADOW_CAMERA_CLIP
+        cam.data.clip_start, cam.data.clip_end = camera_clip
+        shadow_conditions = {'camera_clip': list(camera_clip), 'sun_arm_clip': list(S2R_SHADOW_CLIP),
                              'spot_arm_fov': {o.name: o.data.arm_fov for o in objs if o.data.type == 'SPOT'}}
     add_probe_trait(cam)
+    if c18:
+        add_camera_scale_tree(cam)
 
     import arm.utils
     arm.utils.check_default_props()
     wrd = bpy.data.worlds['Arm']
     wrd.arm_minimize = renderer == 'deferred'
+    c18_record = None
+    if c18 or lights in C18_SHADOW_SCENES:
+        clip, shift = (c18['clip'], c18['shift']) if c18 else (C18_SHADOW_SCENES[lights], False)
+        camrec = c18_camera_record(scene, cam)
+        c18_record = {'scene': lights, 'settings': set_c18_settings(wrd, clip, shift), 'panel_registered': c18_panel_registered(), 'clip': clip, 'shift': shift,
+                      'camera': camrec, 'expected_fuzion': c18_expected(camrec, clip, shift),
+                      'scale_property': C18_SCALE_PROPERTY if c18 else None,
+                      'expected_camera_scale': 2.0 * c18_expected(camrec, clip, shift)['ortho'][1] if c18 else None,
+                      'perspective_camera': 'C18_PerspCamera' if c18 else None}
     rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
     tonemap = set_parity_render_path(rpdat, renderer.capitalize())
     shadow_settings = None
@@ -1657,7 +1941,11 @@ def build_s2r_scene(lights, renderer):
         bpy.context.view_layer.update()
         return [light_record(o) for o in objs]
     per_state = {'authored': record()}
+    camera_states = {'authored': list(cam.location)}
     saved = {o.name: (o.location.copy(), o.rotation_euler.copy(), o.data.color.copy(), o.data.energy) for o in objs}
+    # other objects a state moves (the C18 camera): put back after each state
+    moved = {name: (bpy.data.objects[name].location.copy(), bpy.data.objects[name].rotation_euler.copy())
+             for st in S2R_STATES[lights] for name in (st.get('objects') or {}) if name not in saved}
     for st in S2R_STATES[lights]:
         for name, want in (st.get('objects') or {}).items():
             o = bpy.data.objects[name]
@@ -1672,25 +1960,34 @@ def build_s2r_scene(lights, renderer):
             if 'strength_scale' in want:
                 o.data.energy = o.data.energy * want['strength_scale']
         per_state[st['name']] = record()
+        camera_states[st['name']] = list(cam.location)
         for o in objs:
             loc, rot, col, energy = saved[o.name]
             o.location, o.rotation_euler, o.data.color, o.data.energy = loc, rot, col, energy
+        for name, (loc, rot) in moved.items():
+            bpy.data.objects[name].location, bpy.data.objects[name].rotation_euler = loc, rot
     bpy.context.view_layer.update()
     threshold = getattr(scene.eevee, 'light_threshold', 0.01)
+    if c18_record is not None:
+        REPORT['c18'] = c18_record
     REPORT['s2r'] = {'lights': lights, 'renderer': renderer.capitalize(), 'binary_scene_data': wrd.arm_minimize,
                      'tonemap': tonemap, 'world': list(S2R_WORLD), 'sphere': dict(S2R_SPHERE),
                      'albedo': {k: list(v) for k, v in albedo.items()}, 'light_threshold': threshold,
                      'objects': cull_objects,
                      'camera': {'ortho_scale': cam.data.ortho_scale if lights != 'rig' else None,
                                 'location': list(cam.location),
-                                'resolution': [scene.render.resolution_x, scene.render.resolution_y]},
+                                'resolution': [scene.render.resolution_x, scene.render.resolution_y],
+                                'shift': [cam.data.shift_x, cam.data.shift_y],
+                                'clip': [cam.data.clip_start, cam.data.clip_end]},
+                     'quads': quads, 'c18': c18_record,
+                     'stock_materials': [q['material'] for q in quads or [] if q['stock']],
                      'shadows': shadow_settings, 'shadow_conditions': shadow_conditions, 'rig': rig_info,
                      'closures': {k: s2r_material_record(v, shaders.get(k)) for k, v in albedo.items()},
                      # Known geometry and no specular (plan section 7); shadowed sets with
                      # Goo's hard shadows (references.goo_shadow_visibility, M2)
                      'analytic': lights != 'rig'
                                  and all(s2r_material_record(v, shaders.get(k))['exact'] for k, v in albedo.items()),
-                     'states': per_state, 'materials': sorted(albedo)}
+                     'states': per_state, 'camera_states': camera_states, 'materials': sorted(albedo)}
 
 
 S2R_VIEW_LINE = 'vec3 vVec = fzProj[3][3] == 0.0 ? normalize(eye - wposition) : -fzEyeLook;'
@@ -1948,6 +2245,29 @@ def load_scene_data(path):
         with open(path, encoding='utf-8') as f:
             return json.load(f)
     return armpack_read.read_file(path)
+
+
+def inspect_c18(build_dir, scene_name):
+    """C18: the cameras as exported (camera_datas of the scene file), and the
+    Fuzion notes Armory logged for them."""
+    assets = os.path.join(build_dir, 'compiled', 'Assets')
+    path = next((os.path.join(assets, scene_name + e) for e in ('.json', '.arm')
+                 if os.path.isfile(os.path.join(assets, scene_name + e))), None)
+    if path is None:
+        REPORT['c18']['exported'] = None
+        step('C18 cameras exported', False, f'no {scene_name} scene file')
+        return
+    data = load_scene_data(path)
+    keys = ('near_plane', 'far_plane', 'ortho', 'fov')
+
+    def plain(v):
+        return v if v is None or isinstance(v, (bool, int, float, str)) else [float(x) for x in v]
+    REPORT['c18']['exported'] = {c['name']: {k: plain(c[k]) for k in keys if k in c}
+                                 for c in data.get('camera_datas') or []}
+    # cameras.describe ends '(C18; project settings ...)', cameras.declined_note
+    # says '(C18 settings apply ...)'; material names such as S2R_C18_Far_Mat do not count
+    REPORT['c18']['notes'] = [n for n in REPORT.get('fuzion_notes', []) if re.search(r'\(C18[; ]', n)]
+    step('C18 cameras exported', True, json.dumps(REPORT['c18']['exported'], default=list))
 
 
 def inspect_scene_arm(build_dir, scene_name):
@@ -2769,6 +3089,8 @@ def main():
                 inspect_twirl(build_dir)
             if is_s2r_phase():
                 inspect_s2r(build_dir)
+            if REPORT.get('c18') is not None:
+                inspect_c18(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
             if ARGS.phase.startswith('lit_s2r_cull_'):
                 inspect_cull(build_dir, 'LitS2R')
             if ARGS.phase.startswith('perf_cull_'):

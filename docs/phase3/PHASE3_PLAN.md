@@ -3,11 +3,11 @@
 Status: **approved on 13 December 2026** (decisions D7–D12, §9, with the
 conditions recorded there). **M0 is validated** (Windows retest: 0 failures on the
 Fuzion SDK, `docs/phase3/M0_STATUS.md` §5). **M1 is validated** (§9.3).
-**M2 part 1 is implemented**; its first Windows run had 2 failures, both from
-the test-harness defect H4, which is fixed. It waits for the rerun on the same
-SDK (`docs/phase3/M2_STATUS.md` §7, `WINDOWS_M2_RETEST.md`). M2 part 2 and
-M3–M5 follow, each only after the previous step's Windows run has 0 failures
-on the Fuzion SDK. Phase 2 is validated
+**M2 part 1 is validated** (Windows rerun: 0 failures on the Fuzion SDK,
+`docs/phase3/M2_STATUS.md` §11; §9.6 here). **M2 part 2 is authorised and in
+progress**: Shader Info, Toon BSDF, per-node light groups, Self Shadows and
+the C18 correction (§9.5). M3–M5 follow, each only after the previous step's
+Windows run has 0 failures on the Fuzion SDK. Phase 2 is validated
 (`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
 does not block this phase (§8).
 
@@ -839,6 +839,32 @@ independently testable commit.
 
 Not authorised: a fix for the candidate stock defect C19 (deferred lighting
 with an orthographic camera), which stays an investigation item.
+
+**Built (14 December 2026), waiting for its Windows run:** SDK patch 0014,
+`engine/fuzion_armory/cameras.py` and the two settings, as one separate
+commit, the first step of M2 part 2. What was built, how it is tested and
+where it differs from the proposal: `C18_PROPOSAL.md` §10 and `M2_STATUS.md`
+§13. Windows steps: `WINDOWS_M2P2_C18.md` (a new SDK folder,
+`FuzionSDK-c18`).
+
+### 9.6 M2 part 1 closed, part 2 authorised (14 December 2026)
+
+M2 part 1 is **validated**: the Windows rerun (M2b) reported 0 failures on the
+Fuzion SDK, with `FuzionSDK-m2` built from commit `713e3ef` and test code at
+`0e55e1f` (`M2_STATUS.md` §11). Part 2 is authorised:
+
+- Shader Info, Toon BSDF, per-node light groups and Self Shadows (§5; Self
+  Shadows under D12);
+- the C18 correction, SDK patch 0014, in its own commit that can be tested
+  alone. D16 and D17 stay two separate project settings, both off by default
+  and effective only in projects with Goo-node materials; Goo-free projects
+  and AV TEST keep stock behaviour (§9.5);
+- forward and deferred parity tests, stock-compatibility checks and the
+  Windows acceptance gate, as for every milestone.
+
+Still tracked separately: C13, C15, C16, C17, the candidate C19, and the GPL
+shader-provenance review. A successful rendering milestone does not clear the
+licensing review.
 
 ## 10. Risks
 

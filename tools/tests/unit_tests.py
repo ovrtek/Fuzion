@@ -11,6 +11,7 @@ numpy are skipped when it is missing.
 import hashlib
 import math
 import importlib
+import importlib.util
 import json
 import os
 import re
@@ -67,6 +68,8 @@ def install_armory_stubs():
     log = types.ModuleType('arm.log')
     log.warnings = []
     log.warn = log.warnings.append
+    log.infos = []
+    log.info = log.infos.append
     assets = types.ModuleType('arm.assets')
     assets.khafile_defs = []
     assets.add_khafile_def = assets.khafile_defs.append
@@ -122,8 +125,9 @@ class ExtensionPackage(unittest.TestCase):
         hooks = {}
         node_meta = types.SimpleNamespace(register_extension_hook=lambda name, f: hooks.__setitem__(name, f))
         self.pkg.register_hooks(node_meta)
-        self.assertEqual(sorted(hooks), ['cull_modes', 'export_light', 'export_world', 'forward_context',
-                                         'forward_lighting', 'max_lights'])
+        self.assertEqual(sorted(hooks), ['cull_modes', 'export_light', 'export_ortho_camera', 'export_world',
+                                         'forward_context', 'forward_lighting', 'max_lights', 'register_ui',
+                                         'unregister_ui'])
 
     def test_parse_twirl_emits_call_and_function(self):
         added = []
@@ -2761,6 +2765,215 @@ class LitSceneIdentity(unittest.TestCase):
         stock_with_fields['light_datas'][0]['fz_diff'] = 1.0
         self.stock = stock_with_fields
         self.assertIsNone(self.check(self.fuzion()), 'stock data with Fuzion fields is not explained by Fuzion')
+
+
+def _ortho_matrix(box, near, far):
+    """Blender's orthographic camera matrix (rows, mathutils indexing) for
+    the view box [l, r, b, t] and the clip range."""
+    l, r, b, t = box
+    return [[2.0 / (r - l), 0.0, 0.0, -(r + l) / (r - l)],
+            [0.0, 2.0 / (t - b), 0.0, -(t + b) / (t - b)],
+            [0.0, 0.0, -2.0 / (far - near), -(far + near) / (far - near)],
+            [0.0, 0.0, 0.0, 1.0]]
+
+
+class C18Maths(unittest.TestCase):
+    """fuzion_armory.cameras: the stock (C18) and corrected orthographic values."""
+
+    @classmethod
+    def setUpClass(cls):
+        import_extension()
+        cls.cam = importlib.import_module('fuzion_armory.cameras')
+
+    def test_stock_values_are_the_documented_defect(self):
+        # Blender: scale 10, 16:9, shift (0.2, -0.1), clip 2..6 (view_frame gives the box)
+        box = [-3.0, 7.0, -3.8125, 1.8125]
+        o = self.cam.stock_ortho(_ortho_matrix(box, 2.0, 6.0))
+        self.assertAlmostEqual(o['near_plane'], -4.0)  # -(end - start)
+        self.assertAlmostEqual(o['far_plane'], 4.0)    # +(end - start)
+        for got, want in zip(o['ortho'], [-5.0, 5.0, -2.8125, 2.8125]):  # centred: the shift is dropped
+            self.assertAlmostEqual(got, want)
+
+    def test_corrected_values_are_blenders(self):
+        for box, near, far in (([-3.0, 7.0, -3.8125, 1.8125], 2.0, 6.0), ([-7.0, 3.0, -2.0, 8.0], 0.1, 100.0),
+                               ([-5.0, 5.0, -5.0, 5.0], 0.5, 6.0)):
+            P = _ortho_matrix(box, near, far)
+            for got, want in zip(self.cam.corrected_box(P), box):
+                self.assertAlmostEqual(got, want)
+            camera = types.SimpleNamespace(clip_start=near, clip_end=far)
+            self.assertEqual(self.cam.corrected_planes(camera), (near, far))
+            # the planes Blender built the matrix from (proj[2][2], proj[2][3])
+            self.assertAlmostEqual((P[2][3] + 1.0) / P[2][2], near)
+            self.assertAlmostEqual((P[2][3] - 1.0) / P[2][2], far)
+
+    def exported(self, P):
+        o = self.cam.stock_ortho(P)
+        return dict(o, name='Cam')
+
+    def test_each_setting_alone(self):
+        P = _ortho_matrix([-3.0, 7.0, -3.8125, 1.8125], 2.0, 6.0)
+        camera = types.SimpleNamespace(clip_start=2.0, clip_end=6.0)
+        clip, shift = self.cam.SETTING_CLIP, self.cam.SETTING_SHIFT
+        stock = self.exported(P)
+        for settings, planes, box in (({clip: True, shift: False}, (2.0, 6.0), stock['ortho']),
+                                      ({clip: False, shift: True}, (-4.0, 4.0), self.cam.corrected_box(P)),
+                                      ({clip: True, shift: True}, (2.0, 6.0), self.cam.corrected_box(P)),
+                                      ({clip: False, shift: False}, (-4.0, 4.0), stock['ortho'])):
+            o = self.exported(P)
+            changes = self.cam.correct(camera, P, o, settings, goo_nodes=True)
+            self.assertAlmostEqual(o['near_plane'], planes[0], msg=settings)
+            self.assertAlmostEqual(o['far_plane'], planes[1], msg=settings)
+            self.assertEqual(o['ortho'], box, settings)
+            self.assertEqual([k for k, _o, _n in changes],
+                             (['near_plane', 'far_plane'] if settings[clip] else []) + (['ortho'] if settings[shift] else []))
+            # Without Goo-node materials: stock, whatever the settings (D16, D17)
+            o = self.exported(P)
+            self.assertEqual(self.cam.correct(camera, P, o, settings, goo_nodes=False), [])
+            self.assertEqual(o, stock)
+
+    def test_settings_read_from_the_project_world(self):
+        registered = types.SimpleNamespace(fz_correct_ortho_clip=True, fz_correct_ortho_shift=False)
+        self.assertEqual(self.cam.project_settings(registered), {'fz_correct_ortho_clip': True,
+                                                                 'fz_correct_ortho_shift': False})
+
+        class IdProps(dict):  # an unregistered setting: the .blend keeps it as a custom property
+            pass
+        stored = IdProps(fz_correct_ortho_shift=1)
+        self.assertEqual(self.cam.project_settings(stored), {'fz_correct_ortho_clip': False,
+                                                             'fz_correct_ortho_shift': True})
+        self.assertFalse(self.cam.read_setting(None, 'fz_correct_ortho_clip'))
+
+    def test_notes_name_the_settings(self):
+        text = self.cam.describe('Cam', [('near_plane', -4.0, 2.0), ('far_plane', 4.0, 6.0)])
+        self.assertIn('orthographic camera "Cam" exported with near_plane 2 (stock Armory: -4)', text)
+        self.assertIn(self.cam.CLIP_LABEL, text)
+        self.assertNotIn(self.cam.SHIFT_LABEL, text)
+        note = self.cam.declined_note({'fz_correct_ortho_clip': True, 'fz_correct_ortho_shift': True})
+        self.assertIn(f'{self.cam.CLIP_LABEL} and {self.cam.SHIFT_LABEL} are on', note)
+        self.assertIn('no Goo-node materials', note)
+        self.assertIn('also clips the stock Armory materials', self.cam.CLIP_DESCRIPTION)
+        self.assertIn('Get Camera Scale', self.cam.SHIFT_DESCRIPTION)
+
+
+class C18Hook(unittest.TestCase):
+    """fuzion_armory.hooks.export_ortho_camera: off by default, Goo-node projects only, always reported."""
+
+    def setUp(self):
+        _, self.stubs = import_extension()
+        if 'bpy' not in self.stubs:
+            self.skipTest('the real bpy module is loaded; this test uses the stand-in')
+        self.hooks = importlib.import_module('fuzion_armory.hooks')
+        self.litnodes = importlib.import_module('fuzion_armory.litnodes')
+        self.cam = importlib.import_module('fuzion_armory.cameras')
+        self.litnodes.project_has_lit_nodes = lambda: False
+        self.log = self.stubs['arm.log']
+        self.P = _ortho_matrix([-3.0, 7.0, -3.8125, 1.8125], 2.0, 6.0)
+        self.camera = types.SimpleNamespace(name='Cam', clip_start=2.0, clip_end=6.0)
+
+    def export(self, world, goo, cameras=1):
+        self.stubs['bpy'].data.worlds['Arm'] = world
+        self.litnodes.project_has_goo_nodes = lambda: goo
+        exporter = types.SimpleNamespace()
+        outs = []
+        for i in range(cameras):
+            o = dict(self.cam.stock_ortho(self.P), name=f'Cam{i}')
+            self.hooks.export_ortho_camera(exporter, self.camera, self.P, o)
+            outs.append(o)
+        return outs
+
+    def test_default_off(self):
+        world = types.SimpleNamespace(world_defs='', fz_correct_ortho_clip=False, fz_correct_ortho_shift=False)
+        for goo in (True, False):
+            self.assertEqual(self.export(world, goo), [dict(self.cam.stock_ortho(self.P), name='Cam0')])
+        self.assertEqual(self.log.infos, [])
+        # an Armory project world from before the settings existed
+        self.assertEqual(self.export(types.SimpleNamespace(world_defs=''), True),
+                         [dict(self.cam.stock_ortho(self.P), name='Cam0')])
+
+    def test_goo_free_project_is_stock_and_says_so_once(self):
+        world = types.SimpleNamespace(world_defs='', fz_correct_ortho_clip=True, fz_correct_ortho_shift=True)
+        outs = self.export(world, goo=False, cameras=2)
+        self.assertEqual(outs, [dict(self.cam.stock_ortho(self.P), name=f'Cam{i}') for i in range(2)])
+        self.assertEqual(len(self.log.infos), 1)
+        self.assertIn('no Goo-node materials', self.log.infos[0])
+
+    def test_goo_node_project_is_corrected_and_logged(self):
+        world = types.SimpleNamespace(world_defs='', fz_correct_ortho_clip=True, fz_correct_ortho_shift=False)
+        (o,) = self.export(world, goo=True)
+        self.assertEqual((o['near_plane'], o['far_plane']), (2.0, 6.0))
+        self.assertEqual(o['ortho'], self.cam.stock_ortho(self.P)['ortho'], 'D17 is not turned on by D16')
+        self.assertEqual(len(self.log.infos), 1)
+        self.assertIn('orthographic camera "Cam0" exported with near_plane 2', self.log.infos[0])
+
+
+@unittest.skipUnless(os.environ.get('FUZION_BLENDER') or importlib.util.find_spec('bpy') is not None,
+                     'needs Blender: run_tests.py --blender, or Blender as a Python module (bpy)')
+class C18Blender(unittest.TestCase):
+    """fuzion_armory.cameras against Blender's own cameras (a separate process,
+    so the stand-in bpy of the other tests is not replaced; the suite's
+    --blender, i.e. Goo Engine, when given): the corrected box is Blender's
+    view frame and the corrected planes are the clip range, for both shift
+    signs, every sensor fit, non-square images and pixel aspect."""
+
+    SCRIPT = r"""
+import importlib.util, json, sys
+import bpy
+spec = importlib.util.spec_from_file_location('fz_cameras', sys.argv[-1])
+cameras = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cameras)
+sc = bpy.context.scene
+out = []
+for (w, h, px, py, fit, sx, sy, start, end) in [
+        (640, 360, 1, 1, 'AUTO', 0.2, -0.1, 2.0, 6.0), (640, 360, 1, 1, 'AUTO', -0.2, 0.1, 2.0, 6.0),
+        (360, 640, 1, 1, 'AUTO', 0.15, 0.25, 0.1, 100.0), (512, 512, 1, 1, 'AUTO', 0.0, 0.0, 0.5, 6.0),
+        (640, 360, 1, 1, 'VERTICAL', -0.3, 0.2, 1.0, 9.0), (640, 360, 1, 1, 'HORIZONTAL', 0.3, -0.2, 1.0, 9.0),
+        (400, 300, 2, 1, 'AUTO', 0.1, 0.1, 3.0, 4.0)]:
+    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = px, py
+    cam = bpy.data.cameras.new('C'); cam.type = 'ORTHO'; cam.ortho_scale = 10.0; cam.sensor_fit = fit
+    cam.shift_x, cam.shift_y, cam.clip_start, cam.clip_end = sx, sy, start, end
+    ob = bpy.data.objects.new('C', cam); sc.collection.objects.link(ob)
+    dg = bpy.context.evaluated_depsgraph_get()
+    P = ob.calc_matrix_camera(dg, x=w, y=h, scale_x=px, scale_y=py)
+    rows = [list(r) for r in P]
+    frame = [tuple(v) for v in cam.view_frame(scene=sc)]
+    xs, ys = [v[0] for v in frame], [v[1] for v in frame]
+    out.append({'case': [w, h, px, py, fit, sx, sy, start, end], 'box': cameras.corrected_box(rows),
+                'frame': [min(xs), max(xs), min(ys), max(ys)], 'planes': cameras.corrected_planes(cam),
+                'from_matrix': [(rows[2][3] + 1) / rows[2][2], (rows[2][3] - 1) / rows[2][2]],
+                'stock': cameras.stock_ortho(rows)})
+    bpy.data.objects.remove(ob)
+print('C18JSON' + json.dumps(out))
+"""
+
+    def test_against_blender(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(d, 'c18_blender.py')
+            with open(script, 'w', encoding='utf-8') as f:
+                f.write(self.SCRIPT)
+            cameras = os.path.join(REPO, 'engine', 'fuzion_armory', 'cameras.py')
+            blender = os.environ.get('FUZION_BLENDER')
+            cmd = ([blender, '--background', '--factory-startup', '--python', script, '--', cameras] if blender
+                   else [sys.executable, script, cameras])
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        line = next((ln for ln in r.stdout.splitlines() if ln.startswith('C18JSON')), None)
+        self.assertIsNotNone(line, r.stdout[-2000:] + r.stderr[-2000:])
+        cases = json.loads(line[len('C18JSON'):])
+        self.assertEqual(len(cases), 7)
+        for c in cases:
+            for got, want in zip(c['box'], c['frame']):
+                self.assertAlmostEqual(got, want, places=4, msg=c['case'])
+            start, end = c['case'][7], c['case'][8]
+            for got, want in zip(c['from_matrix'], (start, end)):
+                self.assertAlmostEqual(got, want, places=3, msg=c['case'])
+            self.assertAlmostEqual(c['planes'][0], start, places=5)
+            self.assertAlmostEqual(c['planes'][1], end, places=5)
+            self.assertAlmostEqual(c['stock']['near_plane'], -(end - start), places=3, msg=c['case'])
+            self.assertAlmostEqual(c['stock']['far_plane'], end - start, places=3, msg=c['case'])
+            half_w = (c['frame'][1] - c['frame'][0]) / 2.0
+            self.assertAlmostEqual(c['stock']['ortho'][0], -half_w, places=4, msg='stock: centred box')
+            self.assertAlmostEqual(c['stock']['ortho'][1], half_w, places=4)
 
 
 class PhaseLists(unittest.TestCase):
