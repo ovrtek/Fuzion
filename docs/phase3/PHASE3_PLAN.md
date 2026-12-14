@@ -1009,6 +1009,48 @@ cannot fill an orthographic view), not implementing it. The proposal is
   vignette applied, background included). Bloom, SSAO, SSR, fog, depth of
   field and motion blur are not tested (§8 of the proposal).
 
+### 9.10 Proposed after C20 Windows run 1: D21 and D22 (not approved)
+
+**D21: radiance maps in the acceptance runs.** cmft, run on the same input
+with the same generator, wrote differing radiance maps in 5 of 65 identity
+comparisons of the Toon run and 14 of 103 of C20 run 1, always in mip 0
+(`M2_STATUS.md` §15.9). Three of them were outside H3's allowance (one JPEG
+by 4 levels, two HDR maps the allowance never covered), and they fail. The
+mechanism (OpenCL GPU and CPU threads sharing a mip's faces) is still not
+experimentally confirmed.
+
+- **(a) Recommended:** run the acceptance exports with Armory's preference
+  *CMFT: Use OpenCL* off, set only in the isolated Blender profile the
+  harness creates for each export (`run_tests.py --cmft-opencl-off`), and
+  require every radiance map to be byte-identical. Cost: the acceptance
+  runs test cmft's CPU path, not the OpenCL path Armory uses by default, and
+  the exports take somewhat longer. It changes nothing in the SDK, in your
+  Blender preferences or in any shipped project. If a difference still
+  appears, cmft is nondeterministic on the CPU path too, and I report it.
+- **(b)** A new allowance derived from the measured differences (at least 4
+  levels, and HDR maps). Wider than the M1 allowance, with a larger blind
+  spot.
+- **(c)** No change: a run can fail on a radiance map by chance.
+
+The option exists in the harness now but is off by default; the retest
+procedure uses it only if you approve (a).
+
+**D22: a design proposal for an SDK fix of stock defect C23** (Film >
+Transparent with Radiance on names a radiance map that is never written,
+and the game never finishes loading the world; `M2_STATUS.md` §15.8). Only
+a proposal, as for C18 and C20, nothing built. It would compare at least:
+
+- the exporter naming no radiance map when the world takes the `_EnvCol`
+  path (the smallest change; it changes the scene file of Goo-free
+  projects with a transparent film and Radiance on, which today cannot
+  start, so stock byte identity would no longer hold for them);
+- the same change scoped to Goo-node projects behind a setting, as for C18
+  and C20 (keeps stock identity, leaves Goo-free projects broken);
+- Iron tolerating a missing radiance map at load time (a run-time change
+  in every project);
+- no fix: the documented workaround, Radiance off, which changes nothing
+  drawn in such a world.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |
