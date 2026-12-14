@@ -9,12 +9,17 @@ the light uniforms the compiled game uploaded.
 Draws every mesh object of the exported scene (JSON or binary .arm) with its
 material's generated vertex and fragment shaders for one render context
 (`mesh` in Forward projects, `fz_forward` for lit-node materials in Deferred
-ones), through an OpenGL 4.5 core context (Mesa llvmpipe on headless Linux).
+ones), through an OpenGL 4.5 core context (Mesa llvmpipe on headless Linux;
+on Windows the default OpenGL GPU, recorded in the report).
 
 Light and world uniforms are not recomputed here: they are the values the
 compiled game itself uploaded (Iron, Armory and fuzion.Lights running under
 tools/tests/headless_krom, which records them for every capture the probe
-saves). Transform uniforms (W, N, WVP, eye) come from the exported transforms,
+saves). Those values follow the graphics API the game was built for: a
+Windows build is a Direct3D 11 build, whose shadow matrices carry Armory's
+Direct3D bias (flipped v); the shadow maps drawn here follow the bias
+compiled into the build (tools/tests/shadow_maps.py, compiled_bias).
+Transform uniforms (W, N, WVP, eye) come from the exported transforms,
 as Iron computes them. So the image tests the exporter's light data, the
 runtime's uniform code and the generated GLSL together, against an analytic
 reference, without Krom or a GPU.
@@ -94,7 +99,11 @@ def set_uniform(prog, name, value):
     u.write(data[:want].tobytes())
 
 
-def render(build, scene_name, context, uniforms, width, height, shadows=False, light_vps=None, stock=()):
+def render(build, scene_name, context, uniforms, width, height, shadows=False, light_vps=None, stock=(),
+           bias=None):
+    """`bias`: Armory's shadow bias matrix the uniforms were computed with;
+    by default the one compiled into the build's krom.js (OpenGL or
+    Direct3D 11, shadow_maps.compiled_bias)."""
     import moderngl
     shaders = os.path.join(build, 'compiled', 'Shaders')
     assets = os.path.join(build, 'compiled', 'Assets')
@@ -140,10 +149,12 @@ def render(build, scene_name, context, uniforms, width, height, shadows=False, l
     if shadows and '_ShadowMap' in defs:
         if '_ShadowMapAtlas' in defs:
             raise RuntimeError('the shadow-map atlas is not modelled here (lit_s2r_atlas_* are checked in Krom)')
+        if bias is None:
+            bias, _convention, _path = shadow_maps.compiled_bias(build)
         casters = shadow_maps.make_casters(ctx, shaders, assets, scene, load_data, mesh_buffers,
                                            mesh_scale=lambda o: meshes[o['name']].get('scale_pos', 1.0))
         shadow_textures, shadow_record = shadow_maps.build(ctx, shaders, assets, scene, uniforms, casters, defs,
-                                                           load_data, light_vps=light_vps)
+                                                           load_data, light_vps=light_vps, bias=bias)
         shadow_record['casters'] = [{'object': c.obj['name'], 'material': c.material, 'cull_mode': c.cull_mode}
                                     for c in casters]
         zero2d, zerocube = shadow_maps.zero_shadow_textures(ctx)
