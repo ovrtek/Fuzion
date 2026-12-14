@@ -639,7 +639,29 @@ off) and the stock behaviour.
 
 ### 13.1 Full suites here
 
-At the time of the C18 commit, the unit tests had passed on both Blender
-versions (151 tests each, including `C18Maths`, `C18Hook` and `C18Blender`),
-with no failure so far in the full suites, which were still running. Their
-totals are added in the next commit.
+Full headless suites with the C18 SDK (`fuzion-sdk-c18`: patches 0001–0014),
+every phase, Krom and Goo not available (Linux, no GPU):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 1,385 | 0 | 71 | 50 | 5 | **0** |
+| 4.5.17 | 1,382 | 0 | 74 | 50 | 5 | **0** |
+
+- Against the M2 part 1 suites (986 and 983 passed), the new passes are the
+  C18 checks (120 per Blender version: `c18.*`, `parity.c18.*`,
+  `sdk.c18_hook_only_for_scene_ortho_cameras`, `unit.C18*`) and the new
+  scenes' standard checks (export, identity, GLSL, headless gameplay probe).
+- The six new expected stock failures are stock defect C10 in the six new
+  forward scenes (`c10.loader.stock.scenes.lit_s2r_ortho*_forward`), as in
+  every other forward scene. No other expected failure changed.
+- The skips are the Krom and Goo checks (18 of them C18 checks) and the
+  checks that need your original SDK; 4.5.17 skips three more, as before:
+  stock defect C1 affects Blender 4.4 only, so it cannot be reproduced there.
+- Every C18 GLSL image matched its reference exactly (mean ΔE_OK 0.0), in
+  every state and scene. Get Camera Scale read 10, 14 or 6 at run time as
+  documented. A wrong export would change 28–88 % of the pixels
+  (`scene_detects_wrong_export`).
+- Every M2 part 1 check still passes, with unchanged pass marks.
+
+Unit tests: 151 on each Blender version, all passed, including `C18Maths`,
+`C18Hook` and `C18Blender`.
