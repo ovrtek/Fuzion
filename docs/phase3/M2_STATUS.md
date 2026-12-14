@@ -297,9 +297,11 @@ Rows in the compatibility matrix, section B:
 - **C18 (stock):** `extract_ortho` (`exporter.py:2125`) uses transposed
   indices, so an orthographic camera's near and far planes are written as
   −(far − near) and +(far − near), and its lens shift is dropped. Not fixed.
-  An opt-in correction, scoped to Goo-node projects, is proposed in
-  `C18_PROPOSAL.md` (decisions D16 and D17); it is not implemented. The
-  analysis confirms it does not affect any M2 scene (§6.3 there).
+  An opt-in correction, scoped to Goo-node projects, is designed in
+  `C18_PROPOSAL.md`. D16 (planes) and D17 (lens shift, separate setting) were
+  approved for part 2 on condition that part 1 passes on Windows; not
+  implemented. The analysis confirms it does not affect any M2 scene (§6.3
+  there).
 - **C19 (stock, candidate):** Armory's deferred light pass reconstructs
   positions with perspective-only formulas, so stock materials in deferred
   orthographic projects are lit at the wrong positions (computed, not yet
@@ -323,6 +325,5 @@ has been chosen for the repository yet.
 1. Your Windows run, `WINDOWS_M2.md` (new SDK folder `FuzionSDK-m2`). Part 1
    passes when it reports 0 failures on the Fuzion SDK.
 2. Then part 2: Shader Info, Toon BSDF, per-node light groups, Self Shadows
-   provisional.
-3. C18: proposal written (`C18_PROPOSAL.md`), awaiting decisions D16 and
-   D17; not implemented.
+   provisional, and the C18 correction (SDK patch 0014, D16 and D17) as its
+   own commit (`PHASE3_PLAN.md` §9.5).
