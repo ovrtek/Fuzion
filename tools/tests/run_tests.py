@@ -105,7 +105,11 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
 C18_COVERAGE_SCENES = ('orthoclip', 'orthoshift', 'orthoshiftonly', 'orthooff')
 C18_COVERAGE_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in C18_COVERAGE_SCENES for r in ('forward', 'deferred'))
 C18_SHADOW_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in ('orthoshadow', 'orthoshadowoff') for r in ('forward', 'deferred'))
-S2R_EXTRA_PHASES += C18_COVERAGE_PHASES + C18_SHADOW_PHASES
+# C20 (stock Armory): the World background (sky dome) in an orthographic view;
+# 'orthoworld' is 'orthoclip' with the World background (check_c20). The C18
+# coverage scenes use the Clear background, so C20 stays out of them.
+C20_PHASES = tuple(f'lit_s2r_orthoworld_{r}' for r in ('forward', 'deferred'))
+S2R_EXTRA_PHASES += C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
               + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + IDENTITY_PHASES + S2R_PHASES)
@@ -1197,7 +1201,7 @@ def check_s2r(args, res, reports, work, blender_info):
     pdir = os.path.join(work, 'parity', 's2r')
     os.makedirs(pdir, exist_ok=True)
     for phase in phases:
-        if phase in C18_COVERAGE_PHASES:  # their own references and checks (check_c18)
+        if phase in C18_COVERAGE_PHASES + C20_PHASES:  # their own references and checks (check_c18, check_c20)
             continue
         fz = reports['fuzion'][phase] or {}
         s2r = fz.get('s2r') or {}
@@ -1483,7 +1487,17 @@ def check_c18(args, res, reports, work, blender_info):
             ok = not notes
             what = 'both settings off: no C18 note'
         res.check(f'c18.{phase}.export_notes', ok, f'{what}: {notes}', f'expected: {what}; got {notes}')
-        for source, label in (('headless', 'headless'), ('run', 'krom')):
+        if phase in C18_COVERAGE_PHASES + C20_PHASES:
+            # Scene condition (fuzion_baseline.C18_SCENES): the coverage scenes
+            # use the Clear background so that C20 stays out of their images
+            want_bg = 'World' if phase in C20_PHASES else 'Clear'
+            res.check(f'c18.{phase}.background', c.get('background') == want_bg,
+                      f"Armory background '{want_bg}'" + ('' if want_bg == 'World' else
+                                                         ' (C20: the World background cannot fill an orthographic view)'),
+                      f"Armory background {c.get('background')!r}, expected {want_bg!r}")
+        # Export-only phases (identity_ortho_*) are never built or run, so they
+        # have no run-time records to check (EXPORT_ONLY_PHASES)
+        for source, label in (() if phase in EXPORT_ONLY_PHASES else (('headless', 'headless'), ('run', 'krom'))):
             recs = c18_runtime_records(fz, source)
             if not recs:
                 if source == 'run' and args.run:
@@ -1509,6 +1523,7 @@ def check_c18(args, res, reports, work, blender_info):
                           f'Get Camera Scale returned {vals}; expected {round(expect, 4)}')
     out['coverage'] = check_c18_coverage(args, res, reports, work, blender_info)
     out['shadows'] = check_c18_shadow_twins(args, res, reports, work)
+    out['c20'] = check_c20(args, res, reports, work)
     return out
 
 
@@ -1681,6 +1696,101 @@ def check_c18_coverage(args, res, reports, work, blender_info):
         else:
             res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
     return found
+
+
+# C20: the world-colour pixels of a capture may differ from the predicted sky
+# dome at most at this % of the predicted ones (rasterisation of the dome's
+# edges), and a pixel has the world colour within this many 8-bit levels
+C20_MATCH_MAX_PCT = 1.0
+C20_COLOUR_TOL = 4
+
+
+def check_c20(args, res, reports, work):
+    """C20 (stock Armory, not fixed in the Fuzion SDK): Armory's World
+    background in an orthographic view. Per probe state of the orthoworld
+    scenes (C20_PHASES: 'orthoclip' with the World background), Krom's
+    pixels of the world colour must be the sky-dome pixels predicted from
+    Iron's own dome mesh (references.sky_dome_visible), and in forward every
+    other pixel where nothing is drawn must still hold the previous state's
+    capture (under the World background the forward path clears depth only).
+    A pass means the stock behaviour is as documented (M2_STATUS.md 13.3);
+    the counts are in the record."""
+    phases = [p for p in C20_PHASES if p in reports.get('fuzion', {})]
+    if not phases:
+        return None
+    try:
+        import numpy as np
+        import parity_lib
+        import references
+    except ImportError:
+        res.add('c20', 'skip', 'numpy not installed for the test runner')
+        return None
+    try:
+        mesh = references.sky_dome_mesh(os.path.abspath(args.fuzion_sdk))
+    except (OSError, ValueError) as e:
+        res.add('c20.sky_dome_mesh', 'fail', f"Iron's sky dome mesh could not be read: {e}")
+        return None
+    pdir = os.path.join(work, 'parity', 'c20')
+    os.makedirs(pdir, exist_ok=True)
+    out = {}
+    for phase in phases:
+        fz = reports['fuzion'][phase] or {}
+        s2r = fz.get('s2r') or {}
+        cid = f'c20.{phase}.sky_dome_as_documented'
+        if not s2r.get('states') or not s2r.get('quads') or not fz.get('build_dir'):
+            res.add(cid, 'skip', 'the build did not complete')
+            continue
+        renderer = 'forward' if phase.endswith('_forward') else 'deferred'
+        states = list(s2r['states'])
+        caps = state_captures(fz)
+        if not (caps and set(caps) >= set(states)):
+            if args.run:
+                res.add(cid, 'fail', f'Krom captured {sorted(caps)} of the states {states}')
+            else:
+                res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+            continue
+        w, h = s2r['camera']['resolution']
+        world8 = np.rint(references.srgb_encode(np.array(s2r['world'])) * 255.0)
+        data, bad, texts, prev = {}, [], [], None
+        for state in [s for s in caps if s in states]:  # the order Krom captured them in
+            img = parity_lib.read_image(caps[state]).astype(np.int64)
+            m = references.quad_masks(s2r, w, h, 'krom', state)
+            dome = references.sky_dome_visible(s2r, mesh, renderer, w, h, 'krom', state)
+            seen = np.abs(img - world8).max(axis=2) <= C20_COLOUR_TOL
+            d = {'dome_px': int(dome.sum()), 'world_colour_px': int(seen.sum()),
+                 'predicted_only_px': int((dome & ~seen).sum()), 'seen_only_px': int((seen & ~dome).sum()),
+                 'dome_over_panels_px': int((dome & ~m['empty']).sum()),
+                 'empty_px': int(m['empty'].sum())}
+            limit = max(2.0, d['dome_px'] * C20_MATCH_MAX_PCT / 100.0)
+            if d['predicted_only_px'] + d['seen_only_px'] > limit:
+                bad.append(f"{state}: world colour at {d['world_colour_px']} px, dome predicted at {d['dome_px']}, "
+                           f"{d['predicted_only_px']} predicted only and {d['seen_only_px']} seen only (limit "
+                           f"{limit:.0f})")
+            text = (f"{state}: dome {d['dome_px']} px ({d['dome_over_panels_px']} over panels), world colour "
+                    f"{d['world_colour_px']} px")
+            if renderer == 'forward' and prev is not None:
+                rest = m['empty'] & ~dome
+                kept = rest & (np.abs(img - prev).max(axis=2) <= 1)
+                d['other_empty_px'], d['kept_previous_frame_px'] = int(rest.sum()), int(kept.sum())
+                text += f", {d['kept_previous_frame_px']} of {d['other_empty_px']} other empty px hold the previous frame"
+                if d['other_empty_px'] and d['kept_previous_frame_px'] < 0.99 * d['other_empty_px']:
+                    bad.append(f"{state}: only {d['kept_previous_frame_px']} of {d['other_empty_px']} empty pixels "
+                               f"outside the dome hold the previous state's frame")
+            data[state] = d
+            texts.append(text)
+            # Capture | prediction (red: dome; grey: empty elsewhere)
+            pred = np.zeros(img.shape, dtype=np.uint8)
+            pred[m['empty']] = (40, 40, 40)
+            pred[dome] = (255, 60, 60)
+            gap = np.full((h, 8, 3), 255, dtype=np.uint8)
+            parity_lib.write_png(os.path.join(pdir, f'{phase}.{state}.krom_vs_dome.png'),
+                                 np.concatenate([img.astype(np.uint8), gap, pred], axis=1))
+            prev = img
+        note = ('stock C20: the World background drawn as Iron\'s sky dome covers only a ring of an orthographic '
+                'view' + (' and the forward path never clears colour' if renderer == 'forward' else '') + ' | ')
+        res.check(cid, not bad, note + '; '.join(texts), '; '.join(bad) + ' | ' + note + '; '.join(texts), data=data)
+        out[phase] = data
+    return out
 
 
 def check_c18_shadow_twins(args, res, reports, work):
@@ -2357,6 +2467,8 @@ def main(argv=None):
         os.environ['FUZION_GOO_SOURCE'] = os.path.abspath(args.goo_source)
     if args.gl_python:
         os.environ['FUZION_GL_PYTHON'] = args.gl_python
+    if args.fuzion_sdk:  # C20SkyDome reads Iron's sky dome mesh from it
+        os.environ['FUZION_SDK'] = os.path.abspath(args.fuzion_sdk)
     if args.blender:  # C18Blender checks the camera maths against this Blender's (Goo Engine's) cameras
         os.environ['FUZION_BLENDER'] = os.path.abspath(args.blender) if os.path.exists(args.blender) else args.blender
     unit_tests(res)

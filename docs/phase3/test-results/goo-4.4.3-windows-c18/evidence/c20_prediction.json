@@ -1,0 +1,490 @@
+{
+ "lit_s2r_orthoclip_forward": {
+  "authored": {
+   "predicted_dome_px": 1328,
+   "world_colour_px": 1328,
+   "both": 1328,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 158,
+   "other_empty_px": 20288,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     20288
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 1328,
+   "world_colour_px": 1328,
+   "both": 1328,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 158,
+   "other_empty_px": 20288,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     20288
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 20288
+  },
+  "camera_forward": {
+   "predicted_dome_px": 24655,
+   "world_colour_px": 24655,
+   "both": 24655,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 3393,
+   "other_empty_px": 146582,
+   "other_empty_colours": [
+    [
+     [
+      127,
+      126,
+      126
+     ],
+     146582
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 146582
+  }
+ },
+ "lit_s2r_orthoclip_deferred": {
+  "authored": {
+   "predicted_dome_px": 1170,
+   "world_colour_px": 1170,
+   "both": 1170,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 20288,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     20288
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 1170,
+   "world_colour_px": 1170,
+   "both": 1170,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 20288,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     20288
+    ]
+   ]
+  },
+  "camera_forward": {
+   "predicted_dome_px": 21262,
+   "world_colour_px": 21262,
+   "both": 21262,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 146582,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     146582
+    ]
+   ]
+  }
+ },
+ "lit_s2r_orthoshift_forward": {
+  "authored": {
+   "predicted_dome_px": 196,
+   "world_colour_px": 196,
+   "both": 196,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 17668,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     17668
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 196,
+   "world_colour_px": 196,
+   "both": 196,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 17668,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     17668
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 17668
+  },
+  "camera_forward": {
+   "predicted_dome_px": 25682,
+   "world_colour_px": 25683,
+   "both": 25682,
+   "predicted_only": 0,
+   "seen_only": 1,
+   "dome_over_panels_px": 656,
+   "other_empty_px": 173036,
+   "other_empty_colours": [
+    [
+     [
+      127,
+      126,
+      126
+     ],
+     173035
+    ],
+    [
+     [
+      56,
+      63,
+      75
+     ],
+     1
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 173035
+  }
+ },
+ "lit_s2r_orthoshift_deferred": {
+  "authored": {
+   "predicted_dome_px": 356,
+   "world_colour_px": 356,
+   "both": 356,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 16627,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     16627
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 356,
+   "world_colour_px": 356,
+   "both": 356,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 16627,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     16627
+    ]
+   ]
+  },
+  "camera_forward": {
+   "predicted_dome_px": 19706,
+   "world_colour_px": 19706,
+   "both": 19706,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 159740,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     159740
+    ]
+   ]
+  }
+ },
+ "lit_s2r_orthoshiftonly_forward": {
+  "authored": {
+   "predicted_dome_px": 1380,
+   "world_colour_px": 1380,
+   "both": 1380,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 49902,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     49902
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 1380,
+   "world_colour_px": 1380,
+   "both": 1380,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 49902,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     49902
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 49902
+  },
+  "camera_forward": {
+   "predicted_dome_px": 607,
+   "world_colour_px": 607,
+   "both": 607,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 430,
+   "other_empty_px": 13683,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     13683
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 13683
+  }
+ },
+ "lit_s2r_orthoshiftonly_deferred": {
+  "authored": {
+   "predicted_dome_px": 1377,
+   "world_colour_px": 1377,
+   "both": 1377,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 58230,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     58230
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 1377,
+   "world_colour_px": 1377,
+   "both": 1377,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 58230,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     58230
+    ]
+   ]
+  },
+  "camera_forward": {
+   "predicted_dome_px": 361,
+   "world_colour_px": 361,
+   "both": 361,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 21276,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     21276
+    ]
+   ]
+  }
+ },
+ "lit_s2r_orthooff_forward": {
+  "authored": {
+   "predicted_dome_px": 1550,
+   "world_colour_px": 1550,
+   "both": 1550,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 62532,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     62532
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 1550,
+   "world_colour_px": 1550,
+   "both": 1550,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 62532,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     62532
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 62532
+  },
+  "camera_forward": {
+   "predicted_dome_px": 782,
+   "world_colour_px": 782,
+   "both": 782,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 428,
+   "other_empty_px": 21104,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     21104
+    ]
+   ],
+   "other_empty_equal_previous_state_px": 21104
+  }
+ },
+ "lit_s2r_orthooff_deferred": {
+  "authored": {
+   "predicted_dome_px": 1550,
+   "world_colour_px": 1550,
+   "both": 1550,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 62532,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     62532
+    ]
+   ]
+  },
+  "sun_turned": {
+   "predicted_dome_px": 1550,
+   "world_colour_px": 1550,
+   "both": 1550,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 62532,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     62532
+    ]
+   ]
+  },
+  "camera_forward": {
+   "predicted_dome_px": 354,
+   "world_colour_px": 354,
+   "both": 354,
+   "predicted_only": 0,
+   "seen_only": 0,
+   "dome_over_panels_px": 0,
+   "other_empty_px": 21104,
+   "other_empty_colours": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     21104
+    ]
+   ]
+  }
+ }
+}

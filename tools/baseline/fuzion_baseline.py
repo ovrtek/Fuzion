@@ -45,7 +45,9 @@ Phases:
     identity_ortho_<R> a Goo-free scene with an orthographic camera (lens
                        shift) and both C18 settings on: still identical to stock
     lit_s2r_ortho*_<R> C18 (SDK patch 0014): orthographic clip range and lens
-                       shift (build_s2r_scene, C18_SCENES and C18_SHADOW_SCENES)
+                       shift (build_s2r_scene, C18_SCENES and C18_SHADOW_SCENES);
+                       lit_s2r_orthoworld_<R> measures stock defect C20 (the
+                       World background in an orthographic view)
 
 Safety: point --sdk at a *copy* of the SDK. Armory's own start-up code chmods the
 SDK's bundled binaries and rewrites the installed armory.py; this harness installs
@@ -92,7 +94,9 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
                     'lit_s2r_orthoshiftonly_forward', 'lit_s2r_orthoshiftonly_deferred',
                     'lit_s2r_orthooff_forward', 'lit_s2r_orthooff_deferred',
                     'lit_s2r_orthoshadow_forward', 'lit_s2r_orthoshadow_deferred',
-                    'lit_s2r_orthoshadowoff_forward', 'lit_s2r_orthoshadowoff_deferred')
+                    'lit_s2r_orthoshadowoff_forward', 'lit_s2r_orthoshadowoff_deferred',
+                    # C20 (stock): the World background (sky dome) in an orthographic view
+                    'lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
           + [f'perf_cull_{m}' for m in PERF_CULL_MODES]
@@ -1365,11 +1369,26 @@ S2R_STATES['rig'] = [
 # shift, so the four on/off combinations and both shift signs are covered.
 # --------------------------------------------------------------------------
 C18_SETTINGS = ('fz_correct_ortho_clip', 'fz_correct_ortho_shift')
+#
+# The four coverage scenes use Armory's 'Clear' background (Render Path >
+# Renderer > Background): stock Armory's World background cannot fill an
+# orthographic view (C20, run_tests.check_c20, docs/phase3/M2_STATUS.md
+# 13.3). Forward then clears to the world's colour every frame; deferred
+# shows its light pass's output for an empty G-buffer (black). Goo shows the
+# world colour; the pixels where nothing is drawn are checked on their own
+# (empty_*), never compared with Goo. 'orthoworld' is 'orthoclip' with the
+# World background, to measure C20.
 C18_SCENES = {
-    'orthoclip': {'clip': True, 'shift': False, 'lens': {'forward': (0.0, 0.0), 'deferred': (0.0, 0.0)}},
-    'orthoshift': {'clip': True, 'shift': True, 'lens': {'forward': (0.2, 0.1), 'deferred': (-0.2, -0.1)}},
-    'orthoshiftonly': {'clip': False, 'shift': True, 'lens': {'forward': (-0.2, 0.1), 'deferred': (0.2, -0.1)}},
-    'orthooff': {'clip': False, 'shift': False, 'lens': {'forward': (0.2, -0.1), 'deferred': (-0.2, 0.1)}},
+    'orthoclip': {'clip': True, 'shift': False, 'lens': {'forward': (0.0, 0.0), 'deferred': (0.0, 0.0)},
+                  'background': 'Clear'},
+    'orthoshift': {'clip': True, 'shift': True, 'lens': {'forward': (0.2, 0.1), 'deferred': (-0.2, -0.1)},
+                   'background': 'Clear'},
+    'orthoshiftonly': {'clip': False, 'shift': True, 'lens': {'forward': (-0.2, 0.1), 'deferred': (0.2, -0.1)},
+                       'background': 'Clear'},
+    'orthooff': {'clip': False, 'shift': False, 'lens': {'forward': (0.2, -0.1), 'deferred': (-0.2, 0.1)},
+                 'background': 'Clear'},
+    'orthoworld': {'clip': True, 'shift': False, 'lens': {'forward': (0.0, 0.0), 'deferred': (0.0, 0.0)},
+                   'background': 'World'},
 }
 # Top-down camera 5 above z = 0 with a 10 x 10 view, clip 2.0-6.0: stock
 # Armory's planes are -4.0..+4.0. A panel's depth is 5 - z. Edges sit 0.1 px
@@ -1912,6 +1931,9 @@ def build_s2r_scene(lights, renderer):
                       'perspective_camera': 'C18_PerspCamera' if c18 else None}
     rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
     tonemap = set_parity_render_path(rpdat, renderer.capitalize())
+    if c18:
+        rpdat.rp_background = c18['background']
+        c18_record['background'] = rpdat.rp_background
     shadow_settings = None
     if shadowed:
         rpdat.rp_shadows = True

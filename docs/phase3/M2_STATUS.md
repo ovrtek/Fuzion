@@ -4,8 +4,12 @@ Status: **part 1 VALIDATED** (14 December 2026). The Windows rerun reported
 1422 passed, 0 failed, 0 failures on the Fuzion SDK, and you approved part 1's
 closure (§11). Validated with `FuzionSDK-m2` built from commit `713e3ef`,
 test code at commit `0e55e1f`. **Part 2 is authorised** and in progress (§12).
-Its first step, the C18 correction (SDK patch 0014), is built and passes
-here; it waits for its Windows run (§13).
+Its first step, the C18 correction (SDK patch 0014), had 14 failures in its
+first Windows run, none of them in the correction itself: a harness defect
+(H5) and a stock Armory defect in the test scenes (C20, the World background
+in an orthographic view). Both are handled in the test harness, and the
+retest runs on the same SDK (§13.2–13.3). Toon BSDF, Shader Info, per-node
+light groups and Self Shadows wait for that retest.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -20,7 +24,8 @@ Shadows output is these shadows):
 
 M2 is complete only when both parts pass on Windows with 0 failures on the
 Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18 (until patch
-0014 passes), the candidate C19, and the shader licensing review, which is a
+0014 passes), the candidate C19, C20 (not fixed; measured), and the shader
+licensing review, which is a
 release blocker that no rendering result clears. The M1 shadow comparisons
 are resolved by part 1's validation (§11).
 
@@ -672,3 +677,143 @@ every phase, Krom and Goo not available (Linux, no GPU):
 
 Unit tests: 151 on each Blender version, all passed, including `C18Maths`,
 `C18Hook` and `C18Blender`.
+
+### 13.2 Windows run 1 (FuzionSDK-c18): 14 failures, two causes
+
+Your run: `FuzionSDK-c18` (patches 0001–0014), checkout `35b97e6`, Goo
+Engine 4.4.3, Krom on Direct3D 11. 2,000 passed, 14 failed, 1 documented
+skip, 87 expected stock failures, 52 informational; 14 failures on the
+Fuzion SDK, 0 unexpected stock failures. Archived in
+`test-results/goo-4.4.3-windows-c18/`. Every M2 part 1 check passed.
+
+**What passed in real Krom and Goo:** the exported near, far and box in all
+14 C18 scenes; Iron used them at run time (12 scenes, Krom and headless);
+Get Camera Scale returned 10, 14 or 6 as documented (8 scenes); the
+perspective camera exported as stock; GLSL vs analytic, Goo vs analytic and
+Goo's empty pixels in all 8 coverage scenes; Krom vs analytic and Krom vs
+Goo in 6 of 8 (including the negative control: with a setting off, Krom and
+Goo differ where predicted); the shadowed scene with D16 on and off gave the
+same images in GLSL and Krom; the hook scope check; and `C18Blender` with
+your Goo Engine's cameras.
+
+**Group 1, `c18.identity_ortho_*.runtime_camera_krom` (2): test-harness
+defect H5.** The identity scenes are export-only (`EXPORT_ONLY_PHASES`: no
+build, no Krom or headless run). `check_c18` still asked for Krom records in
+every C18 scene when the suite ran with `--run`. Here the suite never runs
+Krom, so it never showed. Fixed: export-only phases get no run-time camera
+checks. A unit test (`C20SkyDome.test_export_only_phases_need_no_runtime_records`)
+covers it, and also checks that a scene that is run still fails without
+Krom records.
+
+**Groups 2 and 3, the 8 `empty_krom` and 4 `camera_forward` failures: stock
+Armory defect C20, not C18.** It shows with both settings off
+(`orthooff_*`), so the correction is not its cause.
+
+- Armory draws the World background as a sphere, the sky dome
+  (`ConstData.skydomePos`, 528 triangles), centred 3.5 below the camera with
+  a radius of 0.95 × the camera's far plane (`Uniforms.hx`,
+  `_skydomeMatrix`), inner faces only, depth-tested, no depth write.
+- Around a perspective camera the sphere encloses the view. An orthographic
+  camera looks along parallel rays. It sees only the part of the sphere's
+  lower inner surface inside its clip range: a ring just inside the
+  sphere's radius (5.04–5.69 units here with the corrected far plane of 6,
+  3.70–3.80 with stock's 4). A 10 × 10 view's corners reach 7.07 units, so
+  the ring crosses the view and the rest of it is never covered.
+- **Forward:** under the World background the forward path clears only
+  depth, never colour (`RenderPathForward.hx`, `clearTarget(null, 1.0)`), and
+  draws the dome after the meshes. Pixels where nothing is drawn keep
+  whatever the previous frame left: black at first, and after the camera
+  moves, the ground from the previous state. That is the grey disc you saw
+  in `camera_forward`. Where the ring is nearer than a panel it is drawn
+  over the panel: the 3,393 and 656 pixels behind the two `krom_vs_analytic`
+  and `krom_vs_goo` failures.
+- **Deferred:** the light pass writes every pixel, and an empty G-buffer
+  pixel comes out black (zero albedo, zero occlusion and specular). The dome
+  is drawn after the light pass and before the `fz_forward` pass (patch
+  0003), so lit-node panels cover it and the ring shows only in empty
+  pixels. That is why the deferred images passed the main comparison but
+  failed `empty_krom`.
+
+**The evidence** (`tools/investigations/c20_sky_dome.py`, on your 24 Krom
+captures of the 8 coverage scenes):
+
+- Predicted from Iron's own dome mesh and transform, the dome covers 196–25,682
+  pixels per image. Your captures have the world colour at exactly those
+  pixels: 0 predicted pixels missing and 1 extra pixel in all 24 images
+  together.
+- In forward, every other empty pixel holds exactly the previous state's
+  capture (e.g. 146,582 of 146,582 in `orthoclip_forward` `camera_forward`).
+- With only the predicted dome pixels set aside, all 24 images pass
+  `krom_vs_analytic` and `empty_krom` at the unchanged pass marks. So no
+  pixel shows a panel drawn or clipped wrongly, and no failure comes from
+  rasterisation at panel edges, anti-aliasing (it is off) or the reference.
+
+| Failure | Pixels off | All of them |
+|---|---|---|
+| `empty_krom`, forward, authored and sun_turned | 196–1,550 per image | the dome ring |
+| `empty_krom`, forward, camera_forward | 177–25,027 | the dome ring; the grey disc is the previous frame |
+| `empty_krom`, deferred | 354–21,262 | the dome ring |
+| "stock panel predicted clipped … 5.6 % look drawn" | 334–335 per image | the dome ring inside the panel's rectangle |
+| `krom_vs_analytic`/`krom_vs_goo`, forward camera_forward | 3,393 and 656 | the dome ring drawn over the yellow and blue panels |
+
+### 13.3 The fix: test harness only (reuse `FuzionSDK-c18`)
+
+- **C18 scenes:** the eight coverage scenes now use Armory's **Clear**
+  background (Render Path > Background), recorded in the scene report and
+  checked (`c18.<scene>.background`). Forward then clears to the world's
+  colour every frame; deferred stays black where nothing is drawn. No dome
+  is drawn, so C20 stays out of the C18 images. Nothing else changes: the
+  world, its lighting and irradiance, the panels, the cameras and every pass
+  mark are as before.
+- This is a scene condition, not an exclusion: no pixels are set aside. The
+  empty pixels were never compared with Goo (`empty_*` checks them on their
+  own: one uniform colour, unlike any panel). Goo shows the world colour
+  there; Krom shows the world colour in forward and black in deferred. It is
+  recorded in `REFERENCE_RENDER_SETTINGS.md`.
+- **C20 stays measured:** a new pair of scenes, `lit_s2r_orthoworld_forward`
+  and `_deferred`, is `orthoclip` with the World background. Check
+  `c20.<scene>.sky_dome_as_documented`: Krom's world-colour pixels must match
+  the dome predicted from Iron's mesh (at most 1 % of its pixels differ), and
+  in forward every other empty pixel must hold the previous state's frame.
+  A pass means the stock behaviour is as documented. If Armory's behaviour
+  changes, the check fails and says how. Unit tests run it on your captures
+  (pass), with the dome removed (fail) and with forward's colour cleared
+  (fail).
+- **Group 1:** the H5 fix above.
+- Nothing that goes into the SDK changed: no patch, no extension file, no
+  probe change. `FuzionSDK-c18` is reused as built. Windows steps:
+  `WINDOWS_M2P2_C18_RETEST.md`.
+
+**C20 is not fixed** in the Fuzion SDK. It affects any stock or Fuzion
+project whose orthographic camera sees empty space under the World
+background. Fixing it would mean an SDK patch to Armory's render path (for
+example, filling an orthographic view's background with a full-screen world
+pass and clearing forward's colour), which needs your approval. C18 does not
+depend on it.
+
+### 13.4 Results here after the fix
+
+Headless runs with `fuzion-sdk-c18` (the same SDK as your run), the 16 C18
+scenes, the 2 new C20 scenes and a regression subset (`lit_s2r_lights_deferred`,
+`gameplay_forward`); Krom and Goo not available (Linux, no GPU):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 681 | 0 | 32 | 21 | 3 | **0** |
+| 4.5.17 | 680 | 0 | 33 | 21 | 3 | **0** |
+
+- C18 and C20 checks: 149 passed on each version, 0 failed. The 20 skips
+  are the Krom and Goo checks (`krom_vs_analytic`, `krom_vs_goo`,
+  `same_as_setting_off_krom`, `sky_dome_as_documented`).
+- `c18.<scene>.background`: Clear in the eight C18 scenes, World in
+  `orthoworld`. Every C18 GLSL image still matches its reference exactly
+  (mean ΔE_OK 0.0) in every state.
+- No run-time camera checks for `identity_ortho_*`, whose export checks
+  and byte identity with stock still pass.
+- Unit tests: 155 passed, 0 failed, 2 skipped (they need Goo's source),
+  including `C20SkyDome` (6 tests: the dome mesh, the prediction against
+  your 6 `orthoclip` captures, `check_c20` passing on them and failing with
+  the dome removed or with forward's colour cleared, H5, and the scenes'
+  background settings).
+- Only your machine can run the Krom checks of the C18 scenes with the
+  Clear background, and `c20.*` on fresh captures.
