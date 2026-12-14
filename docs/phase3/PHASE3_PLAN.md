@@ -461,7 +461,7 @@ only when its Windows run has 0 Fuzion failures.
 |---|---|---|---|---|
 | **M0** | Lighting test foundation | Colour transfer (§3.9); Goo reference-render settings for lit scenes (§6.3); analytic light references; light-animation and fixed-pose capture in the probe; vsync-off timing phase; identity corpus for every light mode | M | Grey ramp: Krom = Goo within 1/255; `fz_sphere_integral` within 1e-3 of Goo's table; Goo-free corpus byte-identical |
 | **M1** ✅ validated | Lit-node infrastructure + Shader to RGB | Patches A–C; light library; light export; Shader to RGB; `fz_forward` in deferred | L | Diffuse BSDF → Shader to RGB → Emission under sun, point and spot, forward and deferred, JSON and binary: Krom vs Goo within tolerance (§6.4), static, moving light and skinned |
-| **M2** | Shader Info + Toon BSDF | Five outputs; per-node groups; Self Shadows provisional (§3.5); D13 (a) as patch 0011 (§9.1); Backface Culling → Two-Sided for lit-node materials (D15, §9.2) | M | Each output as an image: Krom vs Goo and vs analytic; the Goo quirks in §1.1 reproduced; classic toon setups (Shader to RGB or Shader Info → constant ramp) within tolerance |
+| **M2** | Shader Info + Toon BSDF | Five outputs; per-node groups; Self Shadows provisional (§3.5); D13 (a) as patch 0012 (§9.1); Backface Culling → Two-Sided for lit-node materials (D15, patch 0013, §9.2); Goo's shadow bias (patch 0011, §9.4) | M | Each output as an image: Krom vs Goo and vs analytic; the Goo quirks in §1.1 reproduced; classic toon setups (Shader to RGB or Shader Info → constant ramp) within tolerance |
 | **M3** | Light Groups + Light Info | Masks, shadow masks, masked materials lit by Fuzion; Light Info with animated light | M | Three lights × three materials with crossed groups; shadow-group scene; Light Info constant and animated |
 | **M4** | Shadow ID + Self Shadows | Patch E; ID layer; 4-tap compare | L | Self-shadow scene: an object shadowing itself and another; Self Shadows vs Goo; feature off = byte-identical shadow pass. **Needs D12.** |
 | **M5** | Phase 3 validation | NPR Antivirus-style test rig: skinned, toon material, moving sun and point light, gameplay checks still passing; frame times (vsync off) for stock vs lit-node materials at 1, 4 and 16 lights; matrix and docs | M | All lit scenes pass on Windows; gameplay phases still pass; frame-time report |
@@ -534,9 +534,20 @@ is meant to reproduce, and recorded with each render:
 
 - Existing metrics: mean ΔE_OK × 100 ≤ 1.0, at most 1% of pixels over 2,
   SSIM reported.
-- **Shadow edges**: a band of ±3 pixels around shadow boundaries in the Goo
-  render is measured separately and reported, with its own looser threshold
-  (PCF footprints differ; §7).
+- **Shadow edges** (from M2): a band of ±3 pixels around the shadow
+  boundaries of **Goo's shadow model** (the analytic reference's hard
+  shadows with Goo's bias, `references.s2r_shadow_edge_band`) is measured
+  separately: at most 10 % of its pixels may be over ΔE_OK × 100 = 10
+  (`run_tests.S2R_BAND_*`); outside it the tolerances above apply. The band
+  comes from the scene description, never from the images being compared,
+  so it cannot grow to hide a difference; `goo_vs_analytic` shows that Goo's
+  own renders follow the same boundaries. Basis: Armory's 3×3 PCF against
+  the hard analytic shadow puts 0.27–3.2 % of band pixels over 10, and at
+  most 0.03 % of the pixels outside the band over 2 (15 states of four
+  scenes: `shadows_forward`, `shadowspot`, `shadowpoint`, `cull`;
+  `M2_STATUS.md` §2.3). Negative tests: a missing shadow, a shadow moved by
+  8 pixels and an edge moved by 2 pixels all fail. Goo's model was also
+  checked against real Goo renders (`M2_STATUS.md` §2.4).
 - **Toon thresholds**: for constant ramps, the share of pixels on the wrong
   side of a threshold is reported; target below 0.5% outside shadow edges.
 - **Frame times**: vsync off, at least 300 frames and 8 s after a 2 s
@@ -646,10 +657,10 @@ more lights than the cap), but does not lift it.
 
 | # | Decision | Recommendation | Benefits | Risks | Alternatives |
 |---|---|---|---|---|---|
-| **D13** | How a lit-node project gets up to 16 lights without the atlas | **(a) In projects with lit-node materials only, honour the render path's Max Lights whether or not the atlas is on**: a small exporter patch (now numbered 0011, because 0010 became the C14 fix) behind an extension hook, as patches 0007–0008 do | D8 is met with or without the atlas; Goo-free projects stay byte-identical to stock (checked by the identity scenes); M5 measures 16 real lights | Stock materials in the *same* project are also lit by up to Max Lights (Armory's own data, one setting for the project); one more patch to maintain | (b) **Require the atlas** in lit-node projects (no patch; the M1 warning says so): changes the project's shadow-map layout and its limits. (c) **Honour Max Lights in every project**: the smallest patch, but changes the look and cost of existing Goo-free projects such as AV TEST if they have more than 4 lights, so it needs its own approval under requirement 12. |
+| **D13** | How a lit-node project gets up to 16 lights without the atlas | **(a) In projects with lit-node materials only, honour the render path's Max Lights whether or not the atlas is on**: a small exporter patch (built in M2 as patch 0012: 0010 became the C14 fix and 0011 the shadow values) behind an extension hook, as patches 0007–0008 do | D8 is met with or without the atlas; Goo-free projects stay byte-identical to stock (checked by the identity scenes); M5 measures 16 real lights | Stock materials in the *same* project are also lit by up to Max Lights (Armory's own data, one setting for the project); one more patch to maintain | (b) **Require the atlas** in lit-node projects (no patch; the M1 warning says so): changes the project's shadow-map layout and its limits. (c) **Honour Max Lights in every project**: the smallest patch, but changes the look and cost of existing Goo-free projects such as AV TEST if they have more than 4 lights, so it needs its own approval under requirement 12. |
 
 **D13 option (a) was approved** after the first M1 Windows run, to be built
-in M2 as patch 0011. Until then, M1's scenes stay within 4 point/spot lights
+in M2 (as patch 0012, §9.4). Until then, M1's scenes stay within 4 point/spot lights
 (the largest set, `lights`, has three plus a sun), and `perf_lights_16` is
 described as 16 lights of which 4 are lit.
 
@@ -759,6 +770,24 @@ Requirements carried into every M2 test:
 C13, C15 and the shader licensing review stay tracked separately.
 
 ---
+
+### 9.4 M2 built in two parts (14 December 2026)
+
+M2 is built and validated in two parts, so that the shadow work is checked
+on your machine before Shader Info builds on it (Shader Info's Cast Shadows
+output is these shadows):
+
+- **Part 1:** shadow parity (Goo's bias in lit-node materials; stock defects
+  C16 and C17 and Fuzion's F1 worked around in the Fuzion light code), D13
+  option (a) as SDK patch 0012 and D15 as SDK patch 0013, with patch 0011
+  carrying the shadow values. Scenes: the four shadowed scenes (now with pass
+  marks), `lit_s2r_many_*` (16 lights, D13), `lit_s2r_cull_*` (open, closed
+  and mixed lit-node/stock objects, D15) and `perf_cull_*` (frame times).
+  Details: `M2_STATUS.md`.
+- **Part 2:** Shader Info (five outputs), Toon BSDF, per-node light groups,
+  Self Shadows provisional, as in §5.
+
+M2 is complete only when both parts pass on Windows with 0 Fuzion failures.
 
 ## 10. Risks
 

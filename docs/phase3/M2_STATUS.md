@@ -1,0 +1,308 @@
+# Fuzion Engine — Phase 3 milestone M2 status (part 1: shadows, D13, D15)
+
+Status: **part 1 implemented, waiting for its Windows run** (14 December
+2026). Nothing in this document is validated in Krom or against new Goo
+renders yet; those numbers come from your run (`WINDOWS_M2.md`).
+
+M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
+checked on your machine before Shader Info builds on it (Shader Info's Cast
+Shadows output is these shadows):
+
+- **Part 1 (this document):** shadow parity in lit-node materials, D13
+  option (a) and D15.
+- **Part 2:** Shader Info (five outputs), Toon BSDF, per-node light groups,
+  Self Shadows provisional (plan §5). It starts after part 1 passes on
+  Windows.
+
+M2 is complete only when both parts pass on Windows with 0 failures on the
+Fuzion SDK. Still tracked separately: C13, C15, the shader licensing review,
+and the M1 shadow comparisons, which are not treated as resolved until the
+Windows run measures them.
+
+## 1. What part 1 delivers
+
+| Item | Files | Plan |
+|---|---|---|
+| **SDK patch 0011**: Iron declares two optional light fields, `fz_shadow_bias` (Goo's bias in world units, 0.05 × the light's Bias) and `fz_shadow_near` (the light's shadow clip start) | `sdk/patches/0011-*.patch` | §9.4 |
+| **SDK patch 0012** (D13 option (a)): an exporter hook `max_lights`; projects with lit-node materials use the render path's Max Lights (16 by default) with or without the shadow-map atlas; the Max Lights field can be edited without the atlas in those projects | `sdk/patches/0012-*.patch` | §9.1 |
+| **SDK patch 0013** (D15): an exporter hook `cull_modes(material)` that sets a material's camera and shadow-map cull modes separately, and `make_mesh.draws_back_faces()` | `sdk/patches/0013-*.patch` | §9.2 |
+| **Goo's shadow test in lit-node materials**: a sun's shadow is compared at the shaded point moved towards the sun by Goo's bias; a point or spot light's at the point's largest coordinate in the light's own axes minus the bias, no nearer than its clip start; Armory's shadow maps and 3×3 PCF | `engine/fuzion_armory/glsl/fz_shadows.glsl`, `engine/fuzion_armory/lighting.py` | §9.4 |
+| **Each light's own shadow data**: `fuzion.Lights` uploads each light's shadow-map slot and depth range (`_fzPointShadow`), the sun's own matrix (`_fzSunShadowMatrix`, with Iron's atlas tile) and the spot's own matrix (`_fzSpotShadowMatrix`); it logs when a fifth shadowed light of a kind is lit without shadows | `engine/Sources/fuzion/Lights.hx` | §8 below |
+| **Light values**: the exporter writes Goo's bias and clip start per light | `engine/fuzion_armory/lights.py` | |
+| **D13 and D15 hooks**, registered only in projects with lit-node materials | `engine/fuzion_armory/hooks.py` | §9.1, §9.2 |
+| **F2 fix**: lit-node materials that draw back faces flip the normal before the node graph | `engine/fuzion_armory/lighting.py` | §8 below |
+| **Test scenes**: the four shadowed scenes with pass marks, `lit_s2r_many_*` (16 lights), `lit_s2r_cull_*` (D15) and `perf_cull_*` (frame times) | `tools/baseline/fuzion_baseline.py` | §5 below |
+| **Local shadow maps**: the GL check draws Armory's shadow maps itself (sun cascades, point cube maps, spot maps) from the uploaded matrices | `tools/tests/shadow_maps.py`, `tools/tests/lit_scene_check.py`, `tools/tests/headless_krom/headless_krom.js` | |
+| **References**: Goo's shadow model, the shadow-edge band, the culling scene's geometry and the stock-object mask | `tools/parity/references.py`, `tools/parity/parity_lib.py` | §6.4 |
+| **Goo model check** against real Goo renders | `tools/parity/goo_shadow_model_check.py` | §2.4 below |
+| **Suite checks**: `d13.*`, `d15.*`, band pass marks in `parity.s2r.*`, `perf.d15_cost`; unit tests for all of the above | `tools/tests/run_tests.py`, `tools/tests/unit_tests.py` | |
+
+Patches 0001–0010 are unchanged. Projects without lit-node materials do not
+register the hooks, so their exports stay byte-identical to stock (identity
+scenes, checked on every run).
+
+## 2. Shadow parity
+
+### 2.1 What the M1 comparisons showed
+
+Your M1 runs measured the shadowed scenes against Goo as INFO: up to 63.0 %
+of pixels over threshold in `shadows_forward`, 11.3 % in `atlas`, 8.4 % in
+`shadowspot` and 8.2 % in `shadowpoint`. The side-by-side images of the M1
+retest showed four causes:
+
+- **Shadow acne.** Armory offsets the shadow-map depth by a small constant;
+  Goo moves the shaded point towards the light by its bias (0.05 world units
+  at the default Bias of 1). Armory's lit-node shadows had acne where Goo had
+  none.
+- **Stock defect C16.** Without the atlas, a light can read another light's
+  shadow map or depth range (§8).
+- **Stock defect C17.** A single spot light's shadow matrix is never uploaded
+  (§8).
+- **Fuzion defect F1.** The sun's shadow used the matrix of the last light
+  drawn (§8).
+
+There was also a fifth cause, on Goo's side: see §2.4.
+
+### 2.2 Goo's shadow model, as built
+
+Read from Goo Engine 4.4.3's legacy EEVEE (`gooengine/` draw engine):
+
+- **Sun:** `eevee_shadows_cascade.cc` fits each cascade to a bounding sphere
+  of its slice of the camera frustum, snaps it to texels and sets the bias to
+  0.05 × Bias world units; `lights_lib.glsl` compares the depth at the shaded
+  point moved towards the sun by that bias.
+- **Point and spot:** `eevee_shadows_cube.cc` renders a cube map (a spot
+  whose cone fits one face renders only that face), with near = the light's
+  clip start and bias = 0.05 × Bias; the test compares
+  `max(near, largest |coordinate| in the light's own axes − bias)`.
+- **Filtering:** hardware bilinear comparison (the shadow pools are created
+  with `DRW_TEX_COMPARE`).
+
+Fuzion reproduces the first two in its own code (`fz_shadows.glsl`) and keeps
+Armory's 3×3 PCF for filtering. The analytic reference
+(`references.goo_shadow_visibility`) draws Goo's hard shadows with the same
+model.
+
+### 2.3 Pass marks for shadow edges
+
+Armory's PCF and Goo's filter soften an edge differently, so a band of ±3
+pixels around the analytic shadow boundaries is judged separately: at most
+10 % of its pixels may be over ΔE_OK × 100 = 10; outside it the usual
+tolerances apply (mean ΔE_OK × 100 ≤ 1, at most 1 % of pixels over 2). The
+band comes from the scene description, never from the images, so it cannot
+grow to hide a difference (plan §6.4).
+
+Basis, measured here (generated shaders with the uploaded uniforms against
+the analytic reference, Mesa llvmpipe):
+
+| Scene | States | Band pixels over 10 | Outside the band, pixels over 2 | Worst mean ΔE_OK × 100 |
+|---|---|---|---|---|
+| `lit_s2r_shadows_forward` (4 cascades, 2 points, spot) | 4 | 0.27–0.59 % | ≤ 0.030 % | 0.014 |
+| `lit_s2r_shadowspot_forward` (1 cascade at 4096, spot) | 4 | 0.64–0.85 % | ≤ 0.012 % | 0.013 |
+| `lit_s2r_shadowpoint_deferred` (point cube map) | 4 | 1.1–3.2 % | ≤ 0.030 % | 0.010 |
+| `lit_s2r_cull_forward` and `_deferred` (D15) | 3 each | 2.2–3.1 % | ≤ 0.010 % | 0.004 |
+
+Negative tests (unit tests): a missing shadow, a shadow moved by 8 pixels and
+an edge moved by 2 pixels along its whole length all fail.
+
+### 2.4 Goo's model against real Goo renders
+
+`tools/parity/goo_shadow_model_check.py` compares Goo's own renders with the
+analytic model, using the suite's comparison and pass marks. Run on the 16
+side-by-side images of your M1 retest (archived in
+`docs/phase3/test-results/m2-goo-model-check/m1b-sbs/`, with the summaries
+next to them):
+
+- **As is:** `shadowpoint` passes in all 4 states. `shadows_forward`,
+  `atlas` and `shadowspot` fail (about 8–10 % and 1.3 % of pixels over
+  threshold).
+- **Why:** M1's scenes used the camera's default clip end (1000). With an
+  orthographic camera Goo spreads its sun cascades over −clip end..+clip end,
+  so its sun shadow texels were about 0.54 m: Goo's sun shadow was a coarse,
+  bilinearly filtered smear (absent in `shadowspot`, a partial gradient band
+  in `shadows_forward`). Without the sun's shadow, Goo's `shadowspot` render
+  matches the model (0.019 % over threshold).
+- **With the sun's shadow taken out of the model and the plane pixels it
+  could reach left out** (`--coarse-sun-texel 0.537`: within the sphere's
+  radius plus two texels of the sun ray through the sphere's centre, on the
+  shadow side), **all 16 states pass**: worst mean ΔE_OK × 100 0.026, at most
+  0.029 % of pixels over threshold, band at most 3.4 % over 10. That leaves
+  out 94,014 of 262,144 pixels (36 %) in each sun scene, none in
+  `shadowpoint`; everything else is compared.
+
+So the point and spot shadow models, Goo's bias and the light units match
+real Goo renders. **Goo's sun shadow is not yet confirmed:** the M2 scenes
+set the camera's clip end to 7.0 (and the one-cascade scene a cascade size
+of 4096), so Goo's sun shadows become about one pixel sharp, and your
+Windows run's `goo_vs_analytic` checks measure them. The unit test
+`GooShadowModelCheck` checks that the left-out zone covers every pixel the
+sun's shadow changes and nothing far from it.
+
+### 2.5 Scene conditions changed for this
+
+Recorded in `REFERENCE_RENDER_SETTINGS.md` (test-scene conditions) and in
+every report (`s2r.shadow_conditions`, `s2r.shadows`):
+
+- Camera clip range 0.1–7.0 in the shadowed scenes. With four cascades the
+  scene falls in Goo's last cascade (−3.15..−7.0), texels about 4.7 mm.
+- Goo fades its last cascade out towards the far end (Cascade Fade 0.1): the
+  fade starts at −6.65 with four cascades and at −5.6 with one, both behind
+  the ground (−5.0). My first choice, clip end 5.6, would have started the
+  one-cascade fade at −4.48 and left Goo's sun shadow on the ground only
+  about 55 % dark. Armory has no such fade: it is a new matrix row (C.2, not
+  implemented), flagged as a deviation from Goo's default look.
+- `lit_s2r_shadowspot_forward` uses a cascade size of 4096 in Armory and Goo
+  (one cascade spans −7..+7; texels about 3.5 mm). Armory also uses that size
+  for its spot maps in that scene.
+- Stock defect C18 (§8) is why the clip range starts at 0.1: Armory writes it
+  as −6.9..+6.9, which still holds the scene.
+
+## 3. D13 option (a): Max Lights without the atlas
+
+- Projects with lit-node materials: `maxLights` and `maxLightsCluster` in
+  `compiled.inc` are the render path's Max Lights and Max Lights Shadows
+  (16 each by default), and Iron gets `rp_max_lights`, as Armory already does
+  with the atlas.
+- Goo-free projects: Armory's 4 without the atlas, byte-identical to stock.
+- Checks: `d13.fuzion.<scene>.max_lights` reads both values from the compiled
+  shaders and the Iron define. Locally: every Goo-free scene 4/4/none; every
+  lit-node scene, and the `materials` coverage scene (which contains a
+  Shader to RGB material), 16/16/16.
+- `lit_s2r_many_forward` and `_deferred`: 16 point lights in a ring, moved
+  and recoloured. `every_light_visible` shows each light changes at least
+  5.7 % of the pixels, so a dropped light fails; the generated shaders match
+  the analytic reference (worst mean ΔE_OK × 100 0.022, 0.04 % of pixels
+  over threshold).
+
+**Limitations** (also in the matrix):
+
+- Without the atlas Armory binds only 4 point and 4 spot shadow maps; a
+  fifth shadowed light of a kind is lit without shadows, and the game logs
+  it.
+- Max Lights is one setting per project, so stock materials in a lit-node
+  project are lit by up to Max Lights too.
+- Blender greys out Max Lights when the render path's Shadows are off, but
+  the value still applies.
+
+## 4. D15: Backface Culling and two-sided shadows
+
+For lit-node materials only:
+
+- **Camera pass:** the authored Backface Culling decides (off: both sides;
+  on: back faces culled). Armory's Two-Sided no longer decides for them.
+- **Shadow pass:** always both sides, as Goo's shadow pass.
+- **Back faces** get the flipped normal before the node graph (F2).
+
+Stock materials keep Armory's Two-Sided and Cull Mode, no global render
+setting changes, and with the render path's culling off Armory's own settings
+apply unchanged. Goo-free projects, AV TEST included, do not register the
+hook.
+
+Checks: `d15.fuzion.<scene>.cull_modes` reads every material's camera and
+shadow cull modes from the exported data and the normal flip from the
+generated shaders; it passes in all five D15 scenes here.
+
+**Scenes** `lit_s2r_cull_forward` and `_deferred`: an open bowl and a closed
+ball with Backface Culling off, the same with it on, and a stock-material
+ball, under a shadowed sun and a shadowed point light (authored, sun turned,
+point moved). The open bowl's inside is seen only with culling off; both
+bowls cast shadows from both sides; the closed balls' shadows are the same
+either way. The stock ball's own pixels are left out of the comparison (the
+reference does not model stock shading; 6,318 pixels), but its shadow on the
+lit-node plane is compared. Locally both pass (§2.3).
+
+**Frame times** (`perf_cull_off`, `perf_cull_on`, `perf_cull_stockshadow`):
+36 open and closed meshes, about 440k triangles, deferred, 1920×1080, VSync
+off, shadowed sun and point light. `perf.d15_cost` reports the camera pass's
+share (off − on) and the two-sided shadow maps' share (on − stockshadow).
+The numbers here come from the headless runner's synthetic timing and mean
+nothing; the RTX 5070 numbers come from your run. The probe cannot time the
+camera and shadow passes separately, so these are whole-frame differences
+between otherwise identical scenes.
+
+Not covered: a non-default Armory Cull Mode on a lit-node material.
+
+## 5. Test scenes added or changed in part 1
+
+| Scene | Lights | Reference | Covers |
+|---|---|---|---|
+| `lit_s2r_shadows_forward` | sun (4 cascades), 2 points, spot | analytic + Goo | clustered shadow maps without the atlas (C16, F1) |
+| `lit_s2r_atlas_deferred` | as above | Goo, analytic in Krom only | the shadow-map atlas |
+| `lit_s2r_shadowspot_forward` | sun (1 cascade, 4096), spot | analytic + Goo | `_SinglePoint` spot (C17), single-cascade sun |
+| `lit_s2r_shadowpoint_deferred` | point (cube map) | analytic + Goo | single point light |
+| `lit_s2r_many_forward`, `_deferred` | 16 points, no shadows | analytic + Goo | D13 |
+| `lit_s2r_cull_forward`, `_deferred` | sun, point, both shadowed | analytic + Goo | D15, open/closed/mixed |
+| `perf_cull_off`, `_on`, `_stockshadow` | sun, point | frame times | D15 cost |
+
+All shadowed scenes now have pass marks (`krom_vs_analytic`,
+`goo_vs_analytic`, `krom_vs_goo`); in M1 they were INFO. The Principled
+scene stays INFO (D10).
+
+## 6. Results here (Linux, no GPU)
+
+Headless runner in place of Krom, Mesa llvmpipe for the GL checks, SDK built
+from this commit's patches 0001–0013:
+
+- Shadowed scenes with the final scene conditions: 292 passed, 0 failed,
+  0 failures on the Fuzion SDK.
+- Full suite, Blender 4.4.0: two failures in the first run, both from the
+  harness, not the SDK: the `materials` coverage scene contains a Shader to
+  RGB material, so D13 correctly applies there, but the harness expected
+  Armory's 4. The harness now treats any project with a lit-node material as
+  lit-node (`lit_project`); both checks pass on the same data.
+- Full suite, Blender 4.5.17: the only failures were the two SDK-currency
+  checks, because I edited two comments after building that SDK. Rebuilt.
+- Final full runs on both Blender versions with the rebuilt SDK: §6.1.
+
+### 6.1 Final local runs
+
+The full suites on Blender 4.4.0 and 4.5.17 with the rebuilt SDK were still
+running when this was first committed; their results are added here in a
+follow-up commit.
+
+## 7. What only the Windows run can verify
+
+- Krom on Direct3D 11: the shadow lookups after krafix's HLSL translation,
+  the atlas scene (not modelled here), every shadowed scene's
+  `krom_vs_analytic` and `krom_vs_goo`.
+- Goo's sun shadows with the M2 scene conditions (`goo_vs_analytic`).
+- D13 and D15 in Krom: 16 lights lit; open meshes drawn from both sides.
+- Frame times on the RTX 5070 Laptop GPU: `perf_cull_*` and `perf.d15_cost`.
+- That the Goo-free identity scenes stay byte-identical with real Goo.
+
+## 8. Defects found in part 1
+
+Rows in the compatibility matrix, section B:
+
+- **C16 (stock):** without the atlas, shadow-map slots are assigned in drawing
+  order per kind, but the stock clustered shaders index them by cluster
+  index; every point light shares one depth range. Worked around in lit-node
+  materials; stock materials unchanged (as for C15).
+- **C17 (stock):** with one point or spot light and no clusters, the forward
+  shader's spot shadow matrix is never uploaded (`make_mesh.py:772`,
+  `Uniforms.hx:922`). Worked around in lit-node materials; stock unchanged.
+- **C18 (stock):** `extract_ortho` (`exporter.py:2125`) uses transposed
+  indices, so an orthographic camera's near and far planes are written as
+  −(far − near) and +(far − near). Not fixed: fixing it changes every
+  project with an orthographic camera, so it needs your approval as its own
+  patch.
+- **F1 (Fuzion, from M1):** the sun used the last drawn light's matrix, and
+  point lights the last drawn light's depth range. Fixed.
+- **F2 (Fuzion):** back faces of two-sided lit-node materials were lit with
+  the front normal. Fixed.
+
+## 9. Licensing
+
+`fz_shadows.glsl` and the shadow lines the light library emits are an
+independent rewrite from Goo's behaviour, not clean-room: I had read Goo's GPL
+shadow code. No code is copied. They are flagged for legal review before any
+game with lit-node shadows is distributed (`docs/PROVENANCE.md`). No licence
+has been chosen for the repository yet.
+
+## 10. Next
+
+1. Your Windows run, `WINDOWS_M2.md` (new SDK folder `FuzionSDK-m2`). Part 1
+   passes when it reports 0 failures on the Fuzion SDK.
+2. Then part 2: Shader Info, Toon BSDF, per-node light groups, Self Shadows
+   provisional.
+3. Open decision: whether to propose a fix for C18 as its own SDK patch.

@@ -45,8 +45,8 @@ configuration). **Parity** is what the reference render uses.
 | Soft shadows | **On** | Off | Armory and Fuzion draw shadow-map shadows with a fixed PCF filter | Penumbrae whose width grows with the light's radius | **No.** **Flagged.** Radius-based soft shadows are not implemented in Phase 3; this is a matrix row (not implemented, Phase 5 candidate). |
 | Contact shadows (per light) | Off | Off | — | — | Same as the default. Contact shadows switched on in a project are not implemented (matrix row). |
 | Shadow cube size | 512 | Armory's `rp_shadowmap_cube` (512 by default) | Same shadow resolution on both sides | — | Same as the default when Armory keeps its defaults. |
-| Shadow cascade size | 1024 | Armory's `rp_shadowmap_cascade` (1024 by default) | as above | — | as above |
-| Sun cascade count | 4 | Armory's `rp_shadowmap_cascades` (4 by default) | as above | — | as above. Cascade split distances still differ; measured in M1. |
+| Shadow cascade size | 1024 | Armory's `rp_shadowmap_cascade` (1024 by default; 4096 in the one-cascade M2 scene, below) | as above | — | as above |
+| Sun cascade count | 4 | Armory's `rp_shadowmap_cascades` (4 by default; 1 in one M2 scene) | as above | — | as above. Cascade split distances still differ; measured in M1. The M2 scenes keep every shadow receiver inside one cascade and in front of Goo's last-cascade fade (below). |
 | Ambient occlusion (GTAO) | Off | Off | — | — | Same as the default. Armory's SSAO is a different effect (Phase 5, compositing). |
 | Bloom, SSR | Off | Off | — | — | Same as the default. If a project enables them, Armory's own versions are not exact (Phase 5). |
 | Motion blur (`render.use_motion_blur`) | Off | Off | — | — | Same as the default. This is Goo 4.4.3's only motion-blur switch: its legacy EEVEE blurs only when it is on (`scene->r.mode & R_MBLUR` in `gooengine/eevee_engine.cc` and `eevee_motion_blur.cc`). Blender 4.2 removed `eevee.use_motion_blur` and moves its value into this switch when an older file loads (`versioning_400.cc`), so there is no separate EEVEE setting to pin. If a project enables it, Armory's motion blur is not exact (Phase 5). |
@@ -75,6 +75,9 @@ you accept it as a limitation.
 4. **Dither.** Fuzion does not dither its output.
 5. Effects that are off by default but often used: AO, bloom, SSR, volumes,
    contact shadows. They are not part of Phase 3 and are listed in the matrix.
+6. **Sun shadow fade at the far end of the cascade range** (Cascade Fade, on
+   by default). Fuzion's sun shadows stay at full strength there (from M2;
+   test-scene conditions below).
 
 Everything else in a parity render is Goo's default behaviour, unchanged.
 
@@ -104,6 +107,62 @@ report (`report.json`, the `s2r` entry):
   lit-node material where the two disagree. Automatic mapping for lit-node
   materials is approved for M2 (`PHASE3_PLAN.md` §9.2, D15); this scene
   condition can then be dropped. The matrix lists it (section E).
+  **M2 (D15, patch 0013):** lit-node materials now follow Goo's Backface
+  Culling, and Armory's Two-Sided no longer decides for them. The rig keeps
+  Two-Sided on only so that its export is unchanged from M1; with or without
+  it, the material is drawn from both sides.
+- **Shadowed scenes (M2): equal shadow depth ranges.** With an orthographic
+  camera both engines fit the sun's shadow to a depth range that by default
+  spans hundreds of units, which gives coarse shadow texels on both sides
+  (M1's Goo renders, at the default clip end of 1000, had sun texels of
+  about 0.54 m, so their sun shadows were coarse smears). The scenes set the
+  camera's clip range to 0.1–7.0. Goo splits −7.0..+7.0 into its cascades:
+  with four, the scene falls in the last one (−3.15..−7.0), with texels of
+  about 4.7 mm at 1024, about one image pixel. The sun's Armory clip range is
+  3.0–5.5 around the scene (Armory fits its cascades to the camera's
+  orthographic box over that range; the camera's clip range does not enter
+  them). A spot light's Armory shadow field of view is set to 1.1 × its
+  cone, since Armory's default (0.84 rad) is narrower than the scenes' 0.9 rad
+  cone and Goo's cube map covers any cone. These are scene values recorded in
+  the report (`s2r.shadow_conditions`), not render settings. **Flagged, stock
+  defect C18:** Armory's exporter writes an orthographic camera's near and
+  far planes as −(end − start) and +(end − start), so 0.1–7.0 becomes
+  −6.9..+6.9, which still holds the scenes; a camera clip range that does
+  not start near 0 would draw nothing in Armory. C18 is not fixed (matrix,
+  section B).
+- **Shadowed scenes (M2): every shadow receiver in front of Goo's cascade
+  fade.** Goo fades its last sun cascade out towards the far end of its range
+  (the light's Cascade Fade, 0.1 by default; `lights_lib.glsl`
+  `sample_cascade_shadow`). The fade starts at 0.1 × the previous split +
+  0.9 × (−clip end): −6.65 with four cascades and −5.6 with one, where the
+  previous split is +clip end. The ground is 5.0 in front of the camera, so it
+  is clear of the fade in both. With M2's first choice of clip end, 5.6, the
+  one-cascade scene's fade would have started at −4.48 and left Goo's sun
+  shadow on the ground only about 55 % dark. Armory has no such fade
+  (`std/shadows.glsl` blends between cascades only). **Flagged:** a Goo scene
+  whose shadows fall inside the fade range will have lighter sun shadows
+  there than Fuzion draws; this is a matrix row (C.2, not implemented).
+- **Shadowed scenes (M2): one-cascade scene at 4096.** One cascade spans the
+  whole −7.0..+7.0 range (bounding radius about 7.1), so at 1024 Goo's texels
+  would be about 14 mm, several image pixels. The one-cascade scene
+  (`lit_s2r_shadowspot_forward`) sets Armory's Cascade Size to 4096; Goo's
+  cascade size is pinned from it (table above), which gives about 3.5 mm.
+  Armory also uses the cascade size for its spot shadow maps, so this scene's
+  spot map is 4096 in Krom (Goo's spot uses its cube size, 512). The other
+  shadowed scenes keep 1024.
+- **Shadowed scenes (M2): Goo's hard shadows.** Soft shadows stay off (above)
+  and each light's radius is small; the analytic reference has Goo's hard
+  shadows with Goo's bias. Armory's 3 × 3 PCF softens each edge by about one
+  texel, so a band of ±3 pixels around the analytic shadow boundaries has
+  its own pass mark (plan §6.4). Cascade blending and EEVEE's shadow filter
+  are not reproduced (matrix, C.2).
+- **Culling scene (M2): objects float 0.15 above the plane.** An object
+  touching the plane at one point lets light through around the contact in
+  both engines, because the shadow bias is larger than the gap there; the
+  result depends on each engine's bias and filter rather than on the
+  feature tested. The stock-material ball's own pixels are left out of the
+  comparisons (its shading is stock Armory's, unchanged by Fuzion); its
+  shadow on the lit-node plane is compared.
 - **Uniform world colour.** Every lit scene uses one world colour, so the
   ambient term is exact on both sides (plan §6.3). Fuzion handles any world;
   only uniform worlds are exact (matrix, C.2 Ambient).

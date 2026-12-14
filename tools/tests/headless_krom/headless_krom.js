@@ -80,7 +80,9 @@ var report = {
 	uniforms: {},
 	uniform_snapshots: []
 };
-var UNIFORM_NAMES = /^(fz[A-Z]|point(Pos|Col)$|sun(Col|Dir)$|spot(Dir|Right|Data)$|lightsArray|shirr$|envmapStrength$|receiveShadow$)/;
+// (and the shadow uniforms: cascade and spot matrices, the point lights'
+// depth range, biases, so tools/tests/shadow_maps.py can draw the same maps)
+var UNIFORM_NAMES = /^(fz[A-Z]|point(Pos|Col)$|sun(Col|Dir)$|spot(Dir|Right|Data)$|lightsArray|shirr$|envmapStrength$|receiveShadow$|casData$|LWVPSpot|LWVP$|lightProj$|shadowsBias$|pointBias$|smSizeUniform$|pointLightDataArray$)/;
 
 function save() {
 	fs.writeFileSync(reportPath, JSON.stringify(report, null, 1));
@@ -273,6 +275,9 @@ var KROM_SOURCE = [
 	'    var a = values instanceof ArrayBuffer ? new Float32Array(values) : values;',
 	'    host.uniform(l.name, Array.prototype.slice.call(a));',
 	'  },',
+	// Kha passes a matrix as 16 floats, column by column (krom/Graphics.hx),
+	// the same layout as the float arrays above.
+	'  setMatrix: function(l, buffer) { if (l) host.uniform(l.name, Array.prototype.slice.call(new Float32Array(buffer, 0, 16))); },',
 	'  getRenderTargetPixels: function(rt, ab) {',
 	'    var tight = rt.width * 4;',
 	'    var pitch = Math.ceil(tight / host.rowPitchAlign) * host.rowPitchAlign;',

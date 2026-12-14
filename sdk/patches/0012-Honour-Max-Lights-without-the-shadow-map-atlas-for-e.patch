@@ -1,0 +1,112 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Honour Max Lights without the shadow-map atlas for extensions
+ (Fuzion D13)
+
+In clustered mode Armory lights at most 4 point and spot lights unless the
+shadow-map atlas is on: write_data.py writes maxLights = 4 into
+compiled.inc and make_renderpath.py defines rp_max_lights for Iron only
+with the atlas. An installed extension can now ask, through the new
+'max_lights' hook, for the render path's Max Lights (and lights per
+cluster, at most Max Lights) to apply without the atlas too. The Max
+Lights settings are editable in the Shadows panel when the hook asks for
+them. Without an extension, or when the hook returns False, the export is
+unchanged.
+
+Fuzion returns True for projects with lit-node materials only.
+---
+ armory/blender/arm/make_renderpath.py    | 23 +++++++++++++++++++++++
+ armory/blender/arm/material/node_meta.py |  2 ++
+ armory/blender/arm/props_ui.py           |  8 ++++++--
+ armory/blender/arm/write_data.py         |  2 +-
+ 4 files changed, 32 insertions(+), 3 deletions(-)
+
+diff --git a/armory/blender/arm/make_renderpath.py b/armory/blender/arm/make_renderpath.py
+index 9387207..d23fe8c 100644
+--- a/armory/blender/arm/make_renderpath.py
++++ b/armory/blender/arm/make_renderpath.py
+@@ -76,6 +76,12 @@ def add_world_defs():
+                 assets.add_khafile_def('arm_shadowmap_atlas_lod')
+                 assets.add_khafile_def('rp_shadowmap_atlas_lod_subdivisions={0}'.format(int(rpdat.rp_shadowmap_atlas_lod_subdivisions)))
+ 
++    # Extension hook (Fuzion, D13): Max Lights also without the shadow-map atlas
++    if not (rpdat.rp_shadows and rpdat.rp_shadowmap_atlas) and max_lights_without_atlas():
++        max_lights, max_lights_cluster = cluster_light_limits(rpdat)
++        assets.add_khafile_def('rp_max_lights_cluster={0}'.format(max_lights_cluster))
++        assets.add_khafile_def('rp_max_lights={0}'.format(max_lights))
++
+     # SS
+     if rpdat.rp_ssgi == 'RTGI' or rpdat.rp_ssgi == 'RTAO':
+         if rpdat.rp_ssgi == 'RTGI':
+@@ -158,6 +164,23 @@ def add_world_defs():
+         wrd.world_defs += '_Brdf'
+         assets.add_khafile_def("arm_brdf")
+ 
++
++def max_lights_without_atlas() -> bool:
++    """True when an installed extension asks for the render path's Max Lights
++    to apply in clustered mode without the shadow-map atlas (Fuzion: projects
++    with lit-node materials, D13). Without an extension Armory keeps its
++    limit of 4 there."""
++    from arm.material import node_meta
++    return bool(node_meta.call_extension_hook('max_lights', default=False))
++
++
++def cluster_light_limits(rpdat) -> tuple:
++    """(Max Lights, lights per cluster), the second at most the first, as
++    compiled.inc writes them."""
++    max_lights = int(rpdat.rp_max_lights)
++    return max_lights, min(int(rpdat.rp_max_lights_cluster), max_lights)
++
++
+ def build():
+     rpdat = arm.utils.get_rp()
+     project_path = arm.utils.get_fp()
+diff --git a/armory/blender/arm/material/node_meta.py b/armory/blender/arm/material/node_meta.py
+index 03c4fd0..a58facd 100644
+--- a/armory/blender/arm/material/node_meta.py
++++ b/armory/blender/arm/material/node_meta.py
+@@ -247,6 +247,8 @@ def is_extension_node(node: bpy.types.Node) -> bool:
+ #   'forward_lighting'  (con_mesh, parse_opacity) -> bool: the extension wrote
+ #                       the material's forward lighting (vVec, dotNV, direct,
+ #                       indirect) itself
++#   'max_lights'        () -> bool: honour the render path's Max Lights in
++#                       clustered mode without the shadow-map atlas
+ EXTENSION_HOOKS: dict[str, Callable] = {}
+ 
+ 
+diff --git a/armory/blender/arm/props_ui.py b/armory/blender/arm/props_ui.py
+index 8dedabc..c4e8513 100644
+--- a/armory/blender/arm/props_ui.py
++++ b/armory/blender/arm/props_ui.py
+@@ -1645,10 +1645,14 @@ class ARM_PT_RenderPathShadowsPanel(bpy.types.Panel):
+         layout.separator()
+ 
+         layout.prop(rpdat, 'rp_shadowmap_atlas')
++        # Extension hook (Fuzion, D13): Max Lights also applies without the atlas
++        from arm.make_renderpath import max_lights_without_atlas
++        collights = layout.column()
++        collights.enabled = rpdat.rp_shadowmap_atlas or max_lights_without_atlas()
++        collights.prop(rpdat, 'rp_max_lights')
++        collights.prop(rpdat, 'rp_max_lights_cluster')
+         colatlas = layout.column()
+         colatlas.enabled = rpdat.rp_shadowmap_atlas
+-        colatlas.prop(rpdat, 'rp_max_lights')
+-        colatlas.prop(rpdat, 'rp_max_lights_cluster')
+         colatlas.prop(rpdat, 'rp_shadowmap_atlas_lod')
+ 
+         colatlas_lod = colatlas.column()
+diff --git a/armory/blender/arm/write_data.py b/armory/blender/arm/write_data.py
+index 0e2464b..07082be 100644
+--- a/armory/blender/arm/write_data.py
++++ b/armory/blender/arm/write_data.py
+@@ -971,7 +971,7 @@ const float voxelgiRefr = """ + str(round(rpdat.arm_voxelgi_refr * 100) / 100) +
+         if '_Clusters' in wrd.world_defs:
+             max_lights = "4"
+             max_lights_clusters = "4"
+-            if rpdat.rp_shadowmap_atlas:
++            if rpdat.rp_shadowmap_atlas or make_renderpath.max_lights_without_atlas():
+                 max_lights = str(rpdat.rp_max_lights)
+                 max_lights_clusters = str(rpdat.rp_max_lights_cluster)
+                 # prevent max lights cluster being higher than max lights

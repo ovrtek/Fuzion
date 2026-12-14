@@ -1,0 +1,177 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Sun, 13 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Let extensions choose a material's cull modes per pass
+ (Fuzion D15)
+
+Armory culls a material's back faces in every pass unless Two-Sided is on
+(override_context, which applies to all contexts, the shadow map's
+included). An installed extension can now decide instead, through the new
+'cull_modes' hook: 'camera' 'none' draws both sides everywhere (as
+Two-Sided, back-face normals flipped), 'camera' 'clockwise' culls back
+faces in the camera passes while the shadow-map context takes its own
+'shadowmap' mode. The modes are part of the material's shader signature,
+so changing them rebuilds the material. With the render path's culling
+off, or without an extension, Armory behaves as before.
+
+Fuzion uses it for lit-node materials: Goo Engine's Backface Culling
+decides the camera passes, and shadow maps draw both sides, as in Goo.
+---
+ armory/blender/arm/exporter.py            | 10 ++++++++--
+ armory/blender/arm/material/make_depth.py |  8 +++++++-
+ armory/blender/arm/material/make_mesh.py  | 11 +++++++++--
+ armory/blender/arm/material/mat_batch.py  |  2 ++
+ armory/blender/arm/material/node_meta.py  | 23 +++++++++++++++++++++++
+ 5 files changed, 49 insertions(+), 5 deletions(-)
+
+diff --git a/armory/blender/arm/exporter.py b/armory/blender/arm/exporter.py
+index e4a62bf..f1d49d1 100644
+--- a/armory/blender/arm/exporter.py
++++ b/armory/blender/arm/exporter.py
+@@ -2311,7 +2311,7 @@ Make sure the mesh only has tris/quads.""")
+         output_node = cycles.node_by_type(nodes, 'OUTPUT_MATERIAL')
+         if output_node is not None:
+             sign = self.signature_traverse(output_node, '')
+-            return sign
++            return sign + node_meta.extension_cull_signature(mat)
+         return None
+ 
+     def export_materials(self):
+@@ -2359,7 +2359,13 @@ Make sure the mesh only has tris/quads.""")
+                 o['skip_context'] = material.arm_skip_context
+ 
+             rpdat = arm.utils.get_rp()
+-            if material.arm_two_sided or not rpdat.arm_culling:
++            cull = node_meta.extension_cull_modes(material)
++            if cull is not None:  # Extension culling (Fuzion)
++                if cull['camera'] == 'none':  # both sides in every context
++                    o['override_context'] = {}
++                    o['override_context']['cull_mode'] = 'none'
++                # else the contexts' own modes: back faces culled, the shadow map as make_depth sets it
++            elif material.arm_two_sided or not rpdat.arm_culling:
+                 o['override_context'] = {}
+                 o['override_context']['cull_mode'] = 'none'
+             elif material.arm_cull_mode != 'clockwise':
+diff --git a/armory/blender/arm/material/make_depth.py b/armory/blender/arm/material/make_depth.py
+index b785447..256836b 100644
+--- a/armory/blender/arm/material/make_depth.py
++++ b/armory/blender/arm/material/make_depth.py
+@@ -9,6 +9,7 @@ import arm.material.make_tess as make_tess
+ import arm.material.make_particle as make_particle
+ import arm.material.make_finalize as make_finalize
+ import arm.material.make_morph_target as make_morph_target
++import arm.material.node_meta as node_meta
+ import arm.assets as assets
+ import arm.utils
+ 
+@@ -21,6 +22,7 @@ if arm.is_reload(__name__):
+     make_tess = arm.reload_module(make_tess)
+     make_particle = arm.reload_module(make_particle)
+     make_finalize = arm.reload_module(make_finalize)
++    node_meta = arm.reload_module(node_meta)
+     assets = arm.reload_module(assets)
+     arm.utils = arm.reload_module(arm.utils)
+ else:
+@@ -35,7 +37,11 @@ def make(context_id, rpasses, shadowmap=False):
+     if is_disp:
+         vs.append({'name': 'nor', 'data': 'short2norm'})
+ 
+-    con_depth = mat_state.data.add_context({ 'name': context_id, 'vertex_elements': vs, 'depth_write': True, 'compare_mode': 'less', 'cull_mode': 'clockwise', 'color_writes_red': [False], 'color_writes_green': [False], 'color_writes_blue': [False], 'color_writes_alpha': [False] })
++    # Extension culling (Fuzion): the shadow map's own mode (camera 'none' is the
++    # material's override_context, which applies to every context)
++    cull = node_meta.extension_cull_modes(mat_state.material)
++    cull_mode = cull['shadowmap'] if cull and shadowmap else 'clockwise'
++    con_depth = mat_state.data.add_context({ 'name': context_id, 'vertex_elements': vs, 'depth_write': True, 'compare_mode': 'less', 'cull_mode': cull_mode, 'color_writes_red': [False], 'color_writes_green': [False], 'color_writes_blue': [False], 'color_writes_alpha': [False] })
+ 
+     vert = con_depth.make_vert()
+     frag = con_depth.make_frag()
+diff --git a/armory/blender/arm/material/make_mesh.py b/armory/blender/arm/material/make_mesh.py
+index f44a905..2376015 100644
+--- a/armory/blender/arm/material/make_mesh.py
++++ b/armory/blender/arm/material/make_mesh.py
+@@ -39,6 +39,13 @@ write_material_attribs_post: Optional[Callable[[dict[str, Any], shader.Shader],
+ write_vertex_attribs: Optional[Callable[[shader.Shader], bool]] = None
+ 
+ 
++def draws_back_faces() -> bool:
++    """The material's camera contexts draw back faces: Two-Sided, or the
++    extension's camera cull mode 'none'."""
++    cull = node_meta.extension_cull_modes(mat_state.material)
++    return cull['camera'] == 'none' if cull else mat_state.material.arm_two_sided
++
++
+ def make(context_id, rpasses):
+     wrd = bpy.data.worlds['Arm']
+     rpdat = arm.utils.get_rp()
+@@ -165,7 +172,7 @@ def make_base(con_mesh, parse_opacity):
+     make_attrib.write_norpos(con_mesh, vert)
+     frag.write_attrib('vec3 n = normalize(wnormal);')
+ 
+-    if mat_state.material.arm_two_sided:
++    if draws_back_faces():
+         frag.write('if (!gl_FrontFacing) n *= -1;')  # Flip normal when drawing back-face
+ 
+     if not is_displacement and not vattr_written:
+@@ -353,7 +360,7 @@ def make_forward_mobile(con_mesh):
+         make_attrib.write_norpos(con_mesh, vert)
+         frag.write_attrib('vec3 n = normalize(wnormal);')
+ 
+-    if mat_state.material.arm_two_sided:
++    if draws_back_faces():
+         frag.write('if (!gl_FrontFacing) n *= -1;')  # Flip normal when drawing back-face
+ 
+     make_attrib.write_vertpos(vert)
+diff --git a/armory/blender/arm/material/mat_batch.py b/armory/blender/arm/material/mat_batch.py
+index 299f96e..ef9727a 100644
+--- a/armory/blender/arm/material/mat_batch.py
++++ b/armory/blender/arm/material/mat_batch.py
+@@ -43,6 +43,8 @@ def get_signature(mat, object: bpy.types.Object):
+             sign += '1'
+         else:
+             sign += '0'
++        from arm.material.node_meta import extension_cull_signature
++        sign += extension_cull_signature(mat)  # Extension culling (Fuzion)
+         sign += str(mat.arm_material_id)
+         sign += '1' if mat.arm_depth_read else '0'
+         sign += '1' if mat.arm_overlay else '0'
+diff --git a/armory/blender/arm/material/node_meta.py b/armory/blender/arm/material/node_meta.py
+index a58facd..50f0646 100644
+--- a/armory/blender/arm/material/node_meta.py
++++ b/armory/blender/arm/material/node_meta.py
+@@ -249,6 +249,10 @@ def is_extension_node(node: bpy.types.Node) -> bool:
+ #                       indirect) itself
+ #   'max_lights'        () -> bool: honour the render path's Max Lights in
+ #                       clustered mode without the shadow-map atlas
++#   'cull_modes'        (material) -> dict or None: in place of Two-Sided and
++#                       Cull Mode, 'camera': 'none' (every context draws both
++#                       sides, as Two-Sided) or 'clockwise' (back faces culled,
++#                       except in the shadow map when 'shadowmap' is 'none')
+ EXTENSION_HOOKS: dict[str, Callable] = {}
+ 
+ 
+@@ -261,6 +265,25 @@ def call_extension_hook(name: str, *args, default: Any = None) -> Any:
+     return default if func is None else func(*args)
+ 
+ 
++def extension_cull_modes(material) -> Optional[dict]:
++    """{'camera': mode, 'shadowmap': mode} when an installed extension
++    decides how the material is culled ('cull_modes' hook), else None:
++    Armory's own Two-Sided and Cull Mode settings apply. With the render
++    path's culling off, Armory draws every material two-sided as before."""
++    import arm.utils
++    if material is None or not arm.utils.get_rp().arm_culling:
++        return None
++    modes = call_extension_hook('cull_modes', material)
++    return dict(modes) if modes else None
++
++
++def extension_cull_signature(material) -> str:
++    """Appended to a material's shader signature, so a change of the
++    extension's cull modes rebuilds the material ('' without them)."""
++    modes = extension_cull_modes(material)
++    return '' if modes is None else '|cull:' + ','.join(f'{k}={v}' for k, v in sorted(modes.items()))
++
++
+ def _load_extensions() -> None:
+     """Lets the Fuzion extension package (armory/blender/fuzion_armory),
+     if installed, register its material nodes and exporter hooks. Runs again

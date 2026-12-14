@@ -30,6 +30,10 @@ Phases:
                        capture and one runtime report per state
     perf_lights_N      frame times with VSync off (N = 1, 4, 16 point lights plus
                        a shadowed sun; Deferred, 1920x1080), stock materials
+    perf_cull_<M>      frame times with VSync off for D15 (lit-node bowls and
+                       balls, shadowed sun and point light; Deferred, 1920x1080):
+                       M = off, on (Goo's Backface Culling), stockshadow ('on'
+                       with the shadow maps culled as stock does, measured only)
     identity_<L>_<R>   export-only scenes for the stock-vs-Fuzion byte-identity
                        corpus: lights L = sun, point, spot, points, atlas
                        (shadow-map atlas on), renderer R = forward, deferred
@@ -45,7 +49,9 @@ armory.py into <out>/scripts/addons, never into the user's Blender config.
 """
 
 import argparse
+import colorsys
 import json
+import math
 import os
 import re
 import shutil
@@ -62,16 +68,22 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many')
 PERF_LIGHT_COUNTS = (1, 4, 16)
+PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cull_scene)
 S2R_PHASE_LIGHTS = ('sun', 'point', 'spot', 'lights')
 # Shadowed and skinned Shader to RGB variants, one renderer each
 S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2r_shadowspot_forward',
                     'lit_s2r_shadowpoint_deferred', 'lit_s2r_rig_forward',
                     # Diffuse/Emission mixes (exact) and a Principled BSDF (approximate, D10)
-                    'lit_s2r_mix_forward', 'lit_s2r_mix_deferred', 'lit_s2r_principled_forward')
+                    'lit_s2r_mix_forward', 'lit_s2r_mix_deferred', 'lit_s2r_principled_forward',
+                    # 16 point lights at once (D8, D13: Max Lights without the atlas)
+                    'lit_s2r_many_forward', 'lit_s2r_many_deferred',
+                    # Backface Culling: open and closed meshes, lit-node and stock materials (D15)
+                    'lit_s2r_cull_forward', 'lit_s2r_cull_deferred')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
+          + [f'perf_cull_{m}' for m in PERF_CULL_MODES]
           + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')]
           + [f'lit_s2r_{lights}_{r}' for lights in S2R_PHASE_LIGHTS for r in ('forward', 'deferred')]
           + list(S2R_EXTRA_PHASES))
@@ -1003,11 +1015,104 @@ def build_perf_scene(n_lights):
                             'shadowmap_atlas': getattr(rpdat, 'rp_shadowmap_atlas', None)}
 
 
+def build_perf_cull_scene(mode):
+    """Frame-time scene for D15 (Goo's Backface Culling on lit-node
+    materials): 18 open bowls and 18 closed balls (128 x 64 segments, about
+    440k triangles) in a grid on a lit-node ground, seen at an angle so the
+    camera looks into the bowls, under a shadowed sun (4 cascades) and one
+    shadowed point light (cube map); Deferred (lit-node materials in the
+    fz_forward pass), 1920x1080, VSync off. Every material is lit-node
+    (Diffuse -> Shader to RGB -> Emission), so the stock SDK only exports it.
+
+      off          Backface Culling off: camera and shadow maps draw both sides
+      on           Backface Culling on: the camera culls back faces, the shadow
+                   maps still draw both sides (Goo, D15)
+      stockshadow  as 'on', but the shadow maps cull back faces as stock Armory
+                   does (the D15 shadow mapping switched off for this
+                   measurement only, in this script): 'on' minus this is what
+                   two-sided shadows cost"""
+    import math
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'PerfCull'
+    cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+    cam.location = (0.0, -15.0, 11.0)
+    cam.rotation_euler = (0.95, 0.0, 0.0)
+    scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.render.resolution_percentage = 100
+    sun = link(bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')), scene)
+    sun.rotation_euler = (0.6, 0.2, 0.5)
+    sun.data.energy = 2.0
+    lamp = link(bpy.data.objects.new('Point', bpy.data.lights.new('Point', 'POINT')), scene)
+    lamp.location = (0.5, -0.5, 4.0)
+    lamp.data.energy = 600.0
+    for o in (sun, lamp):
+        o.data.use_shadow = True
+    culling = mode != 'off'
+    ground = plane('Ground', scene, 30)
+    ground.data.materials.append(shader_to_rgb_material('S2R_PerfGround_Mat', (0.5, 0.5, 0.5)))
+    mats = {}
+    for shape, albedo in (('bowl', (0.8, 0.6, 0.4)), ('ball', (0.6, 0.7, 0.8))):
+        mats[shape] = shader_to_rgb_material(f'S2R_Perf{shape.capitalize()}_Mat', albedo)
+        mats[shape].use_backface_culling = culling
+    for i in range(36):
+        x, y = (i % 6) * 2.2 - 5.5, (i // 6) * 2.2 - 5.5
+        shape = 'bowl' if (i + i // 6) % 2 == 0 else 'ball'
+        make = uv_bowl if shape == 'bowl' else uv_sphere
+        o = make(f'Perf_{shape}_{i:02d}', scene, 0.9, 128, 64, (x, y, 1.0))
+        o.data.materials.append(mats[shape])
+    add_probe_trait(cam)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = True
+    wrd.arm_vsync = False
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = 'Deferred'
+    rpdat.rp_shadows = True
+    rpdat.rp_shadowmap_cascades = '4'
+    rpdat.rp_shadowmap_atlas = False
+    apply_probe_option(rpdat)
+    hook = None
+    if mode == 'stockshadow':
+        hook = override_cull_hook_for_measurement()
+    triangles = sum(sum(len(p.vertices) - 2 for p in o.data.polygons)
+                    for o in scene.objects if o.type == 'MESH')
+    REPORT['perf_scene'] = {'kind': 'cull', 'mode': mode, 'backface_culling': culling,
+                            'shadow_maps_two_sided': mode != 'stockshadow', 'hook_override': hook,
+                            'bowls': 18, 'balls': 18, 'triangles': triangles, 'segments': [128, 64],
+                            'sun_shadows': True, 'cascades': rpdat.rp_shadowmap_cascades,
+                            'point_lights': 1, 'point_light_shadows': True,
+                            'renderer': 'Deferred', 'resolution': [1920, 1080], 'vsync': False}
+
+
+def override_cull_hook_for_measurement():
+    """perf_cull_stockshadow only: wraps the Fuzion 'cull_modes' hook so a
+    lit-node material with Backface Culling on has its shadow maps culled as
+    stock Armory culls them ('clockwise'). Changes this Blender session's
+    registry, never the SDK or the extension's files."""
+    import arm.material.node_meta as node_meta
+    original = (getattr(node_meta, 'EXTENSION_HOOKS', None) or {}).get('cull_modes')
+    if original is None:
+        return 'no cull_modes hook registered (stock SDK): nothing to override'
+
+    def stock_shadow(material):
+        modes = original(material)
+        if modes and modes.get('camera') == 'clockwise':
+            return dict(modes, shadowmap='clockwise')
+        return modes
+    node_meta.register_extension_hook('cull_modes', stock_shadow)
+    return "cull_modes wrapped: shadowmap 'clockwise' where the camera culls"
+
+
 def build_identity_scene(lights, renderer):
     """A Goo-free scene for the byte-identity corpus, one Armory light mode each:
     sun only; one point light (_SinglePoint); one spot light (_SinglePoint, spot);
     three point lights (_Clusters); sun, points and spot with the shadow-map
-    atlas on (_Clusters, atlas)."""
+    atlas on (_Clusters, atlas); 16 point lights without the atlas (_Clusters,
+    more than Armory's 4: Goo-free projects keep that limit, D13)."""
     clear_startup_objects()
     scene = bpy.context.scene
     scene.name = 'Identity'
@@ -1039,6 +1144,10 @@ def build_identity_scene(lights, renderer):
     if lights in ('points', 'atlas'):
         for i, loc in enumerate(((2, -2, 3), (-3, 1, 2), (1, 3, 2.5))):
             add(f'Point_{i}', 'POINT', loc=loc, energy=400)
+    if lights == 'many':
+        for i in range(16):
+            a = 2.0 * math.pi * i / 16
+            add(f'Point_{i:02d}', 'POINT', loc=(4.0 * math.cos(a), 4.0 * math.sin(a), 2.0), energy=200)
 
     import arm.utils
     arm.utils.check_default_props()
@@ -1083,18 +1192,91 @@ S2R_LIGHTS = {
              'location': (-0.3, -0.9, 1.8), 'rotation': (0.45, 0.0, -0.3),
              'spot_size': 0.9, 'spot_blend': 0.35},
 }
+# 16 point lights in a ring around the sphere, one hue each (D8: up to 16
+# lights at once; D13: Max Lights without the shadow-map atlas). Each one
+# lights a patch of the plane and the sphere that the others do not cover,
+# so a missing light shows (run_tests checks this on the reference).
+S2R_RING = tuple(f'Ring{i:02d}' for i in range(16))
+for _i, _name in enumerate(S2R_RING):
+    _a = 2.0 * math.pi * _i / len(S2R_RING)
+    S2R_LIGHTS[_name] = {'kind': 'POINT', 'color': colorsys.hsv_to_rgb(_i / len(S2R_RING), 0.7, 1.0), 'energy': 6.0,
+                         'radius': 0.05, 'location': (0.85 * math.cos(_a), 0.85 * math.sin(_a), 0.3)}
+S2R_LIGHTS['CullPoint'] = {'kind': 'POINT', 'color': (1.0, 0.9, 0.8), 'energy': 50.0, 'radius': 0.05,
+                           'location': (0.0, 0.25, 1.9)}
+# Backface Culling scene (Phase 3 M2, D15): open bowls (the lower half of a
+# sphere, open at the top, seen from inside) and closed balls, each with
+# Backface Culling off and on, and a ball with a stock Armory material, on
+# the lit-node plane, under a shadowed sun and point light. With Backface
+# Culling off the camera sees inside a bowl; with it on, through it. Shadows
+# are cast by both sides either way (Goo's shadow pass never culls), so an
+# open bowl shadows the plane under it. A closed ball looks the same with
+# either setting. The stock ball shadows the lit-node plane; its own pixels
+# are left out of the comparisons (Armory's shading, unchanged by Fuzion).
+# Every object floats 0.15 above the plane: an object touching the plane at one
+# point lets light through around the contact in both engines (the shadow bias
+# is larger than the gap there), a region too sensitive to compare.
+S2R_CULL_ORTHO_SCALE = 4.0
+S2R_CULL_OBJECTS = (
+    {'name': 'Cull_BowlOff', 'shape': 'bowl', 'center': (-0.95, 0.75, 0.7), 'radius': 0.55,
+     'material': 'S2R_BowlOff_Mat', 'albedo': (0.8, 0.6, 0.4), 'backface_culling': False},
+    {'name': 'Cull_BowlOn', 'shape': 'bowl', 'center': (0.95, 0.75, 0.7), 'radius': 0.55,
+     'material': 'S2R_BowlOn_Mat', 'albedo': (0.4, 0.6, 0.8), 'backface_culling': True},
+    {'name': 'Cull_BallOff', 'shape': 'sphere', 'center': (-0.95, -0.85, 0.6), 'radius': 0.45,
+     'material': 'S2R_BallOff_Mat', 'albedo': (0.7, 0.7, 0.5), 'backface_culling': False},
+    {'name': 'Cull_BallOn', 'shape': 'sphere', 'center': (0.95, -0.85, 0.6), 'radius': 0.45,
+     'material': 'S2R_BallOn_Mat', 'albedo': (0.7, 0.7, 0.5), 'backface_culling': True},
+    {'name': 'Cull_Stock', 'shape': 'sphere', 'center': (0.0, -0.1, 0.5), 'radius': 0.35,
+     'material': 'Cull_Stock_Mat', 'albedo': (0.6, 0.3, 0.3), 'backface_culling': True, 'stock': True},
+)
 S2R_SET_LIGHTS = {'sun': ('Sun',), 'point': ('Point',), 'spot': ('Spot',),
                   'lights': ('Sun', 'Point', 'Point2', 'Spot'),
                   'shadows': ('Sun', 'Point', 'Point2', 'Spot'), 'atlas': ('Sun', 'Point', 'Point2', 'Spot'),
                   'shadowspot': ('Sun', 'Spot'), 'shadowpoint': ('Point',), 'rig': ('Sun', 'Point'),
-                  'mix': ('Sun', 'Point', 'Point2', 'Spot'), 'principled': ('Sun', 'Point')}
+                  'mix': ('Sun', 'Point', 'Point2', 'Spot'), 'principled': ('Sun', 'Point'),
+                  'many': S2R_RING, 'cull': ('Sun', 'CullPoint')}
 # Shadowed sets (Armory's shadow maps and filtering; "close" to Goo, not exact,
 # plan section 7): which light mode and shadow-map layout each one covers.
+# Equal shadow conditions for the shadowed sets (docs/phase3/
+# REFERENCE_RENDER_SETTINGS.md). Both engines fit an orthographic camera's sun
+# shadow to a depth range, which by default spans hundreds of units and gives
+# coarse shadow texels (M1's Goo renders, with the default clip end 1000, had
+# texels of about 0.54 m):
+#   Goo splits -clip_end..+clip_end of the camera into its cascades
+#   (eevee_shadows_cascade.cc, linear splits for an orthographic camera); with
+#   clip_end 7.0 and four cascades the scene (sphere tops 4.25, ground 5.0
+#   from the camera) falls in the last cascade, -3.15..-7.0, with texels of
+#   about 4.7 mm at 1024 (about one image pixel);
+#   Goo also fades the last cascade out towards its far end (cascade_fade,
+#   0.1 by default; lights_lib.glsl sample_cascade_shadow): the fade starts at
+#   0.1 * (the previous split) + 0.9 * (-clip_end), which is -6.65 for four
+#   cascades and -5.6 for one (where the previous split is +clip_end). With
+#   clip_end 5.6 one cascade's fade would start at -4.48 and leave Goo's sun
+#   shadow on the ground (at -5.0) only about 55 % dark; Armory has no such
+#   fade (std/shadows.glsl blends between cascades only), so the scenes keep
+#   every shadow receiver in front of the fade start;
+#   one cascade spans the whole -7..+7 range (bounding radius about 7.1), so
+#   the single-cascade set uses 4096 texels per cascade (about 3.5 mm) in both
+#   engines (Goo's cascade size is pinned from Armory's rp_shadowmap_cascade;
+#   Armory gives its spot maps the same size);
+#   Armory fits its cascades to the camera's ortho box over the sun's own clip
+#   range (LightObject.setCascade), set to 3.0-5.5 around the scene; the
+#   camera's clip range does not enter them.
+# The camera's clip range is chosen with stock defect C18 in mind: Armory's
+# exporter writes an orthographic camera's near and far planes as
+# -(end - start) and +(end - start), so 0.1-7.0 becomes -6.9..+6.9, which still
+# holds the scene (a 3.0-5.5 range would become -2.5..+2.5 and draw nothing).
+# The spot's shadow field of view covers its cone (Armory's default, 0.84 rad,
+# is narrower than this spot's 0.9 rad cone; Goo's cube map covers any cone).
+S2R_SHADOW_CAMERA_CLIP = (0.1, 7.0)
+S2R_SHADOW_CLIP = (3.0, 5.5)
+S2R_SPOT_SHADOW_FOV_MARGIN = 1.1
 S2R_SHADOW_SETS = {
     'shadows': {'cascades': '4', 'atlas': False},      # CSM sun + clustered point/spot cube and spot maps
     'atlas': {'cascades': '4', 'atlas': True},         # the same through the shadow-map atlas
-    'shadowspot': {'cascades': '1', 'atlas': False},   # single-cascade sun + one spot (_SinglePoint, _Spot)
+    'shadowspot': {'cascades': '1', 'atlas': False,    # single-cascade sun + one spot (_SinglePoint, _Spot)
+                   'cascade_size': '4096'},
     'shadowpoint': {'cascades': '4', 'atlas': False},  # one point light, cube map (_SinglePoint)
+    'cull': {'cascades': '4', 'atlas': False},         # CSM sun + one point cube map (_SinglePoint), D15
 }
 # Probe states: each moves or changes the lights of the set (plan 6.1: static
 # and with the light moved to three positions).
@@ -1118,6 +1300,13 @@ S2R_STATES['shadows'] = S2R_STATES['atlas'] = S2R_STATES['lights']
 S2R_STATES['shadowspot'] = S2R_STATES['spot']
 S2R_STATES['shadowpoint'] = S2R_STATES['point']
 S2R_STATES['mix'] = S2R_STATES['lights']
+S2R_STATES['cull'] = [{'name': 'sun_turned', 'objects': {'Sun': {'rot': (0.7, 0.15, -2.2)}}},
+                      {'name': 'point_moved', 'objects': {'CullPoint': {'loc': (-0.3, -0.4, 1.5)}}}]
+# The first and the last ring lights change: light data past Armory's old
+# limit of 4 reaches the shaders when it changes at run time
+S2R_STATES['many'] = [{'name': 'ring_moved', 'objects': {'Ring00': {'loc': (0.2, -0.3, 0.9)}}},
+                      {'name': 'ring_recoloured', 'lights': {'Ring15': {'color': [1.0, 1.0, 1.0],
+                                                                       'strength_scale': 3.0}}}]
 S2R_STATES['principled'] = [
     {'name': 'point_moved_a', 'objects': {'Point': {'loc': (-0.6, 0.4, 1.0)}}},
     {'name': 'point_moved_c', 'objects': {'Point': {'loc': (0.9, 0.0, 2.2)}}},
@@ -1161,6 +1350,38 @@ def uv_sphere(name, scene, radius, segments, rings, loc=(0.0, 0.0, 0.0)):
         return 1 + (i - 1) * segments + j % segments
     faces = [(0, ring(1, j), ring(1, j + 1)) for j in range(segments)]
     for i in range(1, rings - 1):
+        faces += [(ring(i, j), ring(i + 1, j), ring(i + 1, j + 1), ring(i, j + 1)) for j in range(segments)]
+    faces += [(ring(rings - 1, j + 1), ring(rings - 1, j), bottom) for j in range(segments)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    for p in me.polygons:
+        p.use_smooth = True
+    me.validate()
+    me.update()
+    o = link(bpy.data.objects.new(name, me), scene)
+    o.location = loc
+    return o
+
+
+def uv_bowl(name, scene, radius, segments, rings, loc=(0.0, 0.0, 0.0)):
+    """The lower half of uv_sphere (rings even), open at the top: an open
+    mesh, normals outward, so its inside is made of back faces."""
+    import math
+    half = rings // 2
+    verts = []
+    for i in range(half, rings):
+        theta = math.pi * i / rings
+        z, r = radius * math.cos(theta), radius * math.sin(theta)
+        for j in range(segments):
+            phi = 2.0 * math.pi * j / segments
+            verts.append((r * math.cos(phi), r * math.sin(phi), z))
+    verts.append((0.0, 0.0, -radius))
+    bottom = len(verts) - 1
+
+    def ring(i, j):  # vertex j of ring i (half .. rings - 1)
+        return (i - half) * segments + j % segments
+    faces = []
+    for i in range(half, rings - 1):
         faces += [(ring(i, j), ring(i + 1, j), ring(i + 1, j + 1), ring(i, j + 1)) for j in range(segments)]
     faces += [(ring(rings - 1, j + 1), ring(rings - 1, j), bottom) for j in range(segments)]
     me = bpy.data.meshes.new(name)
@@ -1257,7 +1478,13 @@ def light_record(o):
            'position': list(m.translation),
            'forward': list(-(m.to_3x3().col[2]).normalized()),
            'right': list(m.to_3x3().col[0].normalized()), 'up': list(m.to_3x3().col[1].normalized()),
-           'scale': list(o.scale)}
+           'scale': list(o.scale),
+           # Shadow settings Goo's legacy EEVEE uses (shadow_buffer_bias exists
+           # in Goo, not in stock Blender 4.2+: its DNA default is 1.0)
+           'shadow': bool(d.use_shadow),
+           'shadow_bias': float(getattr(d, 'shadow_buffer_bias', 1.0)),
+           'shadow_bias_property': hasattr(d, 'shadow_buffer_bias'),
+           'clip_start': float(getattr(d, 'shadow_buffer_clip_start', 0.05))}
     if d.type == 'SUN':
         rec['sun_angle'] = d.angle
         rec['direction'] = rec['forward']
@@ -1296,7 +1523,9 @@ def build_s2r_scene(lights, renderer):
     Without shadows (sun, point, spot, lights) the scene is the exact case of
     plan section 7 and has an analytic reference. The shadowed sets
     (S2R_SHADOW_SETS) cover Armory's shadow-map code paths in lit-node
-    materials; Goo's shadows are expected to be close, not exact. The rig set
+    materials; their analytic reference has Goo's hard shadows (with Goo's
+    bias), so it is exact away from shadow edges, where Armory's PCF and
+    EEVEE's filter differ (plan 6.4 band, run_tests.S2R_BAND_*). The rig set
     replaces the sphere with the skinned AV rig (build_rig) seen through a
     perspective camera, with its action held at a frame."""
     clear_startup_objects()
@@ -1314,13 +1543,30 @@ def build_s2r_scene(lights, renderer):
             setattr(scene.view_settings, attr, value)
     else:
         cam = parity_camera(scene)
+        if lights == 'cull':
+            cam.data.ortho_scale = S2R_CULL_ORTHO_SCALE
     uniform_world(scene, S2R_WORLD)
-    ground = plane('S2R_Plane', scene, 4.0 if lights != 'rig' else 12.0)
+    ground = plane('S2R_Plane', scene, {'rig': 12.0, 'cull': 6.0}.get(lights, 4.0))
     shaders = S2R_SHADERS.get(lights, {})
     ground.data.materials.append(shader_to_rgb_material('S2R_Plane_Mat', S2R_ALBEDO['S2R_Plane_Mat'],
                                                         shaders.get('S2R_Plane_Mat')))
-    rig_info = None
-    if lights == 'rig':
+    rig_info = cull_objects = None
+    albedo = dict(S2R_ALBEDO)
+    if lights == 'cull':
+        del albedo['S2R_Sphere_Mat']
+        cull_objects = []
+        for spec in S2R_CULL_OBJECTS:
+            make = uv_bowl if spec['shape'] == 'bowl' else uv_sphere
+            o = make(spec['name'], scene, spec['radius'], 128, 64, spec['center'])
+            if spec.get('stock'):
+                mat = principled_material(spec['material'], (*spec['albedo'], 1.0))
+            else:
+                mat = shader_to_rgb_material(spec['material'], spec['albedo'])
+                albedo[spec['material']] = spec['albedo']
+            mat.use_backface_culling = spec['backface_culling']
+            o.data.materials.append(mat)
+            cull_objects.append({k: (list(v) if isinstance(v, tuple) else v) for k, v in spec.items()})
+    elif lights == 'rig':
         rig, body = build_rig(scene)
         rig.location = (-0.9, 0.4, 0.0)
         body.data.materials.clear()
@@ -1330,8 +1576,9 @@ def build_s2r_scene(lights, renderer):
         # Blender blends linearly and the joints deform differently.
         body.modifiers['Armature'].use_deform_preserve_volume = True
         # The column is open at the top, so the camera sees inside it. Goo
-        # draws back faces (Backface Culling off, Blender's default); Armory's
-        # matching option is the material's Two-Sided (default off: culled).
+        # draws back faces (Backface Culling off, Blender's default); Fuzion
+        # maps that to Armory's culling (D15); Two-Sided, Armory's own option,
+        # stays on as in M1 (the export without the mapping is the same).
         mat = body.data.materials[0]
         mat.use_backface_culling = False
         mat.arm_two_sided = True
@@ -1363,7 +1610,16 @@ def build_s2r_scene(lights, renderer):
         if spec['kind'] == 'SPOT':
             o.data.spot_size = spec['spot_size']
             o.data.spot_blend = spec['spot_blend']
+        if shadowed and spec['kind'] == 'SUN':
+            o.data.arm_clip_start, o.data.arm_clip_end = S2R_SHADOW_CLIP
+        if shadowed and spec['kind'] == 'SPOT':
+            o.data.arm_fov = spec['spot_size'] * S2R_SPOT_SHADOW_FOV_MARGIN
         objs.append(o)
+    shadow_conditions = None
+    if shadowed:
+        cam.data.clip_start, cam.data.clip_end = S2R_SHADOW_CAMERA_CLIP
+        shadow_conditions = {'camera_clip': list(S2R_SHADOW_CAMERA_CLIP), 'sun_arm_clip': list(S2R_SHADOW_CLIP),
+                             'spot_arm_fov': {o.name: o.data.arm_fov for o in objs if o.data.type == 'SPOT'}}
     add_probe_trait(cam)
 
     import arm.utils
@@ -1377,6 +1633,7 @@ def build_s2r_scene(lights, renderer):
         rpdat.rp_shadows = True
         rpdat.rp_shadowmap_cascades = S2R_SHADOW_SETS[lights]['cascades']
         rpdat.rp_shadowmap_atlas = S2R_SHADOW_SETS[lights]['atlas']
+        rpdat.rp_shadowmap_cascade = S2R_SHADOW_SETS[lights].get('cascade_size', '1024')
         shadow_settings = {'cascades': rpdat.rp_shadowmap_cascades, 'atlas': rpdat.rp_shadowmap_atlas,
                            'cube': rpdat.rp_shadowmap_cube, 'cascade': rpdat.rp_shadowmap_cascade}
     apply_probe_option(rpdat)
@@ -1422,15 +1679,18 @@ def build_s2r_scene(lights, renderer):
     threshold = getattr(scene.eevee, 'light_threshold', 0.01)
     REPORT['s2r'] = {'lights': lights, 'renderer': renderer.capitalize(), 'binary_scene_data': wrd.arm_minimize,
                      'tonemap': tonemap, 'world': list(S2R_WORLD), 'sphere': dict(S2R_SPHERE),
-                     'albedo': {k: list(v) for k, v in S2R_ALBEDO.items()}, 'light_threshold': threshold,
-                     'camera': {'ortho_scale': 2.0 if lights != 'rig' else None, 'location': list(cam.location),
+                     'albedo': {k: list(v) for k, v in albedo.items()}, 'light_threshold': threshold,
+                     'objects': cull_objects,
+                     'camera': {'ortho_scale': cam.data.ortho_scale if lights != 'rig' else None,
+                                'location': list(cam.location),
                                 'resolution': [scene.render.resolution_x, scene.render.resolution_y]},
-                     'shadows': shadow_settings, 'rig': rig_info,
-                     'closures': {k: s2r_material_record(v, shaders.get(k)) for k, v in S2R_ALBEDO.items()},
-                     # Exact case of plan section 7: no shadows, known geometry, no specular
-                     'analytic': not shadowed and lights != 'rig'
-                                 and all(s2r_material_record(v, shaders.get(k))['exact'] for k, v in S2R_ALBEDO.items()),
-                     'states': per_state, 'materials': sorted(S2R_ALBEDO)}
+                     'shadows': shadow_settings, 'shadow_conditions': shadow_conditions, 'rig': rig_info,
+                     'closures': {k: s2r_material_record(v, shaders.get(k)) for k, v in albedo.items()},
+                     # Known geometry and no specular (plan section 7); shadowed sets with
+                     # Goo's hard shadows (references.goo_shadow_visibility, M2)
+                     'analytic': lights != 'rig'
+                                 and all(s2r_material_record(v, shaders.get(k))['exact'] for k, v in albedo.items()),
+                     'states': per_state, 'materials': sorted(albedo)}
 
 
 S2R_VIEW_LINE = 'vec3 vVec = fzProj[3][3] == 0.0 ? normalize(eye - wposition) : -fzEyeLook;'
@@ -1503,6 +1763,76 @@ def inspect_s2r(build_dir):
          f'lights without Fuzion fields: {missing or "none"}; world ambient exported: {world_ok}; lights {lights}')
 
 
+D15_STEP = "lit-node materials culled as Goo's Backface Culling says (D15)"
+
+
+def expected_cull(mat, stock_shadow=False):
+    """What the export must hold for a material (D15, SDK patch 0013 with
+    hooks.cull_modes): a lit-node material follows Goo's Backface Culling
+    (off: override_context cull none, every context both sides; on: camera
+    contexts cull back faces, the shadow map draws both sides, or culls them
+    in perf_cull_stockshadow); any other material keeps stock Armory's
+    culling (Two-Sided: override none; else contexts 'clockwise')."""
+    lit = any(n.type == 'SHADERTORGB' for n in (mat.node_tree.nodes if mat.use_nodes and mat.node_tree else []))
+    if lit:
+        if not mat.use_backface_culling:
+            return {'lit': True, 'override': 'none', 'camera': 'clockwise', 'shadowmap': 'none'}
+        return {'lit': True, 'override': None, 'camera': 'clockwise',
+                'shadowmap': 'clockwise' if stock_shadow else 'none'}
+    return {'lit': False, 'override': 'none' if mat.arm_two_sided else None, 'camera': 'clockwise',
+            'shadowmap': 'clockwise'}
+
+
+def inspect_cull(build_dir, scene_name, stock_shadow=False):
+    """Every mesh material's exported cull modes against expected_cull:
+    the scene's material_datas (override_context) and each shader context's
+    own cull_mode. 'camera' covers every context but the shadow map."""
+    want = {}
+    for o in bpy.data.objects:
+        if o.type == 'MESH':
+            for m in o.data.materials:
+                if m is not None:
+                    want[m.name] = expected_cull(m, stock_shadow)
+    scene_file = next((p for p in (os.path.join(build_dir, 'compiled', 'Assets', scene_name + e)
+                                   for e in ('.json', '.arm')) if os.path.isfile(p)), None)
+    if scene_file is None:
+        step(D15_STEP, False, f'no {scene_name} scene file')
+        return
+    mats = {m['name']: m for m in load_scene_data(scene_file).get('material_datas') or []}
+    got, bad = {}, {}
+    for name, exp in sorted(want.items()):
+        rec = {'override': ((mats.get(name) or {}).get('override_context') or {}).get('cull_mode')}
+        base = os.path.join(build_dir, 'compiled', 'Shaders', f'{name}_data')
+        path = next((base + e for e in ('.json', '.arm') if os.path.isfile(base + e)), None)
+        contexts = (load_scene_data(path).get('shader_datas') or [{}])[0].get('contexts') or [] if path else []
+        rec['contexts'] = {c['name']: c.get('cull_mode') for c in contexts}
+        if exp['lit'] and exp['override'] == 'none':
+            # drawn from both sides: n must face the viewer before the node graph
+            # (fz_shade) reads it (lighting.write_forward_lighting)
+            frags = [os.path.join(build_dir, 'compiled', 'Shaders', c['fragment_shader'] + '.glsl')
+                     for c in contexts if c['name'] != 'shadowmap']
+            flips = []
+            for fpath in frags:
+                text = open(fpath, encoding='utf-8', errors='replace').read() if os.path.isfile(fpath) else ''
+                flip, call = text.find('if (!gl_FrontFacing) n = -n;'), text.find('= fz_shade(')
+                flips.append(0 <= flip < call)
+            rec['back_face_normal_before_node_graph'] = bool(flips) and all(flips)
+            exp = dict(exp, back_face_normal_before_node_graph=True)
+        cam = sorted({v for k, v in rec['contexts'].items() if k != 'shadowmap'})
+        rec['camera'] = cam[0] if len(cam) == 1 else cam
+        rec['shadowmap'] = rec['contexts'].get('shadowmap')
+        got[name] = dict(rec, expected=exp)
+        diff = [k for k in ('override', 'camera', 'shadowmap', 'back_face_normal_before_node_graph')
+                if rec.get(k) != exp.get(k)]
+        if diff or name not in mats or path is None:
+            bad[name] = {k: (rec[k], exp[k]) for k in diff} or 'material or shader data not exported'
+    REPORT['cull_modes'] = got
+    step(D15_STEP, bool(want) and not bad,
+         '; '.join(f"{n}: {'lit-node' if g['expected']['lit'] else 'stock'}, override {g['override']}, "
+                   f"camera {g['camera']}, shadow map {g['shadowmap']}" for n, g in got.items())
+         if not bad else f'(got, expected): {bad}')
+
+
 def inspect_twirl(build_dir):
     shaders = os.path.join(build_dir, 'compiled', 'Shaders')
     found = {}
@@ -1553,6 +1883,11 @@ def record_armory_render_settings():
             values[key] = getattr(rpdat, prop)
     bpy.context.scene['fuzion_armory'] = json.dumps(values, sort_keys=True)
     REPORT['armory_render_settings'] = values
+    # Max Lights and lights per cluster (D13: they apply without the atlas in
+    # lit-node projects; run_tests checks compiled.inc against them)
+    REPORT['armory_max_lights'] = {'max_lights': int(rpdat.rp_max_lights),
+                                   'max_lights_cluster': int(rpdat.rp_max_lights_cluster),
+                                   'shadowmap_atlas': bool(rpdat.rp_shadowmap_atlas)}
 
 
 def apply_probe_option(rpdat):
@@ -1858,7 +2193,7 @@ def probe_args(probe_json, capture):
     args = ['--fuzion-capture=' + capture]
     if phase_has_states():
         args.append('--fuzion-states=' + STATES_FILE)
-    if ARGS.phase.startswith('perf_lights_'):
+    if ARGS.phase.startswith('perf_'):
         args += [f'--fuzion-perf-seconds={PERF_SECONDS:g}', f'--fuzion-warmup-seconds={PERF_WARMUP_SECONDS:g}']
     return args
 
@@ -1868,7 +2203,7 @@ def done_file(probe_json, capture):
         return probe_json
     if phase_has_states():
         return capture + '.states.json'
-    if ARGS.phase.startswith('perf_lights_'):
+    if ARGS.phase.startswith('perf_'):
         return capture + '.perf.json'
     return capture
 
@@ -2103,7 +2438,7 @@ def run_krom():
     # OUT is emptied at the start of each phase, so cwd starts empty.
     cmd = [krom_path, path, path + '-resources'] + probe_args(probe_json, capture)
     log_path = os.path.join(OUT, 'krom.log')
-    if ARGS.phase.startswith('perf_lights_'):
+    if ARGS.phase.startswith('perf_'):
         # Sample the GPU inside the probe's frame-time window, not during loading or warm-up.
         def window_open():
             return (krom_runner.read_json(progress_json) or {}).get('last_event') == 'timing started'
@@ -2151,7 +2486,7 @@ def run_krom():
          capture_detail(run))
     if phase_has_states():
         evaluate_states('runtime: ', run, capture, images=True)
-    if ARGS.phase.startswith('perf_lights_'):
+    if ARGS.phase.startswith('perf_'):
         evaluate_perf('runtime: ', run)
     # The probe ends every run itself (Krom.requestShutdown): from Level2 in
     # gameplay phases, after --fuzion-seconds in capture-only phases. Any other
@@ -2354,7 +2689,7 @@ def run_headless():
         evaluate_states('headless: ', run, capture, images=False)
     if (REPORT.get('s2r') or {}).get('states') and (REPORT.get('s2r') or {}).get('shaders'):
         evaluate_light_uniforms('headless: ', hk)
-    if ARGS.phase.startswith('perf_lights_'):
+    if ARGS.phase.startswith('perf_'):
         evaluate_perf('headless: ', run)
     return started
 
@@ -2376,6 +2711,8 @@ def main():
             build_states_scene()
         elif ARGS.phase.startswith('perf_lights_'):
             build_perf_scene(int(ARGS.phase.rsplit('_', 1)[1]))
+        elif ARGS.phase.startswith('perf_cull_'):
+            build_perf_cull_scene(ARGS.phase[len('perf_cull_'):])
         elif ARGS.phase.startswith('identity_'):
             _, lights, renderer = ARGS.phase.split('_')
             build_identity_scene(lights, renderer)
@@ -2432,6 +2769,10 @@ def main():
                 inspect_twirl(build_dir)
             if is_s2r_phase():
                 inspect_s2r(build_dir)
+            if ARGS.phase.startswith('lit_s2r_cull_'):
+                inspect_cull(build_dir, 'LitS2R')
+            if ARGS.phase.startswith('perf_cull_'):
+                inspect_cull(build_dir, 'PerfCull', stock_shadow=ARGS.phase == 'perf_cull_stockshadow')
             if ARGS.phase.startswith('gameplay'):
                 REPORT['scene_arm'] = inspect_scene_arm(build_dir, 'AVTest')
                 check_transforms(REPORT['scene_arm'])

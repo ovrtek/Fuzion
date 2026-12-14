@@ -7,6 +7,12 @@
     forward_context   a lit-node material in a deferred project is drawn in
                       the 'fz_forward' pass (RenderPathDeferred, patch 0009)
     forward_lighting  lights a lit-node material with the Fuzion library
+    max_lights        projects with lit-node materials use the render path's
+                      Max Lights without the shadow-map atlas (SDK patch
+                      0012, D13)
+    cull_modes        lit-node materials are culled as Goo culls them: the
+                      camera passes by Backface Culling, shadow maps never
+                      (SDK patch 0013, D15)
 
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
 """
@@ -64,21 +70,35 @@ def forward_lighting(con_mesh, parse_opacity) -> bool:
     if not litnodes.is_lit_node(mat):
         return False
     lighting.write_forward_lighting(con_mesh, parse_opacity)
-    # Goo draws a face's back unless Backface Culling is on; Armory culls it
-    # unless Two-Sided is on. Report a lit-node material where they disagree
-    # (open meshes then look different), once per export.
+    # D15: Backface Culling decides (cull_modes); say so once per export where
+    # Armory's own Two-Sided setting says otherwise, since it is not used
     key = (mat.name, id(mat_state.mat_users))
-    if key not in _SIDES_REPORTED and bool(mat.use_backface_culling) == bool(mat.arm_two_sided):
+    if key not in _SIDES_REPORTED and bool(mat.use_backface_culling) == bool(mat.arm_two_sided) \
+            and arm.utils.get_rp().arm_culling:
         _SIDES_REPORTED.add(key)
-        goo = 'culls back faces (Backface Culling on)' if mat.use_backface_culling else \
-            'draws both sides (Backface Culling off)'
-        arm_ = 'draws both sides (Two-Sided on)' if mat.arm_two_sided else 'culls back faces (Two-Sided off)'
-        log.info(f'Fuzion: material "{mat.name}": Goo Engine {goo}, Armory {arm_}; set Armory\'s Two-Sided '
-                 f'{"off" if mat.use_backface_culling else "on"} for the same result on open meshes')
+        log.info(f'Fuzion: material "{mat.name}" is a lit-node material, so Goo Engine\'s Backface Culling '
+                 f'({"on: back faces culled" if mat.use_backface_culling else "off: both sides drawn"}) decides '
+                 f'how it is drawn, not Armory\'s Two-Sided ({"on" if mat.arm_two_sided else "off"}); '
+                 f'its shadows are cast by both sides, as in Goo')
     return True
+
+
+def cull_modes(material):
+    """Goo's culling for lit-node materials (D15): the camera sees back faces
+    unless Backface Culling is on (Armory's Two-Sided is not used), and
+    shadow maps are drawn from both sides whatever the setting (Goo's legacy
+    EEVEE shadow pass never culls). Other materials: None, Armory's own."""
+    if not litnodes.is_lit_node(material):
+        return None
+    return {'camera': 'clockwise' if material.use_backface_culling else 'none', 'shadowmap': 'none'}
+
+
+def max_lights() -> bool:
+    return litnodes.project_has_lit_nodes()
 
 
 def register(node_meta) -> None:
     for name, func in (('export_light', export_light), ('export_world', export_world),
-                       ('forward_context', forward_context), ('forward_lighting', forward_lighting)):
+                       ('forward_context', forward_context), ('forward_lighting', forward_lighting),
+                       ('max_lights', max_lights), ('cull_modes', cull_modes)):
         node_meta.register_extension_hook(name, func)

@@ -234,7 +234,7 @@ the same cap. Consequences:
 3. The shadowed scenes' side-by-side images from the retest, diagnosed
    before M2's shadow work.
 4. Then M2, after M1 passes on Windows: Shader Info (five outputs), Toon
-   BSDF, per-node light groups, D13 option (a) as SDK patch 0011, and the
+   BSDF, per-node light groups, D13 option (a) (built as SDK patch 0012), and the
    Backface Culling mapping with Goo's two-sided shadows (D15, approved
    with its shadow behaviour; tests in plan §9.2).
 

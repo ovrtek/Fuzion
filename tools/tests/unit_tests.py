@@ -71,10 +71,12 @@ def install_armory_stubs():
     assets.khafile_defs = []
     assets.add_khafile_def = assets.khafile_defs.append
     utils = types.ModuleType('arm.utils')
+    # make_mesh.draws_back_faces (SDK patch 0013); tests set or delete it
+    make_mesh = types.ModuleType('arm.material.make_mesh')
     arm.material, arm.log, arm.assets, arm.utils = material, log, assets, utils
-    material.cycles, material.mat_state = cycles, mat_state
+    material.cycles, material.mat_state, material.make_mesh = cycles, mat_state, make_mesh
     mods = {'arm': arm, 'arm.material': material, 'arm.material.cycles': cycles, 'arm.material.mat_state': mat_state,
-            'arm.log': log, 'arm.assets': assets, 'arm.utils': utils}
+            'arm.material.make_mesh': make_mesh, 'arm.log': log, 'arm.assets': assets, 'arm.utils': utils}
     if 'bpy' not in sys.modules or getattr(sys.modules['bpy'], '__fuzion_stub__', False):
         bpy = types.ModuleType('bpy')
         bpy.__fuzion_stub__ = True
@@ -120,7 +122,8 @@ class ExtensionPackage(unittest.TestCase):
         hooks = {}
         node_meta = types.SimpleNamespace(register_extension_hook=lambda name, f: hooks.__setitem__(name, f))
         self.pkg.register_hooks(node_meta)
-        self.assertEqual(sorted(hooks), ['export_light', 'export_world', 'forward_context', 'forward_lighting'])
+        self.assertEqual(sorted(hooks), ['cull_modes', 'export_light', 'export_world', 'forward_context',
+                                         'forward_lighting', 'max_lights'])
 
     def test_parse_twirl_emits_call_and_function(self):
         added = []
@@ -1498,6 +1501,50 @@ class SphereIntegralGLSL(unittest.TestCase):
             self.assertLess(float(np.abs(got - light_model.sphere_integral_goo(zz, ff, table)).max()), 1e-3)
 
 
+class CubeShadowScaleGLSL(unittest.TestCase):
+    """engine/fuzion_armory/glsl/fz_shadows.glsl executed on an OpenGL 4.5 GPU:
+    fz_cube_shadow_scale against Goo's cube-shadow distance (lights_lib.glsl,
+    sample_cube_shadow: max(near, max |cubevec| - bias) with cubevec in the
+    light's own axes), computed here with a rotation matrix rather than the
+    snippet's quaternion formula."""
+
+    Q = (0.3, -0.5, 0.2, 0.0)  # x, y, z; w filled in to make it a unit quaternion
+    DIST, BIAS, NEAR = 1.7, 0.3, 0.05
+
+    def test_glsl_matches_goo_model(self):
+        if np is None:
+            self.skipTest('numpy not installed')
+        import json
+        import subprocess
+        x, y, z, _ = self.Q
+        w = math.sqrt(1.0 - x * x - y * y - z * z)
+        python = os.environ.get('FUZION_GL_PYTHON') or sys.executable
+        out = os.path.join(tempfile.mkdtemp(prefix='fuzion-glsl-'), 'cube.npy')
+        n = 97
+        v = f'{self.DIST!r} * vec3(sin(b) * cos(a), sin(b) * sin(a), cos(b))'
+        call = f'fz_cube_shadow_scale({v}, vec4({x!r}, {y!r}, {z!r}, {w!r}), {self.BIAS!r}, {self.NEAR!r})'
+        r = subprocess.run([python, os.path.join(HERE, 'glsl_snippet_eval.py'), '--snippet', 'fz_shadows',
+                            '--call', call, '--a', '0', str(2 * math.pi), '--b', '0', str(math.pi),
+                            '--size', str(n), '--out', out], capture_output=True, text=True, timeout=300)
+        if r.returncode == 3:
+            self.skipTest(json.loads(r.stdout.strip().splitlines()[-1]).get('skipped', 'no GPU'))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        got = np.load(out)
+        k = np.arange(n) / (n - 1)
+        aa, bb = np.meshgrid(k * 2 * math.pi, k * math.pi)
+        vec = self.DIST * np.stack([np.sin(bb) * np.cos(aa), np.sin(bb) * np.sin(aa), np.cos(bb)], axis=-1)
+        rot = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        local = vec @ rot  # rows: rot.T @ v, world to the light's axes
+        axis = np.abs(local).max(axis=-1)
+        want = np.maximum(self.NEAR, axis - self.BIAS) / axis
+        self.assertLess(float(np.abs(got - want).max()), 1e-5)
+        # The light's rotation matters: with the world axes the factor differs
+        world_axis = np.abs(vec).max(axis=-1)
+        self.assertGreater(float(np.abs(np.maximum(self.NEAR, world_axis - self.BIAS) / world_axis - want).max()), 0.01)
+
+
 class GpuInfo(unittest.TestCase):
     """tools/baseline/gpu_info.py parsers (the sampling itself needs Windows)."""
 
@@ -1733,6 +1780,26 @@ class C9Identity(unittest.TestCase):
         self.assertTrue(run_tests.c9_only(st, fz, self.inc, define_allowed=True))
         self.assertIsNone(run_tests.c9_only(st, fz, self.inc, define_allowed=False))
 
+    def test_d13_light_limits_only_in_lit_projects(self):
+        import run_tests
+        stock = '#define _Sun\nconst int maxLights = 4;\nconst int maxLightsCluster = 4;\nconst float clusterNear = 3.0;\n'
+        st, fz = os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion')
+        self.write('stock', self.inc, stock)
+        self.write('fuzion', self.inc, stock.replace('= 4;\nconst int maxLightsCluster = 4', '= 16;\nconst int maxLightsCluster = 16')
+                   .replace('#define _Sun\n', '#define _Sun\n#define _CToneStandard\n'))
+        what = run_tests.c9_only(st, fz, self.inc, define_allowed=True, max_lights_allowed=True)
+        self.assertIn('maxLights 16 and maxLightsCluster 16', what)
+        self.assertIn('_CToneStandard', what)
+        self.assertIsNone(run_tests.c9_only(st, fz, self.inc, define_allowed=True), 'Goo-free projects keep 4')
+        # anything else that differs is not explained
+        self.write('fuzion', self.inc, stock.replace('= 4;\nconst int maxLightsCluster = 4', '= 16;\nconst int maxLightsCluster = 16')
+                   .replace('3.0', '2.0'))
+        self.assertIsNone(run_tests.c9_only(st, fz, self.inc, max_lights_allowed=True))
+        # a stock limit other than 4 (the atlas: Max Lights already applies) is not D13
+        self.write('stock', self.inc, stock.replace('= 4;', '= 8;'))
+        self.write('fuzion', self.inc, stock.replace('= 4;', '= 16;'))
+        self.assertIsNone(run_tests.c9_only(st, fz, self.inc, max_lights_allowed=True))
+
 
 @unittest.skipIf(np is None, 'numpy not installed')
 class TransferReference(unittest.TestCase):
@@ -1875,12 +1942,53 @@ class LightValues(unittest.TestCase):
         self.assertAlmostEqual(p['fz_infl'], 2.0 / (100 * 0.01 * 0.1))  # max(diff, spec) / threshold
         self.assertEqual(p['fz_cutoff'], 3.0)
 
+    def test_shadow_values(self):
+        v = self.lights.light_values(_light('POINT'), 0.01)
+        self.assertAlmostEqual(v['fz_shadow_bias'], 0.05, places=12, msg="Goo's default Bias 1 * 0.05")
+        self.assertAlmostEqual(v['fz_shadow_near'], 0.05, places=12)
+        v = self.lights.light_values(_light('SPOT', shadow_buffer_bias=2.5, shadow_buffer_clip_start=0.2), 0.01)
+        self.assertAlmostEqual(v['fz_shadow_bias'], 0.125, places=12)
+        self.assertAlmostEqual(v['fz_shadow_near'], 0.2, places=12)
+        self.assertEqual(self.lights.light_values(_light('SUN', shadow_buffer_bias=-1.0), 0.01)['fz_shadow_bias'], 0.0,
+                         'Goo clamps a negative bias to 0')
+
+    def test_shadow_warnings(self):
+        def obj(name, type_, shadow=True, fov=0.84, size=0.9):
+            return types.SimpleNamespace(name=name, type='LIGHT', arm_export=True, hide_render=False,
+                                         data=types.SimpleNamespace(type=type_, energy=10.0, color=(1, 1, 1),
+                                                                    use_shadow=shadow, arm_fov=fov, spot_size=size))
+        rp = types.SimpleNamespace(rp_shadowmap_atlas=False, rp_max_lights='16', rp_shadows=True)
+        scene = types.SimpleNamespace(name='S', objects=[obj('Narrow', 'SPOT'), obj('Wide', 'SPOT', fov=1.0)])
+        msgs = self.lights.scene_light_warnings(scene, rp, '_Sun_SinglePoint_Spot', True)
+        self.assertEqual(len(msgs), 2, msgs)  # light cap (two spots, one lit) and the narrow field of view
+        self.assertIn('Spot lights Narrow ', msgs[1])
+        self.assertNotIn('Wide', msgs[1])
+        scene = types.SimpleNamespace(name='S', objects=[obj(f'P{i}', 'POINT') for i in range(5)]
+                                      + [obj('Q', 'POINT', shadow=False)])
+        msgs = self.lights.shadow_warnings(scene.objects, rp, '_Clusters')
+        self.assertEqual(len(msgs), 1, msgs)
+        self.assertIn('5 point lights cast shadows', msgs[0])
+        self.assertEqual(self.lights.shadow_warnings(scene.objects, types.SimpleNamespace(rp_shadowmap_atlas=True),
+                                                     '_Clusters'), [], 'the atlas has no 4-map limit')
+        self.assertEqual(self.lights.scene_light_warnings(
+            types.SimpleNamespace(name='S', objects=[obj('Narrow', 'SPOT')]), rp, '_Sun_SinglePoint_Spot', False), [],
+            'shadow warnings are for lit-node projects')
+
     def test_light_cap_and_warnings(self):
         rp = types.SimpleNamespace(rp_shadowmap_atlas=False, rp_max_lights='16')
         self.assertEqual(self.lights.light_cap(rp, '_Sun_SinglePoint'), 1)
         self.assertEqual(self.lights.light_cap(rp, '_Clusters'), 4)
         self.assertEqual(self.lights.light_cap(types.SimpleNamespace(rp_shadowmap_atlas=True, rp_max_lights='16'),
                                                '_Clusters'), 16)
+        # D13 (patch 0012): lit-node projects use Max Lights without the atlas
+        self.assertEqual(self.lights.light_cap(rp, '_Clusters', True), 16)
+        self.assertEqual(self.lights.light_cap(rp, '_Sun_SinglePoint', True), 1)
+        rp8 = types.SimpleNamespace(rp_shadowmap_atlas=False, rp_max_lights='16', rp_max_lights_cluster='8')
+        self.assertEqual(self.lights.cluster_cap(rp8, '_Clusters', True), 8)
+        self.assertEqual(self.lights.cluster_cap(rp8, '_Clusters', False), 4)
+        self.assertEqual(self.lights.cluster_cap(
+            types.SimpleNamespace(rp_shadowmap_atlas=False, rp_max_lights='8', rp_max_lights_cluster='64'),
+            '_Clusters', True), 8, 'at most Max Lights, as compiled.inc writes it')
 
         def obj(name, type_, energy=10.0):
             return types.SimpleNamespace(name=name, type='LIGHT', arm_export=True, hide_render=False,
@@ -1888,15 +1996,27 @@ class LightValues(unittest.TestCase):
         scene = types.SimpleNamespace(name='S', objects=[obj(f'P{i}', 'POINT') for i in range(6)]
                                       + [obj('Off', 'POINT', 0.0), obj('S1', 'SUN'), obj('S2', 'SUN'),
                                          obj('A', 'AREA')])
-        msgs = self.lights.scene_light_warnings(scene, rp, '_Sun_Clusters', True)
-        self.assertEqual(len(msgs), 3, msgs)
+        msgs = self.lights.scene_light_warnings(scene, rp, '_Sun_Clusters', False)
+        self.assertEqual(len(msgs), 2, msgs)
         self.assertIn('7 point/spot/area lights', msgs[0])  # six points and the area light; the 0 W one is not lit
         self.assertIn('at most 4', msgs[0])
         self.assertIn('shadow-map atlas', msgs[0])
         self.assertIn('2 suns', msgs[1])
-        self.assertIn('Area lights A', msgs[2])
-        self.assertEqual(len(self.lights.scene_light_warnings(scene, rp, '_Sun_Clusters', False)), 2,
-                         'the area-light message is only for lit-node projects')
+        # a lit-node project lights all seven (Max Lights 16, D13); the area light is reported
+        msgs = self.lights.scene_light_warnings(scene, rp, '_Sun_Clusters', True)
+        self.assertEqual(len(msgs), 2, msgs)
+        self.assertIn('2 suns', msgs[0])
+        self.assertIn('Area lights A', msgs[1])
+        many = types.SimpleNamespace(name='M', objects=[obj(f'P{i}', 'POINT') for i in range(17)])
+        msgs = self.lights.scene_light_warnings(many, rp, '_Clusters', True)
+        self.assertEqual(len(msgs), 1, msgs)
+        self.assertIn('17 point/spot/area lights', msgs[0])
+        self.assertIn('at most 16', msgs[0])
+        self.assertIn('raise Max Lights', msgs[0])
+        msgs = self.lights.scene_light_warnings(types.SimpleNamespace(name='E', objects=many.objects[:10]),
+                                                rp8, '_Clusters', True)
+        self.assertEqual(len(msgs), 1, msgs)
+        self.assertIn('at most 8 of them light any one point', msgs[0])
 
 
 class LitNodeHooks(unittest.TestCase):
@@ -1934,6 +2054,28 @@ class LitNodeHooks(unittest.TestCase):
         self.assertAlmostEqual(out_light['fz_diff'], 253.30295, places=4)
         self.assertEqual([out_world[k] for k in ('fz_ambient_r', 'fz_ambient_g', 'fz_ambient_b')], [0.1, 0.2, 0.3])
         self.assertEqual(len(self.stubs['arm.log'].warnings), 1, 'warnings are reported once per export')
+
+    def test_max_lights_only_for_lit_projects(self):
+        """D13 (patch 0012): Max Lights without the atlas, lit-node projects only."""
+        self.litnodes.project_has_lit_nodes = lambda: False
+        self.assertIs(self.hooks.max_lights(), False)
+        self.litnodes.project_has_lit_nodes = lambda: True
+        self.assertIs(self.hooks.max_lights(), True)
+        registered = {}
+        self.hooks.register(types.SimpleNamespace(register_extension_hook=registered.__setitem__))
+        self.assertIs(registered['max_lights'], self.hooks.max_lights)
+        self.assertIs(registered['cull_modes'], self.hooks.cull_modes)
+
+    def test_cull_modes_follow_backface_culling(self):
+        """D15 (patch 0013): Goo's culling for lit-node materials only."""
+        lit = {'Lit'}
+        self.litnodes.is_lit_node = lambda m: m.name in lit
+        for culling, camera in ((True, 'clockwise'), (False, 'none')):
+            for two_sided in (True, False):  # Armory's Two-Sided is not used
+                mat = types.SimpleNamespace(name='Lit', use_backface_culling=culling, arm_two_sided=two_sided)
+                self.assertEqual(self.hooks.cull_modes(mat), {'camera': camera, 'shadowmap': 'none'})
+        self.assertIsNone(self.hooks.cull_modes(types.SimpleNamespace(name='Stock', use_backface_culling=False,
+                                                                      arm_two_sided=False)))
 
 
 class ShaderToRGBParser(unittest.TestCase):
@@ -1989,9 +2131,12 @@ class _Frag:
 
     def __init__(self):
         self.uniforms, self.includes, self.functions, self.lines = [], [], {}, []
+        self.links = {}
 
     def add_uniform(self, decl, link=None, included=False, top=False):
         self.uniforms.append(decl)
+        if link:
+            self.links[decl] = link
 
     def add_include(self, path):
         self.includes.append(path)
@@ -2027,7 +2172,7 @@ class LightLibrary(unittest.TestCase):
         self.assertIn('vec4 spotData', frag.uniforms)
         self.assertNotIn('sunDir', code)
         code, frag = self.direct('_Sun_Clusters_Spot')
-        self.assertIn('vec4 fzLightsArray[maxLights * 2]', frag.uniforms)
+        self.assertIn('vec4 fzLightsArray[maxLights * 4]', frag.uniforms)
         self.assertIn('vec4 lightsArraySpot[maxLights * 2]', frag.uniforms)
         self.assertIn('fzLightCount', code)
 
@@ -2039,6 +2184,62 @@ class LightLibrary(unittest.TestCase):
         code, frag = self.direct('_Sun_ShadowMap_ShadowMapAtlas_Clusters_Spot')
         self.assertIn('sampler2DShadow shadowMapAtlasPoint', frag.uniforms)
         self.assertNotIn('samplerCubeShadow shadowMapPoint[4]', frag.uniforms)
+
+    # Uniforms that follow RenderPath.active.light (the last light whose
+    # shadow map was drawn) or that Iron never uploads outside clustered
+    # projects: the lit-node path must not read them (F1, C16, C17)
+    LAST_LIGHT_LINKS = ('_lightPlaneProj', '_biasLightViewProjectionMatrix',
+                        '_biasLightViewProjectionMatrixSpotArray', '_pointShadowsBias', '_sunShadowsBias')
+
+    def assert_own_light_data(self, frag):
+        bad = {d: l for d, l in frag.links.items() if l in self.LAST_LIGHT_LINKS}
+        self.assertFalse(bad, f'lit-node shadows read last-light or never-uploaded uniforms: {bad}')
+
+    def test_goo_bias_sun(self):
+        code, frag = self.direct('_Sun_ShadowMap')
+        self.assert_own_light_data(frag)
+        self.assertEqual(frag.links.get('mat4 fzSunShadowMatrix'), '_fzSunShadowMatrix')
+        self.assertIn('vec3 Ps = P + L * fzSunData.w;', code, "Goo's bias: compared bias units towards the sun")
+        self.assertIn('vec4 lp = fzSunShadowMatrix * vec4(Ps, 1.0);', code)
+        self.assertIn('lPos.xy, lPos.z, shadowmapSize);', code, "no Armory depth bias on top of Goo's")
+        code, frag = self.direct('_Sun_ShadowMap_CSM')
+        self.assert_own_light_data(frag)
+        self.assertIn('shadowTestCascade(shadowMap, eye, Ps, 0.0)', code)
+        self.assertNotIn('shadowsBias', code)
+
+    def test_goo_bias_single_point_and_spot(self):
+        code, frag = self.direct('_SinglePoint_ShadowMap')
+        self.assert_own_light_data(frag)
+        self.assertEqual(frag.links.get('vec4 fzPointShadow'), '_fzPointShadow')
+        self.assertIn('fz_cube_shadow_scale(-ld, fzPointRot, fzPointShadow.x, fzPointData2.z)', code)
+        self.assertIn('PCFCube(shadowMapPoint[0], ld * s, -L, 0.0, fzPointShadow.yz, N)', code)
+        code, frag = self.direct('_SinglePoint_Spot_ShadowMap')
+        self.assert_own_light_data(frag)
+        self.assertEqual(frag.links.get('mat4 fzSpotShadowMatrix'), '_fzSpotShadowMatrix')
+        self.assertIn('fzSpotShadowMatrix * vec4(pointPos - ld * s, 1.0)', code)
+        self.assertIn('shadowTest(shadowMapSpot[0], lPos.xyz / lPos.w, 0.0)', code)
+        self.assertNotIn('LWVPSpot', code)
+
+    def test_clustered_shadow_slots(self):
+        code, frag = self.direct('_Sun_ShadowMap_CSM_Clusters_Spot')
+        self.assert_own_light_data(frag)
+        self.assertIn('int slot = int(fz2.w);', code)
+        for k in range(4):  # the map drawShadowMap drew for the light, not shadowMap*[cluster index] (C16)
+            self.assertIn(f'(slot == {k}) vis *= PCFCube(shadowMapPoint[{k}], ld * s, -L, 0.0, fz2.yz, N);', code)
+            self.assertIn(f'(slot == {k}) vis *= shadowTest(shadowMapSpot[{k}], lPos.xyz / lPos.w, 0.0);', code)
+        self.assertNotIn('(i == ', code)
+        self.assertIn('LWVPSpotArray[i] * vec4(lightsArray[i * 3].xyz - ld * s, 1.0)', code,
+                      'the spot matrices are indexed by cluster index (updateLWVPMatrixArray)')
+        code, frag = self.direct('_Sun_ShadowMap_ShadowMapAtlas_Clusters_Spot')
+        self.assert_own_light_data(frag)
+        self.assertIn('PCFFakeCube(shadowMapAtlasPoint, ld * s, -L, 0.0, fz2.yz, N, i)', code)
+        self.assertNotIn('int slot', code, 'atlas tiles are found by cluster index')
+
+    def test_no_shadow_code_without_shadows(self):
+        for defs in ('_Sun', '_SinglePoint_Spot', '_Sun_Clusters_Spot'):
+            code, frag = self.direct(defs)
+            self.assertNotIn('fz_cube_shadow_scale', code)
+            self.assertNotIn('fzPointShadow', code)
 
     def test_ambient(self):
         frag = _Frag()
@@ -2079,6 +2280,279 @@ class ShaderToRGBReference(unittest.TestCase):
         with self.assertRaises(ValueError):
             ref.lit_s2r(self.s2r({'S2R_Sphere_Mat': {'exact': False}, 'S2R_Plane_Mat': {'exact': True}}),
                         width=8, height=8)
+
+
+@unittest.skipIf(np is None, 'numpy not installed')
+class CullReference(unittest.TestCase):
+    """D15 (Phase 3 M2): the cull scene's analytic reference
+    (references.cull_geometry / cull_shadow_visibility / lit_cull), the
+    stock-object exclusion of the comparisons, the D15 identity allowance and
+    the emulator's per-material cull mode and scale."""
+
+    def objects(self, **bowl):
+        b = {'name': 'Bowl', 'shape': 'bowl', 'center': [0.0, 0.0, 0.7], 'radius': 0.5,
+             'material': 'S2R_Bowl_Mat', 'albedo': [0.8, 0.6, 0.4], 'backface_culling': False}
+        b.update(bowl)
+        return [b, {'name': 'Stock', 'shape': 'sphere', 'center': [1.2, 1.2, 0.5], 'radius': 0.3,
+                    'material': 'Stock_Mat', 'albedo': [0.6, 0.3, 0.3], 'backface_culling': True, 'stock': True}]
+
+    def s2r(self, objects, light):
+        mats = {'S2R_Plane_Mat': [0.5, 0.5, 0.5], 'S2R_Bowl_Mat': [0.8, 0.6, 0.4]}
+        return {'objects': objects, 'camera': {'ortho_scale': 4.0}, 'world': [0.04, 0.05, 0.07],
+                'light_threshold': 0.01, 'shadows': {'cascades': '4', 'atlas': False}, 'albedo': mats,
+                'closures': {k: {'exact': True, 'diffuse_albedo': v, 'emission': [0, 0, 0]} for k, v in mats.items()},
+                'states': {'authored': [light]}}
+
+    def sun(self):
+        return {'name': 'Sun', 'kind': 'SUN', 'color': [1, 1, 1], 'energy': 2.0, 'shadow': True,
+                'shadow_bias': 1.0, 'direction': [0.0, 0.0, -1.0], 'forward': [0.0, 0.0, -1.0]}
+
+    def test_bowl_inside_seen_only_with_backface_culling_off(self):
+        import references as ref
+        pos, nrm, which = ref.cull_geometry(self.s2r(self.objects(), self.sun()), 64, 64)
+        c = (32, 32)  # image centre: the bowl's lowest point, seen from inside
+        self.assertEqual(which[c], 0)
+        np.testing.assert_allclose(pos[c], [0.03125, -0.03125, 0.2], atol=0.01)
+        self.assertGreater(nrm[c][2], 0.99, 'the inside is shaded with the flipped (upward) normal')
+        pos, nrm, which = ref.cull_geometry(self.s2r(self.objects(backface_culling=True), self.sun()), 64, 64)
+        self.assertEqual(which[c], -1, 'Backface Culling on: the camera sees the plane through the bowl')
+        self.assertEqual(pos[c][2], 0.0)
+
+    def test_open_bowl_shadows_from_both_sides(self):
+        import references as ref
+        s2r = self.s2r(self.objects(backface_culling=True), self.sun())
+        pos, _n, _w = ref.cull_geometry(s2r, 64, 64)
+        vis = ref.cull_shadow_visibility(self.sun(), pos, s2r['objects'])
+        # straight down: the plane under the bowl is shadowed (the ray meets the
+        # bowl's lower half from below, its outside); outside the bowl it is lit
+        self.assertEqual(vis[32, 32], 0.0)
+        self.assertEqual(vis[2, 32], 1.0)
+        # a point inside the bowl, lit from straight above: the bowl's upper half
+        # does not exist, nothing blocks it
+        inside = np.array([[0.0, 0.0, 0.25]])
+        self.assertEqual(ref.cull_shadow_visibility(self.sun(), inside, s2r['objects'])[0], 1.0)
+
+    def test_stock_object_is_excluded_and_casts_shadow(self):
+        import references as ref
+        s2r = self.s2r(self.objects(), self.sun())
+        ex = ref.s2r_exclude_mask(s2r, 'authored', 64, 64)
+        _p, _n, which = ref.cull_geometry(s2r, 64, 64)
+        np.testing.assert_array_equal(ex, which == 1)
+        self.assertGreater(ex.sum(), 0)
+        no_stock = self.s2r([self.objects()[0]], self.sun())
+        self.assertIsNone(ref.s2r_exclude_mask(no_stock, 'authored', 64, 64))
+        # the stock sphere still shadows the plane under it
+        pos, _n, _w = ref.cull_geometry(s2r, 64, 64)
+        self.assertEqual(ref.cull_shadow_visibility(self.sun(), pos, s2r['objects'])[ex].max(), 1.0,
+                         'its own (top) surface is lit')
+
+    def test_exclusion_counts_nowhere_and_hides_nothing_else(self):
+        import parity_lib
+        ref = np.full((32, 32, 3), 120, dtype=np.uint8)
+        test = ref.copy()
+        ex = np.zeros((32, 32), dtype=bool)
+        ex[4:12, 4:12] = True
+        test[ex] = (255, 0, 0)  # a different engine's shading on the stock object
+        m, _de = parity_lib.compare(ref, test, exclude=ex)
+        self.assertEqual(m['excluded_pixels'], 64)
+        self.assertEqual(m['pixels_over_threshold_pct'], 0.0)
+        ok, _r = parity_lib.evaluate(m)
+        self.assertTrue(ok)
+        test[20:26, 20:26] = (255, 0, 0)  # a real difference elsewhere still fails
+        m, _de = parity_lib.compare(ref, test, exclude=ex)
+        ok, reasons = parity_lib.evaluate(m)
+        self.assertFalse(ok, reasons)
+        self.assertAlmostEqual(m['pixels_over_threshold_pct'], 36 / (1024 - 64) * 100, places=3)
+
+    def test_d15_override_allowed_only_where_stock_has_none(self):
+        import run_tests
+        lit = re.compile(r'^S2R_')
+        stock = {'material_datas': [{'name': 'S2R_A'}, {'name': 'S2R_B', 'override_context': {'cull_mode': 'none'}},
+                                    {'name': 'Plain'}]}
+        fuzion = {'material_datas': [{'name': 'S2R_A', 'override_context': {'cull_mode': 'none'}},
+                                     {'name': 'S2R_B', 'override_context': {'cull_mode': 'none'}},
+                                     {'name': 'Plain', 'override_context': {'cull_mode': 'none'}}]}
+        removed = run_tests.strip_d15_override(stock, fuzion, lit)
+        self.assertEqual(len(removed), 1)
+        self.assertNotIn('override_context', fuzion['material_datas'][0])
+        self.assertIn('override_context', fuzion['material_datas'][1], 'stock has it too: nothing to explain')
+        self.assertIn('override_context', fuzion['material_datas'][2], 'not a lit-node material: a real difference')
+        other = {'material_datas': [{'name': 'S2R_A', 'override_context': {'cull_mode': 'counter_clockwise'}}]}
+        self.assertEqual(run_tests.strip_d15_override({'material_datas': [{'name': 'S2R_A'}]}, other, lit), [])
+
+    def test_emulator_cull_mode_and_world_unpack(self):
+        import shadow_maps
+        scene = {'material_datas': [{'name': 'Two', 'override_context': {'cull_mode': 'none'}}, {'name': 'One'}]}
+        self.assertEqual(shadow_maps.material_cull_mode(scene, 'Two', {'cull_mode': 'clockwise'}), 'none')
+        self.assertEqual(shadow_maps.material_cull_mode(scene, 'One', {'cull_mode': 'clockwise'}), 'clockwise')
+        self.assertEqual(shadow_maps.material_cull_mode(scene, 'One', {'cull_mode': 'none'}), 'none')
+        w = np.eye(4)
+        w[:3, 3] = (1.0, 2.0, 3.0)
+        u = shadow_maps.world_unpack(w, 3.0)
+        np.testing.assert_allclose(u @ [1.0, 0.0, 0.0, 1.0], [4.0, 2.0, 3.0, 1.0])
+        np.testing.assert_allclose(u[:3, 3], [1.0, 2.0, 3.0], err_msg='translation is not scaled')
+
+    def test_perf_cull_cost(self):
+        import run_tests
+        perf = {f'perf_cull_{m}': {'fuzion': {'mean_ms': v, 'p50_ms': v - 0.1, 'gpu_adapter': 'GPU'}}
+                for m, v in (('off', 3.0), ('on', 2.5), ('stockshadow', 2.4))}
+        res = run_tests.Results()
+        out = run_tests.check_perf_cull(res, perf)
+        self.assertAlmostEqual(out['d15_cost']['camera_two_sided_mean_ms'], 0.5)
+        self.assertAlmostEqual(out['d15_cost']['shadow_two_sided_mean_ms'], 0.1)
+        self.assertEqual(res.cases[-1]['status'], 'info')
+        self.assertEqual(run_tests.check_perf_cull(run_tests.Results(), {}), {})
+
+
+@unittest.skipIf(np is None, 'numpy not installed')
+class ShadowReference(unittest.TestCase):
+    """references.goo_shadow_offset / goo_shadow_visibility /
+    s2r_shadow_edge_band and the band pass marks of run_tests (Phase 3 M2):
+    the band forgives shadow-map filtering at the edges, nothing else."""
+
+    SPHERE = {'center': [0.0, 0.0, 0.6], 'radius': 0.5}
+
+    def point(self, **kw):
+        li = {'name': 'Point', 'kind': 'POINT', 'color': [1, 1, 1], 'energy': 60.0, 'radius': 0.05,
+              'soft_falloff': False, 'position': [0.3, 0.2, 2.0], 'shadow': True, 'shadow_bias': 1.0,
+              'clip_start': 0.05, 'right': [1, 0, 0], 'up': [0, 1, 0], 'forward': [0, 0, -1]}
+        li.update(kw)
+        return li
+
+    def s2r(self, light):
+        return {'sphere': dict(self.SPHERE), 'camera': {'ortho_scale': 2.0}, 'world': [0.04, 0.05, 0.07],
+                'light_threshold': 0.01, 'shadows': {'cascades': '4', 'atlas': False},
+                'albedo': {'S2R_Sphere_Mat': [0.8, 0.6, 0.4], 'S2R_Plane_Mat': [0.5, 0.5, 0.5]},
+                'states': {'authored': [light]}}
+
+    def test_sun_offset_is_the_scaled_bias(self):
+        import references as ref
+        off = ref.goo_shadow_offset({'kind': 'SUN', 'shadow_bias': 2.0}, np.zeros((3, 3)))
+        np.testing.assert_allclose(off, 0.1)
+
+    def test_cube_offset_uses_the_lights_axes_and_clip_start(self):
+        import references as ref
+        v = np.array([[1.0, 1.0, 0.2]])  # light to point, 45 degrees between world X and Y
+        plain = ref.goo_shadow_offset(self.point(), v)
+        # largest world axis 1.0 of length |v|: offset 0.05 * |v| / 1.0
+        np.testing.assert_allclose(plain, 0.05 * np.linalg.norm(v), rtol=1e-12)
+        c = math.sqrt(0.5)  # light turned 45 degrees about Z: v lies along its right axis
+        turned = ref.goo_shadow_offset(self.point(right=[c, c, 0], up=[-c, c, 0]), v)
+        np.testing.assert_allclose(turned, 0.05 * np.linalg.norm(v) / math.sqrt(2.0), rtol=1e-12)
+        near = ref.goo_shadow_offset(self.point(clip_start=0.99), v)  # max(near, axis - bias) clamps
+        np.testing.assert_allclose(near, 0.01 * np.linalg.norm(v), rtol=1e-12)
+
+    def test_visibility_under_and_beside_the_sphere(self):
+        import references as ref
+        li = self.point(position=[0.0, 0.0, 2.0])
+        pos = np.array([[0.0, 0.0, 0.0], [0.95, 0.0, 0.0], [0.0, 0.0, 1.1]])  # under, beside, sphere top
+        np.testing.assert_array_equal(ref.goo_shadow_visibility(li, pos, self.SPHERE), [0.0, 1.0, 1.0])
+        np.testing.assert_array_equal(ref.goo_shadow_visibility(dict(li, shadow=False), pos, self.SPHERE), 1.0)
+
+    def test_band_follows_the_shadow_boundary(self):
+        import references as ref
+        s2r = self.s2r(self.point())
+        band = ref.s2r_shadow_edge_band(s2r, width=128, height=128, px=3)
+        vis = ref.s2r_shadow_masks(s2r, width=128, height=128)['Point']
+        self.assertTrue(band.any() and (vis == 0).any())
+        edge = (vis[:, 1:] != vis[:, :-1])
+        self.assertTrue(band[:, 1:][edge].all())
+        self.assertFalse(band[0, 0])  # far from any boundary
+        self.assertFalse(ref.s2r_shadow_edge_band(self.s2r(self.point(shadow=False)), width=64, height=64).any())
+
+    def judge(self, ref8, test8, band):
+        import parity_lib
+        import run_tests
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        a, b = os.path.join(d, 'ref.png'), os.path.join(d, 'test.png')
+        parity_lib.write_png(a, ref8)
+        parity_lib.write_png(b, test8)
+        return run_tests.compare(a, b, os.path.join(d, 'cmp'), band=band)
+
+    def scene(self, **kw):
+        import references as ref
+        s2r = self.s2r(self.point(**kw))
+        return s2r, ref.lit_s2r8(s2r, width=256, height=256)
+
+    def test_band_pass_marks(self):
+        import references as ref
+        s2r, img = self.scene()
+        band = ref.s2r_shadow_edge_band(s2r, width=256, height=256, px=3)
+        r = self.judge(img, img, band)
+        self.assertTrue(r['ok'], r['reasons'])
+        # softened edges (a 3x3 box filter, about Armory's PCF footprint) pass
+        f = img.astype(np.float64)
+        soft = sum(np.roll(np.roll(f, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+        soft = np.where(band[..., None], soft, f)
+        r = self.judge(img, np.rint(soft).astype(np.uint8), band)
+        self.assertTrue(r['ok'], r['reasons'])
+        # no shadow at all fails outside the band
+        _s, unshadowed = self.scene(shadow=False)
+        r = self.judge(img, unshadowed, band)
+        self.assertFalse(r['ok'])
+        self.assertIn('outside the shadow-edge band', '; '.join(r['reasons']))
+        # the shadow 8 pixels out of place fails outside the band
+        r = self.judge(img, np.roll(img, 8, axis=1), band)
+        self.assertFalse(r['ok'])
+        # an edge two pixels out along its whole length fails the band limit
+        shifted = np.where(band[..., None], np.roll(img, 2, axis=1), img)
+        r = self.judge(img, shifted, band)
+        self.assertFalse(r['ok'])
+        self.assertIn('of the shadow-edge band', '; '.join(r['reasons']))
+
+    def test_kinds(self):
+        import run_tests
+        exact = {'s2r': {'closures': {'a': {'exact': True}}}}
+        shadowed = {'s2r': {'closures': {'a': {'exact': True}}, 'shadows': {'cascades': '4'}}}
+        principled = {'s2r': {'closures': {'a': {'exact': False}}, 'shadows': {'cascades': '4'}}}
+        self.assertEqual(run_tests.s2r_kind(exact)[0], 'exact')
+        self.assertEqual(run_tests.s2r_kind(shadowed)[0], 'shadowed')
+        self.assertEqual(run_tests.s2r_kind(principled)[0], 'measured')
+
+
+class GooShadowModelCheck(unittest.TestCase):
+    """tools/parity/goo_shadow_model_check.py: the zone left out for renders
+    with coarse sun cascades covers every pixel the sun's shadow changes, and
+    nothing far from it."""
+
+    def s2r(self):
+        sun = {'name': 'Sun', 'kind': 'SUN', 'color': [1, 1, 1], 'energy': 3.0, 'angle': 0.01,
+               'direction': [-0.4, 0.3, -0.866], 'shadow': True, 'shadow_bias': 1.0}
+        point = {'name': 'Point', 'kind': 'POINT', 'color': [1, 1, 1], 'energy': 40.0, 'radius': 0.05,
+                 'soft_falloff': False, 'position': [-0.6, 0.5, 1.8], 'shadow': True, 'shadow_bias': 1.0,
+                 'clip_start': 0.05, 'right': [1, 0, 0], 'up': [0, 1, 0], 'forward': [0, 0, -1]}
+        return {'sphere': {'center': [0.0, 0.0, 0.65], 'radius': 0.5}, 'camera': {'ortho_scale': 2.0},
+                'world': [0.04, 0.05, 0.07], 'light_threshold': 0.01, 'shadows': {'cascades': '4', 'atlas': False},
+                'albedo': {'S2R_Sphere_Mat': [0.8, 0.6, 0.4], 'S2R_Plane_Mat': [0.5, 0.5, 0.5]},
+                'states': {'authored': [sun, point]}}
+
+    def test_zone_covers_the_sun_shadow_only(self):
+        import references as ref
+        import goo_shadow_model_check as g
+        s2r, w = self.s2r(), 128
+        pos, _n, on = ref.s2r_geometry(s2r['sphere'], w, w, 2.0)
+        texel = 0.05
+        zone = g.coarse_sun_zone(s2r, 'authored', pos, on, texel)
+        without = g.without_sun_shadow(s2r, 'authored')
+        self.assertTrue(s2r['states']['authored'][0]['shadow'])  # the input is not changed
+        self.assertFalse(without['states']['authored'][0]['shadow'])
+        self.assertTrue(without['states']['authored'][1]['shadow'])  # the point keeps its shadow
+        changed = np.any(ref.lit_s2r8(s2r, width=w, height=w) != ref.lit_s2r8(without, width=w, height=w), axis=-1)
+        self.assertTrue(changed.any())
+        self.assertTrue(zone[changed].all())
+        # nothing on the sphere, nothing on the sun's side, and most of the
+        # plane is still compared
+        self.assertFalse(zone[on].any())
+        self.assertLess(zone.mean(), 0.25)
+        L = -np.asarray(s2r['states']['authored'][0]['direction'], dtype=np.float64)
+        L /= np.linalg.norm(L)
+        v = pos - np.asarray(s2r['sphere']['center'])
+        far = np.linalg.norm(v - (v @ L)[..., None] * L, axis=-1) > 0.5 + 3.0 * texel
+        self.assertFalse(zone[far].any())
+        # a scene without a shadowed sun leaves nothing out
+        s2r['states']['authored'][0]['shadow'] = False
+        self.assertFalse(g.coarse_sun_zone(s2r, 'authored', pos, on, texel).any())
 
 
 class LitSceneIdentity(unittest.TestCase):
@@ -2209,8 +2683,16 @@ class ForwardLighting(unittest.TestCase):
         cls.ext, cls.stubs = import_extension()
         cls.lighting = importlib.import_module('fuzion_armory.lighting')
 
-    def generate(self, skinned=False, two_sided=False, domains=('FACE',)):
+    def generate(self, skinned=False, two_sided=False, domains=('FACE',), back_faces=None):
+        """back_faces: what the SDK's make_mesh.draws_back_faces answers (patch
+        0013, D15); None: an SDK without it (Armory's Two-Sided decides)."""
         stubs = self.stubs
+        mm = stubs['arm.material.make_mesh']
+        if back_faces is None:
+            if hasattr(mm, 'draws_back_faces'):
+                del mm.draws_back_faces
+        else:
+            mm.draws_back_faces = lambda: back_faces
         users = [types.SimpleNamespace(name=f'Body{i}', domain=d) for i, d in enumerate(domains)]
         mat = type('Material', (), {'name': 'Mat', 'arm_two_sided': two_sided, 'use_backface_culling': False})()
         ms = stubs['arm.material.mat_state']
@@ -2255,6 +2737,18 @@ class ForwardLighting(unittest.TestCase):
         con = self.generate(skinned=True, two_sided=True)
         self.assertNotIn('if (!gl_FrontFacing) n = -n;', con.frag.attribs)
         self.assertIn('if (!gl_FrontFacing) n = -n;', con.frag.lines)
+
+    def test_d15_back_faces_follow_the_sdk(self):
+        """With patch 0013 the SDK decides (Goo's Backface Culling for lit-node
+        materials), not Armory's Two-Sided: Backface Culling off, Two-Sided
+        off still flips before the graph; Backface Culling on, Two-Sided on
+        does not."""
+        con = self.generate(two_sided=False, back_faces=True)
+        self.assertIn('if (!gl_FrontFacing) n = -n;', con.frag.attribs)
+        self.assertIn('if (!gl_FrontFacing) n = -n;', con.frag.lines)
+        con = self.generate(two_sided=True, back_faces=False)
+        self.assertFalse(con.frag.contains('gl_FrontFacing'))
+        self.generate(back_faces=None)  # leave the stub as the other tests expect
 
 
 class GlslChecks(unittest.TestCase):

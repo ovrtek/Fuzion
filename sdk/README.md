@@ -19,6 +19,9 @@ installation and the AV TEST setup are never modified.
 | `patches/0008-Let-extensions-light-materials-in-forward-shading-Fuzion-M1.patch` | **Phase 3 M1, exporter hooks.** `armory/blender/arm/material/make_mesh.py`, `make_shader.py`, `make_inst.py` and `exporter.py`. Details below the table. 4 files, +26/−2. |
 | `patches/0009-Draw-extension-forward-contexts-in-deferred-projects-Fuzion-M1.patch` | **Phase 3 M1, forward pass in deferred projects (D1).** `armory/Sources/armory/renderpath/RenderPathDeferred.hx`. Details below the table. 1 file, +16. |
 | `patches/0010-Cull-clustered-lights-for-orthographic-cameras-Fuzion-C14.patch` | **C14 (Phase 3 M1 retest).** Iron runtime: `armory/Sources/iron/object/LightObject.hx`. Details below the table. 1 file, +40/−22. |
+| `patches/0011-Declare-Goo-shadow-values-for-extension-lights-Fuzio.patch` | **Phase 3 M2, shadow values.** Iron `SceneFormat.hx`: two optional light fields, `fz_shadow_bias` and `fz_shadow_near`. Details below the table. 1 file, +2. |
+| `patches/0012-Honour-Max-Lights-without-the-shadow-map-atlas-for-e.patch` | **Phase 3 M2, D13 option (a).** Exporter `make_renderpath.py`, `write_data.py`, `props_ui.py` and the hook list in `node_meta.py`. Details below the table. 4 files, +32/−3. |
+| `patches/0013-Let-extensions-choose-a-material-s-cull-modes-per-pa.patch` | **Phase 3 M2, D15.** Exporter `exporter.py`, `material/make_depth.py`, `make_mesh.py`, `mat_batch.py` and `node_meta.py`. Details below the table. 5 files, +49/−5. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -109,6 +112,37 @@ project, not only lit-node ones, because it fixes a stock defect; only
 projects with an orthographic camera and clustered point or spot lights
 change. Details: `docs/phase3/M1_RETEST_ANALYSIS.md` §2.
 
+**Patch 0011 (Phase 3 M2).** Declares two optional fields of Iron's light
+data that the Fuzion exporter writes for every light of a lit-node project:
+Goo's shadow bias in world units (`fz_shadow_bias`, 0.05 × the light's Bias)
+and Goo's shadow clip start (`fz_shadow_near`). `fuzion.Lights` uploads them
+with each light's rotation, its shadow-map slot and its own depth projection,
+so lit-node materials read Armory's shadow maps with Goo's bias
+(`engine/fuzion_armory/glsl/fz_shadows.glsl`). Nothing reads them in a
+project without lit-node materials. Details: `docs/phase3/M2_STATUS.md` §2.
+
+**Patch 0012 (D13 option (a)).** Without the shadow-map atlas Armory sizes its
+light arrays to 4 point and spot lights, whatever the render path's Max
+Lights says. The patch asks a new extension hook, `max_lights`, which Fuzion
+answers with "this project has lit-node materials". When it says yes,
+`write_data.py` uses Max Lights for Iron (the `rp_max_lights` define) and
+`make_renderpath.py` writes Max Lights and Max Lights Shadows into
+`compiled.inc`, as Armory already does with the atlas; `props_ui.py` enables
+the two settings in that case. A project without lit-node materials keeps
+Armory's 4 and stays byte-identical to stock. Shadow maps without the atlas
+stay at 4 per type (Fuzion warns about lights beyond that).
+
+**Patch 0013 (D15).** A new extension hook, `cull_modes(material)`, returns a
+material's camera and shadow-map cull modes, or nothing. Fuzion answers for
+lit-node materials only, from Goo's Backface Culling: off draws both sides in
+every context (the material's `override_context`, as Armory's Two-Sided
+writes); on culls back faces for the camera, and the shadow map draws both
+sides, as Goo's shadow pass does. `make_mesh.draws_back_faces()` decides the
+back-face normal flip, and the cull modes are part of the material's
+signature so a change rebuilds it. With the render path's culling off, or a
+material the hook does not answer for, Armory's own Two-Sided and Cull Mode
+apply, unchanged.
+
 Without the extension installed, or in a project with no lit-node material,
 the hooks return their defaults, the defines are not set, and the exported
 data and compiled code are byte-identical to stock (checked by the identity
@@ -121,7 +155,8 @@ exporter's GPL-2.0. Patch 0004 changes Iron and is under Iron's zlib licence.
 Patch 0006 changes the exporter (GPL-2.0) and Armory's compositor shader (zlib).
 Patches 0007 and 0008 change the exporter (GPL-2.0) and, for 0007, Iron and
 Armory runtime sources (zlib); patch 0009 changes only Armory's render path
-(zlib). Patch 0010 changes only Iron (zlib).
+(zlib). Patches 0010 and 0011 change only Iron (zlib); patches 0012 and
+0013 change only the exporter (GPL-2.0).
 See `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a
