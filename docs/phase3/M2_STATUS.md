@@ -1,10 +1,9 @@
 # Fuzion Engine — Phase 3 milestone M2 status (part 1: shadows, D13, D15)
 
-Status: **part 1 implemented; Windows run 1 had 2 failures, both from a
-test-harness defect (H4), now fixed; waiting for the rerun on the same SDK**
-(14 December 2026). Part 1 stays provisional until a Windows run reports 0
-failures on the Fuzion SDK. Run 1 and H4: §7; the rerun:
-`WINDOWS_M2_RETEST.md`.
+Status: **part 1 VALIDATED** (14 December 2026). The Windows rerun reported
+1422 passed, 0 failed, 0 failures on the Fuzion SDK, and you approved part 1's
+closure (§11). Validated with `FuzionSDK-m2` built from commit `713e3ef`,
+test code at commit `0e55e1f`. **Part 2 is authorised** and in progress (§12).
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -13,15 +12,15 @@ Shadows output is these shadows):
 - **Part 1 (this document):** shadow parity in lit-node materials, D13
   option (a) and D15.
 - **Part 2:** Shader Info (five outputs), Toon BSDF, per-node light groups,
-  Self Shadows provisional (plan §5). It starts after part 1 passes on
-  Windows.
+  Self Shadows (plan §5), and the C18 correction (SDK patch 0014, D16 and
+  D17) as its own commit. Authorised on 14 December 2026, after part 1
+  passed.
 
 M2 is complete only when both parts pass on Windows with 0 failures on the
-Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18, the candidate
-C19, the shader licensing review (a release blocker), and the M1 shadow
-comparisons. Those comparisons passed in Krom in Windows run 1, but they are
-not treated as resolved until part 1 is accepted on a run with 0 Fuzion
-failures.
+Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18 (until patch
+0014 passes), the candidate C19, and the shader licensing review, which is a
+release blocker that no rendering result clears. The M1 shadow comparisons
+are resolved by part 1's validation (§11).
 
 ## 1. What part 1 delivers
 
@@ -488,11 +487,70 @@ shadow code. No code is copied. They are flagged for legal review before any
 game with lit-node shadows is distributed (`docs/PROVENANCE.md`). No licence
 has been chosen for the repository yet.
 
-## 11. Next
+## 11. Part 1 validated (Windows run 2, M2b)
 
-1. Your Windows rerun, `WINDOWS_M2_RETEST.md`, on the same
-   `FuzionSDK-m2` (no rebuild). Part 1 passes when it reports 0 failures on
-   the Fuzion SDK. (Run 1, `WINDOWS_M2.md`: §7.)
-2. Then part 2: Shader Info, Toon BSDF, per-node light groups, Self Shadows
-   provisional, and the C18 correction (SDK patch 0014, D16 and D17) as its
-   own commit (`PHASE3_PLAN.md` §9.5).
+Your rerun (14 December 2026), results archived in
+`test-results/goo-4.4.3-windows-m2b/`:
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 1422 | 0 | 1 | 81 | 40 | 0 | 0 |
+
+**Validated configuration** (the references to keep):
+
+| Item | Reference |
+|---|---|
+| SDK | `C:\Fuzion\FuzionSDK-m2`, built from Fuzion commit `713e3ef` (patches 0001–0013, extension and runtime sources at that commit) |
+| Test code | Fuzion commit `0e55e1f` (`713e3ef` plus the H4 harness fix, `49a8e6a`) |
+| Goo Engine | 4.4.3 |
+| Runtime | Krom, Direct3D 11, NVIDIA GeForce RTX 5070 Laptop GPU |
+| SDK integrity | `sdk.fuzion_built_from_these_patches`, `sdk.fuzion_extension_current`, `sdk.fuzion_runtime_sources_current`, `sdk.original_unchanged` (14180 files unchanged): all PASS |
+
+- **H4 confirmed fixed:** both `glsl_vs_analytic` checks pass, and every
+  shadowed scene's GLSL check reports "shadow maps for the direct3d bias
+  compiled into the game". The spot scene's bias is confirmed by
+  `fzSpotShadowMatrix` and `fzSunShadowMatrix`, the four-light scene's by
+  `LWVPSpotArray[2]`.
+- **Unchanged from run 1 and passing:** D13, D15, all 45 identity checks,
+  and Krom vs Goo, Krom vs analytic and Goo vs analytic in every shadowed
+  scene. The Krom vs Goo numbers equal run 1's.
+- **The M1 shadow comparisons are resolved:** the shadowed scenes that M1
+  only measured (INFO) now pass their pass marks in Krom and against Goo.
+- **Skipped (1):** the atlas scene's GLSL check, which does not model the
+  atlas; the atlas scene's Krom comparisons pass.
+- **Informational:** the Principled scene's Krom vs Goo stays at 3.24 % of
+  pixels over the threshold (D10 approximation, measured only).
+
+**Frame times of D15, both runs** (RTX 5070 Laptop GPU, means in ms):
+
+| Run | Culling off | Culling on | Stock-style shadow maps | Camera pass (off − on) | Shadow maps (on − stock) | D15 in total (off − stock) |
+|---|---|---|---|---|---|---|
+| 1 | 1.770 | 1.745 | 1.627 | +0.025 | +0.118 | +0.143 |
+| 2 | 1.835 | 1.725 | 1.693 | +0.110 | +0.032 | +0.142 |
+
+D15's total cost, with Backface Culling off and two-sided shadow maps against
+stock Armory's culled maps, came out at **0.14 ms in both runs**. How that
+splits between the camera pass and the shadow maps is **not resolved** by
+these measurements: the split swapped between runs, so it is within the
+run-to-run variation of whole-frame timing (about 0.1 ms). The probe times
+whole frames only: Kha's graphics API in this SDK has no GPU query functions,
+so a Krom game cannot time its passes separately on the GPU. Both runs are recorded as measured;
+neither split is quoted as D15's cost.
+
+## 12. Next: part 2
+
+Authorised on 14 December 2026, under the decisions already approved:
+
+1. **The C18 correction**, SDK patch 0014, in its own commit that can be
+   tested alone: D16 (orthographic near and far planes) and D17 (lens
+   shift) as two separate project settings, both off by default and
+   effective only in projects with Goo-node materials. Goo-free projects,
+   AV TEST included, keep stock behaviour byte for byte, even with the
+   settings on (`PHASE3_PLAN.md` §9.5, `C18_PROPOSAL.md` §9).
+2. **Shader Info** (five outputs), **Toon BSDF**, **per-node light groups**
+   and **Self Shadows** (Shadow ID, D12), as planned in `PHASE3_PLAN.md` §5,
+   with forward and deferred tests, stock-compatibility checks and the
+   Windows acceptance gate.
+
+Part 2, and so M2, is complete only when its Windows run reports 0 failures
+on the Fuzion SDK.
