@@ -557,6 +557,13 @@ Authorised on 14 December 2026, under the decisions already approved:
 Part 2, and so M2, is complete only when its Windows run reports 0 failures
 on the Fuzion SDK.
 
+**Order of the part 2 steps** (`PHASE3_PLAN.md` §9.8): C18 (built, §13);
+Shader Info with per-node light groups and Self Shadows without Shadow ID
+(proceeding as separate work); Toon BSDF under D18 (`PHASE3_PLAN.md` §9.7:
+only in projects that already contain Goo-specific material nodes; its own
+SDK patch 0015, after the C18 Windows run is accepted); Shadow ID (D12),
+last.
+
 ## 13. Part 2, step 1: the C18 correction (SDK patch 0014)
 
 Built on 14 December 2026 as one separate commit, under D16 and D17

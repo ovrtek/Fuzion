@@ -138,6 +138,14 @@ settings off (the default) or without Goo-node materials. Details:
 `docs/phase3/WINDOWS_M2P2_C18.md`. Shader Info, Toon BSDF, per-node light
 groups and Self Shadows follow. C19 stays a candidate; no fix is authorised.
 
+**D18, Toon BSDF (14 December 2026), approved with a restricted scope, not
+implemented.** Drawn as Goo's Diffuse BSDF only in projects that already
+contain Goo-specific material nodes; Goo-free projects, Toon-only projects
+and AV TEST stay byte-identical to stock. Its own SDK patch (0015) and
+commit, built after the C18 Windows run is accepted. Row changed: C.2 (Toon
+BSDF). Part 2's next step, Shader Info with per-node light groups and Self
+Shadows without Shadow ID, proceeds separately (`PHASE3_PLAN.md` §9.8).
+
 **M2 part 1, Windows run 1 (14 December 2026), superseded by the rerun above.** 1413 passed, 2 failed, 1
 skipped, 81 expected stock failures, 40 informational, on `FuzionSDK-m2`
 (commit `713e3ef`). D13, D15, the 45 identity checks and every Krom and Goo
@@ -321,7 +329,7 @@ Windows run; the atlas and rig scenes need the retest.
 | Per-node light groups | Not implemented | M2: constants in the generated GLSL | 0.2 | Exact |
 | Ambient lighting (Shader Info output) | **Partially implemented (M1)** | `fz_ambient`: a uniform world's colour × strength, exact (level G, used by every Shader to RGB scene). Other worlds use Armory's irradiance SH, without Goo's calibration yet; the Goo renders of the Windows run measure it. The Shader Info output itself is M2. | 0.2 | Exact for uniform worlds; close otherwise |
 | Area lights in lit-node materials and Shader Info | Not implemented | M1: an area light is lit like a point light of the same power in lit-node materials, and the exporter warns, naming each one. Goo's LTC area lighting is not in Phase 3 (plan §2). | 0.4 | Approximate |
-| Toon BSDF (falls back to Diffuse in Goo) | Not implemented | M2: map to Diffuse with the node's colour. Until then Armory's own Toon BSDF parser ignores the node (the surface keeps Armory's default grey), in stock Armory and inside Fuzion's Shader to RGB alike | 0.2 | Exact (same fallback) |
+| Toon BSDF (falls back to Diffuse in Goo) | Not implemented | Approved as D18 with a restricted scope (`PHASE3_PLAN.md` §9.7): drawn as Goo's Diffuse BSDF **only in projects that already contain Goo-specific material nodes**; Goo-free projects, Toon-only projects and AV TEST stay byte-identical to stock. SDK patch 0015, built after the C18 Windows run is accepted. Until then, and always outside eligible projects, Armory ignores the node (the surface keeps Armory's default values), in stock Armory and inside Fuzion's Shader to RGB alike. An opt-in for Toon-only projects may be proposed separately | 0.2 | Exact (same fallback), in eligible projects |
 | Multiple shadowed suns | Not implemented | Optional second cascaded sun. M1: the exporter warns when a scene has more than one sun, since Armory and Fuzion light only one | 0.4 | Limited by Armory's single-sun design (C8) |
 | Soft-falloff sphere integral (`fz_sphere_integral`) | Partially implemented (M0) | GLSL written from the published closed form, sampled at Goo's 64 × 64 nodes. Level G: on Mesa llvmpipe it is within 2.7e-4 of Goo's own table lookup (M0 target 1e-3); the same check passed on your GPU in the final M0 run. The exact curve would differ from Goo by up to 2e-2. Used by every lit-node material from M1 for soft-falloff lights. Legal review flagged in `docs/PROVENANCE.md`. | 0.2 | Exact (within 3e-4) |
 | Light units and per-type diffuse terms (sun, point, spot; soft falloff on and off) | **Implemented (M1, validated)** | The exporter writes Goo's units per light (`fz_diff`, `fz_spec`, `fz_radius`, `fz_soft`, `fz_spot_blend`; unit-tested against `tools/parity/light_model.py`), and lit-node materials use them (D7: point and spot lights 2.533 times brighter than in stock Armory materials, a sun 0.979 times). Colour and strength changed at run time keep the right brightness. Level G: matches the analytic reference with a sun, point and spot light. Windows (M1 final run): R and P pass for sun, point and spot, moved, turned and recoloured. | 0.2 | Exact |
