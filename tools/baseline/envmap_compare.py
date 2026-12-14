@@ -46,8 +46,12 @@ import re
 import numpy as np
 
 import jpeg_baseline
+import rgbe
 
 RADIANCE_MIP = re.compile(r'(?P<dir>(^|.*/)compiled/Assets/envmaps/)(?P<world>[^/]+)_radiance_(?P<mip>\d+)\.jpe?g$')
+# cmft's own Radiance HDR mips (worlds Armory exports as HDR): compared
+# decoded, as evidence only; no difference in one is ever accepted (D21)
+RADIANCE_HDR_MIP = re.compile(r'(?P<dir>(^|.*/)compiled/Assets/envmaps/)(?P<world>[^/]+)_radiance_(?P<mip>\d+)\.hdr$')
 # The largest difference cmft's CPU/GPU split was seen to make (Windows M1
 # retest: 2 levels in mip 0, mean 0.0079 levels) is 2 levels; a genuine change
 # of the world's colour or strength by 1 % moves every pixel of a mid-grey map
@@ -243,13 +247,48 @@ def compare_jpegs(a_bytes, b_bytes):
     return dict(stats, ok=not reasons, reasons=reasons)
 
 
-def explain_radiance_difference(stock_project, fuzion_project, rel, stock_hashes, fuzion_hashes, generator):
+def compare_hdrs(a_path, b_path):
+    """Decoded statistics of two Radiance HDR files (evidence only):
+    {'pixels', 'pixels_differing', 'max_abs_diff', 'max_rel_diff' (of the
+    larger value, where it is above 1e-6), 'mean_abs_diff', 'bbox', 'reasons'}."""
+    try:
+        wa, ha, ra = rgbe.read_hdr(a_path)
+        wb, hb, rb = rgbe.read_hdr(b_path)
+    except (OSError, ValueError) as e:
+        return {'reasons': [f'not a readable HDR file: {e}']}
+    if (wa, ha) != (wb, hb):
+        return {'reasons': [f'sizes differ: {wa} x {ha} vs {wb} x {hb}']}
+    a, b = np.array(ra, dtype=np.float64), np.array(rb, dtype=np.float64)
+    diff = np.abs(a - b)
+    big = np.maximum(np.abs(a), np.abs(b))
+    rel = np.where(big > 1e-6, diff / np.maximum(big, 1e-6), 0.0)
+    per_pixel = diff.max(axis=-1)
+    ys, xs = np.nonzero(per_pixel)
+    return {'pixels': int(per_pixel.size), 'pixels_differing': int(len(ys)),
+            'max_abs_diff': float(diff.max()), 'max_rel_diff': round(float(rel.max()), 6),
+            'mean_abs_diff': float(diff.mean()),
+            'bbox': [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())] if len(ys) else None,
+            'reasons': []}
+
+
+def explain_radiance_difference(stock_project, fuzion_project, rel, stock_hashes, fuzion_hashes, generator,
+                                opencl_off=False):
     """Is the difference in radiance map `rel` cmft's run-to-run jitter?
-    Returns {'explained': bool, 'reasons': [...], plus compare_jpegs' stats}."""
+    Returns {'explained': bool, 'reasons': [...], plus compare_jpegs' stats}.
+    An HDR mip is compared decoded but never explained (no allowance, D21);
+    with `opencl_off` (both exports ran cmft without OpenCL, D21 option a)
+    nothing is explained: byte identity is required."""
+    mh = RADIANCE_HDR_MIP.search(rel)
+    if mh:
+        stats = compare_hdrs(os.path.join(stock_project, rel), os.path.join(fuzion_project, rel))
+        reasons = stats.pop('reasons') + ['an HDR radiance mip: no allowance (D21); decoded statistics are evidence']
+        return dict(stats, explained=False, reasons=reasons, mip=int(mh.group('mip')), format='hdr')
     m = RADIANCE_MIP.search(rel)
     if not m:
         return {'explained': False, 'reasons': ['not a cmft radiance map']}
     reasons = []
+    if opencl_off:
+        reasons.append('both exports ran cmft without OpenCL (D21 option a): byte identity is required')
     gen_ok, gen_detail = generator
     if not gen_ok:
         reasons.append(f'env-map generator not identical ({gen_detail})')

@@ -4380,5 +4380,68 @@ class C20WindowsRound2(unittest.TestCase):
         sky = dict(env, color_from='ShaderNodeTexSky')
         self.assertEqual(run_tests.goo_settings_problems(dict(base, world=sky), 'sky'), [])
 
+    # --- radiance-map evidence (D21) ---------------------------------------
+    @unittest.skipIf(np is None, 'numpy not installed')
+    def test_hdr_radiance_mips_are_never_explained(self):
+        import envmap_compare
+        import rgbe
+        rel = 'build_fuzion_baseline/compiled/Assets/envmaps/c20_env_radiance_0.hdr'
+        rows = [[self.cell(x // 32, y // 32) for x in range(256)] for y in range(128)]
+        jit = [list(r) for r in rows]
+        for y in range(40, 60):
+            for x in range(64, 96):
+                r, g, b = jit[y][x]
+                jit[y][x] = (r, g + 1 / 256, b)
+        hashes = {}
+        for side, data in (('stock', rows), ('fuzion', jit)):
+            path = os.path.join(self.tmp, side, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            rgbe.write_hdr(path, data)
+            with open(path, 'rb') as f:
+                hashes[side] = {rel: hashlib.sha256(f.read()).hexdigest()}
+        self.assertIsNotNone(envmap_compare.RADIANCE_HDR_MIP.search(rel))
+        self.assertIsNone(envmap_compare.RADIANCE_MIP.search(rel))
+        r = envmap_compare.explain_radiance_difference(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'),
+                                                       rel, hashes['stock'], hashes['fuzion'], (True, 'same'))
+        self.assertFalse(r['explained'])
+        self.assertEqual((r['format'], r['mip'], r['pixels_differing'], r['bbox']), ('hdr', 0, 640, [64, 40, 95, 59]))
+        self.assertTrue(any('no allowance' in x for x in r['reasons']))
+
+    @unittest.skipIf(np is None, 'numpy not installed')
+    def test_opencl_off_requires_byte_identity(self):
+        import envmap_compare
+        fix = os.path.join(HERE, 'fixtures', 'envmap_m1_retest')
+        rel = 'build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_0.jpg'
+        d = 'build_fuzion_baseline/compiled/Assets/envmaps/'
+        hashes = {}
+        for side, name in (('stock', 'gameplay_forward-stock'), ('fuzion', 'gameplay_forward-fuzion')):
+            files = {d + 'env_World_radiance.jpg': b'input', d + 'env_World_irradiance.json': b'{}'}
+            with open(os.path.join(fix, name + '.env_World_radiance_0.jpg'), 'rb') as f:
+                files[rel] = f.read()
+            hashes[side] = {}
+            for k, v in files.items():
+                path = os.path.join(self.tmp, side, k)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(v)
+                hashes[side][k] = hashlib.sha256(v).hexdigest()
+        args = (os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'), rel, hashes['stock'],
+                hashes['fuzion'], (True, 'same'))
+        self.assertTrue(envmap_compare.explain_radiance_difference(*args)['explained'], 'Armory default: jitter')
+        r = envmap_compare.explain_radiance_difference(*args, opencl_off=True)
+        self.assertFalse(r['explained'])
+        self.assertIn('without OpenCL', r['reasons'][0])
+        # through run_tests: only when both reports ran cmft without OpenCL
+        import run_tests
+        rep = {side: {'output_hashes': hashes[side], 'build_dir': os.path.join(self.tmp, side, 'build_fuzion_baseline')}
+               for side in ('stock', 'fuzion')}
+        for a_ocl, b_ocl, explained in ((None, None, True), (False, True, True), (False, False, False)):
+            a = dict(rep['stock'], cmft_opencl=a_ocl) if a_ocl is not None else rep['stock']
+            b = dict(rep['fuzion'], cmft_opencl=b_ocl) if b_ocl is not None else rep['fuzion']
+            _meta, cmft, rejected = run_tests.explain_envmaps(a, b, [rel], (True, 'same'))
+            self.assertEqual(rel in cmft, explained, (a_ocl, b_ocl))
+            self.assertEqual(rel in rejected, not explained, (a_ocl, b_ocl))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

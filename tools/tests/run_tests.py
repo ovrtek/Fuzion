@@ -276,6 +276,8 @@ def run_harness(args, sdk, out, phase, compile_run):
     script_args = ['--sdk', sdk, '--out', out, '--phase', phase, '--target', args.target]
     if args.skip_world_probes:
         script_args.append('--skip-world-probes')
+    if args.cmft_opencl_off:
+        script_args += ['--cmft-opencl', 'off']
     if compile_run and args.compile:
         script_args.append('--compile')
         if args.kha:
@@ -1012,11 +1014,14 @@ def explain_envmaps(a, b, keys, generator):
         fields = envmap_metadata_only(da, db, k)
         if fields is not None:
             metadata_only[k] = fields
-    # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare)
+    # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare);
+    # HDR mips are compared decoded for the evidence but never accepted; with
+    # cmft's OpenCL off on both sides (--cmft-opencl-off, D21 option a) none is
+    opencl_off = a.get('cmft_opencl') is False and b.get('cmft_opencl') is False
     cmft, rejected = {}, {}
-    for k in [k for k in keys if k not in metadata_only and envmap_compare.RADIANCE_MIP.search(k)
-              and k in ha and k in hb]:
-        found = envmap_compare.explain_radiance_difference(da, db, k, ha, hb, generator)
+    for k in [k for k in keys if k not in metadata_only and k in ha and k in hb
+              and (envmap_compare.RADIANCE_MIP.search(k) or envmap_compare.RADIANCE_HDR_MIP.search(k))]:
+        found = envmap_compare.explain_radiance_difference(da, db, k, ha, hb, generator, opencl_off=opencl_off)
         (cmft if found['explained'] else rejected)[k] = found
     return metadata_only, cmft, rejected
 
@@ -3519,7 +3524,8 @@ def write_markdown(path, summary, res):
         f"- Phases: {', '.join(summary['phases'])}; target {summary['target']}; "
         f"compile {summary['compile']}; run {summary['run']}; headless {summary.get('headless')}"
         f"{' (stand-in shader/image tools)' if summary.get('stand_in_tools') else ''}; world probes "
-        f"{'off' if summary['skip_world_probes'] else 'on'}",
+        f"{'off' if summary['skip_world_probes'] else 'on'}; cmft OpenCL "
+        f"{'off (--cmft-opencl-off, D21 option a)' if summary.get('cmft_opencl_off') else 'Armory default (on)'}",
         f"- Totals: **{c['pass']} passed, {c['fail']} failed, {c['skip']} skipped, "
         f"{c['xfail']} expected failures (known stock defects), {c['info']} informational**",
         f"- Failures on the Fuzion SDK: **{summary['fuzion_failures']}**; on the stock reference: "
@@ -3568,6 +3574,11 @@ def main(argv=None):
     ap.add_argument('--phases', default=','.join(ALL_PHASES), help='comma-separated harness phases')
     ap.add_argument('--target', default='krom', choices=['krom', 'html5'])
     ap.add_argument('--skip-world-probes', action='store_true', help='pass through to the harness (no cmft/kraffiti)')
+    ap.add_argument('--cmft-opencl-off', action='store_true',
+                    help="D21 option (a), only if approved: every export runs cmft with Armory's own preference "
+                         "'CMFT: Use OpenCL' off (in the harness's isolated Blender profile; the SDKs are not "
+                         'changed), and radiance maps must then be byte-identical (no cmft jitter allowance). '
+                         "Default: Armory's default (OpenCL on)")
     ap.add_argument('--compile', action='store_true', help='also compile each gameplay/twirl build with khamake')
     ap.add_argument('--run', action='store_true', help='also run each compiled build in Krom with the probe')
     ap.add_argument('--run-timeout', type=float, default=120.0)
@@ -3738,6 +3749,7 @@ def main(argv=None):
         'headless': args.headless,
         'stand_in_tools': args.stand_in_tools,
         'skip_world_probes': args.skip_world_probes,
+        'cmft_opencl_off': args.cmft_opencl_off,
         'counts': res.counts(),
         'fuzion_failures': sum(1 for x in res.cases if x['status'] == 'fail' and not is_stock_case(x['id'])),
         'stock_failures': sum(1 for x in res.cases if x['status'] == 'fail' and is_stock_case(x['id'])),

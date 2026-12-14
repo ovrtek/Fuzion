@@ -165,6 +165,9 @@ ap.add_argument('--stand-in-tools', action='store_true',
                 help='compile with stand-ins for krafix, kraffiti and the ogg encoder that copy their input '
                      '(tools/tests/headless_krom/stand_in_tool.py): the build is good for --headless only, '
                      'not for Krom. Linux and macOS only.')
+ap.add_argument('--cmft-opencl', choices=('default', 'on', 'off'), default='default',
+                help="Armory's preference 'CMFT: Use OpenCL' for this export (isolated profile only); default "
+                     "leaves Armory's default (on). 'off' is D21 option (a)")
 ap.add_argument('--skip-world-probes', action='store_true',
                 help='Disable irradiance/radiance probe baking (it runs the SDK binaries kraffiti/cmft). '
                      'Use only where those binaries cannot run; leave off for a full local baseline.')
@@ -266,6 +269,10 @@ def register_armory():
         raise RuntimeError('addon_utils.enable("armory") returned None')
     prefs = bpy.context.preferences.addons['armory'].preferences
     prefs.sdk_path = SDK
+    if ARGS.cmft_opencl != 'default':
+        prefs.cmft_use_opencl = ARGS.cmft_opencl == 'on'
+        HARNESS_NOTES.append(f"Armory preference 'CMFT: Use OpenCL' set {ARGS.cmft_opencl} (--cmft-opencl)")
+    REPORT['cmft_opencl'] = bool(getattr(prefs, 'cmft_use_opencl', True))
     # Armory's start-up chmods the SDK's bundled binaries to 0o777 on Linux/macOS
     # (and raises if any is missing). The harness must not modify the SDK, and the
     # export stage does not run those binaries, so disable it for this process.
