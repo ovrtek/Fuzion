@@ -11,8 +11,12 @@ and test code at commit `7a88bc7`, and you approved C18's closure (§13.6).
 The next steps are Toon BSDF (SDK patch 0015) and the C20 orthographic World
 background (SDK patch 0016), each in its own commit with its own Windows
 acceptance, then Shader Info, per-node light groups and Self Shadows.
-**Toon BSDF is built** and waits for its Windows run (§14,
-`WINDOWS_M2P2_TOON.md`).
+**Toon BSDF passed its Windows run** (0 failures on the Fuzion SDK, §14.8)
+and awaits your closure decision. **The C20 World background (patch 0016)
+failed its first Windows run** (78 failures, 76 on the Fuzion SDK); none was
+caused by patch 0016, all are fixed in the test code, and the retest reuses
+`FuzionSDK-c20-0016` (§15.8–15.11, `WINDOWS_M2P2_C20_RETEST.md`). C20 is
+not validated.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -28,7 +32,8 @@ Shadows output is these shadows):
 M2 is complete only when both parts pass on Windows with 0 failures on the
 Fuzion SDK. Still tracked separately: C13, C15, C16, C17, the candidate
 C19, C20 (not fixed; reproduced in Windows Krom; patch 0016 approved for
-orthographic scene cameras only), the candidate C21, harness defect H6, and
+orthographic scene cameras only), the candidate C21, the stock defect C23
+(§15.8), harness defect H6, and
 the shader licensing review, which is a release blocker that no rendering
 result clears. C18 is fixed by patch 0014 where its settings are on (§13.6).
 The M1 shadow comparisons
@@ -1117,6 +1122,41 @@ its perspective-camera cases stay open after it), the candidate C21, harness
 defect H6, and the GPL shader-provenance review, a release blocker that this
 step does not clear (`docs/PROVENANCE.md`, Open items).
 
+### 14.8 Windows run (14 December 2026): passed, awaiting your closure decision
+
+Run on `FuzionSDK-toon-0015`, built from commit `c310395` (patches
+0001–0015, no part of patch 0016), test code at the same commit, Goo Engine
+4.4.3, Windows Krom (Direct3D 11) on the RTX 5070 Laptop GPU, previous SDK
+`FuzionSDK-c18`:
+
+| Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 2,266 | 0 | 1 | 89 | 61 | 0 | 0 |
+
+- All 13 `toon.*` checks pass: the Toon-only project (`identity_toon_*`)
+  declines every Toon BSDF and keeps stock's warning; in the Goo-node
+  project every Toon BSDF goes to the extension; the Toon shaders equal
+  their Diffuse twins' except the clamp; the build cache follows
+  eligibility.
+- `lit_s2r_toon_{forward,deferred}`: Krom vs Goo worst mean ΔE_OK 0.0402,
+  0.0 % of pixels over threshold; Krom vs analytic 0.0491 and 0.0214 %; Goo
+  vs analytic 0.0227 and 0.0206 %; GLSL vs analytic 0.0189 and 0.0214 %;
+  every light visible.
+- All 14 `regression.previous_fuzion_identical.*` comparisons with
+  `FuzionSDK-c18` pass: those scenes export byte for byte as on the
+  validated C18 SDK (environment JPEGs differ only in Blender's comment
+  metadata).
+- D15 on this run: +0.056 ms (camera back faces), +0.022 ms (two-sided
+  shadow maps).
+- The one skip is the documented GLSL atlas limitation.
+- Five identity comparisons used the M1 radiance-map allowance (672 pixels,
+  at most 1 level); see §15.9 for what that means now.
+- AV TEST's own export check (`WINDOWS_M2P2_TOON.md` step 9) stays deferred:
+  AV TEST does not exist yet.
+
+Results: `test-results/goo-4.4.3-windows-toon/`. Toon BSDF is **not yet
+marked validated**: that waits for your closure decision.
+
 ## 15. Part 2, step 3: the C20 World background (D19, D20, SDK patch 0016)
 
 Built on 14 December 2026, after C18's acceptance, as one separate commit
@@ -1356,3 +1396,239 @@ raises the sampled colour to the power 2.2 and then, under `_EnvLDR`, to
 values reach the output as if they were linear. Whether the rest of the
 pipeline compensates was not measured in Krom; the C20 scenes use an HDR
 image, so no result here depends on it. No fix is proposed.
+
+### 15.8 Windows run 1 (14 December 2026): 78 failures, none caused by patch 0016
+
+Run on `FuzionSDK-c20-0016`, built from commit `35a7a07` (the merge of
+`4532a48`, 16 patches), test code at the same commit, previous SDK
+`FuzionSDK-toon-0015`, Goo Engine 4.4.3, Windows Krom (Direct3D 11) on the
+RTX 5070 Laptop GPU, world probes on:
+
+| Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures | Stock failures |
+|---|---|---|---|---|---|---|
+| 3,801 | 78 | 1 | 102 | 108 | 76 | 2 |
+
+The SDK checks passed: 16 patches match `sdk/patches`, the extension and
+run-time sources are current, the original SDK (14,180 files) and
+`FuzionSDK-toon-0015` (15,413 files) are unchanged, and
+`sdk.envmap_generator_identical` reported `make_world.py differs only by
+patch 0016, outside the radiance-map code`. Of the C20 checks that ran,
+202 `c20.*` and 114 `parity.c20.*` passed, among them the far-plane panel,
+the Krom and Goo background checks, shadow invariance, the vignette and the
+perspective on/off comparisons; all 17 previous-SDK comparisons and all 13
+`toon.*` checks passed.
+
+The 78 failures have three independent causes, and most of them are
+consequences of the first:
+
+| Group | Failures | Cause | Where it is |
+|---|---|---|---|
+| A. The transparent World scenes (`lit_s2r_orthofilltransparent_*`) | 32 (30 Fuzion, 2 stock) | **C23**, a stock defect (below). The game never finishes loading the world, so nothing after it runs | Stock Armory exporter; the test scene |
+| B. Identity (`regression.identical_output.*`) | 24 | **H8**: `compiled.inc` has Windows line endings (22 cases). Separately, 3 radiance maps differ (§15.9) | Test harness; cmft |
+| C. The open views (`orthosky`, `orthoenv`, `orthoenvoff`) | 22 | **H7**: the environment image the test wrote was sRGB-encoded (4). **H9**: three test assumptions that do not hold for these scenes (18) | Test fixture and checks |
+
+**A. Stock defect C23: Film > Transparent names a radiance map that is
+never written.** With Film > Transparent, `make_world.build_node_tree`
+(`make_world.py:175-180`) gives the world Armory's `_EnvCol` path (the
+background colour) and returns before anything else; `build()` then writes
+only a constant-colour irradiance (`write_probes.write_color_irradiance`)
+and no radiance map. The exporter does not know this: `arm_radiance` is on
+by default, so the world's probe still names `<world>_radiance.hdr` with
+its mip count (`exporter.py:3570-3576`). Iron's `WorldData` loads the
+irradiance and then `Data.getImage(raw.radiance)` (`WorldData.hx:85-86`),
+which fails ("Could not load image(s)" on your run), so the world, and with
+it the scene, never finishes loading. Stock Armory behaves the same:
+`export.stock.*.references_complete` failed with the same missing file, and
+these Iron lines are unchanged in the Fuzion SDK. Patch 0016 has no part in
+it (the C20 setting draws the background, it does not write probes).
+
+Of the 32 failures, 4 are the missing reference itself (2 on each SDK).
+The other 28 are its consequences on the Fuzion SDK: the headless runs
+stopped after 1,800 frames and Krom was stopped after its 120 s timeout,
+so there were no draws, probe records or captures, and every check that
+needs them failed (game start, draw calls, uniforms, states, frame
+capture, exit code, the C18 and C20 run-time camera checks, and the three
+image comparisons per scene).
+
+No shader of an `_EnvCol` world samples a radiance map (`_Rad` is never
+defined for it), so turning Radiance off changes nothing drawn. The two
+transparent C20 scenes now turn Radiance off (irradiance stays on); this is
+a recorded scene condition (`REFERENCE_RENDER_SETTINGS.md`). C23 itself
+stays measured by two new Goo-free, export-only scenes,
+`identity_transparent_{forward,deferred}` (Film > Transparent, Radiance on):
+
+- `c23.<side>.identity_transparent_*.as_documented` passes, on either SDK,
+  only while the defect is as described: the background-colour world, the
+  irradiance file present, the probe naming a radiance map that does not
+  exist, and no `_Rad` define. It fails if Armory's behaviour changes.
+- `export.<side>.identity_transparent_*.references_complete` accepts exactly
+  one missing reference there: the radiance map the world's probe names.
+  Any other missing file still fails.
+- `c23.<side>.lit_s2r_orthofilltransparent_*.workaround`: the probe names no
+  radiance map, every reference exists, no `_Rad` define, the background
+  colour path.
+
+A fix in the SDK is proposed for your decision, not built (**D22**, §15.11).
+
+**B. Identity: H8 and three radiance maps.** Armory writes `compiled.inc` in
+text mode, so on Windows its lines end in CRLF. The C20 check that accepts
+the `#define _FzOrthoWorld` line patch 0016 adds matched only `\n`, so every
+scene with the setting in effect failed on that file (22 of the 24). Every
+other line of those files was already accepted by the existing rules. The
+other C9 and D13 rules already accepted CRLF; this one now does too
+(`run_tests.C20_WORLD_DEFINE`), with a unit test for both line endings.
+The radiance maps that differed are in §15.9: one JPEG by 4 levels, over
+the M1 limit of 2 (`perf_world_ortho_sky_forward_on`, which also had the
+CRLF failure), and the HDR radiance map of `orthoenvoff`, forward and
+deferred, where the setting is off and patch 0016 does nothing.
+
+**C. The open views.**
+
+- **H7, the environment image (4 failures, `c20.*.open_view` in
+  `orthoenv` and `orthoenvoff`).** The test wrote its 8 × 4-cell HDR image
+  with Blender's `Image.save()`, which stored the cells sRGB-encoded, not
+  as the linear values the checks predicted. Krom and Goo both drew the
+  file correctly (`krom_vs_goo` passed in every state); the prediction was
+  wrong. Your numbers are the sRGB encoding applied twice: the cell
+  predicted as [193, 207, 177] was seen as [225, 232, 217], and
+  [71, 137, 165] as [143, 193, 210]; both follow exactly from encoding the
+  linear cell colours twice. Not C22, which concerns 8-bit images. The
+  test now writes the file itself (`tools/baseline/rgbe.py`, a Radiance
+  RGBE writer, with cell colours on a 1/64 grid that RGBE stores exactly),
+  and a new check, `c20.*.env_fixture`, decodes every pixel of the exported
+  file and compares all 32 cells exactly, as Krom will read them (the
+  decoder rule of `stb_image`, which Krom uses) and as Blender read them.
+  Here: 0 mismatches.
+- **H9, three test assumptions (18 failures).**
+  - `frame_captured` (6) rejected a frame of one colour as "nothing
+    rendered". In `orthosky`, `orthoenv` and `orthoenvoff` the authored
+    view shows only the background, so one colour is the right image. The
+    open layouts now declare it; such a frame passes only when the probe's
+    read-back self-test returned its colour exactly (your run: expected
+    [32, 96, 160, 255], got the same). Every other scene still rejects a
+    uniform frame.
+  - `state_camera_moved` (6) required at least 0.1 % of pixels to change.
+    Moving an orthographic camera sideways does not change its viewing
+    direction, so the World pass, and the stock dome, give the same image;
+    your captures were identical (0.000 %). These scenes now declare
+    `same_as_authored` for that state and require less than 0.1 %. A state
+    without a declaration still requires a change, and an unknown
+    declaration is an error.
+  - `parity.goo_settings` (6) required a world of one colour, the rule for
+    every comparison scene, and these scenes have a Sky Texture or an
+    Environment Texture world by design. A sky or environment world is now
+    accepted only in a scene whose report declares it, and only when the
+    node feeding the Background Color is that texture node with an
+    unlinked Strength; any other non-uniform world still fails.
+
+No pass mark changed and no pixel is excluded from any comparison.
+
+### 15.9 Radiance maps: cmft gives different maps for identical input
+
+H3 (M1) accepted a differing radiance map only with identical generator and
+inputs, and at most 2 levels per channel. Your two runs on 14 December
+give the clearest evidence so far that cmft, run twice on the same input,
+can write different maps:
+
+| Run | Identity comparisons | With a differing radiance map | What differed |
+|---|---|---|---|
+| Toon (`c310395`) | 65 | 5 | `env_World_radiance_0.jpg`: 672 pixels, at most 1 level (5×) |
+| C20 run 1 (`35a7a07`) | 103 | 14 | `env_World_radiance_0.jpg`: 672 pixels, at most 1 level (8×); 1,024 pixels, at most 2 levels (3×); `env_C20_Sky_World_radiance_0.jpg`: 806 pixels, **4 levels** (1×); `c20_env_radiance_0.hdr` (2×, not compared by value then) |
+
+Every difference is in mip 0, with the same generator and the same cmft
+input on both sides; each JPEG difference lies inside one region of the
+map. The same inputs give a
+few distinct outputs: the 672-pixel variant appears in 13 comparisons over
+both runs. This is cmft's run-to-run variation, now seen within single
+runs. **The mechanism is still not experimentally confirmed:** M1c's
+repeat tool ran cmft 12 times on your machine and saw no variation, with
+every mip-0 face filtered on the CPU.
+
+What changed in the check:
+
+- HDR radiance maps were compared only as bytes. They are now decoded
+  (`envmap_compare.compare_hdrs`) and reported with pixel counts and the
+  largest difference, but **never accepted**: the M1 allowance was set for
+  JPEG maps only, and widening it is your decision (D21).
+- The 4-level JPEG difference still fails. I did not widen the M1 limit.
+- The generator safeguard is unchanged: `make_world.py` still counts as
+  identical only when undoing exactly patch 0016's lines gives stock's
+  file.
+
+**Proposed: D21** (§15.11): run cmft without OpenCL in the test exports, so
+radiance maps can be required byte for byte again. The harness option
+`--cmft-opencl-off` does this: it switches off Armory's own preference
+*CMFT: Use OpenCL* (`armory.py`, read by `write_probes.py`) in the isolated
+Blender profile of each test export, and records the setting in each
+report. When both sides of a comparison ran that way, a differing
+radiance map, JPEG or HDR, fails with "byte identity is required". It is
+off by default and changes nothing in the SDK or your Blender preferences.
+
+### 15.10 Results here after the fix
+
+No SDK file changed (`git diff 35a7a07 -- sdk engine` is empty), so the
+same `FuzionSDK-c20-0016` is reused. Full suites, headless, previous SDK a
+copy of the Toon SDK, world probes off (cmft and kraffiti run only on your
+machine):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 2,769 | 0 | 120 | 65 | 5 | 0 |
+| 4.5.17 | 2,766 | 0 | 123 | 65 | 5 | 0 |
+
+- All 105 `regression.identical_output.*` checks pass, including the new
+  `identity_transparent_*`, and all 17 previous-SDK comparisons.
+- `c20.*`: 168 pass, 16 skip (Krom captures); `parity.c20.*`: 36 pass, 22
+  skip (Krom and Goo); `c18.*` 314 pass; `toon.*` 13 pass.
+- `c20.lit_s2r_orthoenv*.env_fixture`: all 32 cells exact in the four
+  scenes, as Krom's decoder reads them and as Blender read them.
+- `c23.*.workaround` passes on both SDKs; `c23.*.as_documented` skips here
+  because Radiance is off with world probes off.
+
+A second run with **world probes on** and `--cmft-opencl-off`, for the
+scenes that need no image tools here (`identity_transparent_*`,
+`lit_s2r_orthofilltransparent_*`): `c23.*.as_documented` passes on both
+SDKs ("the probe names World_radiance.hdr, which does not exist, and no
+shader samples it"); the missing radiance map is accepted as that one file;
+the workaround scenes have every reference and start headless (152 frames);
+both identity checks pass; and both exports recorded *CMFT: Use OpenCL*
+off, which `RESULTS.md` names in its header. The scenes with environment
+maps could not export in that run, because Armory then runs kraffiti and
+cmft, which run only on your machine.
+
+Unit tests: 203 (9 skipped on 4.4.0, 12 on 4.5.17), including the 12 new
+`C20WindowsRound2` tests; each of the five code commits below passes them
+and pyflakes on its own.
+
+| Commit | Fix |
+|---|---|
+| `b28a181` | H8: `compiled.inc` read with CRLF line ends |
+| `f8c28f2` | C23: workaround in the transparent C20 scenes; `identity_transparent_*` and the `c23.*` checks |
+| `c233084` | H7: `rgbe.py`, the environment image written as linear RGBE, `c20.*.env_fixture` |
+| `686b781` | H9: the open views' declared expectations |
+| `de3195c` | Radiance maps: HDR mips decoded, never accepted; `--cmft-opencl-off` (for D21) |
+
+### 15.11 Decisions needed
+
+- **D21: cmft without OpenCL in the acceptance runs.** (a, recommended)
+  run the acceptance runs with `--cmft-opencl-off` and require every
+  radiance map to be byte-identical; (b) a new allowance derived from the
+  measured differences (it would have to accept the 4-level case and HDR
+  maps); (c) no change, and accept that a run can fail on a radiance map by
+  chance. Option (a) tests cmft's CPU path, not the OpenCL path Armory uses
+  by default; the variation itself stays documented in H3. Details:
+  `PHASE3_PLAN.md` §9.10.
+- **D22: a proposal for an SDK fix of C23.** I would write a design
+  proposal, as for C18 and C20, without building anything: the smallest
+  change is for the exporter not to name a radiance map when the world
+  takes the `_EnvCol` path. That changes the scene file of every Goo-free
+  project with Film > Transparent and Radiance on, but those projects
+  cannot start today. The proposal would weigh this against scoping the
+  fix to Goo-node projects, as for C18 and C20. The workaround until then:
+  Radiance off in such projects.
+
+C20 stays **not validated** until a Windows run reports 0 failures on the
+Fuzion SDK (`WINDOWS_M2P2_C20_RETEST.md`). Results of run 1:
+`test-results/goo-4.4.3-windows-c20/`. Still tracked separately: C13, C15,
+C16, C17, C19, C21, C22, C23, the perspective-camera cases of C20, H6 and
+the GPL provenance review (a release blocker).

@@ -4184,5 +4184,264 @@ class LightUniformCheck(unittest.TestCase):
         self.assertTrue(ok, detail)
 
 
+class C20WindowsRound2(unittest.TestCase):
+    """The C20 Windows run (patch 0016, 2026-12-14): the harness fixes it
+    needed. H7 (the environment image fixture), C23 (stock: Film > Transparent
+    with Radiance names a radiance map never written), compiled.inc read with
+    CRLF line ends, the C20 open views' declared expectations (a uniform
+    authored frame, camera_moved the same image, a Sky or Environment world
+    in Goo), and the radiance-map evidence (HDR mips decoded; D21 option a)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-unit-')
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # --- H7: rgbe -------------------------------------------------------
+    @staticmethod
+    def cell(i, j):  # fuzion_baseline.c20_env_colour (bpy-free copy, pinned here)
+        return (0.0625 + 0.09375 * i, 0.0625 + 0.1875 * j, 0.0625 + 0.0625 * ((i * 3 + j * 5) % 8))
+
+    def test_rgbe_cells_round_trip_exactly(self):
+        import rgbe
+        rows = [[self.cell(x // 32, y // 32) for x in range(256)] for y in range(128)]
+        path = os.path.join(self.tmp, 'env.hdr')
+        rgbe.write_hdr(path, rows)
+        with open(path, 'rb') as f:
+            data = f.read()
+        self.assertTrue(data.startswith(b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 128 +X 256\n'))
+        self.assertEqual(data[len(b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 128 +X 256\n'):][:4], b'\x02\x02\x01\x00',
+                         'new-style run-length scanlines, as Blender and stb_image write them')
+        self.assertLess(len(data), 128 * 256 * 4 // 4, 'runs of a flat cell compress')
+        w, h, back = rgbe.read_hdr(path)
+        self.assertEqual((w, h), (256, 128))
+        self.assertEqual(back, rows, 'every value on the 1/64 grid decodes exactly')
+        # the H7 cell: (5, 3) is linear (0.53125, 0.625, 0.4375), not its sRGB encoding
+        self.assertEqual(back[3 * 32 + 16][5 * 32 + 16], (0.53125, 0.625, 0.4375))
+
+    def test_rgbe_decode_rule_and_odd_widths(self):
+        import rgbe
+        # stb_image / OpenImageIO: mantissa * 2^(e - 136), no half-step offset
+        self.assertEqual(rgbe.decode(bytes((136, 160, 112, 128))), (0.53125, 0.625, 0.4375))
+        self.assertEqual(rgbe.decode(bytes((0, 0, 0, 0))), (0.0, 0.0, 0.0))
+        self.assertEqual(rgbe.encode(0.53125, 0.625, 0.4375), bytes((136, 160, 112, 128)))
+        # flat scanlines for widths outside 8..32767, literal and run blocks inside
+        for width in (5, 300):
+            rows = [[((x % 7) / 64 + 1 / 16, (x // 40) / 64 + 1 / 16, 0.25) for x in range(width)] for _ in range(3)]
+            path = os.path.join(self.tmp, f'w{width}.hdr')
+            rgbe.write_hdr(path, rows)
+            self.assertEqual(rgbe.read_hdr(path)[2], rows, width)
+        with open(os.path.join(self.tmp, 'bad.hdr'), 'wb') as f:
+            f.write(b'P6\n1 1\n255\n\x00\x00\x00')
+        with self.assertRaises(ValueError):
+            rgbe.read_hdr(os.path.join(self.tmp, 'bad.hdr'))
+
+    @unittest.skipIf(np is None, 'numpy not installed')
+    def test_h7_explains_the_windows_colours(self):
+        # Windows, orthoenv: observed [225, 232, 217] and [143, 193, 210]
+        # where the cells along the forward axis are [193, 207, 177] and
+        # [71, 137, 165]: the file held sRGB-encoded values, encoded again
+        import references
+        enc = lambda c: np.rint(references.srgb_encode(np.array(c)) * 255).astype(int).tolist()
+        cells = {tuple(enc(self.cell(i, j))): self.cell(i, j) for i in range(8) for j in range(4)}
+        for expected, observed in (((193, 207, 177), [225, 232, 217]), ((71, 137, 165), [143, 193, 210])):
+            linear = cells[expected]
+            twice = enc(references.srgb_encode(np.array(linear)))
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(twice, observed)), 1, (expected, twice, observed))
+
+    def test_env_fixture_check(self):
+        import run_tests
+        good = {'path': 'p/build/debug/krom/c20_env.hdr', 'compiled_copy': True, 'cells_checked': 32,
+                'krom_mismatch': [], 'blender_mismatch': []}
+        ok, text = run_tests.c20_env_fixture_problems(good)
+        self.assertTrue(ok, text)
+        self.assertIn('all 32 cells', text)
+        for name, change in (('Krom decode', {'krom_mismatch': [{'cell': [5, 3], 'want': [0.53125, 0.625, 0.4375],
+                                                                 'got': [[0.7539, 0.8086, 0.6914]]}]}),
+                             ('Blender read', {'blender_mismatch': [{'cell': [0, 0], 'want': [0.0625] * 3,
+                                                                     'got': [0.28] * 3}]}),
+                             ('unreadable', {'error': 'not a Radiance HDR file'}),
+                             ('nothing checked', {'cells_checked': 0})):
+            ok, text = run_tests.c20_env_fixture_problems(dict(good, **change))
+            self.assertFalse(ok, name)
+
+    # --- uniform frames and same-image states ----------------------------
+    def test_frame_captured_verdict(self):
+        import krom_runner
+        rb_ok = {'expected_rgba': [32, 96, 160, 255], 'got': [32, 96, 160, 255]}
+        uniform = {'uniform': True, 'readback_test': rb_ok}
+        self.assertEqual(krom_runner.frame_captured_verdict(True, {'uniform': False}, False), (True, None))
+        self.assertEqual(krom_runner.frame_captured_verdict(False, None, True), (False, None))
+        self.assertEqual(krom_runner.frame_captured_verdict(True, uniform, False), (False, None),
+                         'a uniform frame fails unless the scene declares one')
+        ok, note = krom_runner.frame_captured_verdict(True, uniform, True)
+        self.assertTrue(ok)
+        self.assertIn('read-back self-test returned its colour', note)
+        for bad in ({'expected_rgba': [32, 96, 160, 255], 'got': [0, 0, 0, 0]}, {}, None):
+            ok, note = krom_runner.frame_captured_verdict(True, {'uniform': True, 'readback_test': bad}, True)
+            self.assertFalse(ok, bad)
+            self.assertIn('cannot be trusted', note)
+
+    def test_state_image_verdict(self):
+        import krom_runner
+        self.assertFalse(krom_runner.state_image_verdict(0.0)[0])
+        self.assertTrue(krom_runner.state_image_verdict(12.5)[0])
+        ok, text = krom_runner.state_image_verdict(0.0, 'same_as_authored')
+        self.assertTrue(ok, text)
+        self.assertFalse(krom_runner.state_image_verdict(0.1, 'same_as_authored')[0])
+        self.assertFalse(krom_runner.state_image_verdict(40.0, 'same_as_authored')[0],
+                         'a declared same-image state still fails when the image changes')
+        with self.assertRaises(ValueError):
+            krom_runner.state_image_verdict(1.0, 'brighter')
+
+    # --- compiled.inc with CRLF (the 22 Windows identity failures) -------
+    def test_compiled_inc_crlf(self):
+        import run_tests
+        rel = 'build/compiled/Shaders/compiled.inc'
+        st, fz = os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion')
+        stock = '#define _Sun\nconst int maxLights = 4;\nconst int maxLightsCluster = 4;\n'
+        fuzion = stock.replace('#define _Sun\n', '#define _Sun\n#define _CToneStandard\n#define _FzOrthoWorld\n')
+        for eol in ('\n', '\r\n'):
+            for side, text in (('stock', stock), ('fuzion', fuzion)):
+                path = os.path.join(self.tmp, side, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'w', encoding='utf-8', newline='') as f:
+                    f.write(text.replace('\n', eol))
+            what = run_tests.c9_only(st, fz, rel, define_allowed=True, c20_allowed=True)
+            self.assertIsNotNone(what, repr(eol))
+            self.assertIn('_FzOrthoWorld added', what)
+            self.assertIsNone(run_tests.c9_only(st, fz, rel, define_allowed=True), 'the setting off: not allowed')
+        with open(os.path.join(fz, rel), 'w', encoding='utf-8', newline='') as f:
+            f.write(fuzion.replace('\n', '\r\n') + '#define _Extra\r\n')
+        self.assertIsNone(run_tests.c9_only(st, fz, rel, define_allowed=True, c20_allowed=True))
+
+    # --- C23 --------------------------------------------------------------
+    @staticmethod
+    def c23_report(missing, radiance='S2R_World_radiance.hdr', exists=False, **rec):
+        exported = {'world': 'S2R_World', 'probe_irradiance': 'S2R_World_irradiance', 'probe_radiance': radiance,
+                    'radiance_mipmaps': 9, 'irradiance_exists': True, 'radiance_exists': exists,
+                    'world_shader_background_colour': True, 'rad_define': False, 'irr_define': True}
+        exported.update(rec.pop('exported', {}))
+        return {'export_references': {'checked': 40, 'missing': missing},
+                'c23': dict({'film_transparent': True, 'workaround': False, 'irradiance': True,
+                             'radiance': radiance is not None, 'exported': exported}, **rec)}
+
+    def test_c23_missing_only(self):
+        import run_tests
+        one = ['compiled\\Assets\\Identity.json: compiled\\Assets\\envmaps\\S2R_World_radiance.hdr']
+        self.assertIn('stock defect C23', run_tests.c23_missing_only(self.c23_report(one)))
+        for name, rep in (('another file missing', self.c23_report(
+                              ['compiled/Assets/Identity.json: compiled/Assets/mesh_X.arm'])),
+                          ('two missing', self.c23_report(one + ['compiled/Assets/Identity.json: x.arm'])),
+                          ('the radiance map exists', self.c23_report(one, exists=True)),
+                          ('no radiance named', self.c23_report(one, radiance=None))):
+            self.assertIsNone(run_tests.c23_missing_only(rep), name)
+
+    def test_check_c23(self):
+        import run_tests
+        one = ['compiled/Assets/Identity.json: compiled/Assets/envmaps/S2R_World_radiance.hdr']
+
+        def run(reports):
+            res = run_tests.Results()
+            with contextlib.redirect_stdout(io.StringIO()):
+                run_tests.check_c23(res, reports)
+            return {c['id']: c['status'] for c in res.cases}
+        ph, wk = 'identity_transparent_forward', 'lit_s2r_orthofilltransparent_forward'
+        workaround = self.c23_report([], radiance=None, workaround=True)
+        workaround['c23']['radiance'] = False
+        got = run({'fuzion': {ph: self.c23_report(one), wk: workaround}, 'stock': {ph: self.c23_report(one)}})
+        self.assertEqual(got, {f'c23.fuzion.{ph}.as_documented': 'pass', f'c23.stock.{ph}.as_documented': 'pass',
+                               f'c23.fuzion.{wk}.workaround': 'pass'})
+        off = self.c23_report([], radiance=None)
+        off['c23']['radiance'] = False
+        self.assertEqual(run({'fuzion': {ph: off}})[f'c23.fuzion.{ph}.as_documented'], 'skip')
+        for name, rep in (('fixed: the map exists', self.c23_report([], exists=True)),
+                          ('_Rad defined', self.c23_report(one, exported={'rad_define': True})),
+                          ('not the _EnvCol path', self.c23_report(one, exported={'world_shader_background_colour': False}))):
+            self.assertEqual(run({'fuzion': {ph: rep}})[f'c23.fuzion.{ph}.as_documented'], 'fail', name)
+        bad = self.c23_report(one, workaround=True)
+        self.assertEqual(run({'fuzion': {wk: bad}})[f'c23.fuzion.{wk}.workaround'], 'fail')
+
+    # --- Goo world declared by the C20 open views -------------------------
+    def test_goo_declared_world(self):
+        import run_tests
+        base = {'settings': [], 'settings_missing': []}
+        env = {'uniform': False, 'color_from': 'ShaderNodeTexEnvironment', 'strength_linked': False,
+               'detail': 'Background Color from ShaderNodeTexEnvironment'}
+        self.assertEqual(run_tests.goo_settings_problems(dict(base, world={'uniform': True})), [])
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=env)), 'undeclared: still a failure')
+        self.assertEqual(run_tests.goo_settings_problems(dict(base, world=env), 'env'), [])
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=env), 'sky'), 'declared sky, found env')
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=dict(env, strength_linked=True)), 'env'))
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=dict(env, color_from='ShaderNodeTexImage')),
+                                                        'env'))
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=env), 'plain'), 'only sky and env')
+        sky = dict(env, color_from='ShaderNodeTexSky')
+        self.assertEqual(run_tests.goo_settings_problems(dict(base, world=sky), 'sky'), [])
+
+    # --- radiance-map evidence (D21) ---------------------------------------
+    @unittest.skipIf(np is None, 'numpy not installed')
+    def test_hdr_radiance_mips_are_never_explained(self):
+        import envmap_compare
+        import rgbe
+        rel = 'build_fuzion_baseline/compiled/Assets/envmaps/c20_env_radiance_0.hdr'
+        rows = [[self.cell(x // 32, y // 32) for x in range(256)] for y in range(128)]
+        jit = [list(r) for r in rows]
+        for y in range(40, 60):
+            for x in range(64, 96):
+                r, g, b = jit[y][x]
+                jit[y][x] = (r, g + 1 / 256, b)
+        hashes = {}
+        for side, data in (('stock', rows), ('fuzion', jit)):
+            path = os.path.join(self.tmp, side, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            rgbe.write_hdr(path, data)
+            with open(path, 'rb') as f:
+                hashes[side] = {rel: hashlib.sha256(f.read()).hexdigest()}
+        self.assertIsNotNone(envmap_compare.RADIANCE_HDR_MIP.search(rel))
+        self.assertIsNone(envmap_compare.RADIANCE_MIP.search(rel))
+        r = envmap_compare.explain_radiance_difference(os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'),
+                                                       rel, hashes['stock'], hashes['fuzion'], (True, 'same'))
+        self.assertFalse(r['explained'])
+        self.assertEqual((r['format'], r['mip'], r['pixels_differing'], r['bbox']), ('hdr', 0, 640, [64, 40, 95, 59]))
+        self.assertTrue(any('no allowance' in x for x in r['reasons']))
+
+    @unittest.skipIf(np is None, 'numpy not installed')
+    def test_opencl_off_requires_byte_identity(self):
+        import envmap_compare
+        fix = os.path.join(HERE, 'fixtures', 'envmap_m1_retest')
+        rel = 'build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_0.jpg'
+        d = 'build_fuzion_baseline/compiled/Assets/envmaps/'
+        hashes = {}
+        for side, name in (('stock', 'gameplay_forward-stock'), ('fuzion', 'gameplay_forward-fuzion')):
+            files = {d + 'env_World_radiance.jpg': b'input', d + 'env_World_irradiance.json': b'{}'}
+            with open(os.path.join(fix, name + '.env_World_radiance_0.jpg'), 'rb') as f:
+                files[rel] = f.read()
+            hashes[side] = {}
+            for k, v in files.items():
+                path = os.path.join(self.tmp, side, k)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(v)
+                hashes[side][k] = hashlib.sha256(v).hexdigest()
+        args = (os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion'), rel, hashes['stock'],
+                hashes['fuzion'], (True, 'same'))
+        self.assertTrue(envmap_compare.explain_radiance_difference(*args)['explained'], 'Armory default: jitter')
+        r = envmap_compare.explain_radiance_difference(*args, opencl_off=True)
+        self.assertFalse(r['explained'])
+        self.assertIn('without OpenCL', r['reasons'][0])
+        # through run_tests: only when both reports ran cmft without OpenCL
+        import run_tests
+        rep = {side: {'output_hashes': hashes[side], 'build_dir': os.path.join(self.tmp, side, 'build_fuzion_baseline')}
+               for side in ('stock', 'fuzion')}
+        for a_ocl, b_ocl, explained in ((None, None, True), (False, True, True), (False, False, False)):
+            a = dict(rep['stock'], cmft_opencl=a_ocl) if a_ocl is not None else rep['stock']
+            b = dict(rep['fuzion'], cmft_opencl=b_ocl) if b_ocl is not None else rep['fuzion']
+            _meta, cmft, rejected = run_tests.explain_envmaps(a, b, [rel], (True, 'same'))
+            self.assertEqual(rel in cmft, explained, (a_ocl, b_ocl))
+            self.assertEqual(rel in rejected, not explained, (a_ocl, b_ocl))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

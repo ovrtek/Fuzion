@@ -156,8 +156,17 @@ def world_record(scene):
     if bg is None or bg.bl_idname != 'ShaderNodeBackground':
         return {'world': w.name, 'uniform': False, 'detail': f'surface is {bg.bl_idname if bg else None}'}
     uniform = not bg.inputs['Color'].is_linked and not bg.inputs['Strength'].is_linked
-    return {'world': w.name, 'uniform': uniform, 'colour': list(bg.inputs['Color'].default_value)[:3],
-            'strength': bg.inputs['Strength'].default_value}
+    rec = {'world': w.name, 'uniform': uniform, 'colour': list(bg.inputs['Color'].default_value)[:3],
+           'strength': bg.inputs['Strength'].default_value}
+    if not uniform:
+        # what feeds the Background node: the C20 scenes declare a Sky Texture
+        # or an Environment Texture world (run_tests.goo_settings_problems)
+        col = bg.inputs['Color'].links
+        rec['color_from'] = col[0].from_node.bl_idname if col else None
+        rec['strength_linked'] = bg.inputs['Strength'].is_linked
+        rec['detail'] = (f"Background Color from {rec['color_from']}"
+                         + ('; Strength linked' if rec['strength_linked'] else ''))
+    return rec
 
 
 def pin_settings(scene, engine, samples, report):

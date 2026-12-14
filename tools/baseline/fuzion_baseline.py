@@ -53,6 +53,10 @@ Phases:
                        shift) and both C18 settings on: still identical to stock
     identity_toon_<R>  a Goo-free scene with Toon BSDF materials (D18): Fuzion
                        leaves them to stock Armory, so identical to stock
+    identity_transparent_<R>  a Goo-free scene with Film > Transparent and
+                       Armory's default probes (Irradiance and Radiance on):
+                       identical to stock, and stock defect C23 as documented
+                       (the world names a radiance map nobody writes)
     lit_s2r_ortho*_<R> C18 (SDK patch 0014): orthographic clip range and lens
                        shift (build_s2r_scene, C18_SCENES and C18_SHADOW_SCENES);
                        lit_s2r_orthoworld_<R> measures stock defect C20 (the
@@ -86,7 +90,7 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent')
 PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cull_scene)
 PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')  # C20 frame times (build_perf_world_scene)
@@ -161,6 +165,9 @@ ap.add_argument('--stand-in-tools', action='store_true',
                 help='compile with stand-ins for krafix, kraffiti and the ogg encoder that copy their input '
                      '(tools/tests/headless_krom/stand_in_tool.py): the build is good for --headless only, '
                      'not for Krom. Linux and macOS only.')
+ap.add_argument('--cmft-opencl', choices=('default', 'on', 'off'), default='default',
+                help="Armory's preference 'CMFT: Use OpenCL' for this export (isolated profile only); default "
+                     "leaves Armory's default (on). 'off' is D21 option (a)")
 ap.add_argument('--skip-world-probes', action='store_true',
                 help='Disable irradiance/radiance probe baking (it runs the SDK binaries kraffiti/cmft). '
                      'Use only where those binaries cannot run; leave off for a full local baseline.')
@@ -174,6 +181,7 @@ import krom_runner  # noqa: E402  (starts Krom, collects stderr.txt and the prob
 from glsl_checks import outputs_read_before_written  # noqa: E402
 import export_check  # noqa: E402  (every file an exported scene refers to exists)
 import shader_text  # noqa: E402  (Toon BSDF shaders vs their Diffuse BSDF twins, D18)
+import rgbe  # noqa: E402  (Radiance HDR files for the C20 environment fixture, H7)
 
 SDK = os.path.abspath(ARGS.sdk)
 OUT = os.path.abspath(os.path.join(ARGS.out, ARGS.phase))
@@ -261,6 +269,10 @@ def register_armory():
         raise RuntimeError('addon_utils.enable("armory") returned None')
     prefs = bpy.context.preferences.addons['armory'].preferences
     prefs.sdk_path = SDK
+    if ARGS.cmft_opencl != 'default':
+        prefs.cmft_use_opencl = ARGS.cmft_opencl == 'on'
+        HARNESS_NOTES.append(f"Armory preference 'CMFT: Use OpenCL' set {ARGS.cmft_opencl} (--cmft-opencl)")
+    REPORT['cmft_opencl'] = bool(getattr(prefs, 'cmft_use_opencl', True))
     # Armory's start-up chmods the SDK's bundled binaries to 0o777 on Linux/macOS
     # (and raises if any is missing). The harness must not modify the SDK, and the
     # export stage does not run those binaries, so disable it for this process.
@@ -1297,6 +1309,12 @@ def build_identity_scene(lights, renderer):
             o = cube(spec['object'], scene, 1.0, spec['loc'])
             o.data.materials.append(toon_material(spec['material'], spec['color'], spec['component'], spec['size'],
                                                   spec['smooth'], spec.get('mix')))
+    if lights == 'transparent':
+        # C23 (stock defect): Film > Transparent makes Armory treat the world as
+        # one colour (_EnvCol), write its irradiance only, and still name a
+        # radiance map in the scene; Iron waits for that file for ever
+        add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
+        scene.render.film_transparent = True
     if lights == 'ortho':
         # C18: an orthographic camera with a clip range and a lens shift whose
         # stock export is wrong, and both C18 settings on. The project has no
@@ -1316,6 +1334,9 @@ def build_identity_scene(lights, renderer):
     if lights == 'atlas':
         rpdat.rp_shadowmap_atlas = True
     apply_probe_option(rpdat)
+    if lights == 'transparent':
+        REPORT['c23'] = {'scene': 'identity_transparent', 'film_transparent': True, 'workaround': False,
+                         'irradiance': bool(rpdat.arm_irradiance), 'radiance': bool(rpdat.arm_radiance)}
     REPORT['identity'] = {'lights': lights, 'renderer': rpdat.rp_renderer,
                           'shadowmap_atlas': getattr(rpdat, 'rp_shadowmap_atlas', None),
                           'light_objects': [o.name for o in scene.objects if o.type == 'LIGHT']}
@@ -1699,7 +1720,11 @@ for _name, _spec in C20_SCENES.items():
     if _spec.get('layout') == 'open':
         dirs = C20_OPEN_DIRECTIONS[_spec['world']]
         turned = c20_rotation(c20_direction(*dirs['turned']))
-        S2R_STATES[_name] = [{'name': 'camera_moved', 'objects': {'Camera': {'loc': C20_OPEN_MOVED}}},
+        # 'image' stays in the harness (not sent to the probe): moving an
+        # orthographic camera keeps its viewing direction, so with nothing but
+        # the World in view the frame is expected not to change
+        S2R_STATES[_name] = [{'name': 'camera_moved', 'objects': {'Camera': {'loc': C20_OPEN_MOVED}},
+                              'image': 'same_as_authored'},
                              {'name': 'camera_turned', 'objects': {'Camera': {'rot': turned}}},
                              {'name': 'camera_perspective', 'objects': {'Camera': {'rot': turned}},
                               'cameras': {'Camera': dict(C20_PERSPECTIVE)}}]
@@ -2009,21 +2034,19 @@ def c20_env_world(scene):
     cols, rows = C20_ENV['cells']
     px = C20_ENV['cell_px']
     w, h = cols * px, rows * px
-    img = bpy.data.images.new('C20_Env', w, h, alpha=False, float_buffer=True)
-    data = []
-    for y in range(h):  # Blender: bottom row first
-        j = rows - 1 - y // px
-        for x in range(w):
-            data.extend((*c20_env_colour(x // px, j), 1.0))
-    img.pixels.foreach_set(data)
     path = os.path.join(OUT, 'project', C20_ENV['file'])
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    img.filepath_raw = path
-    img.file_format = 'HDR'
-    img.save()
-    bpy.data.images.remove(img)
+    # H7: written here, not with Image.save(), which stored the cells
+    # sRGB-encoded (0.5 as about 0.735) although the image was linear
+    rgbe.write_hdr(path, [[c20_env_colour(x // px, y // px) for x in range(w)] for y in range(h)])
     img = bpy.data.images.load(path, check_existing=False)
     img.colorspace_settings.name = 'Linear Rec.709'  # what Blender gives a Radiance HDR file anyway
+    loaded = list(img.pixels)  # Blender: bottom row first
+    blender_cells = {}
+    for i in range(cols):
+        for j in range(rows):
+            k = ((h - 1 - (j * px + px // 2)) * w + i * px + px // 2) * 4
+            blender_cells[f'{i},{j}'] = [float(v) for v in loaded[k:k + 3]]
     world = bpy.data.worlds.new('C20_Env_World')
     world.use_nodes = True
     nt = world.node_tree
@@ -2037,7 +2060,48 @@ def c20_env_world(scene):
     scene.world = world
     cells = {f'{i},{j}': list(c20_env_colour(i, j)) for i in range(cols) for j in range(rows)}
     return {'kind': 'env', 'file': C20_ENV['file'], 'size': [w, h], 'cells': [cols, rows], 'cell_px': px,
-            'colourspace': img.colorspace_settings.name, 'cell_colours': cells, 'strength': 1.0}
+            'colourspace': img.colorspace_settings.name, 'cell_colours': cells, 'strength': 1.0,
+            'writer': 'rgbe.write_hdr', 'blender_cells': blender_cells}
+
+
+def c20_env_fixture_record(build_dir, winfo):
+    """H7: the environment image Krom loads (the compiled copy, else the
+    project's file) decoded as stb_image decodes it, cell centre by cell
+    centre, against the authored linear colours; and what Blender (Goo)
+    read from the project's file. Exact equality is expected: the cells are
+    on a 1/64 grid that RGBE holds exactly."""
+    name = winfo['file']
+    found = []
+    for root, _dirs, files in os.walk(build_dir):
+        if name in files:
+            found.append(os.path.join(root, name))
+    found.sort(key=lambda p: (os.sep + 'krom' + os.sep not in p + os.sep, p))
+    path = found[0] if found else os.path.join(OUT, 'project', name)
+    rec = {'path': os.path.relpath(path, OUT), 'compiled_copy': bool(found), 'cells_checked': 0,
+           'krom_mismatch': [], 'blender_mismatch': []}
+    try:
+        w, h, rows = rgbe.read_hdr(path)
+    except (OSError, ValueError) as e:
+        rec['error'] = str(e)
+        return rec
+    cols, nrows = winfo['cells']
+    px = winfo['cell_px']
+    rec['size'] = [w, h]
+    if [w, h] != [cols * px, nrows * px]:
+        rec['error'] = f'{w} x {h} pixels, not {cols * px} x {nrows * px}'
+        return rec
+    for i in range(cols):
+        for j in range(nrows):
+            want = [float(v) for v in winfo['cell_colours'][f'{i},{j}']]
+            # every pixel of the cell, as the sampler may read any of them
+            got = {tuple(rows[y][x]) for y in range(j * px, (j + 1) * px) for x in range(i * px, (i + 1) * px)}
+            if got != {tuple(want)}:
+                rec['krom_mismatch'].append({'cell': [i, j], 'want': want, 'got': sorted(got)[:3]})
+            blend = (winfo.get('blender_cells') or {}).get(f'{i},{j}')
+            if blend is not None and blend != want:
+                rec['blender_mismatch'].append({'cell': [i, j], 'want': want, 'got': blend})
+            rec['cells_checked'] += 1
+    return rec
 
 
 def c20_env_cell(direction, cells):
@@ -2532,6 +2596,14 @@ def build_s2r_scene(lights, renderer):
         c18_record['c20']['post'] = {'effect': 'vignette', 'strength': rpdat.arm_vignette_strength,
                                      'compositor_nodes': bool(rpdat.rp_compositornodes),
                                      'render_to_texture': bool(rpdat.rp_render_to_texture)}
+    if c18 and c18.get('transparent'):
+        # Stock defect C23: with Film > Transparent Armory writes no radiance
+        # map but names one, and the game never starts. Radiance off avoids it
+        # and changes nothing else here: such a world (_EnvCol) gets no _Rad
+        # define, so no shader samples a radiance map (checked: c23.*)
+        rpdat.arm_radiance = False
+        REPORT['c23'] = {'scene': lights, 'film_transparent': True, 'workaround': True,
+                         'irradiance': bool(rpdat.arm_irradiance), 'radiance': bool(rpdat.arm_radiance)}
     shadow_settings = None
     if shadowed:
         rpdat.rp_shadows = True
@@ -2545,8 +2617,11 @@ def build_s2r_scene(lights, renderer):
 
     # Probe states, with Iron quaternions for rotations
     states = [{'name': 'authored'}]
+    state_images = {}
     for st in S2R_STATES[lights]:
         st = json.loads(json.dumps(st))
+        if 'image' in st:
+            state_images[st['name']] = st.pop('image')
         for obj in (st.get('objects') or {}).values():
             if 'rot' in obj:
                 obj['rot'] = to_iron_quat(obj['rot'])
@@ -2555,6 +2630,12 @@ def build_s2r_scene(lights, renderer):
                 st['actions'][obj] = {k: STATE_HOLD[k] for k in ('action', 'frame_index', 'bone')}
         states.append(st)
     REPORT['states_spec'] = {'settle_frames': 3, 'states': states}
+    REPORT['state_images'] = state_images
+    # C20 open views: nothing but the World in view of an orthographic camera,
+    # so the authored frame is one colour (the World pass's, or C20's empty
+    # frame with the setting off); 'runtime: frame captured' then relies on
+    # the probe's read-back self-test to show that read-back works
+    REPORT['uniform_frame_expected'] = bool(c18 and c18.get('layout') == 'open')
 
     # What the analytic reference needs, per state, from Blender's own objects
     def record():
@@ -2949,6 +3030,50 @@ def inspect_c18(build_dir, scene_name):
     inspect_c20(build_dir, data)
 
 
+def compiled_defines(build_dir):
+    """The #define names of compiled/Shaders/compiled.inc (any line ending)."""
+    path = os.path.join(build_dir, 'compiled', 'Shaders', 'compiled.inc')
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding='utf-8', errors='replace') as f:
+        return [line.split()[1] for line in f.read().splitlines() if line.startswith('#define ') and len(line.split()) > 1]
+
+
+def inspect_c23(build_dir, scene_name):
+    """C23: what the exported world's probe names (irradiance, radiance) and
+    whether those files exist; whether the world shader draws the background
+    colour (Armory's _EnvCol path) and whether any shader may sample a
+    radiance map (the _Rad define)."""
+    assets = os.path.join(build_dir, 'compiled', 'Assets')
+    rec = REPORT['c23']
+    path = next((os.path.join(assets, scene_name + e) for e in ('.json', '.arm')
+                 if os.path.isfile(os.path.join(assets, scene_name + e))), None)
+    if path is None:
+        rec['exported'] = None
+        return
+    data = load_scene_data(path)
+    world = next(iter(data.get('world_datas') or []), None) or {}
+    probe = world.get('probe') or {}
+    envmaps = os.path.join(assets, 'envmaps')
+
+    def exists(name):
+        return None if not name else any(os.path.isfile(os.path.join(envmaps, name + e)) for e in
+                                         (('',) if os.path.splitext(name)[1] in ('.hdr', '.jpg', '.png')
+                                          else ('', '.json', '.arm')))
+    frag = os.path.join(build_dir, 'compiled', 'Shaders', f"World_{data.get('world_ref')}.frag.glsl")
+    text = ''
+    if os.path.isfile(frag):
+        with open(frag, encoding='utf-8', errors='replace') as f:
+            text = f.read()
+    defines = compiled_defines(build_dir) or []
+    rec['exported'] = {'world': world.get('name'), 'probe_irradiance': probe.get('irradiance'),
+                       'probe_radiance': probe.get('radiance'), 'radiance_mipmaps': probe.get('radiance_mipmaps'),
+                       'irradiance_exists': exists(probe.get('irradiance')),
+                       'radiance_exists': exists(probe.get('radiance')),
+                       'world_shader_background_colour': 'fragColor.rgb = backgroundCol;' in text,
+                       'rad_define': '_Rad' in defines, 'irr_define': '_Irr' in defines}
+
+
 C20_SUFFIX = '_fz_ortho'
 C20_DEFINE = 'rp_fuzion_ortho_world'
 
@@ -3006,6 +3131,9 @@ def inspect_c20(build_dir, scene_data):
         rec['compositor'] = {'vignette_define': '#define _CVignette\n' in itext,
                              'vignette_strength': float(m.group(1)) if m else None,
                              'tone_standard': '#define _CToneStandard\n' in itext}
+    winfo = (REPORT.get('s2r') or {}).get('world_info') or {}
+    if winfo.get('kind') == 'env':
+        rec['env_fixture'] = c20_env_fixture_record(build_dir, winfo)
     REPORT['c18']['c20_export'] = rec
     step('C20 World pass exported', True, json.dumps({k: v for k, v in rec.items() if k != 'vertex_shader_text'},
                                                        default=list))
@@ -3399,10 +3527,11 @@ def evaluate_states(prefix, run, capture, images):
                 img = read_ppm_rgb(path)
                 changed = float((img != base).any(axis=2).mean()) * 100 if img.shape == base.shape else 100.0
                 r['changed_pixels_pct'] = round(changed, 3)
-                if changed < 0.1:
-                    problems.append(f'the capture is identical to the authored one ({changed:.3f}% of pixels differ)')
-                else:
-                    notes.append(f'{changed:.1f}% of pixels changed')
+                # 'same_as_authored' is declared by the scene (C20 open views:
+                # the camera moved along its own plane); the move itself is
+                # checked above
+                good, text = krom_runner.state_image_verdict(changed, (REPORT.get('state_images') or {}).get(name))
+                (notes if good else problems).append(text)
         step(f'{prefix}state {name}', not problems, '; '.join(problems) if problems else ('; '.join(notes) or 'captured'))
 
 
@@ -3543,8 +3672,8 @@ def run_krom():
          None if not errors else (first_error_line or '') + f' (full text: {stderr_txt} / {log_path})')
     if gameplay:
         evaluate_gameplay('runtime: ', run, probe_json, build_dir)
-    step('runtime: frame captured', run['capture'] is not None and not (run.get('capture_diag') or {}).get('uniform'),
-         capture_detail(run))
+    ok, detail = frame_captured_result(run)
+    step('runtime: frame captured', ok, detail)
     if phase_has_states():
         evaluate_states('runtime: ', run, capture, images=True)
     if ARGS.phase.startswith('perf_'):
@@ -3591,6 +3720,17 @@ def run_end_text(run):
     if last:
         parts.append(f'last log line: {last[:160]}')
     return '; '.join(parts)
+
+
+def frame_captured_result(run):
+    """(passed, detail) of 'runtime: frame captured' (krom_runner.frame_captured_verdict;
+    REPORT['uniform_frame_expected'] is declared by the C20 open views)."""
+    detail = capture_detail(run)
+    ok, note = krom_runner.frame_captured_verdict(run.get('capture') is not None, run.get('capture_diag'),
+                                                  REPORT.get('uniform_frame_expected'))
+    if note:
+        detail = (note + ': ' + detail.split(': ', 1)[-1]) if ok else f'{detail}; {note}'
+    return ok, detail
 
 
 def capture_detail(run):
@@ -3835,6 +3975,8 @@ def main():
                 inspect_s2r(build_dir)
             if REPORT.get('c18') is not None:
                 inspect_c18(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
+            if REPORT.get('c23') is not None:
+                inspect_c23(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
             if ARGS.phase in ('identity_toon_forward', 'identity_toon_deferred', 'lit_s2r_toon_forward',
                               'lit_s2r_toon_deferred'):
                 inspect_toon(build_dir)

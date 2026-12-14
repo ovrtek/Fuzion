@@ -307,3 +307,55 @@ def iron_source(hxml_path, sdk):
 # Armory uses a Kha folder inside the project instead of <SDK>/Kha when there is
 # one (arm.utils.get_kha_path); recorded for information.
 KHA_MODULE = 'kha/System.hx'
+
+
+# What a capture must show (fuzion_baseline 'runtime: frame captured' and
+# 'runtime: state <name>'); kept here, free of Blender, for the unit tests.
+SAME_IMAGE_MAX_PCT = 0.1  # below this share of differing pixels two captures count as the same image
+
+
+def readback_test_passed(diag):
+    """The probe's read-back self-test (a known colour drawn and read back):
+    True only when it ran and returned exactly what was drawn."""
+    t = (diag or {}).get('readback_test') or {}
+    return bool(t.get('expected_rgba')) and list(t.get('got') or []) == list(t['expected_rgba'])
+
+
+def frame_captured_verdict(captured, diag, uniform_expected):
+    """(passed, note) for 'runtime: frame captured'. A uniform frame fails
+    (nothing rendered, or nothing read back) unless the scene declares one
+    (the C20 open views: only the World in view of an orthographic camera)
+    and the read-back self-test returned its colour exactly, which shows
+    that read-back works. note: None, or why the verdict differs from the
+    plain rule."""
+    diag = diag or {}
+    if not captured:
+        return False, None
+    if not diag.get('uniform'):
+        return True, None
+    if not uniform_expected:
+        return False, None
+    if not readback_test_passed(diag):
+        return False, ('this scene expects a uniform frame, but the read-back self-test did not return its '
+                       'colour, so the read-back cannot be trusted')
+    return True, ('a uniform frame, as this scene expects (only the World in view of an orthographic camera), '
+                  'and the read-back self-test returned its colour')
+
+
+def state_image_verdict(changed_pct, expectation=None):
+    """(passed, text) for a state's capture against the authored one.
+    Default: the state must change the image (at least SAME_IMAGE_MAX_PCT %
+    of pixels). expectation 'same_as_authored' (declared by the scene, e.g.
+    an orthographic camera moved along its own plane with only the World in
+    view): it must not."""
+    if expectation == 'same_as_authored':
+        if changed_pct >= SAME_IMAGE_MAX_PCT:
+            return False, (f'{changed_pct:.3f}% of pixels differ from the authored capture; this state is expected '
+                           'to show the same image (the viewing direction is unchanged)')
+        return True, (f'{changed_pct:.3f}% of pixels changed: the same image as authored, as expected (the viewing '
+                      'direction is unchanged)')
+    if expectation is not None:
+        raise ValueError(f'unknown state image expectation {expectation!r}')
+    if changed_pct < SAME_IMAGE_MAX_PCT:
+        return False, f'the capture is identical to the authored one ({changed_pct:.3f}% of pixels differ)'
+    return True, f'{changed_pct:.1f}% of pixels changed'

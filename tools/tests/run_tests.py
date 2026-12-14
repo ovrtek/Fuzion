@@ -92,7 +92,7 @@ PERF_CULL_PHASES = tuple(f'perf_cull_{m}' for m in PERF_CULL_MODES)
 PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')
 PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS for r in ('forward', 'deferred')
                           for m in ('off', 'on'))
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
 # unshadowed light sets, the Diffuse/Emission mixes and (from M2) the shadowed
@@ -150,6 +150,11 @@ C20_SHADOW_PHASES = tuple(f'lit_s2r_orthofillshadow_{r}' for r in ('forward', 'd
 # BSDF material on Armory's own path and its Diffuse twin, out of view) it is
 # shaded as Goo shades it, a Diffuse BSDF.
 TOON_IDENTITY_PHASES = tuple(f'identity_toon_{r}' for r in ('forward', 'deferred'))
+# Stock defect C23: Film > Transparent with Armory's default probes. The
+# Goo-free identity scene keeps Radiance on and documents the defect; the C20
+# transparent scenes turn Radiance off (fuzion_baseline.build_s2r_scene)
+C23_PHASES = tuple(f'identity_transparent_{r}' for r in ('forward', 'deferred'))
+C23_WORKAROUND_PHASES = tuple(f'lit_s2r_orthofilltransparent_{r}' for r in ('forward', 'deferred'))
 # fuzion_baseline toon_cache_check: (shader, written) after each export into
 # one build folder with the cache on; 'control' disables patch 0015's
 # signature hook, so the stale stock shader must be kept there
@@ -271,6 +276,8 @@ def run_harness(args, sdk, out, phase, compile_run):
     script_args = ['--sdk', sdk, '--out', out, '--phase', phase, '--target', args.target]
     if args.skip_world_probes:
         script_args.append('--skip-world-probes')
+    if args.cmft_opencl_off:
+        script_args += ['--cmft-opencl', 'off']
     if compile_run and args.compile:
         script_args.append('--compile')
         if args.kha:
@@ -478,8 +485,97 @@ def check_exports(res, reports):
                 name = 'exported data complete (every referenced file exists)'
                 complete = step_ok(rep, name)
                 if complete is not None:
-                    res.check(f'export.{side}.{phase}.references_complete', complete,
-                              step_detail(rep, name), step_detail(rep, name))
+                    c23 = c23_missing_only(rep) if complete is False and phase in C23_PHASES else None
+                    if c23:
+                        res.add(f'export.{side}.{phase}.references_complete', 'pass', c23)
+                    else:
+                        res.check(f'export.{side}.{phase}.references_complete', complete,
+                                  step_detail(rep, name), step_detail(rep, name))
+
+
+def c23_missing_only(rep):
+    """In the C23 scene: a text when the one missing reference is the radiance
+    map the exported world's probe names (stock defect C23), else None."""
+    missing = (rep.get('export_references') or {}).get('missing') or []
+    exported = (rep.get('c23') or {}).get('exported') or {}
+    radiance = exported.get('probe_radiance')
+    if not radiance or exported.get('radiance_exists') or len(missing) != 1:
+        return None
+    target = missing[0].rsplit(': ', 1)[-1].replace('\\', '/')
+    if target != f'compiled/Assets/envmaps/{radiance}':
+        return None
+    return (f"{(rep['export_references'] or {}).get('checked')} references; the one missing is {radiance}, the "
+            "radiance map the world's probe names and Armory never writes with Film > Transparent: stock defect "
+            "C23, documented (c23.*), not fixed by Fuzion")
+
+
+def check_c23(res, reports):
+    """Stock defect C23 (Film > Transparent with Radiance on: the scene names a
+    radiance map that is never written, so Iron never finishes loading the
+    world and the game does not start).
+
+      c23.<side>.identity_transparent_<R>.as_documented
+          Radiance on: the world draws its background colour (Armory's _EnvCol
+          path), its irradiance file exists, its probe names a radiance map
+          that does not exist, and no shader may sample one (no _Rad define).
+          Passes while the defect is as documented, on either SDK; fails when
+          it changes (e.g. a fixed Armory). Skipped with world probes off.
+      c23.lit_s2r_orthofilltransparent_<R>.workaround
+          The C20 transparent scenes turn Radiance off: the probe names no
+          radiance map, every reference exists, and there is no _Rad define,
+          so no shader would have sampled one anyway."""
+    for side, by_phase in reports.items():
+        for phase in [p for p in C23_PHASES if p in by_phase]:
+            rec = ((by_phase[phase] or {}).get('c23') or {})
+            ex = rec.get('exported')
+            cid = f'c23.{side}.{phase}.as_documented'
+            if ex is None:
+                res.add(cid, 'fail', 'no C23 record in the export report')
+                continue
+            if not rec.get('radiance'):
+                res.add(cid, 'skip', 'Radiance is off (world probes off): Armory names no radiance map')
+                continue
+            problems = []
+            if not ex.get('world_shader_background_colour'):
+                problems.append('the world shader does not draw the background colour (not the _EnvCol path)')
+            if not ex.get('irradiance_exists'):
+                problems.append(f"the irradiance file {ex.get('probe_irradiance')} is missing")
+            if not ex.get('probe_radiance'):
+                problems.append('the probe names no radiance map (C23 no longer happens: recheck)')
+            elif ex.get('radiance_exists'):
+                problems.append(f"{ex['probe_radiance']} exists (C23 no longer happens: recheck)")
+            if ex.get('rad_define'):
+                problems.append('_Rad is defined: shaders may sample the missing radiance map')
+            res.check(cid, not problems,
+                      f"stock defect C23 as documented: the world draws its background colour, "
+                      f"{ex.get('probe_irradiance')} exists, the probe names {ex.get('probe_radiance')} "
+                      f"({ex.get('radiance_mipmaps')} mips), which does not exist, and no shader samples it (no _Rad)",
+                      '; '.join(problems), data=ex)
+    for phase in [p for p in C23_WORKAROUND_PHASES if p in reports.get('fuzion', {})]:
+        for side in [s for s in ('fuzion', 'stock') if phase in reports.get(s, {})]:
+            rep = reports[side][phase] or {}
+            rec = rep.get('c23') or {}
+            ex = rec.get('exported')
+            cid = f'c23.{side}.{phase}.workaround'
+            if ex is None:
+                res.add(cid, 'fail', 'no C23 record in the export report')
+                continue
+            missing = (rep.get('export_references') or {}).get('missing')
+            problems = []
+            if rec.get('radiance') or not rec.get('workaround'):
+                problems.append('Radiance is on')
+            if ex.get('probe_radiance'):
+                problems.append(f"the probe names {ex['probe_radiance']}")
+            if missing:
+                problems.append(f'missing references: {missing[:4]}')
+            if ex.get('rad_define'):
+                problems.append('_Rad is defined')
+            if not ex.get('world_shader_background_colour'):
+                problems.append('the world shader does not draw the background colour')
+            res.check(cid, not problems,
+                      'Radiance off (C23 workaround): the probe names no radiance map, every reference exists, '
+                      'no _Rad define' + ('' if rec.get('irradiance') else '; irradiance off too (world probes off)'),
+                      '; '.join(problems), data=ex)
 
 
 def check_c1(res, reports, version):
@@ -754,7 +850,7 @@ def strip_c20_camera(a, b, c18):
 
 
 C20_CONTEXT_SUFFIX = '_fz_ortho'
-C20_WORLD_DEFINE = re.compile(r'#define _FzOrthoWorld\n')
+C20_WORLD_DEFINE = re.compile(r'#define _FzOrthoWorld\r?\n')
 C20_VERTEX_SHADER = re.compile(r'(^|/)compiled/Shaders/World_[^/]+_fz_ortho\.vert\.glsl$')
 SHADER_DATAS = re.compile(r'(^|/)compiled/Shaders/shader_datas\.(json|arm)$')
 
@@ -918,11 +1014,14 @@ def explain_envmaps(a, b, keys, generator):
         fields = envmap_metadata_only(da, db, k)
         if fields is not None:
             metadata_only[k] = fields
-    # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare)
+    # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare);
+    # HDR mips are compared decoded for the evidence but never accepted; with
+    # cmft's OpenCL off on both sides (--cmft-opencl-off, D21 option a) none is
+    opencl_off = a.get('cmft_opencl') is False and b.get('cmft_opencl') is False
     cmft, rejected = {}, {}
-    for k in [k for k in keys if k not in metadata_only and envmap_compare.RADIANCE_MIP.search(k)
-              and k in ha and k in hb]:
-        found = envmap_compare.explain_radiance_difference(da, db, k, ha, hb, generator)
+    for k in [k for k in keys if k not in metadata_only and k in ha and k in hb
+              and (envmap_compare.RADIANCE_MIP.search(k) or envmap_compare.RADIANCE_HDR_MIP.search(k))]:
+        found = envmap_compare.explain_radiance_difference(da, db, k, ha, hb, generator, opencl_off=opencl_off)
         (cmft if found['explained'] else rejected)[k] = found
     return metadata_only, cmft, rejected
 
@@ -2238,6 +2337,29 @@ C20_ENV_MARGIN = 0.05
 C20_DOME_MATCH_MIN_PCT = 99.0
 
 
+def c20_env_fixture_problems(rec):
+    """H7: (passed, text) for fuzion_baseline.c20_env_fixture_record. Every
+    pixel of every cell of the image Krom loads decodes (as stb_image does)
+    to the authored linear colour, and Blender read the project's file as
+    the same colours; nothing else passes."""
+    where = f"{rec.get('path')} ({'compiled copy' if rec.get('compiled_copy') else 'project file'})"
+    if rec.get('error'):
+        return False, f'{where}: {rec["error"]}'
+    if not rec.get('cells_checked'):
+        return False, f'{where}: no cell checked'
+    bad = []
+    if rec.get('krom_mismatch'):
+        bad.append(f"{len(rec['krom_mismatch'])} cells differ from the authored linear colour as Krom decodes "
+                   f"them, e.g. {rec['krom_mismatch'][0]}")
+    if rec.get('blender_mismatch'):
+        bad.append(f"{len(rec['blender_mismatch'])} cells differ as Blender read them, e.g. "
+                   f"{rec['blender_mismatch'][0]}")
+    if bad:
+        return False, f'{where}: ' + '; '.join(bad)
+    return True, (f"{where}: all {rec['cells_checked']} cells hold the authored linear colours exactly, "
+                  f"as Krom (stb_image) decodes them and as Blender read them")
+
+
 def check_c20_export(args, res, phase, fz, c):
     """C20 (SDK patch 0016; D19, D20), per scene with a C20 record:
 
@@ -2253,6 +2375,8 @@ def check_c20_export(args, res, phase, fz, c):
                                       define, all exactly there
       c20.<phase>.export_notes        the pass logged, or the declined note
                                       (setting on, no Goo-node materials)
+      c20.<phase>.env_fixture         environment-image scenes: the image
+                                      holds the authored linear cells (H7)
       c20.<phase>.runtime_flag_*      the probe read the flag Iron loaded"""
     c20 = c['c20']
     on = bool(c20.get('expected_flag'))
@@ -2312,6 +2436,9 @@ def check_c20_export(args, res, phase, fz, c):
     else:
         ok, what = not notes, 'the setting off: no C20 note'
     res.check(f'c20.{phase}.export_notes', ok, f'{what}: {notes}', f'expected: {what}; got {notes}')
+    if 'env_fixture' in ex:
+        good, text = c20_env_fixture_problems(ex['env_fixture'])
+        res.check(f'c20.{phase}.env_fixture', good, text, text, data=ex['env_fixture'])
     for source, label in (() if phase in EXPORT_ONLY_PHASES else (('headless', 'headless'), ('run', 'krom'))):
         recs = c18_runtime_records(fz, source)
         if not recs:
@@ -3146,10 +3273,19 @@ def same_setting(a, b):
     return a == b
 
 
-def goo_settings_problems(info):
+# C20 open views (fuzion_baseline.c20_sky_world, c20_env_world): the world
+# kinds a scene may declare, and the node Goo must find feeding the
+# Background node's Color for each. Any other non-uniform world still fails.
+GOO_DECLARED_WORLDS = {'sky': 'ShaderNodeTexSky', 'env': 'ShaderNodeTexEnvironment'}
+
+
+def goo_settings_problems(info, declared_world=None):
     """What makes a Goo reference render's settings record unacceptable: a
     setting the build lacks, a pinned setting that did not take its value, or a
-    world that is not one uniform colour."""
+    world that is not one uniform colour, unless the scene declares that
+    world (declared_world: 'sky' or 'env', from its report's world_info) and
+    the render found exactly that texture feeding the Background colour, with
+    Strength not linked."""
     problems = []
     if info.get('settings_missing'):
         problems.append(f"settings this build lacks: {info['settings_missing']}")
@@ -3159,17 +3295,28 @@ def goo_settings_problems(info):
         problems.append(f"settings that did not take the pinned value: {unset}")
     world = info.get('world') or {}
     if not world.get('uniform', True):
-        problems.append(f"world not uniform: {world.get('detail', '')}")
+        want = GOO_DECLARED_WORLDS.get(declared_world)
+        if want is None:
+            problems.append(f"world not uniform: {world.get('detail', '')}")
+        elif world.get('color_from') != want or world.get('strength_linked') is not False:
+            problems.append(f"world not uniform and not the declared {declared_world} world ({want} into the "
+                            f"Background colour, Strength not linked): {world.get('detail', '')}")
     return problems
 
 
-def check_goo_settings(res, work):
+def check_goo_settings(res, work, reports=None):
     """Every Goo reference render records its pinned settings; a setting the
     build lacks, or one that did not take its value, is a failure, so a
-    deviation can never be silently skipped."""
+    deviation can never be silently skipped. A non-uniform world passes only
+    where the phase's report declares it (C20 open views)."""
     pdir = os.path.join(work, 'parity')
     if not os.path.isdir(pdir):
         return
+    declared = {}
+    for phase, rep in ((reports or {}).get('fuzion') or {}).items():
+        kind = (((rep or {}).get('s2r') or {}).get('world_info') or {}).get('kind')
+        if kind in GOO_DECLARED_WORLDS:
+            declared[phase] = kind
     for f in sorted(os.listdir(pdir)):
         if not f.endswith('_goo_render.png.json'):
             continue
@@ -3179,11 +3326,14 @@ def check_goo_settings(res, work):
         changed = [x['setting'] for x in info.get('settings', []) if x.get('pinned', True)
                    and x.get('goo_default') is not None and x['value'] != x['goo_default']]
         world = info.get('world') or {}
-        problems = goo_settings_problems(info)
+        problems = goo_settings_problems(info, declared.get(name))
         notes = '; '.join(info.get('notes') or [])
+        wtext = f"world uniform: {world.get('uniform')}"
+        if not world.get('uniform', True) and name in declared:
+            wtext += f" (the scene's declared {declared[name]} world: {world.get('detail', '')})"
         res.check(f'parity.goo_settings.{name}', not problems,
                   f"pinned as documented; differs from Goo's defaults in: {', '.join(sorted(set(changed))) or 'nothing'}; "
-                  f"world uniform: {world.get('uniform')}" + (f'; notes: {notes}' if notes else ''),
+                  + wtext + (f'; notes: {notes}' if notes else ''),
                   '; '.join(problems), data={'settings': info.get('settings'), 'world': world, 'notes': info.get('notes')})
 
 
@@ -3374,7 +3524,8 @@ def write_markdown(path, summary, res):
         f"- Phases: {', '.join(summary['phases'])}; target {summary['target']}; "
         f"compile {summary['compile']}; run {summary['run']}; headless {summary.get('headless')}"
         f"{' (stand-in shader/image tools)' if summary.get('stand_in_tools') else ''}; world probes "
-        f"{'off' if summary['skip_world_probes'] else 'on'}",
+        f"{'off' if summary['skip_world_probes'] else 'on'}; cmft OpenCL "
+        f"{'off (--cmft-opencl-off, D21 option a)' if summary.get('cmft_opencl_off') else 'Armory default (on)'}",
         f"- Totals: **{c['pass']} passed, {c['fail']} failed, {c['skip']} skipped, "
         f"{c['xfail']} expected failures (known stock defects), {c['info']} informational**",
         f"- Failures on the Fuzion SDK: **{summary['fuzion_failures']}**; on the stock reference: "
@@ -3423,6 +3574,11 @@ def main(argv=None):
     ap.add_argument('--phases', default=','.join(ALL_PHASES), help='comma-separated harness phases')
     ap.add_argument('--target', default='krom', choices=['krom', 'html5'])
     ap.add_argument('--skip-world-probes', action='store_true', help='pass through to the harness (no cmft/kraffiti)')
+    ap.add_argument('--cmft-opencl-off', action='store_true',
+                    help="D21 option (a), only if approved: every export runs cmft with Armory's own preference "
+                         "'CMFT: Use OpenCL' off (in the harness's isolated Blender profile; the SDKs are not "
+                         'changed), and radiance maps must then be byte-identical (no cmft jitter allowance). '
+                         "Default: Armory's default (OpenCL on)")
     ap.add_argument('--compile', action='store_true', help='also compile each gameplay/twirl build with khamake')
     ap.add_argument('--run', action='store_true', help='also run each compiled build in Krom with the probe')
     ap.add_argument('--run-timeout', type=float, default=120.0)
@@ -3529,6 +3685,7 @@ def main(argv=None):
     if previous_sdk:
         check_previous_fuzion(res, reports, envmap_compare.generator_identical(previous_sdk, fuzion_sdk))
     check_toon(res, reports)
+    check_c23(res, reports)
     check_material_coverage(res, reports)
     check_twirl_export(res, reports)
     perf = check_runtime(res, reports)
@@ -3548,7 +3705,7 @@ def main(argv=None):
     c18 = check_c18(args, res, reports, out_root, blender)
     if c18:
         parity['c18'] = c18
-    check_goo_settings(res, out_root)
+    check_goo_settings(res, out_root, reports)
 
     for side, sdk in sides:
         problems = make_fuzion_sdk.verify(sdk)
@@ -3592,6 +3749,7 @@ def main(argv=None):
         'headless': args.headless,
         'stand_in_tools': args.stand_in_tools,
         'skip_world_probes': args.skip_world_probes,
+        'cmft_opencl_off': args.cmft_opencl_off,
         'counts': res.counts(),
         'fuzion_failures': sum(1 for x in res.cases if x['status'] == 'fail' and not is_stock_case(x['id'])),
         'stock_failures': sum(1 for x in res.cases if x['status'] == 'fail' and is_stock_case(x['id'])),

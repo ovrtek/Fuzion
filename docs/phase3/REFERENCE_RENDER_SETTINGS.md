@@ -62,6 +62,13 @@ sides. Worlds lit by an HDRI or other texture are lit differently by Goo and
 Armory (Armory uses spherical harmonics plus a radiance map). That is
 measured and documented in M2, not hidden by the parity scenes.
 
+*Exception (C20 run 1, H9):* the C20 open-view scenes `lit_s2r_orthosky_*`,
+`_orthoenv_*` and `_orthoenvoff_*` have a Sky Texture or an Environment
+Texture world by design, which they declare in their export report. Only
+there, `parity.goo_settings` accepts that world, and only when the node
+feeding the Background Color is that texture node and Strength is not
+linked. Any other non-uniform world still fails the check.
+
 ## Summary of flagged deviations from Goo's default look
 
 These are the ways a Goo scene left at its defaults will look different in
@@ -196,7 +203,14 @@ report (`report.json`, the `s2r` entry):
     which is what Krom draws there (the camera clear colour, here the world
     colour). **Flagged difference from Goo's default:** Goo's own render of
     a transparent film has no background (alpha 0); a Krom window has none
-    either way.
+    either way. **Radiance is off in these two scenes** (irradiance stays
+    on), because of the stock defect C23: with Film > Transparent, Armory
+    names a radiance map it never writes and the game never finishes
+    loading the world. A transparent film's world takes Armory's
+    background-colour path, whose shaders never sample a radiance map, so
+    this changes nothing drawn; `c23.*.workaround` checks that, and the
+    export-only scenes `identity_transparent_*` keep Radiance on to measure
+    C23 itself.
   - **Sky Texture** (`lit_s2r_orthosky_*`): Armory's sky model is its own,
     so its colour against Goo is for information only; the scene checks
     that the background is one colour along the forward axis, equal to
@@ -204,6 +218,15 @@ report (`report.json`, the `s2r` entry):
   - **Environment Texture** (`lit_s2r_orthoenv*`): an HDR image (linear, no
     8-bit step) of flat colour cells, so each direction's colour is exact
     and the view axis is kept at least a quarter cell from a cell edge.
+    Since C20 run 1 (H7) the test writes this file itself as Radiance RGBE
+    (`tools/baseline/rgbe.py`), with cell colours that RGBE stores exactly;
+    Blender's `Image.save()` had stored them sRGB-encoded.
+    `c20.*.env_fixture` checks every pixel of the exported file.
+  - **Open views** (`orthosky`, `orthoenv`, `orthoenvoff`): the authored
+    view shows only the background, so a one-colour authored frame is the
+    expected image (accepted only with a passing read-back self-test), and
+    moving the orthographic camera sideways must give the same image as
+    the authored state (less than 0.1 % changed).
   - **Vignette** (`lit_s2r_orthofillpost_*`): the one parity scene with a
     post-process on, Armory's compositor Vignette. Goo's reference render
     has no equivalent, so this scene is not rendered in Goo: its Krom
