@@ -754,7 +754,7 @@ def strip_c20_camera(a, b, c18):
 
 
 C20_CONTEXT_SUFFIX = '_fz_ortho'
-C20_WORLD_DEFINE = re.compile(r'#define _FzOrthoWorld\n')
+C20_WORLD_DEFINE = re.compile(r'#define _FzOrthoWorld\r?\n')
 C20_VERTEX_SHADER = re.compile(r'(^|/)compiled/Shaders/World_[^/]+_fz_ortho\.vert\.glsl$')
 SHADER_DATAS = re.compile(r'(^|/)compiled/Shaders/shader_datas\.(json|arm)$')
 

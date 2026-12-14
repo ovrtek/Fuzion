@@ -4184,5 +4184,40 @@ class LightUniformCheck(unittest.TestCase):
         self.assertTrue(ok, detail)
 
 
+class C20WindowsRound2(unittest.TestCase):
+    """The C20 Windows run (patch 0016, 2026-12-14): the harness fixes it
+    needed. H7 (the environment image fixture), C23 (stock: Film > Transparent
+    with Radiance names a radiance map never written), compiled.inc read with
+    CRLF line ends, the C20 open views' declared expectations (a uniform
+    authored frame, camera_moved the same image, a Sky or Environment world
+    in Goo), and the radiance-map evidence (HDR mips decoded; D21 option a)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='fuzion-unit-')
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # --- compiled.inc with CRLF (the 22 Windows identity failures) -------
+    def test_compiled_inc_crlf(self):
+        import run_tests
+        rel = 'build/compiled/Shaders/compiled.inc'
+        st, fz = os.path.join(self.tmp, 'stock'), os.path.join(self.tmp, 'fuzion')
+        stock = '#define _Sun\nconst int maxLights = 4;\nconst int maxLightsCluster = 4;\n'
+        fuzion = stock.replace('#define _Sun\n', '#define _Sun\n#define _CToneStandard\n#define _FzOrthoWorld\n')
+        for eol in ('\n', '\r\n'):
+            for side, text in (('stock', stock), ('fuzion', fuzion)):
+                path = os.path.join(self.tmp, side, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'w', encoding='utf-8', newline='') as f:
+                    f.write(text.replace('\n', eol))
+            what = run_tests.c9_only(st, fz, rel, define_allowed=True, c20_allowed=True)
+            self.assertIsNotNone(what, repr(eol))
+            self.assertIn('_FzOrthoWorld added', what)
+            self.assertIsNone(run_tests.c9_only(st, fz, rel, define_allowed=True), 'the setting off: not allowed')
+        with open(os.path.join(fz, rel), 'w', encoding='utf-8', newline='') as f:
+            f.write(fuzion.replace('\n', '\r\n') + '#define _Extra\r\n')
+        self.assertIsNone(run_tests.c9_only(st, fz, rel, define_allowed=True, c20_allowed=True))
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
