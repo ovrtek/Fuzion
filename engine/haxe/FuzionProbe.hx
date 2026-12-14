@@ -39,6 +39,9 @@ import kha.input.KeyCode;
 	  actions  {"<mesh>": {"action": "<name>", "frame_index": i, "bone": "<b>"}}
 	           plays the action on the mesh's skeleton, holds it at track
 	           frame i (no interpolation) and pauses it
+	  cameras  {"<camera>": {"type": "perspective", "fov": f, "near": n, "far": f}}
+	           makes the camera perspective with the same Iron calls as
+	           Armory's Set Camera Type logic node (C20 negative control)
 	and reports, per state, the values the runtime then holds (world
 	positions, rotations, light colour and strength, the bone's matrix and
 	its rotation about its X axis) in <capture file>.states.json.
@@ -646,6 +649,11 @@ class FuzionProbe extends iron.Trait {
 			a.strength = l.data.raw.strength;
 		}
 		if (o.animation != null) a.action = o.animation.action;
+		if (Std.isOfType(o, iron.object.CameraObject)) {
+			var raw = cast(o, iron.object.CameraObject).data.raw;
+			a.cam = {ortho: raw.ortho == null ? null : [raw.ortho[0], raw.ortho[1], raw.ortho[2], raw.ortho[3]],
+				fov: raw.fov, near: raw.near_plane, far: raw.far_plane};
+		}
 		authored.set(name, a);
 	}
 
@@ -665,6 +673,20 @@ class FuzionProbe extends iron.Trait {
 			if (o.animation != null && a.action != null) {
 				o.animation.play(a.action);
 				o.animation.resume();
+			}
+			if (a.cam != null && Std.isOfType(o, iron.object.CameraObject)) {
+				var c = cast(o, iron.object.CameraObject);
+				var raw = c.data.raw;
+				if (a.cam.ortho != null) {
+					var ortho = new kha.arrays.Float32Array(4);
+					for (i in 0...4) ortho[i] = a.cam.ortho[i];
+					raw.ortho = ortho;
+				}
+				else raw.ortho = null;
+				raw.fov = a.cam.fov;
+				raw.near_plane = a.cam.near;
+				raw.far_plane = a.cam.far;
+				c.buildProjection();
 			}
 		}
 	}
@@ -701,6 +723,21 @@ class FuzionProbe extends iron.Trait {
 			var spec: Dynamic = Reflect.field(actions, name);
 			var err = holdFrame(o.animation, spec.action, spec.frame_index);
 			if (err != null) problems.push(name + ": " + err);
+		}
+		var cams: Dynamic = st.cameras;
+		if (cams != null) for (name in Reflect.fields(cams)) {
+			var o = Scene.active.getChild(name);
+			if (o == null || !Std.isOfType(o, iron.object.CameraObject)) { problems.push("no camera " + name); continue; }
+			remember(name, o);
+			var spec: Dynamic = Reflect.field(cams, name);
+			if (spec.type != "perspective") { problems.push(name + ": camera type " + spec.type + " not handled"); continue; }
+			// What SetCameraTypeNode does for 'Perspective'
+			var c = cast(o, iron.object.CameraObject);
+			c.data.raw.ortho = null;
+			c.data.raw.fov = spec.fov;
+			c.data.raw.near_plane = spec.near;
+			c.data.raw.far_plane = spec.far;
+			c.buildProjection();
 		}
 		return problems;
 	}
@@ -777,7 +814,9 @@ class FuzionProbe extends iron.Trait {
 		var props: Dynamic = {};
 		if (cam.properties != null) for (k in cam.properties.keys()) Reflect.setField(props, k, cam.properties.get(k));
 		return {name: cam.name, ortho: raw.ortho == null ? null : [raw.ortho[0], raw.ortho[1], raw.ortho[2], raw.ortho[3]],
-			near: raw.near_plane, far: raw.far_plane,
+			near: raw.near_plane, far: raw.far_plane, fov: raw.fov,
+			// C20: the flag the Fuzion extension writes for the full-screen World pass
+			fz_ortho_world: Reflect.field(raw, "fz_ortho_world") == true,
 			world_loc: [cam.transform.worldx(), cam.transform.worldy(), cam.transform.worldz()],
 			p: [m._00, m._01, m._02, m._03, m._10, m._11, m._12, m._13,
 				m._20, m._21, m._22, m._23, m._30, m._31, m._32, m._33],

@@ -24,6 +24,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0013-Let-extensions-choose-a-material-s-cull-modes-per-pa.patch` | **Phase 3 M2, D15.** Exporter `exporter.py`, `material/make_depth.py`, `make_mesh.py`, `mat_batch.py` and `node_meta.py`. Details below the table. 5 files, +49/−5. |
 | `patches/0014-Let-extensions-correct-orthographic-camera-planes-Fuzion-C18.patch` | **C18 (Phase 3 M2 part 2, D16 and D17).** Exporter `exporter.py`, the hook list in `material/node_meta.py`, and `armory/blender/start.py`. Details below the table. 3 files, +24. |
 | `patches/0015-Let-extensions-handle-a-node-type-only-where-a-condition-holds-Fuzion-D18.patch` | **Toon BSDF (Phase 3 M2 part 2, D18).** Exporter `material/node_meta.py` and the material-signature line of `exporter.py`. Details below the table. 2 files, +47/−3. |
+| `patches/0016-Let-extensions-draw-the-World-background-for-orthographic-cameras-Fuzion-C20.patch` | **C20 World background (Phase 3 M2 part 2, D19 and D20).** Exporter `make_world.py` and the hook list in `material/node_meta.py`; Armory's `RenderPathForward.hx` and `RenderPathDeferred.hx`. Details below the table. 4 files, +23/−3. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -181,6 +182,25 @@ when the project gains or loses its Goo-node materials, even if the material
 itself was not edited. Where no condition holds, the signature is stock's.
 Details: `docs/phase3/M2_STATUS.md` §14.
 
+**Patch 0016 (C20; D19, D20).** `create_world_shaders` asks a new extension
+hook, `world_contexts`, for shader contexts to add to the world's shader data
+after its own; with no extension, or when it adds none, the world data are as
+before. Under the khafile define `rp_fuzion_ortho_world`, the forward and
+deferred render paths call `fuzion.OrthoWorld.draw(path)` before the
+existing `drawSkydome`, which stays as it was and runs whenever `draw`
+returns false. Fuzion uses them, behind the project setting *Fill the World
+Background for Orthographic Cameras (C20)* (off by default; only with
+Goo-node materials, the World background and an orthographic camera in an
+exported scene), for a full-screen World pass: the world's own fragment
+shader on a full-screen triangle at the far plane, depth-tested
+less-or-equal and writing no depth, for orthographic scene cameras the
+exporter marked (`fz_ortho_world`, through patch 0014's camera hook). With
+the setting off, in any other project, or without the extension, no context
+is added, the define is not set, and the exported data and the compiled game
+are stock's. Perspective cameras keep the sky dome. Two more files are pinned
+in `BASE.json` for this patch (`make_world.py`, `RenderPathForward.hx`).
+Details: `docs/phase3/C20_PROPOSAL.md` and `docs/phase3/M2_STATUS.md` §15.
+
 Without the extension installed, or in a project with no lit-node material,
 the hooks return their defaults, the defines are not set, and the exported
 data and compiled code are byte-identical to stock (checked by the identity
@@ -195,7 +215,8 @@ Patches 0007 and 0008 change the exporter (GPL-2.0) and, for 0007, Iron and
 Armory runtime sources (zlib); patch 0009 changes only Armory's render path
 (zlib). Patches 0010 and 0011 change only Iron (zlib); patches 0012,
 0013, 0014 and 0015 change only the exporter and the add-on's Python (GPL-2.0).
-See `docs/PROVENANCE.md`.
+Patch 0016 changes the exporter (GPL-2.0) and Armory's two render paths
+(zlib). See `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a
 new one. `make_fuzion_sdk.py` refuses an existing destination, so build into

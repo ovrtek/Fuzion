@@ -2,7 +2,7 @@
 with a Fuzion SDK, and compares the two exports file by file.
 
 Fuzion's rule for projects without Goo-node materials, AV TEST included, is
-that they export byte for byte as stock Armory (D9, D13, D15, D16-D18, D20).
+that they export byte for byte as stock Armory (D9, D13, D15, D16-D20).
 The test suite checks it on its own synthetic scenes; this tool checks it on
 the real project, without changing it:
 
@@ -22,6 +22,11 @@ Driver (any Python 3):
 
   py tools\\investigations\\project_identity.py --blender <goo-engine blender.exe>
       --blend <project.blend> --stock-sdk <stock copy> --fuzion-sdk <Fuzion SDK> --out <folder>
+
+`--fuzion-setting NAME` (repeatable) switches a Fuzion project setting on
+for the Fuzion export only, in the copy's memory (for example
+fz_ortho_world_fill, C20): a project without Goo-node materials must still
+export as stock does. Only registered settings named fz_* are accepted.
 
 writes <out>/PROJECT_IDENTITY.md and <out>/project_identity.json. Exit code 0:
 identical (apart from the env-map differences run_tests also accepts:
@@ -149,6 +154,16 @@ def blender_export(a):
     if scene.camera is None:  # as arm.make.build does
         scene.camera = next((o for o in scene.objects if o.type == 'CAMERA'), None)
     wrd = bpy.data.worlds['Arm']
+    report['settings'] = {}
+    for name in a.fuzion_setting or []:
+        if not name.startswith('fz_') or not hasattr(bpy.types.World, name):
+            raise SystemExit(f'--fuzion-setting {name}: not a registered Fuzion project setting of {sdk}')
+        setattr(wrd, name, True)  # in memory only: the copy is never saved
+        report['settings'][name] = bool(getattr(wrd, name))
+    report['cameras'] = sorted({f"{o.name}: {o.data.type}" for s in bpy.data.scenes
+                                if getattr(s, 'arm_export', True) for o in s.objects if o.type == 'CAMERA'})
+    report['background'] = getattr(wrd.arm_rplist[wrd.arm_rplist_index], 'rp_background', None) \
+        if len(wrd.arm_rplist) else None
     fp = arm.utils.get_fp()
     os.chdir(fp)
     os.makedirs(os.path.join('Sources', arm.utils.safestr(wrd.arm_project_package)), exist_ok=True)
@@ -219,6 +234,8 @@ def run_side(a, side, sdk):
     os.makedirs(out)
     env = run_tests.isolated_env(os.path.join(os.path.abspath(a.out), '_isolated_profile', side))
     script_args = ['--export', '--blend', os.path.abspath(a.blend), '--sdk', os.path.abspath(sdk), '--out', out]
+    for name in (a.fuzion_setting or []) if side == 'fuzion' else []:
+        script_args += ['--fuzion-setting', name]
     cmd = run_tests.blender_cmd(a, os.path.abspath(__file__), script_args)
     log = os.path.join(os.path.abspath(a.out), side + '.log')
     with open(log, 'w', encoding='utf-8') as fh:
@@ -258,8 +275,13 @@ def report_md(res):
     lines = ['# Project export identity (stock Armory vs Fuzion)', '',
              f"Project: `{res['blend']}` (exported from copies; the project folder is "
              f"{'unchanged' if res['project_unchanged'] else 'CHANGED, see project_identity.json'})",
-             f"Blender: {res.get('blender')}", f"Stock SDK: `{res['stock_sdk']}`", f"Fuzion SDK: `{res['fuzion_sdk']}`",
-             '']
+             f"Blender: {res.get('blender')}", f"Stock SDK: `{res['stock_sdk']}`", f"Fuzion SDK: `{res['fuzion_sdk']}`"]
+    settings = (res.get('fuzion') or {}).get('settings') or {}
+    lines.append('Fuzion settings switched on for the Fuzion export: '
+                 + (', '.join(f'`{k}` ({v})' for k, v in sorted(settings.items())) or 'none'))
+    lines.append(f"Cameras: {', '.join((res.get('fuzion') or {}).get('cameras') or []) or 'none'}; "
+                 f"Armory background: {(res.get('fuzion') or {}).get('background')}")
+    lines.append('')
     for side in ('stock', 'fuzion'):
         r = res[side]
         if r.get('failed'):
@@ -284,11 +306,11 @@ def report_md(res):
     fz = (res['fuzion'] or {}).get('toon') or {}
     if fz.get('project_has_goo_nodes'):
         lines += ['**This project has Goo-node materials.** Fuzion is meant to change such projects '
-                  '(D9, D11, D13, D15-D18), so differences here are expected and are not defects by '
+                  '(D9, D11, D13, D15-D20), so differences here are expected and are not defects by '
                   'themselves; the byte-identity rule covers projects without Goo-node materials.', '']
     lines += ['## Goo-node and Toon BSDF materials (Fuzion SDK)', '',
               f"- Goo-node materials: {', '.join(fz.get('goo_node_materials') or []) or 'none'}",
-              f"- Project has Goo-node materials (Fuzion's rule for D13, D15, D16-D18): {fz.get('project_has_goo_nodes')}",
+              f"- Project has Goo-node materials (Fuzion's rule for D13, D15, D16-D20): {fz.get('project_has_goo_nodes')}",
               f"- Toon BSDF materials: {', '.join(fz.get('materials_with_toon') or []) or 'none'}"]
     handled = {k: v for k, v in (fz.get('toon_nodes_to_extension') or {}).items() if v}
     lines.append(f"- Toon BSDFs Fuzion shades (D18): {', '.join(sorted(handled)) or 'none'}")
@@ -354,6 +376,8 @@ def main(argv=None):
     ap.add_argument('--stock-sdk', help='stock ArmorySDK copy (make_fuzion_sdk.py --stock)')
     ap.add_argument('--fuzion-sdk', help='Fuzion SDK copy (make_fuzion_sdk.py)')
     ap.add_argument('--timeout', type=float, default=3600.0, help='seconds per export')
+    ap.add_argument('--fuzion-setting', action='append', metavar='NAME',
+                    help='switch this Fuzion project setting on for the Fuzion export only (repeatable)')
     a = ap.parse_args(argv)
     if a.export:
         if not a.sdk:

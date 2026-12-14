@@ -61,11 +61,12 @@ Set-Location $Repo
 
 Run all the steps below in this same window.
 
-## 1. Update the Fuzion checkout to `main`
+## 1. Check out the Toon commit
 
-The Toon commit is pushed to the branch `claude/gifted-franklin-lva7e6` on
-top of the current `main`. Merge the branch into `main` on GitHub as before.
-Then:
+The Toon commit is `c310395` on the branch `claude/gifted-franklin-lva7e6`.
+The branch now also carries the next step's commit (C20, SDK patch 0016),
+which has its own run afterwards (`WINDOWS_M2P2_C20.md`). So this run checks
+out the Toon commit itself, whether or not you have merged the branch:
 
 ```powershell
 git -C $Repo status --short
@@ -78,13 +79,11 @@ This must print nothing. If it lists files you changed, keep them with
 git -C $Repo fetch origin
 ```
 ```powershell
-git -C $Repo checkout main
-```
-```powershell
-git -C $Repo pull --ff-only origin main
+git -C $Repo checkout c310395
 ```
 
-Check that the Toon commit is there:
+Git reports a "detached HEAD": that is expected, and no branch is changed.
+Check that this is the Toon commit:
 
 ```powershell
 Get-ChildItem "$Repo\sdk\patches" | Select-Object Name
@@ -94,10 +93,9 @@ Test-Path "$Repo\engine\fuzion_armory\nodes\toon.py"
 ```
 
 There must be fifteen patches, `0001` to `0015`, and the second command must
-print `True`. If not, `main` does not have the Toon commit yet: merge the
-branch first. To test the branch without merging, run
-`git -C $Repo checkout claude/gifted-franklin-lva7e6` and
-`git -C $Repo pull --ff-only origin claude/gifted-franklin-lva7e6` instead.
+print `True`. If `git checkout c310395` says the commit is unknown, run
+`git -C $Repo fetch origin claude/gifted-franklin-lva7e6` and try again.
+After the run, `git -C $Repo checkout main` returns to `main`.
 
 ## 2. Build the new Fuzion SDK
 

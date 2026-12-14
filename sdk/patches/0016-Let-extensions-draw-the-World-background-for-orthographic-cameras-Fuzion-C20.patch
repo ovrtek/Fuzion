@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Mon, 14 Dec 2026 20:00:00 +0000
+Subject: [PATCH] Let extensions draw the World background for orthographic
+ cameras (Fuzion C20)
+
+Armory draws the World background as a sky dome: a unit sphere centred 3.5
+below the camera and scaled to 0.95 x its far plane. An orthographic camera
+looking down with a far plane below about 70 sees little or none of it, so
+its background is never drawn: black, or the previous frame (C20).
+
+create_world_shaders gains a 'world_contexts' extension hook: an installed
+extension may add contexts to the world's shader data, after the world's
+own. The render paths, under the khafile define rp_fuzion_ortho_world, ask
+the extension's run-time class (fuzion.OrthoWorld) to draw the world before
+falling back to drawSkydome.
+
+Fuzion uses them for a full-screen World pass (D19): the world's own
+fragment shader on a full-screen triangle at the far plane, depth tested
+less-or-equal and writing no depth, with the camera's forward axis as its
+direction, for orthographic scene cameras the exporter marked. It is behind
+a project setting, off by default, honoured only in projects with Goo-node
+materials and the World background (D20). Without the extension, with the
+setting off, or in any other project, no context is added, no define is
+set, and the exported data and the compiled game are as before.
+---
+ armory/Sources/armory/renderpath/RenderPathDeferred.hx |  5 +++++
+ armory/Sources/armory/renderpath/RenderPathForward.hx  |  5 +++++
+ armory/blender/arm/make_world.py                       | 10 ++++++++--
+ armory/blender/arm/material/node_meta.py               |  6 +++++-
+ 4 files changed, 23 insertions(+), 3 deletions(-)
+
+diff --git a/armory/Sources/armory/renderpath/RenderPathDeferred.hx b/armory/Sources/armory/renderpath/RenderPathDeferred.hx
+index 8282ac1..314c4c0 100644
+--- a/armory/Sources/armory/renderpath/RenderPathDeferred.hx
++++ b/armory/Sources/armory/renderpath/RenderPathDeferred.hx
+@@ -751,6 +751,11 @@ class RenderPathDeferred {
+ 		{
+ 			if (Scene.active.raw.world_ref != null) {
+ 				path.setTarget("tex"); // Re-binds depth
++				#if rp_fuzion_ortho_world
++				// Fuzion C20: a full-screen World pass for orthographic cameras an
++				// extension marked; every other camera draws the sky dome as before
++				if (!fuzion.OrthoWorld.draw(path))
++				#end
+ 				path.drawSkydome("shader_datas/World_" + Scene.active.raw.world_ref + "/World_" + Scene.active.raw.world_ref);
+ 			}
+ 		}
+diff --git a/armory/Sources/armory/renderpath/RenderPathForward.hx b/armory/Sources/armory/renderpath/RenderPathForward.hx
+index 1ac22b9..d410a13 100644
+--- a/armory/Sources/armory/renderpath/RenderPathForward.hx
++++ b/armory/Sources/armory/renderpath/RenderPathForward.hx
+@@ -41,6 +41,11 @@ class RenderPathForward {
+ 		{
+ 			if (Scene.active.raw.world_ref != null) {
+ 				RenderPathCreator.setTargetMeshes();
++				#if rp_fuzion_ortho_world
++				// Fuzion C20: a full-screen World pass for orthographic cameras an
++				// extension marked; every other camera draws the sky dome as before
++				if (!fuzion.OrthoWorld.draw(path))
++				#end
+ 				path.drawSkydome("shader_datas/World_" + Scene.active.raw.world_ref + "/World_" + Scene.active.raw.world_ref);
+ 			}
+ 		}
+diff --git a/armory/blender/arm/make_world.py b/armory/blender/arm/make_world.py
+index 4551b72..0284cf5 100644
+--- a/armory/blender/arm/make_world.py
++++ b/armory/blender/arm/make_world.py
+@@ -151,15 +151,21 @@ def create_world_shaders(world: bpy.types.World):
+     make_shader.write_shader(rel_path, shader_context.vert, 'vert', world_name, 'World')
+     make_shader.write_shader(rel_path, shader_context.frag, 'frag', world_name, 'World')
+ 
++    # Extensions may add contexts to the world's shader data (Fuzion C20);
++    # without one, the world has its one context as before
++    import arm.material.node_meta as node_meta
++    contexts = [shader_context.data]
++    contexts += node_meta.call_extension_hook('world_contexts', world, shader_context, default=None) or []
++
+     # Write shader data file
+     shader_data_file = pass_name + '_data.arm'
+-    arm.utils.write_arm(os.path.join(full_path, shader_data_file), {'contexts': [shader_context.data]})
++    arm.utils.write_arm(os.path.join(full_path, shader_data_file), {'contexts': contexts})
+     shader_data_path = os.path.join(arm.utils.get_fp_build(), 'compiled', 'Shaders', shader_data_file)
+     assets.add_shader_data(shader_data_path)
+ 
+     assets.add_shader_pass(pass_name)
+     assets.shader_passes_assets[pass_name] = shader_context.data
+-    shader_datas.append({'contexts': [shader_context.data], 'name': pass_name})
++    shader_datas.append({'contexts': contexts, 'name': pass_name})
+ 
+ 
+ def build_node_tree(world: bpy.types.World, frag: Shader, vert: Shader, con: ShaderContext):
+diff --git a/armory/blender/arm/material/node_meta.py b/armory/blender/arm/material/node_meta.py
+index 7ae720f..cc856b4 100644
+--- a/armory/blender/arm/material/node_meta.py
++++ b/armory/blender/arm/material/node_meta.py
+@@ -300,7 +300,11 @@ def extension_condition_signature(material) -> str:
+ #   'export_ortho_camera' (exporter, camera, proj, out_camera) -> None: may
+ #                       change an orthographic camera's exported near_plane,
+ #                       far_plane and ortho box (export_camera, after
+-#                       extract_ortho; never the viewport camera)
++#                       extract_ortho; never the viewport camera), and add
++#                       fields for the extension's run-time code
++#   'world_contexts'    (world, shader_context) -> list or None: extra
++#                       contexts for the world's shader data, after its own
++#                       (make_world.create_world_shaders)
+ #   'register_ui'       () -> None: register the extension's project settings
+ #                       and panels (start.register, after Armory's own)
+ #   'unregister_ui'     () -> None: unregister them (start.unregister, before

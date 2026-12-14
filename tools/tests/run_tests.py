@@ -85,6 +85,13 @@ PERF_PHASES = tuple(f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS)
 # so Fuzion only (stock exports them, STOCK_EXPORT_ONLY_PHASES)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')
 PERF_CULL_PHASES = tuple(f'perf_cull_{m}' for m in PERF_CULL_MODES)
+# C20 frame times (fuzion_baseline.build_perf_world_scene, SDK patch 0016):
+# the setting off and on, for an orthographic camera (plain colour and
+# Nishita sky worlds) and a perspective one (Nishita), forward and deferred.
+# Lit-node materials: Fuzion only, as the D15 scenes.
+PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')
+PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS for r in ('forward', 'deferred')
+                          for m in ('off', 'on'))
 IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
@@ -108,8 +115,35 @@ C18_COVERAGE_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in C18_COVERAGE_SCENES for 
 C18_SHADOW_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in ('orthoshadow', 'orthoshadowoff') for r in ('forward', 'deferred'))
 # C20 (stock Armory): the World background (sky dome) in an orthographic view;
 # 'orthoworld' is 'orthoclip' with the World background (check_c20). The C18
-# coverage scenes use the Clear background, so C20 stays out of them.
-C20_PHASES = tuple(f'lit_s2r_orthoworld_{r}' for r in ('forward', 'deferred'))
+# coverage scenes use the Clear background, so C20 stays out of them. The
+# other orthoworld* scenes are the C18 combinations of D16 and D17 with the
+# World background and the C20 setting off (fuzion_baseline.C20_SCENES): the
+# negative controls of SDK patch 0016, which must still show C20 as
+# documented.
+C20_SCENES_OFF = ('orthoworld', 'orthoworldshift', 'orthoworldshiftonly', 'orthoworldoff')
+C20_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in C20_SCENES_OFF for r in ('forward', 'deferred'))
+# SDK patch 0016 (D19, D20): the setting on. The panel scenes are checked as
+# the C18 coverage scenes (check_c18_coverage), with the pixels where nothing
+# is drawn compared too: they must show the world colour (orthofill =
+# orthoclip's D16/D17 settings, and so on; orthofilltransparent has Film >
+# Transparent). The open views (check_c20_open) show nothing but the world:
+# a Nishita sky, and an environment image with the setting on and off.
+C20_FILL_SCENES = ('orthofill', 'orthofillshift', 'orthofillshiftonly', 'orthofilloff', 'orthofilltransparent')
+C20_FILL_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in C20_FILL_SCENES for r in ('forward', 'deferred'))
+C20_OPEN_SCENES = ('orthosky', 'orthoenv', 'orthoenvoff')
+C20_OPEN_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in C20_OPEN_SCENES for r in ('forward', 'deferred'))
+# Post-processing (check_c20_post): 'orthofill' with Armory's Vignette in the
+# compositor. Its Krom captures must equal orthofill's with the vignette
+# applied to every pixel, the World pass's included; no GLSL or Goo
+# comparison (neither has Armory's compositor), orthofill has those.
+C20_POST_SCENES = ('orthofillpost',)
+C20_POST_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in C20_POST_SCENES for r in ('forward', 'deferred'))
+C20_ALL_PHASES = C20_PHASES + C20_FILL_PHASES + C20_OPEN_PHASES + C20_POST_PHASES
+# Shadows (check_c18_shadow_twins): the shadowed sphere scene 'orthoshadow'
+# with the C20 setting on. It keeps the shadowed scenes' own checks (GLSL,
+# Krom and Goo against the analytic reference) and must give orthoshadow's
+# images.
+C20_SHADOW_PHASES = tuple(f'lit_s2r_orthofillshadow_{r}' for r in ('forward', 'deferred'))
 # D18 (SDK patch 0015, check_toon): Toon BSDF. In a Goo-free project (the
 # identity scenes) Fuzion leaves it to stock Armory; in a Goo-node project
 # (the 'lights' scene with Toon BSDFs in its lit-node materials, plus a Toon
@@ -124,18 +158,19 @@ TOON_CACHE_EXPECTED = {'fresh': ('stock', True), 'again': ('stock', False), 'goo
 TOON_S2R_PHASES = tuple(f'lit_s2r_toon_{r}' for r in ('forward', 'deferred'))
 TOON_IDENTITY_MATERIALS = ('Toon_Diffuse_Mat', 'Toon_Mix_Mat')
 TOON_DIRECT_MATERIAL = 'Toon_Direct_Mat'
-S2R_EXTRA_PHASES += C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES + TOON_S2R_PHASES
+S2R_EXTRA_PHASES += (C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES + TOON_S2R_PHASES + C20_FILL_PHASES
+                     + C20_OPEN_PHASES + C20_POST_PHASES + C20_SHADOW_PHASES)
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
-              + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + IDENTITY_PHASES + S2R_PHASES)
+              + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + IDENTITY_PHASES + S2R_PHASES)
 # Scenes whose materials are lit-node (Shader to RGB)
-LIT_NODE_PHASES = S2R_PHASES + PERF_CULL_PHASES
+LIT_NODE_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES
 # Export-only phases: no khamake build, no Krom or headless run.
 EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES
 # Stock Armory rejects the lit-node materials of these scenes ("node type
 # SHADERTORGB not supported"), so its builds are export-only: the rejection
 # and the byte comparison of everything else.
-STOCK_EXPORT_ONLY_PHASES = S2R_PHASES + PERF_CULL_PHASES
+STOCK_EXPORT_ONLY_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES
 # C18: exported and recorded camera values match the expected ones within this
 # (relative; binary scene data and Krom hold 32-bit floats)
 C18_TOL = 1e-5
@@ -680,6 +715,100 @@ def strip_c18_camera(a, b, c18):
     return fields
 
 
+def c20_fill(c18):
+    """True where the C20 setting takes effect (SDK patch 0016): the setting
+    on in a Goo-node project (the report's expected_flag)."""
+    return bool(((c18 or {}).get('c20') or {}).get('expected_flag'))
+
+
+def c20_record(report):
+    """The record the identity check reads the C18 and C20 settings from: a
+    C18 scene's own ('c18'), or for the C20 frame-time scenes (perf_world_*)
+    one made from their scene report (camera data name, expected flag);
+    None elsewhere."""
+    if report.get('c18'):
+        return report['c18']
+    ps = report.get('perf_scene') or {}
+    if ps.get('kind') == 'world' and ps.get('camera_data'):
+        return {'camera': {'data': ps['camera_data']}, 'c20': {'expected_flag': bool(ps.get('expected_flag'))}}
+    return None
+
+
+def strip_c20_camera(a, b, c18):
+    """C20 (patch 0016): the orthographic scene camera carries
+    'fz_ortho_world': true where the setting takes effect, and no camera
+    carries it anywhere else (stock never does). Removes it from b and
+    returns the field; None if it is where it must not be."""
+    cam = (c18.get('camera') or {}).get('data')
+    fields = []
+    if any('fz_ortho_world' in ca for ca in a.get('camera_datas') or []):
+        return None
+    for cb in b.get('camera_datas') or []:
+        if 'fz_ortho_world' not in cb:
+            continue
+        if not c20_fill(c18) or cb.get('name') != cam or cb['fz_ortho_world'] is not True:
+            return None
+        del cb['fz_ortho_world']
+        fields.append(f'C20 camera {cam}.fz_ortho_world')
+    return fields
+
+
+C20_CONTEXT_SUFFIX = '_fz_ortho'
+C20_WORLD_DEFINE = re.compile(r'#define _FzOrthoWorld\n')
+C20_VERTEX_SHADER = re.compile(r'(^|/)compiled/Shaders/World_[^/]+_fz_ortho\.vert\.glsl$')
+SHADER_DATAS = re.compile(r'(^|/)compiled/Shaders/shader_datas\.(json|arm)$')
+
+
+def strip_c20_contexts(contexts):
+    """(the contexts without the C20 world pass's, how many were removed)."""
+    kept = [c for c in contexts or [] if not str(c.get('name', '')).endswith(C20_CONTEXT_SUFFIX)]
+    return kept, len(contexts or []) - len(kept)
+
+
+def c20_only(stock_project, fuzion_project, rel, hs):
+    """How a file differs from stock when the only difference is SDK patch
+    0016's (C20, the setting in effect), else None: the world pass's vertex
+    shader (a new file), and one '<world>_fz_ortho' context more in the
+    world's shader data and in shader_datas, everything else equal. (The
+    camera flag: strip_c20_camera; the world define in compiled.inc: c9_only.)"""
+    if C20_VERTEX_SHADER.search(rel):
+        return 'the World pass vertex shader (new file)' if rel not in hs else None
+    m = SHADER_DATA.search(rel)
+    if not ((m and m.group('mat').startswith('World_')) or SHADER_DATAS.search(rel)):
+        return None
+    try:
+        a = load_exported(os.path.join(stock_project, rel))
+        b = load_exported(os.path.join(fuzion_project, rel))
+    except Exception:
+        return None
+    if m:
+        if strip_c20_contexts(a.get('contexts'))[1]:
+            return None
+        kept, n = strip_c20_contexts(b.get('contexts'))
+        if n != 1:
+            return None
+        b = dict(b, contexts=kept)
+        what = 'one context more: the World pass'
+    else:
+        n = 0
+        datas = []
+        for s in b.get('shader_datas') or []:
+            if str(s.get('name', '')).startswith('World_'):
+                kept, k = strip_c20_contexts(s.get('contexts'))
+                if k > 1:
+                    return None
+                n += k
+                s = dict(s, contexts=kept)
+            datas.append(s)
+        if not n or any(strip_c20_contexts(s.get('contexts'))[1] for s in a.get('shader_datas') or []):
+            return None
+        b = dict(b, shader_datas=datas)
+        what = f'{n} World pass context(s) more'
+    if json.dumps(a, sort_keys=True, default=list) != json.dumps(b, sort_keys=True, default=list):
+        return None
+    return what + ' (C20, patch 0016)'
+
+
 def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_material=None, c18=None):
     """Explains a scene-file difference, or None if it is real. With
     transforms, objects whose transform alone differs are allowed (C12); with
@@ -705,6 +834,10 @@ def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_materia
         if c18_fields is None:
             return None
         fields += c18_fields
+        c20_fields = strip_c20_camera(a, b, c18)
+        if c20_fields is None:
+            return None
+        fields += c20_fields
 
     def strip(objs, record):
         out = []
@@ -731,14 +864,17 @@ def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_materia
     return {'moved': moved, 'fuzion_fields': fields}
 
 
-def c9_only(stock_project, fuzion_project, rel, define_allowed=False, max_lights_allowed=False):
+def c9_only(stock_project, fuzion_project, rel, define_allowed=False, max_lights_allowed=False, c20_allowed=False):
     """How a file differs from stock when the only difference is C9 (patch 0006)
     or, in compiled.inc of a lit-node project, D13 (patch 0012), else None.
     The compositor shader may differ by the #ifdef _CToneStandard block alone;
     compiled.inc by the _CToneStandard define, only where the scene selects
     the Standard tonemap (define_allowed), and by the values of maxLights and
-    maxLightsCluster where stock has Armory's 4 (max_lights_allowed)."""
-    if not (COMPOSITOR_SHADER.search(rel) or (COMPILED_INC.search(rel) and (define_allowed or max_lights_allowed))):
+    maxLightsCluster where stock has Armory's 4 (max_lights_allowed), and by
+    the _FzOrthoWorld world define where the C20 setting takes effect
+    (c20_allowed, patch 0016)."""
+    if not (COMPOSITOR_SHADER.search(rel) or
+            (COMPILED_INC.search(rel) and (define_allowed or max_lights_allowed or c20_allowed))):
         return None
     try:
         with open(os.path.join(stock_project, rel), 'rb') as f:
@@ -753,6 +889,10 @@ def c9_only(stock_project, fuzion_project, rel, define_allowed=False, max_lights
             return 'only the inactive _CToneStandard block added'
         return None
     what = []
+    if c20_allowed and not C20_WORLD_DEFINE.search(stock):
+        fuzion, n = C20_WORLD_DEFINE.subn('', fuzion, count=1)
+        if n:
+            what.append('#define _FzOrthoWorld added (C20, patch 0016: the World pass)')
     if define_allowed and not C9_DEFINE.search(stock):
         fuzion, n = C9_DEFINE.subn('', fuzion, count=1)
         if n:
@@ -836,11 +976,21 @@ def check_identical(res, reports, generator=(False, 'not checked')):
                     + f' - cmft radiance filter run-to-run difference: same generator ({generator[1]}), same '
                       'input map and irradiance, same JPEG coding (docs/phase3/M1_RETEST_ANALYSIS.md section 9)',
                     data=cmft)
+        # C20 (patch 0016), only where the setting takes effect: the World
+        # pass's context, its vertex shader, the camera flag and the define
+        c20_on = lit and c20_fill(c20_record(fz))
+        c20 = {}
+        if c20_on:
+            for k in [k for k in unexpected if k in hf]:
+                what = c20_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k, hs)
+                if what:
+                    c20[k] = what
+        unexpected = [k for k in unexpected if k not in c20]
         c9 = {}
         for k in [k for k in unexpected if k in hs and k in hf]:
             what = c9_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
                            define_allowed=phase == 'lit_transfer' or lit,
-                           max_lights_allowed=lit_project(phase, fz))
+                           max_lights_allowed=lit_project(phase, fz), c20_allowed=c20_on)
             if what:
                 c9[k] = what
         unexpected = [k for k in unexpected if k not in c9]
@@ -864,7 +1014,7 @@ def check_identical(res, reports, generator=(False, 'not checked')):
                 found = scene_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k,
                                    transforms=rigged,
                                    lit_material=S2R_MATERIAL if lit else lit_cov_material,
-                                   c18=fz.get('c18') if lit else None)
+                                   c18=c20_record(fz) if lit else None)
                 if found:
                     if found['moved']:
                         moved[k] = found['moved']
@@ -892,22 +1042,28 @@ def check_identical(res, reports, generator=(False, 'not checked')):
             c18_seen = sorted({f for v in lit_fields.values() for f in v if f.startswith('C18 ')})
             if c18_seen:
                 note += f'; corrected camera fields (C18, as expected): {c18_seen}'
+            c20_seen = sorted({f for v in lit_fields.values() for f in v if f.startswith('C20 ')})
+            if c20_seen:
+                note += f'; camera flag (C20, as expected): {c20_seen}'
         if cmft:
             note += ('; radiance maps within cmft\'s run-to-run jitter ('
                      + ', '.join(f"{k.rsplit('/', 1)[-1]}: max {v['max_level_diff']}, mean {v['mean_level_diff']} levels"
                                  for k, v in cmft.items()) + ')')
+        if c20:
+            note += ('; World pass of the C20 setting (patch 0016, as expected): '
+                     + ', '.join(f"{k.rsplit('/', 1)[-1]}: {v}" for k, v in c20.items()))
         if shared:
             note += ('; shader data identical except the names of shared shader files with the same text ('
                      + ', '.join(f"{k.rsplit('/', 1)[-1]}: " + ', '.join(f'{c} {a} -> {b}' for c, (a, b) in v.items())
                                  for k, v in shared.items()) + ')')
-        explained = set(metadata_only) | set(moved) | set(c9) | set(lit_fields) | set(cmft) | set(shared)
+        explained = set(metadata_only) | set(moved) | set(c9) | set(lit_fields) | set(cmft) | set(shared) | set(c20)
         res.check(f'regression.identical_output.{phase}', not unexpected,
                   f'{len(hf)} files compared; differences limited to {why}: '
                   f'{[k for k in diff if k not in explained] or "none"}{note}',
                   f'unexpected differences: {unexpected[:20]}{note}',
                   data={'differences': diff, 'envmap_metadata_only': metadata_only, 'c12_transforms_only': moved,
                         'c9_only': c9, 'lit_scene_fields': lit_fields, 'envmap_cmft_jitter': cmft,
-                        'shared_shader_names_only': shared,
+                        'shared_shader_names_only': shared, 'c20_world_pass': c20,
                         'envmap_not_explained': cmft_rejected})
 
 
@@ -1055,12 +1211,16 @@ def check_toon(res, reports):
 # One scene per lit-node feature: Twirl, Shader to RGB (forward, deferred),
 # mixes, Principled, sun/point/spot shadows and the atlas, 16 lights (D13),
 # Backface Culling (D15), the skinned rig, both C18 settings, and D15's frame-
-# time scene.
+# time scene. The C20 scenes with the setting off (patch 0016: a Goo-node
+# project with the World background, a plain colour or an environment image,
+# must export as before) are new scenes: the previous SDK has no C20
+# setting, and the export sets a plain custom property in its place.
 PREVIOUS_SDK_PHASES = ('npr_twirl', 'lit_s2r_lights_forward', 'lit_s2r_lights_deferred', 'lit_s2r_mix_deferred',
                        'lit_s2r_principled_forward', 'lit_s2r_shadows_forward', 'lit_s2r_shadowspot_forward',
                        'lit_s2r_shadowpoint_deferred', 'lit_s2r_atlas_deferred', 'lit_s2r_many_forward',
                        'lit_s2r_cull_deferred', 'lit_s2r_rig_forward', 'lit_s2r_orthoshift_forward',
-                       'perf_cull_on')
+                       'perf_cull_on', 'lit_s2r_orthoworld_deferred', 'lit_s2r_orthoworldshiftonly_forward',
+                       'lit_s2r_orthoenvoff_deferred')
 
 
 def check_previous_fuzion(res, reports, generator):
@@ -1405,7 +1565,7 @@ def check_s2r(args, res, reports, work, blender_info):
     pdir = os.path.join(work, 'parity', 's2r')
     os.makedirs(pdir, exist_ok=True)
     for phase in phases:
-        if phase in C18_COVERAGE_PHASES + C20_PHASES:  # their own references and checks (check_c18, check_c20)
+        if phase in C18_COVERAGE_PHASES + C20_ALL_PHASES:  # their own references and checks (check_c18, check_c20*)
             continue
         fz = reports['fuzion'][phase] or {}
         s2r = fz.get('s2r') or {}
@@ -1691,10 +1851,12 @@ def check_c18(args, res, reports, work, blender_info):
             ok = not notes
             what = 'both settings off: no C18 note'
         res.check(f'c18.{phase}.export_notes', ok, f'{what}: {notes}', f'expected: {what}; got {notes}')
-        if phase in C18_COVERAGE_PHASES + C20_PHASES:
+        if c.get('c20') is not None:
+            check_c20_export(args, res, phase, fz, c)
+        if phase in C18_COVERAGE_PHASES + C20_ALL_PHASES + C20_SHADOW_PHASES:
             # Scene condition (fuzion_baseline.C18_SCENES): the coverage scenes
             # use the Clear background so that C20 stays out of their images
-            want_bg = 'World' if phase in C20_PHASES else 'Clear'
+            want_bg = 'World' if phase in C20_ALL_PHASES + C20_SHADOW_PHASES else 'Clear'
             res.check(f'c18.{phase}.background', c.get('background') == want_bg,
                       f"Armory background '{want_bg}'" + ('' if want_bg == 'World' else
                                                          ' (C20: the World background cannot fill an orthographic view)'),
@@ -1708,14 +1870,30 @@ def check_c18(args, res, reports, work, blender_info):
                     res.add(f'c18.{phase}.runtime_camera_{label}', 'fail', 'no probe state records from Krom')
                 continue
             bad = []
+            # C20 open views: a state that switches the camera to perspective
+            # at run time (Set Camera Type; s2r camera_types) must show
+            # exactly that type and those planes; every other state the export
+            types = (fz.get('s2r') or {}).get('camera_types') or {}
+            persp = [r.get('name') for r in recs if (types.get(r.get('name')) or {}).get('type') == 'perspective']
             for r in recs:
                 rc = r.get('camera') or {}
-                if not (c18_close(rc.get('near'), want['near_plane']) and c18_close(rc.get('far'), want['far_plane'])
-                        and c18_close(rc.get('ortho'), want['ortho'])):
-                    bad.append(f"{r.get('name')}: near {rc.get('near')}, far {rc.get('far')}, box {rc.get('ortho')}")
-            res.check(f'c18.{phase}.runtime_camera_{label}', not bad,
-                      f'{len(recs)} states: Iron used near {fmt(want["near_plane"])}, far {fmt(want["far_plane"])}, '
-                      f'box {fmt(want["ortho"])}', '; '.join(bad[:4]))
+                typ = types.get(r.get('name')) or {}
+                if typ.get('type') == 'perspective':
+                    ok = (rc.get('ortho') is None and c18_close(rc.get('near'), typ['near'])
+                          and c18_close(rc.get('far'), typ['far']) and c18_close(rc.get('fov'), typ['fov']))
+                else:
+                    ok = (c18_close(rc.get('near'), want['near_plane']) and c18_close(rc.get('far'), want['far_plane'])
+                          and c18_close(rc.get('ortho'), want['ortho']))
+                if not ok:
+                    bad.append(f"{r.get('name')}: near {rc.get('near')}, far {rc.get('far')}, box {rc.get('ortho')}"
+                               + (f", fov {rc.get('fov')} (expected perspective {typ})" if typ else ''))
+            ortho_recs = [r for r in recs if r.get('name') not in persp]
+            res.check(f'c18.{phase}.runtime_camera_{label}', not bad and bool(ortho_recs),
+                      f'{len(ortho_recs)} states: Iron used near {fmt(want["near_plane"])}, far {fmt(want["far_plane"])}, '
+                      f'box {fmt(want["ortho"])}'
+                      + (f'; {len(persp)} state(s) switched to perspective as set ({persp})' if persp else ''),
+                      '; '.join(bad[:4]) or 'no orthographic state recorded')
+            recs = ortho_recs
             if c.get('scale_property'):
                 expect = c['expected_camera_scale']
                 vals = [((r.get('camera') or {}).get('properties') or {}).get(c['scale_property']) for r in recs]
@@ -1728,6 +1906,8 @@ def check_c18(args, res, reports, work, blender_info):
     out['coverage'] = check_c18_coverage(args, res, reports, work, blender_info)
     out['shadows'] = check_c18_shadow_twins(args, res, reports, work)
     out['c20'] = check_c20(args, res, reports, work)
+    out['c20_open'] = check_c20_open(args, res, reports, work, blender_info)
+    out['c20_post'] = check_c20_post(args, res, reports, work)
     return out
 
 
@@ -1742,13 +1922,20 @@ def check_c18_coverage(args, res, reports, work, blender_info):
     pdir = os.path.join(work, 'parity', 'c18')
     os.makedirs(pdir, exist_ok=True)
     found = {}
-    for phase in [p for p in C18_COVERAGE_PHASES if p in reports.get('fuzion', {})]:
+    for phase in [p for p in C18_COVERAGE_PHASES + C20_FILL_PHASES if p in reports.get('fuzion', {})]:
         fz = reports['fuzion'][phase] or {}
         s2r = fz.get('s2r') or {}
         c = fz.get('c18') or {}
+        group = 'c20' if phase in C20_FILL_PHASES else 'c18'
         if not s2r.get('states') or not s2r.get('quads') or not fz.get('build_dir') or not c:
-            res.add(f'parity.c18.{phase}', 'skip', 'the build did not complete')
+            res.add(f'parity.{group}.{phase}', 'skip', 'the build did not complete')
             continue
+        # C20 setting on (SDK patch 0016): Krom and Goo draw the world colour
+        # wherever no panel is, so those pixels are compared too; the GLSL
+        # check draws the materials only (no world pass) and leaves them out
+        fill = bool((c.get('c20') or {}).get('fill'))
+        gdir = os.path.join(work, 'parity', group)
+        os.makedirs(gdir, exist_ok=True)
         states = list(s2r['states'])
         w, h = s2r['camera']['resolution']
         cam = c['camera']
@@ -1758,11 +1945,13 @@ def check_c18_coverage(args, res, reports, work, blender_info):
         for which in ('krom', 'goo'):
             for state in states:
                 mask[which][state] = references.quad_masks(s2r, w, h, which, state)
-                path = os.path.join(pdir, f'{phase}.{state}.analytic_{which}.png')
+                path = os.path.join(gdir, f'{phase}.{state}.analytic_{which}.png')
                 parity_lib.write_png(path, references.lit_quads8(s2r, state, w, h, which))
                 ref[which][state] = path
-        excl = {k: {st: mask[k][st]['empty'] | mask[k][st]['stock'] for st in states} for k in mask}
+        excl = {k: {st: (mask[k][st]['stock'] if fill else mask[k][st]['empty'] | mask[k][st]['stock'])
+                    for st in states} for k in mask}
         excl['both'] = {st: excl['krom'][st] | excl['goo'][st] for st in states}
+        excl['glsl'] = {st: mask['krom'][st]['empty'] | mask['krom'][st]['stock'] for st in states}
         # Where Krom and Goo should differ: pixels compared in both whose panel differs
         differ_pct = {st: round(float((~excl['both'][st] & (mask['krom'][st]['which'] != mask['goo'][st]['which'])
                                        ).mean() * 100.0), 4) for st in states}
@@ -1778,7 +1967,7 @@ def check_c18_coverage(args, res, reports, work, blender_info):
                                           != mask['krom'][st]['which']).mean() * 100.0), 4) for st in states}
                   for name, model in alts.items()}
         info['wrong_export_changes_pct'] = detect
-        res.check(f'parity.c18.{phase}.scene_detects_wrong_export',
+        res.check(f'parity.{group}.{phase}.scene_detects_wrong_export',
                   all(max(v.values()) > C18_DETECT_MIN_PCT for v in detect.values()),
                   f'a wrong export changes the panel seen at {detect}% of pixels per state (must exceed '
                   f'{C18_DETECT_MIN_PCT}% in a state)',
@@ -1798,7 +1987,7 @@ def check_c18_coverage(args, res, reports, work, blender_info):
             images are predicted to differ (they must fail the comparison)."""
             metrics, wrong = {}, []
             for state, (r, t) in pairs.items():
-                result = compare(r, t, os.path.join(pdir, f"{cid.split('.', 2)[-1]}.{state}"),
+                result = compare(r, t, os.path.join(gdir, f"{cid.split('.', 2)[-1]}.{state}"),
                                  exclude=excl[which][state])
                 metrics[state] = result['metrics']
                 should_fail = state in (expect_fail or ())
@@ -1806,7 +1995,8 @@ def check_c18_coverage(args, res, reports, work, blender_info):
                     wrong.append(f"{state}: {'passed, predicted to differ' if should_fail else '; '.join(result['reasons'])}")
             info[cid.rsplit('.', 1)[-1]] = metrics
             text = note + summarise(metrics).replace('pixels of stock-material objects left out',
-                                                     'pixels left out (nothing drawn, or the stock panel)')
+                                                     'pixels left out (the stock panels)' if fill and which != 'glsl'
+                                                     else 'pixels left out (nothing drawn, or the stock panel)')
             res.check(cid, not wrong, text, '; '.join(wrong) + ' | ' + text, data=metrics)
 
         def empties(cid, images, which, stock=True):
@@ -1826,58 +2016,90 @@ def check_c18_coverage(args, res, reports, work, blender_info):
                         bad.append(f'{state}: {text2}')
             res.check(cid, not bad, ' | '.join(texts), ' | '.join(bad), data=data)
 
+        world8 = np.rint(references.srgb_encode(np.array(s2r['world'])) * 255.0)
+        edge_index = [i for i, q in enumerate(s2r['quads']) if q['name'] == C20_EDGE_PANEL]
+        if fill:
+            # Scene condition: with D16 on, the panel just inside Clip End is
+            # drawn in some state (the World pass must not cover it)
+            # drawn in some state (the World pass must not cover it). It is a
+            # stock material, so in deferred projects the pass's depth test
+            # meets it in the G-buffer (fuzion_baseline.C20_EDGE)
+            seen = {st: int(np.isin(mask['krom'][st]['which'], edge_index).sum()) for st in states}
+            stock_edge = bool(edge_index) and all(s2r['quads'][i].get('stock') for i in edge_index)
+            if c['clip']:
+                res.check(f'parity.c20.{phase}.far_panel_in_view', max(seen.values()) > 1000 and stock_edge,
+                          f'the stock-material panel at 0.999 x Clip End is drawn in {seen} px per state',
+                          f'the panel at 0.999 x Clip End is drawn in too few pixels ({seen}) or is not a stock '
+                          f'material (stock: {stock_edge})', data=seen)
+
+        def backgrounds(cid, images, which):
+            """C20 setting in effect: the world colour exactly where nothing is drawn."""
+            bad, texts, data = [], [], {}
+            for state, img in images.items():
+                ok, text, d = c20_background_check(img, mask[which][state], edge_index, world8)
+                data[state] = d
+                texts.append(f'{state}: {text}')
+                if not ok:
+                    bad.append(f'{state}: {text}')
+            res.check(cid, not bad, ' | '.join(texts), ' | '.join(bad), data=data)
+
         # 1. Generated GLSL with the uploaded uniforms (the stock panel is not drawn there)
         pairs, problem = {}, None
         for state in states:
-            img = os.path.join(pdir, f'{phase}.{state}.glsl.ppm')
+            img = os.path.join(gdir, f'{phase}.{state}.glsl.ppm')
             rc, text = run_lit_scene_check(args, fz, state, img)
             if rc != 0:
                 problem = (rc, text)
                 break
             pairs[state] = (ref['krom'][state], img)
-        cid = f'parity.c18.{phase}.glsl_vs_analytic'
+        cid = f'parity.{group}.{phase}.glsl_vs_analytic'
         if problem is None:
-            judge(cid, pairs, 'krom', note='Armory-generated shaders, uniforms and camera from the compiled game: ')
-            empties(f'parity.c18.{phase}.empty_glsl', {s: t for s, (_r, t) in pairs.items()}, 'krom', stock=False)
+            judge(cid, pairs, 'glsl', note='Armory-generated shaders, uniforms and camera from the compiled game: ')
+            empties(f'parity.{group}.{phase}.empty_glsl', {s: t for s, (_r, t) in pairs.items()}, 'krom', stock=False)
         elif problem[0] in (None, 3):
             res.add(cid, 'skip', problem[1][-300:])
         else:
             res.add(cid, 'fail', problem[1][-500:])
         # 2. Krom captures
         caps = state_captures(fz)
-        cid = f'parity.c18.{phase}.krom_vs_analytic'
+        cid = f'parity.{group}.{phase}.krom_vs_analytic'
         if caps and set(caps) >= set(states):
-            judge(cid, {s: (ref['krom'][s], caps[s]) for s in states}, 'krom', note='Krom captures: ')
-            empties(f'parity.c18.{phase}.empty_krom', {s: caps[s] for s in states}, 'krom')
+            judge(cid, {s: (ref['krom'][s], caps[s]) for s in states}, 'krom',
+                  note='Krom captures' + (', the world colour where nothing is drawn included: ' if fill else ': '))
+            empties(f'parity.{group}.{phase}.empty_krom', {s: caps[s] for s in states}, 'krom')
+            if fill:
+                backgrounds(f'parity.c20.{phase}.background_krom', {s: caps[s] for s in states}, 'krom')
         elif args.run:
             res.add(cid, 'fail', f'Krom captured {sorted(caps)} of the states {states}')
         else:
             res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
         # 3. Goo Engine renders
         if not args.goo_render:
-            res.add(f'parity.c18.{phase}.krom_vs_goo', 'skip', 'no --goo-render requested')
+            res.add(f'parity.{group}.{phase}.krom_vs_goo', 'skip', 'no --goo-render requested')
             continue
         states_file = fz.get('states_file')
         ppm = goo_render(args, fz, work, blender_info, phase, extra=('--states', states_file)) \
             if states_file and os.path.isfile(states_file) else ('fail', 'no states file')
         if ppm is None:
-            res.add(f'parity.c18.{phase}.krom_vs_goo', 'skip', '--goo-render needs --blender pointing at Goo Engine')
+            res.add(f'parity.{group}.{phase}.krom_vs_goo', 'skip', '--goo-render needs --blender pointing at Goo Engine')
             continue
         if not isinstance(ppm, str):
-            res.add(f'parity.c18.{phase}.goo_renders', 'fail', ppm[1])
+            res.add(f'parity.{group}.{phase}.goo_renders', 'fail', ppm[1])
             continue
         with open(ppm[:-len('.ppm')] + '.json', encoding='utf-8') as f:
             ginfo = json.load(f)
         done = {d['name']: d for d in ginfo.get('states') or []}
         bad = [f"{n}: {'; '.join(d['problems'])}" for n, d in done.items() if d.get('problems')]
         goo = {n: d['ppm'] for n, d in done.items() if os.path.isfile(d.get('ppm') or '') and not d.get('problems')}
-        res.check(f'parity.c18.{phase}.goo_renders', not bad and set(goo) >= set(states),
+        res.check(f'parity.{group}.{phase}.goo_renders', not bad and set(goo) >= set(states),
                   f'{len(goo)} states rendered by Goo Engine', f'rendered {sorted(goo)} of {states}; problems: {bad or "none"}')
         if set(goo) >= set(states):
-            judge(f'parity.c18.{phase}.goo_vs_analytic', {s: (ref['goo'][s], goo[s]) for s in states}, 'goo',
+            judge(f'parity.{group}.{phase}.goo_vs_analytic', {s: (ref['goo'][s], goo[s]) for s in states}, 'goo',
                   note="Goo Engine renders vs Blender's camera: ")
-            empties(f'parity.c18.{phase}.empty_goo', {s: goo[s] for s in states}, 'goo')
-        cid = f'parity.c18.{phase}.krom_vs_goo'
+            empties(f'parity.{group}.{phase}.empty_goo', {s: goo[s] for s in states}, 'goo')
+            if fill:
+                backgrounds(f'parity.c20.{phase}.background_goo', {s: goo[s] for s in states}, 'goo')
+        cid = f'parity.{group}.{phase}.krom_vs_goo'
         if caps and set(caps) >= set(states) and set(goo) >= set(states):
             # Where a setting is off Krom draws with stock Armory's planes or
             # centred box (C18, as documented): in states where that shows on
@@ -1997,45 +2219,561 @@ def check_c20(args, res, reports, work):
     return out
 
 
+C20_SETTING_NAME = 'fz_ortho_world_fill'
+C20_NOTE = re.compile(r'\(C20[; ]')
+# Where the C20 setting takes effect, a pixel where nothing is drawn has the
+# world colour within this many 8-bit levels (C20_PROPOSAL.md 7.3: 1/255)
+C20_FILL_TOL = 1
+# A filled orthographic view of a world with no geometry is one colour: every
+# pixel within this many levels of its median
+C20_UNIFORM_TOL = 2
+# The panel just inside Clip End (fuzion_baseline.C20_EDGE): never covered by
+# the World pass
+C20_EDGE_PANEL = 'C20_Edge'
+# Open views (check_c20_open): a sky-dome pixel is judged only where its
+# direction lies at least this far (in cells) from a cell edge of the
+# environment image, and at least this % of the judged pixels must show the
+# predicted cell
+C20_ENV_MARGIN = 0.05
+C20_DOME_MATCH_MIN_PCT = 99.0
+
+
+def check_c20_export(args, res, phase, fz, c):
+    """C20 (SDK patch 0016; D19, D20), per scene with a C20 record:
+
+      c20.<phase>.setting_registered  the setting is a Fuzion project setting
+      c20.<phase>.camera_flag         'fz_ortho_world' on the orthographic
+                                      scene camera exactly where the setting
+                                      takes effect (on, Goo-node materials,
+                                      World background); never on the
+                                      scene's perspective camera
+      c20.<phase>.world_pass          the '<world>_fz_ortho' context (in the
+                                      world's shader data and shader_datas),
+                                      its vertex shader and the khafile
+                                      define, all exactly there
+      c20.<phase>.export_notes        the pass logged, or the declined note
+                                      (setting on, no Goo-node materials)
+      c20.<phase>.runtime_flag_*      the probe read the flag Iron loaded"""
+    c20 = c['c20']
+    on = bool(c20.get('expected_flag'))
+    setting = bool(c20.get('fill'))
+    goo = c.get('goo_nodes', True)
+    cam = c['camera']['data']
+    reg = (c20.get('setting') or {}).get(C20_SETTING_NAME) or {}
+    res.check(f'c20.{phase}.setting_registered', reg.get('registered') is True,
+              f"'{C20_SETTING_NAME}' is a registered project setting, set {reg.get('value')}",
+              f'not registered (is patch 0016\'s extension installed?): {reg}')
+    exported = c.get('exported') or {}
+    flags = {n: v.get('fz_ortho_world') for n, v in exported.items() if 'fz_ortho_world' in v}
+    want = {cam: True} if on else {}
+    res.check(f'c20.{phase}.camera_flag', flags == want,
+              f"camera flags {flags or 'none'}" + (f' (the orthographic scene camera {cam})' if on else
+                                                  ' (the setting does not take effect here)'),
+              f'camera flags {flags}, expected {want}', data={'flags': flags, 'expected': want})
+    ex = c.get('c20_export') or {}
+    world = ex.get('world_ref')
+    ctx = [n for n in ex.get('contexts') or [] if str(n).endswith(C20_CONTEXT_SUFFIX)]
+    sd = sorted(n for v in (ex.get('shader_datas_contexts') or {}).values() for n in v
+                if str(n).endswith(C20_CONTEXT_SUFFIX))
+    oc = ex.get('ortho_context') or {}
+    vtext = ex.get('vertex_shader_text') or ''
+    if on:
+        problems = []
+        if ctx != [f'World_{world}{C20_CONTEXT_SUFFIX}'] or sd != ctx:
+            problems.append(f'contexts {ctx}, in shader_datas {sd}')
+        expect = {'fragment_shader': f'World_{world}.frag', 'vertex_shader': f'World_{world}{C20_CONTEXT_SUFFIX}.vert',
+                  'depth_write': False, 'compare_mode': 'less_equal', 'cull_mode': 'none',
+                  'vertex_elements': [{'name': 'pos', 'data': 'float2'}]}
+        for k, v in expect.items():
+            if oc.get(k) != v:
+                problems.append(f'{k} {oc.get(k)!r}, expected {v!r}')
+        if '_cameraLook' not in (oc.get('constants') or []) or '_skydomeMatrix' in (oc.get('constants') or []):
+            problems.append(f"constants {oc.get('constants')}")
+        if 'normal = -cameraLook;' not in vtext or 'gl_Position = vec4(pos, 1.0, 1.0);' not in vtext:
+            problems.append('vertex shader text: ' + vtext.replace('\n', ' ')[:200])
+        if not ex.get('khafile_define'):
+            problems.append(f"khafile define missing (khafile found: {ex.get('khafile_found')})")
+        res.check(f'c20.{phase}.world_pass', not problems,
+                  f"context {ctx[0] if ctx else None}: fragment shader {oc.get('fragment_shader')}, full-screen "
+                  f"triangle, depth test {oc.get('compare_mode')}, no depth write, no culling, constants "
+                  f"{oc.get('constants')}; vertex shader {ex.get('vertex_shaders')}; khafile define",
+                  '; '.join(problems), data=ex)
+    else:
+        found = ctx or sd or ex.get('vertex_shaders') or ex.get('khafile_define')
+        res.check(f'c20.{phase}.world_pass', not found,
+                  'no World pass context, vertex shader or define: the world exported as stock Armory exports it',
+                  f"World pass exported where the setting does not take effect: contexts {ctx}, shader_datas "
+                  f"{sd}, vertex shaders {ex.get('vertex_shaders')}, define {ex.get('khafile_define')}", data=ex)
+    notes = ex.get('notes') or []
+    if on:
+        ok, what = any(f'orthographic camera "{cam}"' in n for n in notes), 'the World pass is logged'
+    elif setting and not goo:
+        ok, what = any('C20 setting applies only' in n for n in notes) and len(notes) == 1, 'the declined note'
+    else:
+        ok, what = not notes, 'the setting off: no C20 note'
+    res.check(f'c20.{phase}.export_notes', ok, f'{what}: {notes}', f'expected: {what}; got {notes}')
+    for source, label in (() if phase in EXPORT_ONLY_PHASES else (('headless', 'headless'), ('run', 'krom'))):
+        recs = c18_runtime_records(fz, source)
+        if not recs:
+            if source == 'run' and args.run:
+                res.add(f'c20.{phase}.runtime_flag_{label}', 'fail', 'no probe state records from Krom')
+            continue
+        vals = {r.get('name'): (r.get('camera') or {}).get('fz_ortho_world') for r in recs}
+        res.check(f'c20.{phase}.runtime_flag_{label}', all(v is on for v in vals.values()),
+                  f'{len(vals)} states: the active camera {"carries" if on else "does not carry"} fz_ortho_world',
+                  f'flag per state {vals}, expected {on}')
+
+
+def c20_background_check(img_path, m, edge_index, world8):
+    """(ok, text, data) for an image of a C20 scene with the setting in
+    effect: every pixel where nothing is drawn has the world colour
+    (C20_FILL_TOL), no drawn pixel has it, and the panel just inside the far
+    plane is drawn (never the world colour). C18_EMPTY_MAX_PCT of each set
+    may miss (edges of panels, the camera turned about its axis)."""
+    import numpy as np
+    import parity_lib
+    img = parity_lib.read_image(img_path).astype(np.int64)
+    off = np.abs(img - world8).max(axis=2)
+    world = off <= C20_FILL_TOL
+    empty = m['empty']
+    edge = np.isin(m['which'], edge_index)
+
+    def pct(mask):
+        return round(float(mask.mean() * 100.0), 4) if mask.size else 0.0
+    d = {'empty_px': int(empty.sum()), 'empty_not_world_pct': pct(~world[empty]),
+         'empty_max_level_diff': int(off[empty].max()) if empty.any() else None,
+         'drawn_px': int((~empty).sum()), 'drawn_world_pct': pct(world[~empty]),
+         'edge_px': int(edge.sum()), 'edge_world_pct': pct(world[edge])}
+    bad = []
+    if d['empty_not_world_pct'] > C18_EMPTY_MAX_PCT:
+        bad.append(f"{d['empty_not_world_pct']}% of the pixels where nothing is drawn are not the world colour "
+                   f"{world8.astype(int).tolist()} (largest difference {d['empty_max_level_diff']} levels)")
+    if d['drawn_world_pct'] > C18_EMPTY_MAX_PCT:
+        bad.append(f"{d['drawn_world_pct']}% of the drawn pixels have the world colour (the World pass covers geometry)")
+    if d['edge_px'] and d['edge_world_pct'] > C18_EMPTY_MAX_PCT:
+        bad.append(f"{d['edge_world_pct']}% of the panel at 0.999 x Clip End shows the world colour")
+    text = (f"{d['empty_px']} px where nothing is drawn: {d['empty_not_world_pct']}% not the world colour "
+            f"{world8.astype(int).tolist()} (+-{C20_FILL_TOL}; largest difference {d['empty_max_level_diff']}); "
+            f"{d['drawn_world_pct']}% of {d['drawn_px']} drawn px have it; panel at 0.999 x Clip End "
+            f"{d['edge_px']} px, {d['edge_world_pct']}% world colour (limits {C18_EMPTY_MAX_PCT}%)")
+    return not bad, text if not bad else '; '.join(bad) + ' | ' + text, d
+
+
+# Post-processing (check_c20_post, the 'orthofillpost' scenes): a pixel of the
+# vignetted capture may differ from orthofill's capture with the vignette
+# applied by C20_POST_TOL 8-bit levels (decoding, multiplying and encoding an
+# 8-bit capture again rounds by up to 1 level; the scene buffer is half
+# float), on at most C20_POST_MAX_PCT of the pixels compared. The vignette must
+# change at least C20_POST_CHANGED_MIN_PCT of the background's pixels by more
+# than that, so the scene shows the effect on the World pass.
+C20_POST_TOL = 2
+C20_POST_MAX_PCT = 0.1
+C20_POST_CHANGED_MIN_PCT = 25.0
+
+
+def c20_vignette(w, h, strength):
+    """Armory's vignette factor per pixel (compositor_pass.frag.glsl,
+    vignette(), with texCoord at pixel centres). It is symmetric in x and y,
+    so the row order of a capture (Direct3D or OpenGL) does not matter."""
+    import numpy as np
+    xx, yy = np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(h) + 0.5) / h)
+    return (1.0 - strength) + strength * np.power(16.0 * xx * yy * (1.0 - xx) * (1.0 - yy), 0.2)
+
+
+def c20_post_compare(base_path, post_path, strength, world8):
+    """(ok, text, data): a capture with Armory's vignette against the capture
+    of the same scene without it, with the vignette applied: decoded to
+    linear, multiplied, clipped and encoded as the Standard output transform
+    does (the compositor applies the vignette before it). Pixels saturated
+    in the base capture are left out. The background (the base's
+    world-colour pixels) is reported on its own, and the base capture as it
+    is must fail the same comparison (the effect shows)."""
+    import numpy as np
+    import parity_lib
+    import references
+    base = parity_lib.read_image(base_path)
+    post = parity_lib.read_image(post_path)
+    if base.shape != post.shape:
+        return False, f'image sizes differ: {base.shape} and {post.shape}', {}
+    h, w = base.shape[:2]
+    v = c20_vignette(w, h, strength)[..., None]
+    expect = np.rint(references.srgb_encode(parity_lib.srgb_to_linear(base) * v) * 255.0).astype(np.int64)
+    got = post.astype(np.int64)
+    keep = ~(base >= 255).any(axis=2)
+    off = np.abs(got - expect).max(axis=2)
+    raw = np.abs(got - base.astype(np.int64)).max(axis=2)
+    bg = (np.abs(base.astype(np.int64) - np.asarray(world8, dtype=np.int64)).max(axis=2) <= C20_FILL_TOL) & keep
+
+    def pct(m, sel):
+        return round(float(m[sel].mean() * 100.0), 4) if sel.any() else 0.0
+    d = {'compared_px': int(keep.sum()), 'over_pct': pct(off > C20_POST_TOL, keep),
+         'max_level_diff': int(off[keep].max()) if keep.any() else None,
+         'background_px': int(bg.sum()), 'background_over_pct': pct(off > C20_POST_TOL, bg),
+         'background_changed_pct': pct(raw > C20_POST_TOL, bg),
+         'unvignetted_over_pct': pct(raw > C20_POST_TOL, keep),
+         'vignette_range': [round(float(v.min()), 4), round(float(v.max()), 4)]}
+    bad = []
+    if d['over_pct'] > C20_POST_MAX_PCT:
+        bad.append(f"{d['over_pct']}% of the pixels differ from the vignetted base by more than {C20_POST_TOL} "
+                   f"levels (largest {d['max_level_diff']})")
+    if d['background_px'] < 1000:
+        bad.append(f"only {d['background_px']} background pixels in the base capture")
+    elif d['background_over_pct'] > C20_POST_MAX_PCT:
+        bad.append(f"{d['background_over_pct']}% of the background pixels are not the vignetted world colour")
+    if d['background_changed_pct'] < C20_POST_CHANGED_MIN_PCT:
+        bad.append(f"the vignette changes only {d['background_changed_pct']}% of the background pixels (must reach "
+                   f"{C20_POST_CHANGED_MIN_PCT}%): the effect does not show on the World pass")
+    if d['unvignetted_over_pct'] <= C20_POST_MAX_PCT:
+        bad.append('the base capture without the vignette passes too: the comparison cannot tell')
+    text = (f"{d['compared_px']} px against the vignetted base (factor {d['vignette_range'][0]}-"
+            f"{d['vignette_range'][1]}): {d['over_pct']}% over {C20_POST_TOL} levels (largest "
+            f"{d['max_level_diff']}); background {d['background_px']} px, {d['background_over_pct']}% over, "
+            f"{d['background_changed_pct']}% changed by the vignette; without the vignette "
+            f"{d['unvignetted_over_pct']}% over (must fail); limit {C20_POST_MAX_PCT}%")
+    return not bad, text if not bad else '; '.join(bad) + ' | ' + text, d
+
+
+def check_c20_post(args, res, reports, work):
+    """Post-processing with the C20 World pass (SDK patch 0016; the
+    'orthofillpost' scenes, C20_POST_PHASES): 'orthofill' with Armory's
+    Vignette in the compositor.
+
+      c20.<phase>.vignette_exported     the compositor flags: _CVignette at the
+                                        set strength, and the Standard output
+      parity.c20.<phase>.vignette_krom  each state's Krom capture equals the
+                                        same state of lit_s2r_orthofill_<r>
+                                        with the vignette applied, the World
+                                        pass's pixels included"""
+    fzs = reports.get('fuzion', {})
+    phases = [p for p in C20_POST_PHASES if p in fzs]
+    if not phases:
+        return None
+    try:
+        import numpy as np
+        import references
+    except ImportError:
+        res.add('parity.c20.post', 'skip', 'numpy not installed for the test runner')
+        return None
+    out = {}
+    for phase in phases:
+        fz = fzs[phase] or {}
+        c = fz.get('c18') or {}
+        post = (c.get('c20') or {}).get('post') or {}
+        comp = (c.get('c20_export') or {}).get('compositor') or {}
+        strength = comp.get('vignette_strength')
+        want = round(float(post.get('strength') or 0.0), 2)
+        ok = (post.get('effect') == 'vignette' and comp.get('vignette_define') is True
+              and comp.get('tone_standard') is True and strength is not None and abs(strength - want) < 1e-9)
+        res.check(f'c20.{phase}.vignette_exported', ok,
+                  f'compositor: _CVignette, strength {strength}, Standard output (render path {post})',
+                  f'compositor flags {comp}, scene {post}', data={'compositor': comp, 'scene': post})
+        base_phase = phase.replace('_orthofillpost_', '_orthofill_')
+        base = fzs.get(base_phase) or {}
+        s2r = fz.get('s2r') or {}
+        states = list(s2r.get('states') or [])
+        caps, bcaps = state_captures(fz), state_captures(base)
+        cid = f'parity.c20.{phase}.vignette_krom'
+        if not states or not set(states) <= set(caps) or not set(states) <= set(bcaps) or strength is None:
+            if args.run:
+                res.add(cid, 'fail', f'Krom captured {sorted(caps)} here and {sorted(bcaps)} in {base_phase}; '
+                        f'states {states}; vignette strength {strength}')
+            else:
+                res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+            continue
+        world8 = np.rint(references.srgb_encode(np.array(s2r['world'])) * 255.0)
+        bad, texts, data = [], [], {}
+        for state in states:
+            good, text, d = c20_post_compare(bcaps[state], caps[state], strength, world8)
+            data[state] = d
+            texts.append(f'{state}: {text}')
+            if not good:
+                bad.append(f'{state}: {text}')
+        out[phase] = data
+        res.check(cid, not bad, f'against {base_phase}: ' + ' | '.join(texts), ' | '.join(bad), data=data)
+    return out
+
+
+def c20_open_camera(s2r, c, state):
+    """The camera of an open-view state, for references.sky_dome_rays: the
+    exported orthographic box and planes, or the perspective type a state
+    sets (field of view, far) as Set Camera Type does."""
+    loc = (s2r.get('camera_states') or {}).get(state) or c['camera']['location']
+    axes = (s2r.get('camera_axes') or {}).get(state) or {}
+    typ = (s2r.get('camera_types') or {}).get(state)
+    cam = {'location': loc, 'right': axes['right'], 'up': axes['up'], 'forward': axes['forward']}
+    if typ and typ.get('type') == 'perspective':
+        cam.update(fov=typ['fov'], near=typ['near'], far=typ['far'])
+    else:
+        exp = c['expected_fuzion']
+        cam.update(box=list(exp['ortho']), near=exp['near_plane'], far=exp['far_plane'])
+    return cam
+
+
+def check_c20_open(args, res, reports, work, blender_info):
+    """C20 open views (C20_OPEN_PHASES): an orthographic camera with nothing
+    in view, moved, turned and switched to perspective at run time. Per
+    state of the Krom captures:
+
+      orthographic, the setting in effect (orthosky, orthoenv): one colour
+        (C20_UNIFORM_TOL); moving the camera keeps it, turning it changes
+        it; with the environment image it is the cell along the camera's
+        forward axis (C20_FILL_TOL), with the sky Krom's own sky colour,
+        which the perspective state shows at the centre of the view
+      perspective (every scene): stock Armory's sky dome, as predicted from
+        Iron's dome mesh (references.sky_dome_rays; environment image: the
+        predicted cell per pixel), the same with the setting on and off
+      the setting off (orthoenvoff): C20 as documented, the dome predicted
+        per pixel, and none of it in the authored view
+
+    Goo: Krom vs Goo is a pass/fail check for the orthographic states of
+    orthoenv; elsewhere (Armory's own sky model, the dome's facets, C20 with
+    the setting off) metrics only."""
+    phases = [p for p in C20_OPEN_PHASES if p in reports.get('fuzion', {})]
+    if not phases:
+        return None
+    try:
+        import numpy as np
+        import parity_lib
+        import references
+    except ImportError:
+        res.add('c20.open', 'skip', 'numpy not installed for the test runner')
+        return None
+    try:
+        mesh = references.sky_dome_mesh_normals(os.path.abspath(args.fuzion_sdk))
+    except (OSError, ValueError) as e:
+        res.add('c20.sky_dome_mesh', 'fail', f"Iron's sky dome mesh could not be read: {e}")
+        return None
+    pdir = os.path.join(work, 'parity', 'c20')
+    os.makedirs(pdir, exist_ok=True)
+    out, persp_images = {}, {}
+    for phase in phases:
+        fz = reports['fuzion'][phase] or {}
+        s2r = fz.get('s2r') or {}
+        c = fz.get('c18') or {}
+        c20 = c.get('c20') or {}
+        cid = f'c20.{phase}.open_view'
+        if not s2r.get('states') or not c20 or not fz.get('build_dir'):
+            res.add(cid, 'skip', 'the build did not complete')
+            continue
+        states = list(s2r['states'])
+        caps = state_captures(fz)
+        if not (caps and set(caps) >= set(states)):
+            if args.run:
+                res.add(cid, 'fail', f'Krom captured {sorted(caps)} of the states {states}')
+            else:
+                res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
+            continue
+        w, h = s2r['camera']['resolution']
+        winfo = s2r.get('world_info') or {}
+        env = winfo.get('kind') == 'env'
+        fill = bool(c20.get('expected_flag'))
+        imgs = {st: parity_lib.read_image(caps[st]).astype(np.int64) for st in states}
+        cams = {st: c20_open_camera(s2r, c, st) for st in states}
+        ortho = [st for st in states if 'box' in cams[st]]
+        data, bad, texts = {}, [], []
+
+        def cell8(i, j):
+            col = np.array(winfo['cell_colours'][f'{i},{j}']) * winfo.get('strength', 1.0)
+            return np.rint(references.srgb_encode(col) * 255.0)
+
+        def dome_check(state, label):
+            """The capture against the stock dome predicted per pixel."""
+            depth, direction = references.sky_dome_rays(mesh, cams[state], w, h)
+            cam = cams[state]
+            drawn = np.isfinite(depth) & (depth >= cam['near']) & (depth <= cam['far'])
+            d = {'dome_px': int(drawn.sum())}
+            if env:
+                col, row, margin = references.env_cells(direction, winfo['cells'])
+                judged = drawn & (margin >= C20_ENV_MARGIN)
+                table = np.stack([np.stack([cell8(i, j) for j in range(winfo['cells'][1])])
+                                  for i in range(winfo['cells'][0])])
+                want = table[col, row]
+                ok = np.abs(imgs[state] - want).max(axis=2) <= C20_COLOUR_TOL
+                d.update(judged_px=int(judged.sum()), match_pct=round(float(ok[judged].mean() * 100.0), 4)
+                         if judged.any() else None, cells_seen=int(len({(int(a), int(b)) for a, b in
+                                                                       zip(col[judged], row[judged])})))
+                # nothing to judge where the dome lies outside the clip range
+                # (C20 itself); a perspective view must see it
+                good = (d['match_pct'] is None or d['match_pct'] >= C20_DOME_MATCH_MIN_PCT) and \
+                    (judged.any() or 'box' in cam)
+                text = (f"{label}: stock sky dome at {d['dome_px']} px, {d['cells_seen']} cells; {d['match_pct']}% "
+                        f"of {d['judged_px']} judged px show the predicted cell (limit {C20_DOME_MATCH_MIN_PCT}%)")
+                pred = np.where(drawn[..., None], want, 0).astype(np.uint8)
+            else:
+                good, text, pred = d['dome_px'] > 0 or 'box' in cam, f"{label}: stock sky dome at {d['dome_px']} px", None
+            if pred is not None:
+                gap = np.full((h, 8, 3), 255, dtype=np.uint8)
+                parity_lib.write_png(os.path.join(pdir, f'{phase}.{state}.krom_vs_dome.png'),
+                                     np.concatenate([imgs[state].astype(np.uint8), gap, pred], axis=1))
+            return good, text, d, drawn
+
+        for st in states:
+            img = imgs[st]
+            med = np.median(img.reshape(-1, 3), axis=0)
+            spread = int(np.abs(img - med).max())
+            data[st] = {'median': med.astype(int).tolist(), 'spread': spread}
+            if st in ortho and fill:
+                if spread > C20_UNIFORM_TOL:
+                    bad.append(f'{st}: not one colour (pixels up to {spread} levels from the median '
+                               f'{med.astype(int).tolist()}; limit {C20_UNIFORM_TOL})')
+                text = f'{st}: one colour {med.astype(int).tolist()} (spread {spread})'
+                if env:
+                    i, j, margin = (int(x) if k < 2 else float(x) for k, x in
+                                    enumerate(references.env_cells(np.array(cams[st]['forward']), winfo['cells'])))
+                    want = cell8(i, j)
+                    diff = int(np.abs(med - want).max())
+                    data[st].update(cell=[i, j], cell_margin=round(margin, 4), expected=want.astype(int).tolist())
+                    text += f', cell ({i}, {j}) along the forward axis {want.astype(int).tolist()} (+-{C20_FILL_TOL})'
+                    if margin < 0.25:
+                        bad.append(f'{st}: the forward axis lies {margin:.3f} cells from a cell edge (scene condition)')
+                    if diff > C20_FILL_TOL:
+                        bad.append(f'{st}: colour {med.astype(int).tolist()}, the cell along the forward axis is '
+                                   f'{want.astype(int).tolist()} ({diff} levels)')
+                texts.append(text)
+            else:
+                good, text, d, drawn = dome_check(st, st)
+                data[st].update(d)
+                texts.append(text)
+                if not good:
+                    bad.append(text)
+                if st in ortho and not fill:  # C20 as documented
+                    if 'authored' == st and d['dome_px']:
+                        bad.append(f'authored: the stock dome was predicted visible ({d["dome_px"]} px); the scene '
+                                   'must show C20 (none of it)')
+                    if env and not d['dome_px']:
+                        auth = cams['authored']
+                        i, j, _m = references.env_cells(np.array(auth['forward']), winfo['cells'])
+                        fillc = cell8(int(i), int(j))
+                        n = int((np.abs(img - fillc).max(axis=2) <= C20_COLOUR_TOL).sum())
+                        data[st]['fill_colour_px'] = n
+                        texts.append(f'{st}: {n} px have the colour the World pass would draw')
+                        if n > 0.01 * w * h:
+                            bad.append(f'{st}: {n} px have the World pass colour with the setting off')
+            if st not in ortho:
+                persp_images.setdefault(phase.replace('orthoenvoff', 'orthoenv'), {})[phase] = caps[st]
+        if fill and len(ortho) >= 2:
+            a, b = 'authored', 'camera_moved'
+            if a in ortho and b in ortho and int(np.abs(np.array(data[a]['median']) - data[b]['median']).max()) > 1:
+                bad.append(f'moving the camera changed the background: {data[a]["median"]} -> {data[b]["median"]}')
+            t = 'camera_turned'
+            if t in ortho and int(np.abs(np.array(data[a]['median']) - data[t]['median']).max()) <= C20_COLOUR_TOL:
+                bad.append(f'turning the camera did not change the background ({data[a]["median"]}): the scene '
+                           'cannot tell the forward axis')
+            persp = [st for st in states if st not in ortho]
+            if not env and persp and t in ortho:
+                cy, cx = h // 2, w // 2
+                centre = np.median(imgs[persp[0]][cy - 1:cy + 2, cx - 1:cx + 2].reshape(-1, 3), axis=0)
+                diff = int(np.abs(centre - data[t]['median']).max())
+                data[persp[0]]['centre'] = centre.astype(int).tolist()
+                texts.append(f'{persp[0]}: centre {centre.astype(int).tolist()} vs the turned orthographic view '
+                             f'{data[t]["median"]} ({diff} levels; limit {C20_COLOUR_TOL})')
+                if diff > C20_COLOUR_TOL:
+                    bad.append(f'the sky along the forward axis: perspective centre {centre.astype(int).tolist()}, '
+                               f'orthographic fill {data[t]["median"]} ({diff} levels)')
+        note = ('the World pass: one colour along the forward axis; perspective: the stock dome | ' if fill else
+                'the setting off: stock C20 as documented | ')
+        res.check(cid, not bad, note + '; '.join(texts), '; '.join(bad) + ' | ' + note + '; '.join(texts), data=data)
+        out[phase] = data
+        # Goo Engine renders the same states
+        if not args.goo_render:
+            res.add(f'parity.c20.{phase}.krom_vs_goo', 'skip', 'no --goo-render requested')
+            continue
+        states_file = fz.get('states_file')
+        ppm = goo_render(args, fz, work, blender_info, phase, extra=('--states', states_file)) \
+            if states_file and os.path.isfile(states_file) else ('fail', 'no states file')
+        if ppm is None:
+            res.add(f'parity.c20.{phase}.krom_vs_goo', 'skip', '--goo-render needs --blender pointing at Goo Engine')
+            continue
+        if not isinstance(ppm, str):
+            res.add(f'parity.c20.{phase}.goo_renders', 'fail', ppm[1])
+            continue
+        with open(ppm[:-len('.ppm')] + '.json', encoding='utf-8') as f:
+            ginfo = json.load(f)
+        done = {d['name']: d for d in ginfo.get('states') or []}
+        gbad = [f"{n}: {'; '.join(d['problems'])}" for n, d in done.items() if d.get('problems')]
+        goo = {n: d['ppm'] for n, d in done.items() if os.path.isfile(d.get('ppm') or '') and not d.get('problems')}
+        res.check(f'parity.c20.{phase}.goo_renders', not gbad and set(goo) >= set(states),
+                  f'{len(goo)} states rendered by Goo Engine', f'rendered {sorted(goo)} of {states}; problems: {gbad or "none"}')
+        if not set(goo) >= set(states):
+            continue
+        hard = [st for st in ortho if env and fill]
+        metrics, wrong = {}, []
+        for st in states:
+            result = compare(goo[st], caps[st], os.path.join(pdir, f'{phase}.krom_vs_goo.{st}'))
+            metrics[st] = result['metrics']
+            if st in hard and not result['ok']:
+                wrong.append(f"{st}: {'; '.join(result['reasons'])}")
+        text = summarise(metrics)
+        if hard:
+            res.check(f'parity.c20.{phase}.krom_vs_goo', not wrong,
+                      f'orthographic states {hard} (pass/fail), the others for information: ' + text,
+                      '; '.join(wrong) + ' | ' + text, data=metrics)
+        else:
+            why = ('Armory\'s own sky model' if not env else 'the setting off: C20 as documented' if not fill
+                   else 'the stock dome\'s facets in perspective')
+            res.add(f'parity.c20.{phase}.krom_vs_goo', 'info', f'for information ({why}): ' + text, data=metrics)
+    # The perspective state draws the stock dome whatever the setting
+    for key, pair in persp_images.items():
+        if len(pair) != 2:
+            continue
+        (pa, a), (pb, b) = sorted(pair.items())
+        ia, ib = parity_lib.read_image(a).astype(np.int64), parity_lib.read_image(b).astype(np.int64)
+        diff = np.abs(ia - ib).max(axis=2)
+        pct = round(float((diff > 1).mean() * 100.0), 4)
+        res.check(f'c20.{key}.perspective_same_on_and_off', pct <= 0.1,
+                  f'{pa} and {pb}, camera switched to perspective: {pct}% of pixels differ by more than 1 level '
+                  '(limit 0.1%): the setting leaves perspective cameras to the stock dome',
+                  f'{pct}% of pixels differ by more than 1 level between {pa} and {pb} (limit 0.1%)')
+    return out
+
+
 def check_c18_shadow_twins(args, res, reports, work):
-    """The shadowed sphere scene with D16 on and with it off: every object is
+    """Shadowed sphere scenes that must give the same images as a twin:
+    'orthoshadow' with D16 on and 'orthoshadowoff' with it off (every object is
     inside both clip ranges and Armory fits shadows to the light's own clip
-    range, so the images must be the same (exact pass marks)."""
+    range); 'orthofillshadow' (the C20 setting on, SDK patch 0016) and
+    'orthoshadow' (the setting off): the ground covers the view, so the World
+    pass must change no pixel, and in deferred the lit-node materials drawn
+    after it (fz_forward) must keep their shadows. Exact pass marks."""
     out = {}
     fzs = reports.get('fuzion', {})
-    pdir = os.path.join(work, 'parity', 'c18')
-    for r in ('forward', 'deferred'):
-        on, off = fzs.get(f'lit_s2r_orthoshadow_{r}'), fzs.get(f'lit_s2r_orthoshadowoff_{r}')
-        if not on or not off:
-            continue
-        os.makedirs(pdir, exist_ok=True)
-        for source, label in (('glsl', 'glsl'), ('run', 'krom')):
-            if source == 'glsl':
-                pr = os.path.join(work, 'parity', 's2r')
-                a = {st: os.path.join(pr, f'lit_s2r_orthoshadow_{r}.{st}.glsl.ppm') for st in (on.get('s2r') or {}).get('states') or {}}
-                b = {st: os.path.join(pr, f'lit_s2r_orthoshadowoff_{r}.{st}.glsl.ppm') for st in a}
-                a = {k: v for k, v in a.items() if os.path.isfile(v) and os.path.isfile(b[k])}
-            else:
-                ca, cb = state_captures(on), state_captures(off)
-                a = {k: v for k, v in ca.items() if k in cb}
-                b = cb
-            cid = f'c18.lit_s2r_orthoshadow_{r}.same_as_setting_off_{label}'
-            if not a:
-                if source == 'run' and args.run:
-                    res.add(cid, 'fail', 'no Krom captures of both scenes')
-                else:
-                    res.add(cid, 'skip', 'no images of both scenes' + ('' if source == 'run' else
-                                                                       ' (GLSL check did not run)'))
+    twins = (('orthoshadow', 'orthoshadowoff', 'c18', 'D16 on vs off'),
+             ('orthofillshadow', 'orthoshadow', 'c20', 'C20 World pass on vs off'))
+    for name, twin, group, what in twins:
+        pdir = os.path.join(work, 'parity', group)
+        for r in ('forward', 'deferred'):
+            on, off = fzs.get(f'lit_s2r_{name}_{r}'), fzs.get(f'lit_s2r_{twin}_{r}')
+            if not on or not off:
                 continue
-            metrics, failed = {}, []
-            for st, img in a.items():
-                result = compare(b[st], img, os.path.join(pdir, f'orthoshadow_{r}.on_vs_off_{label}.{st}'))
-                metrics[st] = result['metrics']
-                if not result['ok']:
-                    failed.append(f"{st}: {'; '.join(result['reasons'])}")
-            out[f'{r}_{label}'] = metrics
-            text = f'D16 on vs off ({label}): ' + summarise(metrics)
-            res.check(cid, not failed, text, '; '.join(failed) + ' | ' + text, data=metrics)
+            os.makedirs(pdir, exist_ok=True)
+            for source, label in (('glsl', 'glsl'), ('run', 'krom')):
+                if source == 'glsl':
+                    pr = os.path.join(work, 'parity', 's2r')
+                    a = {st: os.path.join(pr, f'lit_s2r_{name}_{r}.{st}.glsl.ppm')
+                         for st in (on.get('s2r') or {}).get('states') or {}}
+                    b = {st: os.path.join(pr, f'lit_s2r_{twin}_{r}.{st}.glsl.ppm') for st in a}
+                    a = {k: v for k, v in a.items() if os.path.isfile(v) and os.path.isfile(b[k])}
+                else:
+                    ca, cb = state_captures(on), state_captures(off)
+                    a = {k: v for k, v in ca.items() if k in cb}
+                    b = cb
+                cid = f'{group}.lit_s2r_{name}_{r}.same_as_setting_off_{label}'
+                if not a:
+                    if source == 'run' and args.run:
+                        res.add(cid, 'fail', 'no Krom captures of both scenes')
+                    else:
+                        res.add(cid, 'skip', 'no images of both scenes' + ('' if source == 'run' else
+                                                                           ' (GLSL check did not run)'))
+                    continue
+                metrics, failed = {}, []
+                for st, img in a.items():
+                    result = compare(b[st], img, os.path.join(pdir, f'{name}_{r}.on_vs_off_{label}.{st}'))
+                    metrics[st] = result['metrics']
+                    if not result['ok']:
+                        failed.append(f"{st}: {'; '.join(result['reasons'])}")
+                out[f'{name}_{r}_{label}'] = metrics
+                text = f'{what} ({label}, against lit_s2r_{twin}_{r}): ' + summarise(metrics)
+                res.check(cid, not failed, text, '; '.join(failed) + ' | ' + text, data=metrics)
     return out
 
 
@@ -2156,7 +2894,7 @@ def check_runtime(res, reports):
                     else:
                         res.check(cid, s['ok'], s.get('detail'), s.get('detail'))
             run = (rep or {}).get('run') or {}
-            if phase in PERF_PHASES or phase in PERF_CULL_PHASES:
+            if phase in PERF_PHASES or phase in PERF_CULL_PHASES or phase in PERF_WORLD_PHASES:
                 continue  # reported below, with VSync off
             timings = run.get('frame_timings') or (run.get('probe') or {}).get('frame_timings')
             if timings:
@@ -2168,6 +2906,7 @@ def check_runtime(res, reports):
         res.add(f'perf.{phase}', 'info', desc + ' - vsync-limited, informational', data=sides)
     perf.update(check_perf_lights(res, reports))
     perf.update(check_perf_cull(res, perf))
+    perf.update(check_perf_world(res, perf, reports))
     check_gpu(res, reports)
     return perf
 
@@ -2178,7 +2917,7 @@ def check_perf_lights(res, reports):
     simulated. Informational: no pass mark is set for frame times in M0."""
     import gpu_info
     out = {}
-    for phase in PERF_PHASES + PERF_CULL_PHASES:
+    for phase in PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES:
         sides = {}
         for side, by_phase in reports.items():
             rep = by_phase.get(phase) or {}
@@ -2203,6 +2942,48 @@ def check_perf_lights(res, reports):
                          for side, t in sorted(sides.items()))
         res.add(f'perf.{phase}', 'info', f'{desc}; VSync off; GPU, sampled while frames were timed: {gpus}', data=sides)
     return out
+
+
+def check_perf_world(res, perf, reports):
+    """C20 (patch 0016): per frame-time scene, the camera flag as exported
+    (only the orthographic camera with the setting on), and the cost of the
+    setting, on - off, from real Krom runs (informational, like every frame
+    time in Phase 3; the perspective camera's should be noise)."""
+    for phase in [p for p in PERF_WORLD_PHASES if p in reports.get('fuzion', {})]:
+        scene = (reports['fuzion'][phase] or {}).get('perf_scene') or {}
+        ex = scene.get('export')
+        if ex is None:
+            res.add(f'c20.{phase}.camera_flag', 'skip', 'the export did not complete')
+            continue
+        want = bool(scene.get('expected_flag'))
+        flags = ex.get('camera_flags') or {}
+        ctx = [n for n in ex.get('world_contexts') or [] if str(n).endswith(C20_CONTEXT_SUFFIX)]
+        # The World pass context only where a camera is marked: the
+        # perspective scenes export as with the setting off
+        ok = (list(flags.values()) == [True] if want else not flags) and (len(ctx) == 1 if want else not ctx)
+        res.check(f'c20.{phase}.camera_flag', ok,
+                  f"{scene.get('camera')} camera, setting {scene.get('mode')}: camera flags {flags or 'none'}, World "
+                  f"pass contexts {ctx or 'none'}",
+                  f"{scene.get('camera')} camera, setting {scene.get('mode')}: camera flags {flags}, World pass "
+                  f"contexts {ctx} (expected the flag {want})", data=ex)
+    cost, texts = {}, []
+    for view in PERF_WORLD_VIEWS:
+        for r in ('forward', 'deferred'):
+            t = {m: (perf.get(f'perf_world_{view}_{r}_{m}') or {}).get('fuzion') for m in ('off', 'on')}
+            if not all(t.values()) or None in [t[m].get('mean_ms') for m in t] + [t[m].get('p50_ms') for m in t]:
+                continue
+            k = f'{view}_{r}'
+            cost[k] = {'mean_ms': round(t['on']['mean_ms'] - t['off']['mean_ms'], 4),
+                       'p50_ms': round(t['on']['p50_ms'] - t['off']['p50_ms'], 4),
+                       'off_mean_ms': t['off']['mean_ms'], 'on_mean_ms': t['on']['mean_ms'],
+                       'gpu': sorted({t[m].get('gpu_adapter') or '?' for m in t})}
+            texts.append(f"{view.replace('_', ' ')} {r}: {cost[k]['mean_ms']:+.3f} ms mean, {cost[k]['p50_ms']:+.3f} ms "
+                         f"median ({t['off']['mean_ms']:.3f} -> {t['on']['mean_ms']:.3f} ms)")
+    if cost:
+        res.add('perf.c20_cost', 'info', 'the C20 setting on vs off (World pass in place of the sky dome; '
+                'perspective: should be noise): ' + '; '.join(texts)
+                + f"; GPU: {', '.join(sorted({g for v in cost.values() for g in v['gpu']}))}", data=cost)
+    return {'c20_cost': cost} if cost else {}
 
 
 def check_perf_cull(res, perf):

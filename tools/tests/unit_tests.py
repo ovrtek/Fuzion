@@ -193,7 +193,7 @@ class ExtensionPackage(unittest.TestCase):
         self.pkg.register_hooks(node_meta)
         self.assertEqual(sorted(hooks), ['cull_modes', 'export_light', 'export_ortho_camera', 'export_world',
                                          'forward_context', 'forward_lighting', 'max_lights', 'register_ui',
-                                         'unregister_ui'])
+                                         'unregister_ui', 'world_contexts'])
 
     def test_parse_twirl_emits_call_and_function(self):
         added = []
@@ -702,6 +702,47 @@ class EnvmapCmftJitter(unittest.TestCase):
         ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
         self.assertFalse(ok)
         self.assertIn('make_world.py', detail)
+        # ...unless it differs by exactly patch 0016's hunks (C20, outside the
+        # probe code), which must undo to the other SDK's file
+        rel = 'armory/blender/arm/make_world.py'
+        hunks = self.ec.patch_hunks(os.path.join(self.ec.PATCHES_DIR, self.ec.KNOWN_SCRIPT_CHANGES[rel][0]), rel)
+        self.assertEqual(len(hunks), 1)
+        old, new = '\n'.join(hunks[0][0]) + '\n', '\n'.join(hunks[0][1]) + '\n'
+        self.assertIn("call_extension_hook('world_contexts'", new)
+        base = 'def build():\n    write_probes.write_probes(path)\n\n' + old + '\ndef build_node_tree():\n    pass\n'
+        patched = base.replace(old, new)
+
+        def write(side, text, newline='\n'):
+            with open(os.path.join(self.tmp, side, rel), 'w', encoding='utf-8', newline=newline) as f:
+                f.write(text)
+
+        write('a', base)
+        write('b', patched)
+        ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
+        self.assertTrue(ok, detail)
+        self.assertIn('make_world.py differs only by patch 0016', detail)
+        ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'b'), os.path.join(self.tmp, 'a'))
+        self.assertTrue(ok, 'either SDK may be the patched one: ' + detail)
+        write('a', base, '\r\n')
+        write('b', patched, '\r\n')
+        ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
+        self.assertTrue(ok, 'line endings aside: ' + detail)
+        write('a', base)
+        # anything besides the hunk, inside or outside it, is another generator
+        for name, text in (('a change after it', patched + '# changed\n'),
+                           ('a change to the probe code', patched.replace('write_probes(path)', 'write_probes(path, 2)')),
+                           ('a change inside the hunk', patched.replace("'world_contexts'", "'world_context'")),
+                           ('the hunk twice', patched + new),
+                           ('the stock file plus a change', base + '# changed\n')):
+            write('b', text)
+            ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
+            self.assertFalse(ok, name)
+            self.assertIn('make_world.py', detail, name)
+        # a script with no known Fuzion change gets no exception
+        self.assertEqual(self.ec.known_changes_only(os.path.join(self.tmp, 'a', rel), os.path.join(self.tmp, 'b', rel),
+                                                    'armory/blender/arm/write_probes.py'),
+                         (False, 'no known Fuzion change'))
+        write('b', base)
         # an SDK without kraffiti (no Kha folder) cannot vouch for the JPEG coding
         os.remove(os.path.join(self.tmp, 'a', 'Kha/Kinc/Tools/windows_x64/kraffiti.exe'))
         os.remove(os.path.join(self.tmp, 'b', 'Kha/Kinc/Tools/windows_x64/kraffiti.exe'))
@@ -711,6 +752,22 @@ class EnvmapCmftJitter(unittest.TestCase):
         ok, detail = self.ec.generator_identical(os.path.join(self.tmp, 'a'), os.path.join(self.tmp, 'b'))
         self.assertFalse(ok)
         self.assertIn('0 kraffiti', detail)
+
+    def test_patch_hunks_counts_lines(self):
+        # a removed line that starts with '--' and a hunk for another file
+        path = os.path.join(self.tmp, 'x.patch')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('Subject: x\n---\n a/f.py | 2 +-\n'
+                    'diff --git a/f.py b/f.py\n--- a/f.py\n+++ b/f.py\n'
+                    '@@ -1,3 +1,3 @@\n keep\n---- old\n+new\n keep2\n'
+                    'diff --git a/g.py b/g.py\n--- a/g.py\n+++ b/g.py\n@@ -1 +1 @@\n-g\n+h\n-- \n2.43.0\n')
+        self.assertEqual(self.ec.patch_hunks(path, 'f.py'), [(['keep', '--- old', 'keep2'], ['keep', 'new', 'keep2'])])
+        self.assertEqual(self.ec.patch_hunks(path, 'g.py'), [(['g'], ['h'])])
+        self.assertEqual(self.ec.patch_hunks(path, 'h.py'), [])
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write('diff --git a/k.py b/k.py\n@@ -1,2 +1,2 @@\n k\n')
+        with self.assertRaises(ValueError):
+            self.ec.patch_hunks(path, 'k.py')
 
     def test_identity_check_end_to_end(self):
         import contextlib
@@ -3508,7 +3565,397 @@ class C20SkyDome(unittest.TestCase):
         self.assertEqual(scenes['orthoworld']['background'], 'World')
         self.assertEqual({k: v for k, v in scenes['orthoworld'].items() if k != 'background'},
                          {k: v for k, v in scenes['orthoclip'].items() if k != 'background'})
-        self.assertEqual(run_tests.C20_PHASES, ('lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred'))
+        self.assertEqual(run_tests.C20_PHASES[:2], ('lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred'))
+        # The C20 scenes (patch 0016) are not in the literal: built from C18 scenes with the World background
+        self.assertFalse(set(run_tests.C20_FILL_SCENES + run_tests.C20_OPEN_SCENES + run_tests.C20_SCENES_OFF[1:])
+                         & set(scenes))
+        self.assertFalse(set(run_tests.C20_ALL_PHASES) & set(run_tests.C18_COVERAGE_PHASES))
+
+
+PATCH_0016 = '0016-Let-extensions-draw-the-World-background-for-orthographic-cameras-Fuzion-C20.patch'
+
+
+class C20Fill(unittest.TestCase):
+    """C20 setting (D19, D20; engine/fuzion_armory/orthoworld.py and hooks):
+    off by default, only in Goo-node projects with the World background, the
+    full-screen pass's shader and context, and SDK patch 0016's guards."""
+
+    WORLD_CONTEXT = {
+        'name': 'World_World', 'vertex_shader': 'World_World.vert', 'fragment_shader': 'World_World.frag',
+        'vertex_elements': [{'name': 'pos', 'data': 'float3'}, {'name': 'nor', 'data': 'float3'}],
+        'depth_write': False, 'compare_mode': 'less', 'cull_mode': 'clockwise',
+        'constants': [{'name': 'SMVP', 'type': 'mat4', 'link': '_skydomeMatrix'},
+                      {'name': 'backgroundCol', 'type': 'vec3', 'link': '_backgroundCol'},
+                      {'name': 'envmapStrength', 'type': 'float', 'link': '_envmapStrength'}],
+        'texture_units': [{'name': 'envmap', 'link': '$c20_env.hdr'}]}
+
+    def setUp(self):
+        _, self.stubs = import_extension()
+        if 'bpy' not in self.stubs:
+            self.skipTest('the real bpy module is loaded; this test uses the stand-in')
+        self.hooks = importlib.import_module('fuzion_armory.hooks')
+        self.ow = importlib.import_module('fuzion_armory.orthoworld')
+        self.litnodes = importlib.import_module('fuzion_armory.litnodes')
+        self.litnodes.project_has_lit_nodes = lambda: False
+        self.log = self.stubs['arm.log']
+        self.build = tempfile.mkdtemp()
+        self.rp = types.SimpleNamespace(rp_background='World')
+        self.stubs['arm.utils'].get_rp = lambda: self.rp
+        self.stubs['arm.utils'].get_fp_build = lambda: self.build
+
+    @staticmethod
+    def scene(*camera_types, export=True):
+        objs = [types.SimpleNamespace(type='CAMERA', data=types.SimpleNamespace(type=t)) for t in camera_types]
+        return types.SimpleNamespace(arm_export=export, objects=objs + [types.SimpleNamespace(type='MESH', data=None)])
+
+    def project(self, setting, goo, background='World', scenes=None):
+        world = types.SimpleNamespace(world_defs='')
+        if setting is not None:
+            world.fz_ortho_world_fill = setting
+        self.stubs['bpy'].data.worlds['Arm'] = world
+        self.stubs['bpy'].data.scenes = [self.scene('PERSP', 'ORTHO')] if scenes is None else scenes
+        self.litnodes.project_has_goo_nodes = lambda: goo
+        self.rp.rp_background = background
+        return world
+
+    def cameras(self, n=2):
+        exporter = types.SimpleNamespace()
+        outs = []
+        for i in range(n):
+            o = {'name': f'Cam{i}', 'ortho': [-5.0, 5.0, -5.0, 5.0], 'near_plane': 0.1, 'far_plane': 20.0}
+            self.hooks.export_ortho_camera(exporter, types.SimpleNamespace(name=f'Cam{i}'), None, o)
+            outs.append(o)
+        return outs
+
+    def world(self, outs=('vec3 normal',)):
+        ctx = types.SimpleNamespace(vert=types.SimpleNamespace(outs=list(outs)), data=json.loads(json.dumps(self.WORLD_CONTEXT)))
+        return self.hooks.world_contexts(types.SimpleNamespace(name='World'), ctx)
+
+    def test_vertex_shader(self):
+        self.assertEqual(self.ow.vertex_shader(['vec3 normal']),
+                         '#version 450\nin vec2 pos;\nout vec3 normal;\nuniform vec3 cameraLook;\nvoid main() {\n'
+                         '\tnormal = -cameraLook;\n\tgl_Position = vec4(pos, 1.0, 1.0);\n}\n')
+        every = self.ow.vertex_shader(list(self.ow.OUTPUTS))
+        for out, line in self.ow.OUTPUTS.items():
+            self.assertIn(f'out {out};', every)
+            self.assertIn(line, every)
+        with self.assertRaises(ValueError):
+            self.ow.vertex_shader(['vec3 normal', 'vec4 lightPosition'])
+
+    def test_ortho_context(self):
+        src = json.loads(json.dumps(self.WORLD_CONTEXT))
+        ctx = self.ow.ortho_context(src)
+        self.assertEqual(src, self.WORLD_CONTEXT, 'the world\'s own context is not changed')
+        self.assertEqual((ctx['name'], ctx['vertex_shader'], ctx['fragment_shader']),
+                         ('World_World_fz_ortho', 'World_World_fz_ortho.vert', 'World_World.frag'))
+        self.assertEqual(ctx['vertex_elements'], [{'name': 'pos', 'data': 'float2'}])
+        self.assertEqual((ctx['depth_write'], ctx['compare_mode'], ctx['cull_mode']), (False, 'less_equal', 'none'))
+        self.assertEqual([c['link'] for c in ctx['constants']], ['_backgroundCol', '_envmapStrength', '_cameraLook'])
+        self.assertEqual(ctx['texture_units'], self.WORLD_CONTEXT['texture_units'])
+
+    def test_default_off(self):
+        for goo in (True, False):
+            self.project(False, goo)
+            self.assertTrue(all('fz_ortho_world' not in o for o in self.cameras()))
+            self.assertIsNone(self.world())
+            self.project(None, goo)  # a project world from before the setting existed
+            self.assertTrue(all('fz_ortho_world' not in o for o in self.cameras()))
+            self.assertIsNone(self.world())
+        self.assertEqual(self.log.infos, [])
+        self.assertEqual(self.stubs['arm.assets'].khafile_defs, [])
+        self.assertEqual(os.listdir(self.build), [])
+
+    def test_goo_free_project_is_stock_and_says_so_once(self):
+        wrd = self.project(True, goo=False)
+        self.assertTrue(all('fz_ortho_world' not in o for o in self.cameras()))
+        self.assertIsNone(self.world())
+        self.assertEqual(len(self.log.infos), 1)
+        self.assertIn('no Goo-node materials', self.log.infos[0])
+        self.assertNotIn('Background is not World', self.log.infos[0])
+        self.assertEqual((self.stubs['arm.assets'].khafile_defs, wrd.world_defs), ([], ''))
+
+    def test_needs_the_world_background(self):
+        self.project(True, goo=True, background='Clear')
+        self.assertTrue(all('fz_ortho_world' not in o for o in self.cameras()))
+        self.assertIsNone(self.world())
+        self.assertEqual(len(self.log.infos), 1)
+        self.assertIn("Background is not World", self.log.infos[0])
+        self.assertNotIn('no Goo-node materials', self.log.infos[0])
+
+    def test_goo_node_project_with_the_world_background(self):
+        wrd = self.project(True, goo=True)
+        outs = self.cameras()
+        self.assertEqual([o.get('fz_ortho_world') for o in outs], [True, True])
+        self.assertEqual(len(self.log.infos), 2)
+        self.assertIn('orthographic camera "Cam0" draws the World background', self.log.infos[0])
+        for _ in range(2):
+            (ctx,) = self.world()
+        self.assertEqual(ctx['name'], 'World_World_fz_ortho')
+        path = os.path.join(self.build, 'compiled', 'Shaders', 'World_World_fz_ortho.vert.glsl')
+        with open(path, encoding='utf-8') as f:
+            self.assertEqual(f.read(), self.ow.vertex_shader(['vec3 normal']))
+        self.assertEqual(set(self.stubs['arm.assets'].khafile_defs), {'rp_fuzion_ortho_world'})
+        self.assertEqual(wrd.world_defs, '_FzOrthoWorld', 'the world define is added once')
+
+    def test_no_orthographic_camera_no_world_pass(self):
+        # Perspective cameras only (or the orthographic one in a scene Armory
+        # does not export): the world exports as with the setting off
+        for scenes in ([self.scene('PERSP')], [self.scene('PERSP'), self.scene('ORTHO', export=False)], []):
+            wrd = self.project(True, goo=True, scenes=scenes)
+            self.assertIsNone(self.world())
+            self.assertEqual((self.stubs['arm.assets'].khafile_defs, wrd.world_defs), ([], ''))
+        self.assertEqual(self.log.infos, [])
+
+    def test_unknown_world_output_keeps_the_dome(self):
+        self.project(True, goo=True)
+        self.assertIsNone(self.world(('vec3 normal', 'vec4 lightPosition')))
+        self.assertEqual(len(self.log.warnings), 1)
+        self.assertIn('keep Armory\'s sky dome', self.log.warnings[0])
+        self.assertEqual(self.stubs['arm.assets'].khafile_defs, [])
+
+    def test_patch_0016(self):
+        with open(os.path.join(REPO, 'sdk', 'patches', PATCH_0016), encoding='utf-8') as f:
+            text = f.read()
+        self.assertEqual(re.findall(r'^diff --git a/(\S+) b/', text, re.M),
+                         ['armory/Sources/armory/renderpath/RenderPathDeferred.hx',
+                          'armory/Sources/armory/renderpath/RenderPathForward.hx',
+                          'armory/blender/arm/make_world.py', 'armory/blender/arm/material/node_meta.py'])
+        removed = [ln[1:].strip() for ln in text.splitlines() if ln.startswith('-') and not ln.startswith('---')]
+        self.assertEqual(removed, [
+            "arm.utils.write_arm(os.path.join(full_path, shader_data_file), {'contexts': [shader_context.data]})",
+            "shader_datas.append({'contexts': [shader_context.data], 'name': pass_name})",
+            '#                       extract_ortho; never the viewport camera)'],
+            'make_world writes the contexts list; the hook list gains world_contexts')
+        for path in ('armory/Sources/armory/renderpath/RenderPathDeferred.hx',
+                     'armory/Sources/armory/renderpath/RenderPathForward.hx'):
+            section = patch_file_section(text, path)
+            added = [ln[1:].strip() for ln in section.splitlines() if ln.startswith('+') and not ln.startswith('+++')]
+            code = [ln for ln in added if not ln.startswith('//')]
+            self.assertEqual(code, ['#if rp_fuzion_ortho_world', 'if (!fuzion.OrthoWorld.draw(path))', '#end'],
+                             f'{path}: the stock dome call is kept, only guarded by the define')
+            post = patch_post_image(section, 0)
+            after = post.split('#end', 1)[1].strip().splitlines()[0]
+            self.assertIn('drawSkydome', after, f'{path}: the guarded call is the sky dome')
+        make_world = patch_post_image(patch_file_section(text, 'armory/blender/arm/make_world.py'), 0)
+        self.assertIn("node_meta.call_extension_hook('world_contexts', world, shader_context, default=None) or []",
+                      make_world)
+        with open(os.path.join(REPO, 'engine', 'Sources', 'fuzion', 'OrthoWorld.hx'), encoding='utf-8') as f:
+            hx = f.read()
+        self.assertIn('camera.data.raw.ortho == null) return false', hx, 'perspective cameras keep the dome')
+        self.assertIn('fz_ortho_world', hx)
+
+
+@unittest.skipIf(np is None, 'numpy not installed')
+class C20OpenView(unittest.TestCase):
+    """check_c20_open on synthetic captures of the orthoenv scene (the
+    camera data of a local export, fixtures/c20): the World pass (one cell
+    colour along the forward axis) in the orthographic states and the stock
+    dome in the perspective state pass; the negative controls fail."""
+
+    _domes = {}
+
+    def setUp(self):
+        self.sdk = _c20_sdk()
+        if not self.sdk:
+            self.skipTest('needs FUZION_SDK (an SDK copy) for Iron\'s ConstData.hx')
+        import references
+        import run_tests
+        self.refs, self.rt = references, run_tests
+        with open(os.path.join(C20_FIXTURES, 'lit_s2r_orthoenv.report.json'), encoding='utf-8') as f:
+            rep = json.load(f)
+        self.s2r, self.c = rep['s2r'], rep['c18']
+        self.states = list(self.s2r['states'])
+        self.w, self.h = self.s2r['camera']['resolution']
+        self.mesh = references.sky_dome_mesh_normals(self.sdk)
+        self.tmp = tempfile.mkdtemp()
+        # The dome per camera is the slow part (seconds per call); each check
+        # run below asks for the same cameras, so it is worked out once
+        raw = references.sky_dome_rays
+        cache = C20OpenView._domes
+
+        def cached(mesh, cam, width=512, height=512):
+            key = json.dumps([cam, width, height], sort_keys=True, default=list)
+            if key not in cache:
+                cache[key] = raw(mesh, cam, width, height)
+            return cache[key]
+        references.sky_dome_rays = cached
+        self.addCleanup(setattr, references, 'sky_dome_rays', raw)
+
+    def cell8(self, i, j):
+        wi = self.s2r['world_info']
+        return np.rint(self.refs.srgb_encode(np.array(wi['cell_colours'][f'{i},{j}']) * wi.get('strength', 1.0)) * 255.0)
+
+    def fill(self, state):
+        cam = self.rt.c20_open_camera(self.s2r, self.c, state)
+        i, j, _m = self.refs.env_cells(np.array(cam['forward']), self.s2r['world_info']['cells'])
+        return np.broadcast_to(self.cell8(int(i), int(j)), (self.h, self.w, 3)).copy()
+
+    def dome(self, state):
+        cam = self.rt.c20_open_camera(self.s2r, self.c, state)
+        depth, direction = self.refs.sky_dome_rays(self.mesh, cam, self.w, self.h)
+        col, row, _m = self.refs.env_cells(direction, self.s2r['world_info']['cells'])
+        cells = self.s2r['world_info']['cells']
+        table = np.stack([np.stack([self.cell8(i, j) for j in range(cells[1])]) for i in range(cells[0])])
+        drawn = np.isfinite(depth) & (depth >= cam['near']) & (depth <= cam['far'])
+        return np.where(drawn[..., None], table[col, row], 0)
+
+    def run_check(self, images):
+        import parity_lib
+        caps = {}
+        for st, img in images.items():
+            caps[st] = os.path.join(self.tmp, f'{len(os.listdir(self.tmp))}.{st}.png')
+            parity_lib.write_png(caps[st], np.clip(img, 0, 255).astype(np.uint8))
+        rep = {'s2r': self.s2r, 'c18': self.c, 'build_dir': self.tmp,
+               'run': {'states': {'states': [{'name': st, 'capture': caps[st]} for st in self.states]}}}
+        res = self.rt.Results()
+        args = types.SimpleNamespace(run=True, goo_render=False, fuzion_sdk=self.sdk)
+        with contextlib.redirect_stdout(io.StringIO()):  # the negative controls' FAIL lines are expected
+            self.rt.check_c20_open(args, res, {'fuzion': {'lit_s2r_orthoenv_deferred': rep}}, self.tmp, {})
+        return {c['id']: c for c in res.cases}['c20.lit_s2r_orthoenv_deferred.open_view']
+
+    def good(self):
+        return {st: (self.dome(st) if st == 'camera_perspective' else self.fill(st)) for st in self.states}
+
+    def test_env_cells(self):
+        # c20_direction(247.5, -67.5) as fuzion_baseline computes it: cell (5, 3), centred
+        a, e = math.radians(247.5 - 180.0), math.radians(-67.5)
+        d = np.array([math.cos(e) * math.cos(a), -math.cos(e) * math.sin(a), math.sin(e)])
+        col, row, margin = self.refs.env_cells(d, (8, 4))
+        self.assertEqual((int(col), int(row)), (5, 3))
+        self.assertAlmostEqual(float(margin), 0.5, places=6)
+
+    def test_the_world_pass_and_the_perspective_dome_pass(self):
+        case = self.run_check(self.good())
+        self.assertEqual(case['status'], 'pass', case['detail'])
+        self.assertGreater(case['data']['camera_perspective']['judged_px'], 1000)
+
+    def test_negative_controls(self):
+        good = self.good()
+        # (a) nothing drawn behind the orthographic camera (the setting not working)
+        bad = dict(good, authored=np.zeros_like(good['authored']))
+        self.assertEqual(self.run_check(bad)['status'], 'fail')
+        # (b) the World pass drawn for the perspective camera (one colour, not the dome)
+        bad = dict(good, camera_perspective=self.fill('camera_turned'))
+        self.assertEqual(self.run_check(bad)['status'], 'fail')
+        # (c) turning the camera keeps the authored colour (not the forward axis)
+        bad = dict(good, camera_turned=good['authored'])
+        case = self.run_check(bad)
+        self.assertEqual(case['status'], 'fail')
+        self.assertIn('camera_turned', case['detail'])
+        # (d) one colour, two levels off the cell's (C20_FILL_TOL is 1)
+        bad = dict(good, camera_moved=good['camera_moved'] + 2)
+        self.assertEqual(self.run_check(bad)['status'], 'fail')
+
+
+class C20Post(unittest.TestCase):
+    """C20 with post-processing (run_tests.check_c20_post): a capture with
+    Armory's Vignette must equal the scene's capture without it, with the
+    vignette applied to every pixel, the World pass's included."""
+
+    WORLD8 = (56, 63, 74)
+
+    def setUp(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest('numpy not installed')
+        self.dir = tempfile.mkdtemp()
+
+    def images(self):
+        """A 160 x 120 base capture: the world colour with two drawn panels,
+        one saturated in red."""
+        import numpy as np
+        base = np.empty((120, 160, 3), dtype=np.uint8)
+        base[:] = self.WORLD8
+        base[20:60, 30:90] = (200, 120, 40)
+        base[70:110, 100:150] = (255, 180, 90)
+        return base
+
+    def write(self, name, img):
+        import parity_lib
+        path = os.path.join(self.dir, name + '.ppm')
+        parity_lib.write_ppm(path, img)
+        return path
+
+    def vignetted(self, base, strength, background=True):
+        import numpy as np
+        import parity_lib
+        import references
+        import run_tests
+        v = run_tests.c20_vignette(base.shape[1], base.shape[0], strength)[..., None]
+        out = np.rint(references.srgb_encode(parity_lib.srgb_to_linear(base) * v) * 255.0).astype(np.uint8)
+        if not background:  # post-processing skips the World pass's pixels
+            world = (base == np.array(self.WORLD8, dtype=np.uint8)).all(axis=2)
+            out[world] = base[world]
+        return out
+
+    def test_vignette_factor(self):
+        import numpy as np
+        import run_tests
+        v = run_tests.c20_vignette(160, 120, 0.7)
+        self.assertTrue(np.allclose(v, v[::-1, :]) and np.allclose(v, v[:, ::-1]))  # row order does not matter
+        x, y = 0.5 / 160, 0.5 / 120
+        self.assertAlmostEqual(v[0, 0], 0.3 + 0.7 * (16 * x * y * (1 - x) * (1 - y)) ** 0.2, places=12)
+        self.assertGreater(v.max(), 0.999)
+        self.assertLess(v.min(), 0.45)
+
+    def test_vignetted_capture_passes(self):
+        import run_tests
+        base = self.images()
+        ok, text, d = run_tests.c20_post_compare(self.write('base', base), self.write('post', self.vignetted(base, 0.7)),
+                                                 0.7, self.WORLD8)
+        self.assertTrue(ok, text)
+        self.assertEqual(d['over_pct'], 0.0)
+        self.assertGreater(d['background_changed_pct'], run_tests.C20_POST_CHANGED_MIN_PCT)
+        self.assertGreater(d['unvignetted_over_pct'], run_tests.C20_POST_MAX_PCT)
+        self.assertEqual(d['compared_px'], 160 * 120 - 40 * 50)  # the saturated panel left out
+
+    def test_negative_controls(self):
+        """Each must fail: no vignette; the vignette everywhere but on the
+        World pass's pixels; the wrong strength; a capture two levels too
+        dark everywhere."""
+        import numpy as np
+        import run_tests
+        base = self.images()
+        bpath = self.write('base', base)
+        cases = {'unvignetted': base,
+                 'background_skipped': self.vignetted(base, 0.7, background=False),
+                 'strength_0.5': self.vignetted(base, 0.5),
+                 'three_levels_off': np.clip(self.vignetted(base, 0.7).astype(int) - 3, 0, 255).astype(np.uint8)}
+        for name, img in cases.items():
+            ok, text, _d = run_tests.c20_post_compare(bpath, self.write(name, img), 0.7, self.WORLD8)
+            self.assertFalse(ok, f'{name}: {text}')
+
+    def test_check_reads_the_reports(self):
+        """check_c20_post: the export check and the Krom comparison against
+        the orthofill scene of the same renderer; a missing capture fails a
+        run with Krom and is skipped without one."""
+        import run_tests
+        base = self.images()
+        world = [0.04, 0.05, 0.07]
+
+        def report(name, caps):
+            return {'s2r': {'states': {'authored': {}}, 'world': world},
+                    'c18': {'c20': {'post': {'effect': 'vignette', 'strength': 0.7}},
+                            'c20_export': {'compositor': {'vignette_define': True, 'vignette_strength': 0.7,
+                                                          'tone_standard': True}}},
+                    'run': {'states': {'states': [{'name': 'authored', 'capture': caps}]}}}
+        reports = {'fuzion': {
+            'lit_s2r_orthofillpost_forward': report('post', self.write('post', self.vignetted(base, 0.7))),
+            'lit_s2r_orthofill_forward': report('base', self.write('base', base))}}
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests.check_c20_post(types.SimpleNamespace(run=True), res, reports, self.dir)
+        ids = {c['id']: c['status'] for c in res.cases}
+        self.assertEqual(ids['c20.lit_s2r_orthofillpost_forward.vignette_exported'], 'pass')
+        self.assertEqual(ids['parity.c20.lit_s2r_orthofillpost_forward.vignette_krom'], 'pass')
+        reports['fuzion']['lit_s2r_orthofill_forward']['run'] = {}
+        for run, want in ((True, 'fail'), (False, 'skip')):
+            res = run_tests.Results()
+            with contextlib.redirect_stdout(io.StringIO()):
+                run_tests.check_c20_post(types.SimpleNamespace(run=run), res, reports, self.dir)
+            ids = {c['id']: c['status'] for c in res.cases}
+            self.assertEqual(ids['parity.c20.lit_s2r_orthofillpost_forward.vignette_krom'], want)
 
 
 class PhaseLists(unittest.TestCase):
@@ -3526,6 +3973,18 @@ class PhaseLists(unittest.TestCase):
         self.assertEqual(ast.literal_eval(consts['IDENTITY_LIGHTS']), run_tests.IDENTITY_LIGHTS)
         self.assertEqual(len(set(run_tests.ALL_PHASES)), len(run_tests.ALL_PHASES))
         self.assertTrue(set(run_tests.STOCK_EXPORT_ONLY_PHASES) <= set(run_tests.ALL_PHASES))
+        # C20 frame-time scenes (perf_world_*): the same views in both
+        self.assertEqual(ast.literal_eval(consts['PERF_WORLD_VIEWS']), run_tests.PERF_WORLD_VIEWS)
+        self.assertTrue(set(run_tests.PERF_WORLD_PHASES) <= set(run_tests.LIT_NODE_PHASES)
+                        & set(run_tests.STOCK_EXPORT_ONLY_PHASES) & set(run_tests.ALL_PHASES))
+        self.assertEqual(len(run_tests.PERF_WORLD_PHASES), 12)
+        # C20 with post-processing and with shadows (patch 0016)
+        self.assertEqual(run_tests.C20_POST_PHASES, ('lit_s2r_orthofillpost_forward', 'lit_s2r_orthofillpost_deferred'))
+        self.assertEqual(run_tests.C20_SHADOW_PHASES,
+                         ('lit_s2r_orthofillshadow_forward', 'lit_s2r_orthofillshadow_deferred'))
+        self.assertTrue(set(run_tests.C20_POST_PHASES) <= set(run_tests.C20_ALL_PHASES))
+        self.assertFalse(set(run_tests.C20_SHADOW_PHASES) & set(run_tests.C20_ALL_PHASES))
+        self.assertEqual(ast.literal_eval(consts['C20_SHADOW_SCENES']), {'orthofillshadow': 'orthoshadow'})
 
     def test_lit_node_types_match_the_extension(self):
         import ast

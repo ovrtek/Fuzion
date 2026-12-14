@@ -925,6 +925,10 @@ tests and Windows acceptance.
    `M2_STATUS.md` §14), its own commit; waiting for its Windows acceptance
    (`WINDOWS_M2P2_TOON.md`, new SDK folder `FuzionSDK-toon`). C20's patch
    0016 follows as a separate commit.
+   **C20** (D19, D20, patch 0016): **built** (14 December 2026,
+   `M2_STATUS.md` §15), its own commit after Toon's; waiting for its Windows
+   acceptance (`WINDOWS_M2P2_C20.md`, new SDK folder `FuzionSDK-c20`), which
+   follows Toon's.
 4. **Shadow ID** (D12): Self Shadows for materials with Goo's per-material
    Shadow ID option, and the matching change to their cast shadows. Last.
 
@@ -992,6 +996,18 @@ cannot fill an orthographic view), not implementing it. The proposal is
   C20 is checked on your machine with
   `tools/investigations/c20_camera_check.py` (read-only;
   `WINDOWS_C20_AVTEST_CHECK.md`).
+- **Built (14 December 2026):** `M2_STATUS.md` §15. Two differences from
+  the proposal's outline, both narrower: no change to `SceneFormat.hx` or
+  `Scene.hx` (the run-time class reads the flag and loads the context
+  itself), and the world gains the pass's context only when an exported
+  scene has an orthographic camera. The Film > Transparent scene is compared
+  with Goo on the whole image, because Goo's reference render keeps the film
+  opaque (`REFERENCE_RENDER_SETTINGS.md`). Shadows and post-processing are
+  tested by two more scene pairs than the proposal listed: the shadowed
+  sphere scene with the setting on (it must equal the scene with it off)
+  and `orthofill` with Armory's Vignette (it must equal `orthofill` with the
+  vignette applied, background included). Bloom, SSAO, SSR, fog, depth of
+  field and motion blur are not tested (§8 of the proposal).
 
 ## 10. Risks
 

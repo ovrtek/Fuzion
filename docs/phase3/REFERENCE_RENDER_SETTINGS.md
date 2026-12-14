@@ -183,6 +183,32 @@ report (`report.json`, the `s2r` entry):
   `empty_*` checks them on their own (one uniform colour, unlike any panel),
   so no difference in the panels can hide there. `lit_s2r_orthoworld_*` keeps
   the World background and measures C20 (`c20.*.sky_dome_as_documented`).
+- **C20 scenes (patch 0016): Armory's World background, compared whole.**
+  The C20 scenes (`lit_s2r_orthofill*`, `_orthoworld*`, `_orthosky_*`,
+  `_orthoenv*`) keep the World background. With the C20 setting in effect
+  Krom fills every empty pixel with the world along the camera's forward
+  axis, as Goo does, so background pixels are compared with Goo
+  (`krom_vs_goo`) and checked on their own (`background_*`, the world
+  colour within 1 level). Stock-material panels are left out of the Goo
+  comparison, as before.
+  - **Film > Transparent** (`lit_s2r_orthofilltransparent_*`): Goo's render
+    keeps the film opaque (the row above), so it draws the world colour,
+    which is what Krom draws there (the camera clear colour, here the world
+    colour). **Flagged difference from Goo's default:** Goo's own render of
+    a transparent film has no background (alpha 0); a Krom window has none
+    either way.
+  - **Sky Texture** (`lit_s2r_orthosky_*`): Armory's sky model is its own,
+    so its colour against Goo is for information only; the scene checks
+    that the background is one colour along the forward axis, equal to
+    Krom's perspective view in that direction.
+  - **Environment Texture** (`lit_s2r_orthoenv*`): an HDR image (linear, no
+    8-bit step) of flat colour cells, so each direction's colour is exact
+    and the view axis is kept at least a quarter cell from a cell edge.
+  - **Vignette** (`lit_s2r_orthofillpost_*`): the one parity scene with a
+    post-process on, Armory's compositor Vignette. Goo's reference render
+    has no equivalent, so this scene is not rendered in Goo: its Krom
+    captures are compared with `lit_s2r_orthofill_*`'s (which are compared
+    with Goo) with Armory's vignette formula applied.
 
 ## How the comparison avoids hiding differences
 

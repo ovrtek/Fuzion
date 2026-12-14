@@ -23,6 +23,8 @@ The settings live on Armory's project world (bpy.data.worlds['Arm']) next to
 Armory's own project settings, and are shown in a "Fuzion" panel under
 Render Properties > Armory Project.
 
+The panel also shows C20's setting (orthoworld.py, SDK patch 0016).
+
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
 """
 SETTING_CLIP = 'fz_correct_ortho_clip'
@@ -153,6 +155,9 @@ def _panel_class():
             col.label(text='Orthographic cameras (Goo-node projects only):')
             col.prop(wrd, SETTING_CLIP)
             col.prop(wrd, SETTING_SHIFT)
+            from . import orthoworld  # here, so this module also loads on its own (unit tests)
+            if hasattr(bpy.types.World, orthoworld.SETTING):
+                col.prop(wrd, orthoworld.SETTING)
             box = layout.box().column(align=True)
             box.scale_y = 0.8
             if getattr(wrd, SETTING_CLIP, False):
@@ -160,6 +165,8 @@ def _panel_class():
             if getattr(wrd, SETTING_SHIFT, False):
                 box.label(text='Get Camera Scale reports 2 x the shifted right edge', icon='INFO')
                 box.label(text='Set Camera Scale and Set Camera Type drop the shift', icon='INFO')
+            if getattr(wrd, orthoworld.SETTING, False):
+                box.label(text='World background only; perspective cameras keep the sky dome', icon='INFO')
 
     return FUZION_PT_ProjectPanel
 
@@ -173,6 +180,9 @@ def register_ui() -> None:
         name=CLIP_LABEL, description=CLIP_DESCRIPTION, default=False)
     bpy.types.World.fz_correct_ortho_shift = bpy.props.BoolProperty(
         name=SHIFT_LABEL, description=SHIFT_DESCRIPTION, default=False)
+    from . import orthoworld
+    bpy.types.World.fz_ortho_world_fill = bpy.props.BoolProperty(
+        name=orthoworld.LABEL, description=orthoworld.DESCRIPTION, default=False)
     panel = _panel_class()
     try:
         bpy.utils.register_class(panel)
@@ -189,7 +199,8 @@ def unregister_ui() -> None:
             bpy.utils.unregister_class(cls)
         except RuntimeError:
             pass
-    for name in SETTINGS:
+    from . import orthoworld
+    for name in SETTINGS + (orthoworld.SETTING,):
         if hasattr(bpy.types.World, name):
             try:
                 delattr(bpy.types.World, name)
