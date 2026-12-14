@@ -1,10 +1,12 @@
 # C20: the World background with orthographic cameras — analysis and proposed opt-in correction
 
-**Status (14 December 2026): proposal only.** Nothing is implemented. No SDK
-file, test scene or acceptance threshold changed. `FuzionSDK-c18` and the C18
-retest (`WINDOWS_M2P2_C18_RETEST.md`) are unaffected, and C20 stays
-independent of C18: it would be built only after C18 passes on Windows, as
-its own patch and commit, and only once you approve a specific design (§12).
+**Status (14 December 2026): D19 and D20 approved (§13); not implemented
+yet.** You approved approach A and the scope in §6, conditional on C18's
+Windows acceptance, which came the same day. It will be built as SDK patch
+0016 in its own commit, after the Toon BSDF patch 0015 and never combined
+with it, with its own tests and Windows acceptance. Until then nothing in
+any SDK, test scene or acceptance threshold changes for C20. The text below
+is the proposal as approved.
 
 Evidence for this document:
 
@@ -562,3 +564,44 @@ camera's forward axis (§1.5). Background pixels, which C18 leaves out of
 
 Not requested now: the perspective part of C20 and candidate C21 (§10);
 each would need its own proposal.
+
+## 13. Decisions (14 December 2026)
+
+**D19 and D20: approved, conditional on C18's Windows acceptance** (accepted
+the same day, `M2_STATUS.md` §13.6): approach A, a full-screen
+World-background pass for orthographic scene cameras, behind a separate
+project setting that is off by default and honoured only in projects
+containing Goo-specific material nodes. SDK patch 0016, its own commit.
+
+Your requirements, each to be shown by a test or a documented measurement:
+
+1. Byte-identical stock exports for Goo-free projects, AV TEST included
+   (§7.2), even with the setting on.
+2. Perspective cameras and Play in viewport unchanged (§7.4 negative
+   controls; the hook is reached from the orthographic branch of
+   `export_camera` only, as patch 0014's is).
+3. D16 and D17 keep their functionality and independence (§5; the D16 × D17
+   matrix of §7.3 with the new setting on and off).
+4. The pass fills background pixels only: no depth write, and depth-tested
+   so geometry and its depth are never overwritten (§7.1, §7.3).
+5. Solid-colour, sky, image and transparent Worlds, forward and deferred
+   (§4, §7.3).
+6. Camera movement, lens shift, clip-range changes, world lighting, shadows
+   and postprocessing (§7.3, §8).
+7. Setting-on/off negative controls (§7.4) and GPU frame times on the RTX
+   5070 Laptop GPU (§7.6).
+8. Existing parity thresholds unchanged.
+9. C21 (Background Strength) kept separate: 0016 does not change how
+   Strength is handled, and its scenes keep Strength 1.
+10. The perspective-camera cases of C20 stay recorded as unresolved after
+    patch 0016 (§10; compatibility matrix, C20 row).
+11. Provenance documented (§9); the GPL legal-review release blocker stays
+    open.
+
+You also asked whether AV TEST's camera (its Clip End and orientation) is
+exposed to C20, without changing AV TEST. AV TEST is not reachable from this
+session, so `tools/investigations/c20_camera_check.py` answers it on your
+machine, read-only (`WINDOWS_C20_AVTEST_CHECK.md`). It also reports which
+Goo-specific nodes AV TEST's materials use: if none, patch 0016 does not
+apply to AV TEST at all, setting on or off, and any C20 exposure it finds
+stays as in stock Armory (with Armory's Clear background as the workaround).

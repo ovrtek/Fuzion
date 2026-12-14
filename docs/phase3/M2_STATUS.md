@@ -4,12 +4,13 @@ Status: **part 1 VALIDATED** (14 December 2026). The Windows rerun reported
 1422 passed, 0 failed, 0 failures on the Fuzion SDK, and you approved part 1's
 closure (§11). Validated with `FuzionSDK-m2` built from commit `713e3ef`,
 test code at commit `0e55e1f`. **Part 2 is authorised** and in progress (§12).
-Its first step, the C18 correction (SDK patch 0014), had 14 failures in its
-first Windows run, none of them in the correction itself: a harness defect
-(H5) and a stock Armory defect in the test scenes (C20, the World background
-in an orthographic view). Both are handled in the test harness, and the
-retest runs on the same SDK (§13.2–13.3). Toon BSDF, Shader Info, per-node
-light groups and Self Shadows wait for that retest.
+Its first step, **the C18 correction (SDK patch 0014), is VALIDATED** (14
+December 2026): the Windows retest reported 2,105 passed, 0 failed, 0
+failures on the Fuzion SDK, with `FuzionSDK-c18` built from commit `35b97e6`
+and test code at commit `7a88bc7`, and you approved C18's closure (§13.6).
+The next steps are Toon BSDF (SDK patch 0015) and the C20 orthographic World
+background (SDK patch 0016), each in its own commit with its own Windows
+acceptance, then Shader Info, per-node light groups and Self Shadows.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -23,10 +24,12 @@ Shadows output is these shadows):
   passed.
 
 M2 is complete only when both parts pass on Windows with 0 failures on the
-Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18 (until patch
-0014 passes), the candidate C19, C20 (not fixed; measured), and the shader
-licensing review, which is a
-release blocker that no rendering result clears. The M1 shadow comparisons
+Fuzion SDK. Still tracked separately: C13, C15, C16, C17, the candidate
+C19, C20 (not fixed; reproduced in Windows Krom; patch 0016 approved for
+orthographic scene cameras only), the candidate C21, harness defect H6, and
+the shader licensing review, which is a release blocker that no rendering
+result clears. C18 is fixed by patch 0014 where its settings are on (§13.6).
+The M1 shadow comparisons
 are resolved by part 1's validation (§11).
 
 ## 1. What part 1 delivers
@@ -562,12 +565,14 @@ Authorised on 14 December 2026, under the decisions already approved:
 Part 2, and so M2, is complete only when its Windows run reports 0 failures
 on the Fuzion SDK.
 
-**Order of the part 2 steps** (`PHASE3_PLAN.md` §9.8): C18 (built, §13);
-Shader Info with per-node light groups and Self Shadows without Shadow ID
-(proceeding as separate work); Toon BSDF under D18 (`PHASE3_PLAN.md` §9.7:
-only in projects that already contain Goo-specific material nodes; its own
-SDK patch 0015, after the C18 Windows run is accepted); Shadow ID (D12),
-last.
+**Order of the part 2 steps** (`PHASE3_PLAN.md` §9.8 and §9.9, as you set it
+on 14 December 2026): C18 (validated, §13.6); Toon BSDF under D18
+(`PHASE3_PLAN.md` §9.7: only in projects that already contain Goo-specific
+material nodes; SDK patch 0015, its own commit and Windows acceptance); the
+C20 orthographic World background under D19 and D20 (SDK patch 0016, its
+own commit and Windows acceptance, never combined with 0015); then Shader
+Info, per-node light groups and Self Shadows, each through its own
+acceptance gate; Shadow ID (D12), last.
 
 ## 13. Part 2, step 1: the C18 correction (SDK patch 0014)
 
@@ -833,3 +838,86 @@ correct one statement in §13.2: perspective cameras with a far plane below
 about 70 that look steeply down are affected too (none in the suite). It
 also records candidate C21 (Background Strength ignored for a plain-colour
 world) and harness defect H6 (Linux and macOS only).
+
+**Decided on 14 December 2026:** D19 (approach A, a full-screen World pass for
+orthographic scene cameras) and D20 (a setting off by default, honoured only
+in Goo-node projects) are approved, conditional on C18's Windows acceptance,
+which came the same day (§13.6). See `C20_PROPOSAL.md` §13 and
+`PHASE3_PLAN.md` §9.9. You also asked whether AV TEST's camera is exposed to
+C20; that needs AV TEST's `.blend`, which this session cannot reach, so a
+read-only check is provided for your machine (§13.7).
+
+### 13.6 C18 validated (Windows run 2, c18b)
+
+Your retest (14 December 2026), results archived in
+`test-results/goo-4.4.3-windows-c18b/`:
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 2,105 | 0 | 1 | 88 | 54 | 0 | 0 |
+
+**Validated configuration** (the references to keep):
+
+| Item | Reference |
+|---|---|
+| SDK | `C:\Fuzion\FuzionSDK-c18`, built from Fuzion commit `35b97e6` (patches 0001–0014, extension and runtime sources at that commit) |
+| Test code | Fuzion commit `7a88bc7` (`35b97e6` plus the H5/C20 harness fix `1b7b873` and the D18 record `b7f6f67`; nothing under `sdk/` or `engine/` changed) |
+| Goo Engine | 4.4.3 |
+| Runtime | Krom, Direct3D 11, NVIDIA GeForce RTX 5070 Laptop GPU |
+| SDK integrity | `sdk.fuzion_built_from_these_patches` (14 patches), `sdk.fuzion_extension_current`, `sdk.fuzion_runtime_sources_current`, `sdk.c18_hook_only_for_scene_ortho_cameras`, `sdk.original_unchanged` (14180 files unchanged): all PASS |
+
+Kept unchanged as validated baselines: `FuzionSDK-m2` (part 1) and
+`FuzionSDK-c18` (C18). Neither is rebuilt for the next steps; each new
+patch gets a new SDK folder.
+
+- **D16 and D17:** all four setting combinations export and run with the
+  expected planes and box (`exported_camera`, `runtime_camera_krom`), Get
+  Camera Scale returns the documented values in Krom (10 with D17 off; 14
+  with shift +0.2/+0.1 and D17 on), and perspective cameras export
+  unchanged. Forward and deferred `krom_vs_goo` pass where the clip setting
+  is on (`orthoclip`, D16 alone; `orthoshift`, D16 and D17): worst mean
+  ΔE_OK 0.13, 0.0 % of pixels over the threshold. Where a setting is off
+  (`orthoshiftonly`, `orthooff`) the comparison checks the predicted stock
+  difference, and passes.
+  The orthographic shadow scenes pass.
+- **Empty regions:** all 24 `empty_*` checks pass (Krom, Goo and GLSL, both
+  renderers); the clipped stock panel is clipped where predicted.
+- **Goo-free projects:** `identity_ortho_*` export byte for byte as stock
+  with both settings on, and log the declined note. All other identity
+  checks pass.
+- **H5 resolved:** the export-only phases need no run-time records.
+- **C20 reproduced in Windows Krom:** `c20.lit_s2r_orthoworld_*.
+  sky_dome_as_documented` passes in forward and deferred: the World
+  colour covers exactly the predicted ring (forward 1328 px, deferred 1170
+  px in the authored state), and in forward the rest of the view keeps an
+  earlier frame. **C20 stays an open stock defect**: this run confirms the
+  defect, it does not fix it.
+- **Skipped (1):** the atlas scene's GLSL check (not modelled; its Krom
+  comparisons pass).
+- **Informational:** the six C18 frame-time runs are vsync-limited (about
+  16.6 ms) and only recorded.
+
+### 13.7 Is AV TEST's camera exposed to C20?
+
+Not answered yet: AV TEST is on your machine, and no folder of it is shared
+with this session. `tools/investigations/c20_camera_check.py` answers it
+there without changing AV TEST: it copies the `.blend` into an output
+folder outside the project, opens only the copy (scripts in it not run),
+never saves, and fails if the original's size, time or SHA-256 changed.
+It reports for every camera of every scene the type, Clip Start and End,
+orthographic scale or focal length, orientation (pitch below the horizon),
+parent, constraints, animation and Armory traits; the render path's
+renderer and background; the World; and which materials use Goo-specific
+nodes, Shader to RGB or a Toon BSDF. For each camera it ray casts Iron's
+sky dome with the planes stock Armory's own exporter functions give, at
+the authored pose (and how much of any gap no geometry covers) and over
+pitches from straight up to straight down, since a trait can turn the
+camera. Steps: `docs/phase3/WINDOWS_C20_AVTEST_CHECK.md`.
+
+Tested here on five synthetic projects (Blender 4.4.0): an orthographic
+top-down camera with clip end 20 is reported as susceptible at its pose; a
+perspective camera with clip end 50 at 30° down as not susceptible at its
+pose but from 55° down; a Clear background as not susceptible; a scene
+without a World separately (same symptom, not the dome); a camera in a
+library linked by a relative path is found. The original files were
+unchanged in every run.

@@ -900,16 +900,24 @@ extension parse it. Approved with a restricted scope:
 
 ### 9.8 M2 part 2: order of the steps
 
-1. **C18** (patch 0014): built; awaiting its Windows run.
+*Order as you set it on 14 December 2026, after accepting C18:* C18; Toon
+BSDF (0015); C20 (0016, §9.9); then step 2 below; Shadow ID last. 0015 and
+0016 are never combined: each has its own implementation commit, regression
+tests and Windows acceptance.
+
+1. **C18** (patch 0014): **validated** on Windows (c18b, 14 December 2026;
+   `M2_STATUS.md` §13.6). `FuzionSDK-m2` and `FuzionSDK-c18` are kept
+   unchanged as baselines.
 2. **Shader Info, per-node light groups, Self Shadows without Shadow ID.**
-   Separate scoped work; on hold until the C18 Windows run is accepted
-   (your instruction after the first C18 run, 14 December 2026). Dependencies: the validated M1/M2
+   Separate scoped work, each through its own acceptance gate, after Toon
+   BSDF and C20 (your priority order, 14 December 2026). Dependencies: the validated M1/M2
    light library, light data and shadow code only; no part of C18 or of the
    Toon patch. Expected to need no new SDK patch: the node is parsed by the
    Fuzion extension, as Shader to RGB and Twirl are, and the lights' group
    bits travel in Fuzion's own light data. If an SDK patch turns out to be
    needed, it is proposed first. Tests: below, and §5 (M2).
-3. **Toon BSDF** (D18, patch 0015): after the C18 Windows run is accepted.
+3. **Toon BSDF** (D18, patch 0015): next (C18 is accepted). Its own commit
+   and Windows acceptance; built before C20's patch 0016.
 4. **Shadow ID** (D12): Self Shadows for materials with Goo's per-material
    Shadow ID option, and the matching change to their cast shadows. Last.
 
@@ -946,22 +954,37 @@ behaviour; the Fuzion code is an independent rewrite, §11):
   constant Color Ramp); the Goo-free identity corpus and every earlier scene
   unchanged.
 
-### 9.9 C20: proposal prepared, decisions pending (14 December 2026)
+### 9.9 C20: D19 and D20 approved (14 December 2026)
 
 You approved preparing a design for stock defect C20 (the World background
 cannot fill an orthographic view), not implementing it. The proposal is
 `docs/phase3/C20_PROPOSAL.md`:
 
-- **D19 (pending):** approach. Recommended: a full-screen world pass for
-  orthographic cameras, drawn at the far plane with the camera's forward
-  axis as the world's direction, as Goo draws it.
-- **D20 (pending):** scope. Recommended: a project setting, off by default,
-  honoured only in Goo-node projects and only for orthographic scene
-  cameras; Goo-free projects (AV TEST included), perspective cameras and
-  Play in viewport stay stock.
-- **Timing:** only after C18 passes on Windows, as its own patch (0016) and
-  commit, independent of C18 and of the Toon patch (0015). It does not
-  change the order of §9.8.
+- **D19 (approved):** approach A, a full-screen World-background pass for
+  orthographic scene cameras, drawn at the far plane with the camera's
+  forward axis as the world's direction, as Goo draws it.
+- **D20 (approved):** a separate project setting, off by default, honoured
+  only in projects containing Goo-specific material nodes and only for
+  orthographic scene cameras.
+- **Condition and timing:** approved on condition of C18's Windows
+  acceptance, which came the same day. Built as SDK patch 0016 in its own
+  commit, after Toon's 0015 and never combined with it, with its own
+  regression tests and Windows acceptance. `FuzionSDK-c18` and the C18
+  checkout are not changed for it.
+- **Your requirements** (all in `C20_PROPOSAL.md` §13): byte-identical stock
+  exports for Goo-free projects, AV TEST included; perspective cameras and
+  Play in viewport unchanged; D16 and D17 unchanged and independent; the
+  pass fills background pixels only, never overwriting geometry or depth;
+  solid-colour, sky, image and transparent Worlds in forward and deferred;
+  camera movement, lens shift, clip-range changes, world lighting, shadows
+  and postprocessing; setting-on/off negative controls; GPU frame times;
+  parity thresholds unchanged; C21 separate; the perspective-camera cases of
+  C20 tracked as unresolved after 0016; provenance documented, the GPL
+  release blocker not cleared.
+- **AV TEST's camera:** whether its Clip End and orientation expose it to
+  C20 is checked on your machine with
+  `tools/investigations/c20_camera_check.py` (read-only;
+  `WINDOWS_C20_AVTEST_CHECK.md`).
 
 ## 10. Risks
 
