@@ -8,10 +8,12 @@ series' scope and content, the ArmPack reader, the C10 field table parser,
 the env-map metadata comparison, and the parity image tools. Tests that need
 numpy are skipped when it is missing.
 """
+import contextlib
 import hashlib
 import math
 import importlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -2974,6 +2976,166 @@ print('C18JSON' + json.dumps(out))
             half_w = (c['frame'][1] - c['frame'][0]) / 2.0
             self.assertAlmostEqual(c['stock']['ortho'][0], -half_w, places=4, msg='stock: centred box')
             self.assertAlmostEqual(c['stock']['ortho'][1], half_w, places=4)
+
+
+C20_FIXTURES = os.path.join(HERE, 'fixtures', 'c20')
+
+
+def _c20_sdk():
+    """An SDK copy for Iron's sky dome mesh: the suite's --fuzion-sdk
+    (FUZION_SDK, set by run_tests), else none (the tests needing it skip)."""
+    sdk = os.environ.get('FUZION_SDK')
+    path = os.path.join(sdk or '', 'armory', 'Sources', 'iron', 'data', 'ConstData.hx')
+    return sdk if sdk and os.path.isfile(path) else None
+
+
+@unittest.skipIf(np is None, 'numpy not installed')
+class C20SkyDome(unittest.TestCase):
+    """C20 (stock Armory): the World background in an orthographic view, on
+    the Krom captures of the C18 Windows run (fixtures/c20: 'orthoclip',
+    which still had the World background), and the C18 Windows-run harness
+    defect (runtime records required from export-only phases)."""
+
+    STATES = ('authored', 'sun_turned', 'camera_forward')
+
+    def load(self, renderer):
+        import parity_lib
+        phase = f'lit_s2r_orthoclip_{renderer}'
+        with open(os.path.join(C20_FIXTURES, f'{phase}.s2r.json'), encoding='utf-8') as f:
+            s2r = json.load(f)
+        caps = {st: os.path.join(C20_FIXTURES, f'{phase}.{st}.krom.png') for st in self.STATES}
+        return phase, s2r, caps, {st: parity_lib.read_image(p).astype(np.int64) for st, p in caps.items()}
+
+    def world_pixels(self, s2r, img):
+        import references
+        world8 = np.rint(references.srgb_encode(np.array(s2r['world'])) * 255.0)
+        return np.abs(img - world8).max(axis=2) <= 4
+
+    def test_dome_mesh_is_a_unit_sphere(self):
+        import references
+        sdk = _c20_sdk()
+        if not sdk:
+            self.skipTest('needs FUZION_SDK (an SDK copy) for Iron\'s ConstData.hx')
+        pos, tri = references.sky_dome_mesh(sdk)
+        self.assertEqual(pos.shape, (266, 3))
+        self.assertEqual(tri.shape, (528, 3))
+        np.testing.assert_allclose(np.linalg.norm(pos, axis=1), 1.0, atol=1e-5)
+
+    def test_prediction_matches_the_windows_captures(self):
+        # Every world-colour pixel Krom drew is a predicted dome pixel and
+        # back (one stray pixel allowed per image), forward and deferred
+        import references
+        sdk = _c20_sdk()
+        if not sdk:
+            self.skipTest('needs FUZION_SDK (an SDK copy) for Iron\'s ConstData.hx')
+        mesh = references.sky_dome_mesh(sdk)
+        for renderer in ('forward', 'deferred'):
+            _phase, s2r, _caps, imgs = self.load(renderer)
+            w, h = s2r['camera']['resolution']
+            for st in self.STATES:
+                dome = references.sky_dome_visible(s2r, mesh, renderer, w, h, 'krom', st)
+                seen = self.world_pixels(s2r, imgs[st])
+                self.assertGreater(dome.sum(), 1000, (renderer, st))
+                self.assertLessEqual(int((dome ^ seen).sum()), 1, (renderer, st))
+            # Forward draws the dome over panels nearer than it; deferred
+            # draws the lit-node panels over it (fz_forward after the sky)
+            m = references.quad_masks(s2r, w, h, 'krom', 'camera_forward')
+            over = (references.sky_dome_visible(s2r, mesh, renderer, w, h, 'krom', 'camera_forward')
+                    & ~m['empty']).sum()
+            if renderer == 'forward':
+                self.assertGreater(over, 3000)
+            else:
+                self.assertEqual(over, 0)
+
+    def fake_reports(self, renderer, caps):
+        phase, s2r, _c, _i = self.load(renderer)
+        states = {'states': [{'name': st, 'capture': caps[st]} for st in self.STATES]}
+        return phase, {'fuzion': {f'lit_s2r_orthoworld_{renderer}': {'s2r': s2r, 'build_dir': C20_FIXTURES,
+                                                                      'run': {'states': states}}}}
+
+    def run_c20(self, renderer, caps):
+        import run_tests
+        _phase, reports = self.fake_reports(renderer, caps)
+        res = run_tests.Results()
+        args = types.SimpleNamespace(run=True, fuzion_sdk=_c20_sdk())
+        with contextlib.redirect_stdout(io.StringIO()):  # the negative controls' FAIL lines are expected
+            run_tests.check_c20(args, res, reports, tempfile.mkdtemp())
+        return {c['id']: c for c in res.cases}
+
+    def test_check_c20_confirms_the_documented_behaviour(self):
+        if not _c20_sdk():
+            self.skipTest('needs FUZION_SDK (an SDK copy) for Iron\'s ConstData.hx')
+        for renderer in ('forward', 'deferred'):
+            _p, _s, caps, _i = self.load(renderer)
+            got = self.run_c20(renderer, caps)
+            case = got[f'c20.lit_s2r_orthoworld_{renderer}.sky_dome_as_documented']
+            self.assertEqual(case['status'], 'pass', case['detail'])
+            if renderer == 'forward':  # the grey disc: the previous state's ground, never cleared
+                d = case['data']['camera_forward']
+                self.assertEqual(d['kept_previous_frame_px'], d['other_empty_px'])
+                self.assertGreater(d['other_empty_px'], 100000)
+
+    def test_check_c20_fails_when_the_behaviour_changes(self):
+        # Negative controls: (a) the dome no longer drawn (a C20 fix, or a
+        # different dome); (b) forward clearing its colour (no stale frame)
+        import parity_lib
+        if not _c20_sdk():
+            self.skipTest('needs FUZION_SDK (an SDK copy) for Iron\'s ConstData.hx')
+        tmp = tempfile.mkdtemp()
+        _p, s2r, caps, imgs = self.load('forward')
+        no_dome = {}
+        for st in self.STATES:
+            img = imgs[st].copy()
+            img[self.world_pixels(s2r, img)] = 0
+            no_dome[st] = os.path.join(tmp, f'nodome.{st}.png')
+            parity_lib.write_png(no_dome[st], img.astype(np.uint8))
+        case = self.run_c20('forward', no_dome)['c20.lit_s2r_orthoworld_forward.sky_dome_as_documented']
+        self.assertEqual(case['status'], 'fail')
+        cleared = dict(caps)
+        img = imgs['camera_forward'].copy()
+        img[(np.abs(img - np.array([127, 126, 126])).max(axis=2) <= 1)] = 0
+        cleared['camera_forward'] = os.path.join(tmp, 'cleared.png')
+        parity_lib.write_png(cleared['camera_forward'], img.astype(np.uint8))
+        case = self.run_c20('forward', cleared)['c20.lit_s2r_orthoworld_forward.sky_dome_as_documented']
+        self.assertEqual(case['status'], 'fail')
+        self.assertIn('previous', case['detail'])
+
+    def test_export_only_phases_need_no_runtime_records(self):
+        # The C18 Windows run failed c18.identity_ortho_*.runtime_camera_krom:
+        # the identity scenes are export-only (never built or run)
+        import run_tests
+        self.assertIn('identity_ortho_forward', run_tests.EXPORT_ONLY_PHASES)
+        cam = {'data': 'Camera', 'clip': [2.0, 6.0], 'shift': [0.2, -0.1], 'ortho_scale': 10.0,
+               'stock': {'near_plane': -4.0, 'far_plane': 4.0, 'ortho': [-5.0, 5.0, -2.8125, 2.8125]}}
+        c18 = {'camera': cam, 'expected_fuzion': dict(cam['stock']), 'exported': {'Camera': dict(cam['stock'])},
+               'settings': {'fz_correct_ortho_clip': {'registered': True}}, 'panel_registered': True,
+               'goo_nodes': False, 'clip': True, 'shift': True,
+               'notes': ['not applied: the project has no Goo-node materials']}
+        res = run_tests.Results()
+        for phase, recs in (('identity_ortho_forward', None), ('lit_s2r_orthoclip_forward', None)):
+            reports = {'fuzion': {phase: {'c18': c18}}}
+            with contextlib.redirect_stdout(io.StringIO()):  # a fake report: its FAIL lines are expected
+                run_tests.check_c18(types.SimpleNamespace(run=True, goo_render=False, fuzion_sdk=None), res, reports,
+                                    tempfile.mkdtemp(), {})
+        ids = {c['id']: c['status'] for c in res.cases}
+        self.assertNotIn('c18.identity_ortho_forward.runtime_camera_krom', ids)
+        self.assertNotIn('c18.identity_ortho_forward.runtime_camera_headless', ids)
+        # A phase that is run still must have Krom's records
+        self.assertEqual(ids.get('c18.lit_s2r_orthoclip_forward.runtime_camera_krom'), 'fail')
+
+    def test_coverage_scenes_use_the_clear_background(self):
+        import ast
+        import run_tests
+        with open(os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py'), encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+        scenes = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                      and any(isinstance(t, ast.Name) and t.id == 'C18_SCENES' for t in n.targets))
+        for name in run_tests.C18_COVERAGE_SCENES:
+            self.assertEqual(scenes[name]['background'], 'Clear', name)
+        self.assertEqual(scenes['orthoworld']['background'], 'World')
+        self.assertEqual({k: v for k, v in scenes['orthoworld'].items() if k != 'background'},
+                         {k: v for k, v in scenes['orthoclip'].items() if k != 'background'})
+        self.assertEqual(run_tests.C20_PHASES, ('lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred'))
 
 
 class PhaseLists(unittest.TestCase):

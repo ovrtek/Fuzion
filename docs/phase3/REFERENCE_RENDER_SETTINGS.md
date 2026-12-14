@@ -168,6 +168,21 @@ report (`report.json`, the `s2r` entry):
   only uniform worlds are exact (matrix, C.2 Ambient).
 - **Contact shadows off on every light** and, in the unshadowed scenes,
   shadows off on every light, so the scenes have an analytic reference.
+- **C18 scenes: Armory's Clear background** (from the C18 Windows run). The
+  eight C18 coverage scenes (`lit_s2r_orthoclip_*`, `_orthoshift_*`,
+  `_orthoshiftonly_*`, `_orthooff_*`) set Render Path > Background to
+  *Clear*; every other scene keeps Armory's default, *World*. Stock Armory's
+  World background is a sky sphere that cannot fill an orthographic view
+  (stock defect C20, matrix section B): forward keeps earlier frames where
+  nothing is drawn and draws a ring of world colour, also over panels. The
+  world itself, its lighting and its irradiance are unchanged (the setting
+  only decides whether the sphere is drawn and whether forward clears
+  colour). **Flagged difference from Goo's look:** where nothing is drawn,
+  Goo shows the world colour; with Clear, Krom shows the world colour in
+  forward and black in deferred. Those pixels are never compared with Goo;
+  `empty_*` checks them on their own (one uniform colour, unlike any panel),
+  so no difference in the panels can hide there. `lit_s2r_orthoworld_*` keeps
+  the World background and measures C20 (`c20.*.sky_dome_as_documented`).
 
 ## How the comparison avoids hiding differences
 

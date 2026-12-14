@@ -40,6 +40,8 @@ form, see tools/tests/unit_tests.py. Checker follows Blender's GPU checker
 texture: cells of size 1/S, with colour 1 where the x and y cell indices
 have different parity (z = 0).
 """
+import os
+
 import numpy as np
 
 
@@ -484,6 +486,88 @@ def quad_masks(s2r, width=512, height=512, which='krom', state='authored'):
     _pos, _nrm, wq = quad_geometry(s2r, width, height, which, state)
     stock = [i for i, q in enumerate(s2r['quads']) if q.get('stock')]
     return {'empty': wq < 0, 'stock': np.isin(wq, stock), 'which': wq}
+
+
+# --------------------------------------------------------------------------
+# C20 (stock Armory): the World background in an orthographic view. Iron
+# draws it as a unit sphere (ConstData.skydomePos/skydomeIndices) centred
+# SKY_DOME_DROP below the camera and scaled to SKY_DOME_SCALE x the camera's
+# far plane (Uniforms.hx, _skydomeMatrix), cull mode 'clockwise' (the inner
+# faces), depth test 'less', no depth write. A top-down orthographic camera
+# sees only the part of the sphere's lower inner surface that lies inside
+# its clip range: a ring just inside the sphere's radius.
+# --------------------------------------------------------------------------
+SKY_DOME_DROP = 3.5
+SKY_DOME_SCALE = 0.95
+
+
+def sky_dome_mesh(sdk):
+    """(vertices (n, 3), triangles (m, 3)) of Iron's sky dome, read from the
+    SDK copy's iron/data/ConstData.hx."""
+    import re
+    path = os.path.join(sdk, 'armory', 'Sources', 'iron', 'data', 'ConstData.hx')
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+
+    def arr(name):
+        m = re.search(r'static var ' + name + r'\s*=\s*\[([^\]]*)\]', text)
+        if not m:
+            raise ValueError(f'{name} not found in {path}')
+        return [float(x) for x in m.group(1).split(',') if x.strip()]
+    return np.array(arr('skydomePos')).reshape(-1, 3), np.array(arr('skydomeIndices'), dtype=np.int64).reshape(-1, 3)
+
+
+def sky_dome_depth(mesh, cam, width=512, height=512):
+    """View depth per pixel of the dome's lower inner surface (the faces the
+    'clockwise' cull keeps for a camera looking down), inf where the pixel's
+    ray misses it; `cam` as quad_camera gives it."""
+    pos, tri = mesh
+    l, r, b, t = cam['box']
+    cx, cy, cz = cam['location']
+    centre = np.array([cx, cy, cz - SKY_DOME_DROP])
+    v = centre + SKY_DOME_SCALE * cam['far'] * pos
+    xs = cx + l + (np.arange(width) + 0.5) * ((r - l) / width)
+    ys = cy + t - (np.arange(height) + 0.5) * ((t - b) / height)
+    depth = np.full((height, width), np.inf)
+    for i0, i1, i2 in tri:
+        p0, p1, p2 = v[i0], v[i1], v[i2]
+        n = np.cross(p1 - p0, p2 - p0)
+        if np.dot(n, (p0 + p1 + p2) / 3.0 - centre) < 0:
+            n = -n  # outward
+        if n[2] >= 0:  # seen from outside, or edge-on: culled
+            continue
+        ix = np.nonzero((xs >= min(p0[0], p1[0], p2[0])) & (xs <= max(p0[0], p1[0], p2[0])))[0]
+        iy = np.nonzero((ys >= min(p0[1], p1[1], p2[1])) & (ys <= max(p0[1], p1[1], p2[1])))[0]
+        d = (p1[1] - p2[1]) * (p0[0] - p2[0]) + (p2[0] - p1[0]) * (p0[1] - p2[1])
+        if not len(ix) or not len(iy) or abs(d) < 1e-12:
+            continue
+        X, Y = np.meshgrid(xs[ix], ys[iy])
+        w0 = ((p1[1] - p2[1]) * (X - p2[0]) + (p2[0] - p1[0]) * (Y - p2[1])) / d
+        w1 = ((p2[1] - p0[1]) * (X - p2[0]) + (p0[0] - p2[0]) * (Y - p2[1])) / d
+        w2 = 1.0 - w0 - w1
+        z = w0 * p0[2] + w1 * p1[2] + w2 * p2[2]
+        dd = np.where((w0 >= 0) & (w1 >= 0) & (w2 >= 0), cz - z, np.inf)
+        depth[np.ix_(iy, ix)] = np.minimum(depth[np.ix_(iy, ix)], dd)
+    return depth
+
+
+def sky_dome_visible(s2r, mesh, renderer, width=512, height=512, which='krom', state='authored'):
+    """Pixels where stock Armory's World background shows in a C18 scene.
+    Forward draws it after the meshes: it shows where it lies inside the
+    planes and nearer than every panel. Deferred draws it after the light
+    pass and before the 'fz_forward' pass (patch 0003): lit-node panels are
+    drawn over it, so only empty pixels and a stock (G-buffer) panel behind
+    it show it."""
+    cam = quad_camera(s2r, which, state)
+    _pos, _nrm, wq = quad_geometry(s2r, width, height, which, state)
+    dome = sky_dome_depth(mesh, cam, width, height)
+    inside = (dome >= cam['near']) & (dome <= cam['far'])
+    z = np.array([q['z'] for q in s2r['quads']])
+    panel = np.where(wq >= 0, cam['location'][2] - z[np.maximum(wq, 0)], np.inf)
+    if renderer == 'forward':
+        return inside & (dome < panel)
+    stock = np.isin(wq, [i for i, q in enumerate(s2r['quads']) if q.get('stock')])
+    return inside & ((wq < 0) | (stock & (dome < panel)))
 
 
 def lit_quads(s2r, state='authored', width=512, height=512, which='krom'):

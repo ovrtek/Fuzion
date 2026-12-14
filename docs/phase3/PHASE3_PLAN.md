@@ -866,6 +866,85 @@ Still tracked separately: C13, C15, C16, C17, the candidate C19, and the GPL
 shader-provenance review. A successful rendering milestone does not clear the
 licensing review.
 
+### 9.7 D18: Toon BSDF, restricted scope (approved 14 December 2026)
+
+Stock Armory does not read the Toon BSDF: `parse_shader` dispatches a fixed
+list of shader nodes, so a Toon BSDF leaves the surface at Armory's default
+values. Goo's legacy engine draws it as a Diffuse BSDF with the node's colour
+and normal (`gpu_shader_material_toon.glsl`, "Fallback to diffuse"; Size and
+Smooth are ignored). Matching Goo needs an SDK patch that lets the Fuzion
+extension parse it. Approved with a restricted scope:
+
+- **Only in projects that already contain Goo-specific material nodes**
+  (`litnodes.project_has_goo_nodes`, the same test as D16 and D17). A Toon
+  BSDF does not by itself make a project eligible.
+- **Not global.** Goo-free projects stay byte-identical to stock Armory,
+  including projects that contain a Toon BSDF and no other Goo node. AV TEST
+  keeps its existing behaviour whether or not it contains a Toon BSDF.
+- **In eligible projects** a Toon BSDF matches Goo's Diffuse BSDF behaviour.
+  The documentation says that Toon materials in those projects can look
+  different from stock Armory.
+- **Nothing else changes:** no material without a Toon BSDF, and no Toon
+  BSDF outside an eligible project.
+- **Tests:** forward and deferred Goo-versus-Krom parity, generated-shader
+  checks and stock export-identity regressions, on four projects: Toon only
+  (must stay stock), Toon with other Goo nodes, Goo nodes without Toon, and
+  AV TEST (on your machine, exported with the stock and Fuzion SDKs and
+  compared byte for byte).
+- **Order:** its own SDK patch (0015) and its own commit, never combined
+  with C18's patch 0014, and built only **after the C18 Windows run is
+  accepted**. The validated `FuzionSDK-m2` stays unchanged; a new SDK folder
+  is built for it.
+- An explicit opt-in for Toon-only projects may be proposed separately. It
+  is not implemented without approval.
+
+### 9.8 M2 part 2: order of the steps
+
+1. **C18** (patch 0014): built; awaiting its Windows run.
+2. **Shader Info, per-node light groups, Self Shadows without Shadow ID.**
+   Proceeds now, as separate scoped work. Dependencies: the validated M1/M2
+   light library, light data and shadow code only; no part of C18 or of the
+   Toon patch. Expected to need no new SDK patch: the node is parsed by the
+   Fuzion extension, as Shader to RGB and Twirl are, and the lights' group
+   bits travel in Fuzion's own light data. If an SDK patch turns out to be
+   needed, it is proposed first. Tests: below, and §5 (M2).
+3. **Toon BSDF** (D18, patch 0015): after the C18 Windows run is accepted.
+4. **Shadow ID** (D12): Self Shadows for materials with Goo's per-material
+   Shadow ID option, and the matching change to their cast shadows. Last.
+
+**Step 2 in detail** (from Goo 4.4.3's `calc_shader_info`, read for its
+behaviour; the Fuzion code is an independent rewrite, §11):
+
+- **Outputs**, each over the lights that share a bit with the node's light
+  groups (the material's, or the node's own with Use Own Light Groups):
+  - Diffuse Shading: the lights' diffuse radiance with no visibility at all
+    (no shadows, spot cone or distance window);
+  - Cast Shadows: `1 − Σ(1 − visibility)·w / max(Σw, 1)` over the lights
+    that also share a bit with the shadow groups, `w` = the brightest channel
+    of the light's colour × its Diffuse factor; visibility includes the spot
+    cone and the distance window;
+  - Self Shadows: the same weighting, but the shadow-map term alone (no
+    cone, no window). Without Goo's Shadow ID option this is exactly what
+    Goo computes; materials with the option on are reported, not silently
+    approximated, until step 4;
+  - Ambient Lighting: the world's diffuse lighting at the normal;
+  - Half-Lambert: `Σ (0.5·N·L + 0.5)`, a sum, not an average.
+- **Per-node light groups:** the lights' group bits are exported with the
+  Fuzion light data; the node's bits are compile-time constants. Lights and
+  materials keep Goo's defaults (`{0,0,0,1}`) unless authored otherwise.
+  Masking the material's own lighting by its groups (material light groups)
+  stays M3; scenes for step 2 keep every light sharing a bit with the
+  material's groups, so M3 behaviour is not needed to match Goo.
+- **Tests**, forward and deferred, under sun, point and spot lights, with
+  shadows and moving-light states: each output shown as an image through an
+  Emission shader, against analytic references (GLSL, Krom, Goo) and Krom
+  against Goo; Goo's quirks above exercised by the scenes (shadow, outside a
+  spot cone, beyond the distance window, two lights for the Half-Lambert sum
+  and the `max(Σw, 1)` weighting); per-node groups selecting a subset of the
+  lights; a classic toon setup (Diffuse Shading and Shader to RGB through a
+  constant Color Ramp); the Goo-free identity corpus and every earlier scene
+  unchanged.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |
