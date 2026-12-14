@@ -3268,10 +3268,19 @@ def same_setting(a, b):
     return a == b
 
 
-def goo_settings_problems(info):
+# C20 open views (fuzion_baseline.c20_sky_world, c20_env_world): the world
+# kinds a scene may declare, and the node Goo must find feeding the
+# Background node's Color for each. Any other non-uniform world still fails.
+GOO_DECLARED_WORLDS = {'sky': 'ShaderNodeTexSky', 'env': 'ShaderNodeTexEnvironment'}
+
+
+def goo_settings_problems(info, declared_world=None):
     """What makes a Goo reference render's settings record unacceptable: a
     setting the build lacks, a pinned setting that did not take its value, or a
-    world that is not one uniform colour."""
+    world that is not one uniform colour, unless the scene declares that
+    world (declared_world: 'sky' or 'env', from its report's world_info) and
+    the render found exactly that texture feeding the Background colour, with
+    Strength not linked."""
     problems = []
     if info.get('settings_missing'):
         problems.append(f"settings this build lacks: {info['settings_missing']}")
@@ -3281,17 +3290,28 @@ def goo_settings_problems(info):
         problems.append(f"settings that did not take the pinned value: {unset}")
     world = info.get('world') or {}
     if not world.get('uniform', True):
-        problems.append(f"world not uniform: {world.get('detail', '')}")
+        want = GOO_DECLARED_WORLDS.get(declared_world)
+        if want is None:
+            problems.append(f"world not uniform: {world.get('detail', '')}")
+        elif world.get('color_from') != want or world.get('strength_linked') is not False:
+            problems.append(f"world not uniform and not the declared {declared_world} world ({want} into the "
+                            f"Background colour, Strength not linked): {world.get('detail', '')}")
     return problems
 
 
-def check_goo_settings(res, work):
+def check_goo_settings(res, work, reports=None):
     """Every Goo reference render records its pinned settings; a setting the
     build lacks, or one that did not take its value, is a failure, so a
-    deviation can never be silently skipped."""
+    deviation can never be silently skipped. A non-uniform world passes only
+    where the phase's report declares it (C20 open views)."""
     pdir = os.path.join(work, 'parity')
     if not os.path.isdir(pdir):
         return
+    declared = {}
+    for phase, rep in ((reports or {}).get('fuzion') or {}).items():
+        kind = (((rep or {}).get('s2r') or {}).get('world_info') or {}).get('kind')
+        if kind in GOO_DECLARED_WORLDS:
+            declared[phase] = kind
     for f in sorted(os.listdir(pdir)):
         if not f.endswith('_goo_render.png.json'):
             continue
@@ -3301,11 +3321,14 @@ def check_goo_settings(res, work):
         changed = [x['setting'] for x in info.get('settings', []) if x.get('pinned', True)
                    and x.get('goo_default') is not None and x['value'] != x['goo_default']]
         world = info.get('world') or {}
-        problems = goo_settings_problems(info)
+        problems = goo_settings_problems(info, declared.get(name))
         notes = '; '.join(info.get('notes') or [])
+        wtext = f"world uniform: {world.get('uniform')}"
+        if not world.get('uniform', True) and name in declared:
+            wtext += f" (the scene's declared {declared[name]} world: {world.get('detail', '')})"
         res.check(f'parity.goo_settings.{name}', not problems,
                   f"pinned as documented; differs from Goo's defaults in: {', '.join(sorted(set(changed))) or 'nothing'}; "
-                  f"world uniform: {world.get('uniform')}" + (f'; notes: {notes}' if notes else ''),
+                  + wtext + (f'; notes: {notes}' if notes else ''),
                   '; '.join(problems), data={'settings': info.get('settings'), 'world': world, 'notes': info.get('notes')})
 
 
@@ -3671,7 +3694,7 @@ def main(argv=None):
     c18 = check_c18(args, res, reports, out_root, blender)
     if c18:
         parity['c18'] = c18
-    check_goo_settings(res, out_root)
+    check_goo_settings(res, out_root, reports)
 
     for side, sdk in sides:
         problems = make_fuzion_sdk.verify(sdk)

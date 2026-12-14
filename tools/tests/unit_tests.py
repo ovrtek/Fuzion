@@ -4266,6 +4266,35 @@ class C20WindowsRound2(unittest.TestCase):
             ok, text = run_tests.c20_env_fixture_problems(dict(good, **change))
             self.assertFalse(ok, name)
 
+    # --- uniform frames and same-image states ----------------------------
+    def test_frame_captured_verdict(self):
+        import krom_runner
+        rb_ok = {'expected_rgba': [32, 96, 160, 255], 'got': [32, 96, 160, 255]}
+        uniform = {'uniform': True, 'readback_test': rb_ok}
+        self.assertEqual(krom_runner.frame_captured_verdict(True, {'uniform': False}, False), (True, None))
+        self.assertEqual(krom_runner.frame_captured_verdict(False, None, True), (False, None))
+        self.assertEqual(krom_runner.frame_captured_verdict(True, uniform, False), (False, None),
+                         'a uniform frame fails unless the scene declares one')
+        ok, note = krom_runner.frame_captured_verdict(True, uniform, True)
+        self.assertTrue(ok)
+        self.assertIn('read-back self-test returned its colour', note)
+        for bad in ({'expected_rgba': [32, 96, 160, 255], 'got': [0, 0, 0, 0]}, {}, None):
+            ok, note = krom_runner.frame_captured_verdict(True, {'uniform': True, 'readback_test': bad}, True)
+            self.assertFalse(ok, bad)
+            self.assertIn('cannot be trusted', note)
+
+    def test_state_image_verdict(self):
+        import krom_runner
+        self.assertFalse(krom_runner.state_image_verdict(0.0)[0])
+        self.assertTrue(krom_runner.state_image_verdict(12.5)[0])
+        ok, text = krom_runner.state_image_verdict(0.0, 'same_as_authored')
+        self.assertTrue(ok, text)
+        self.assertFalse(krom_runner.state_image_verdict(0.1, 'same_as_authored')[0])
+        self.assertFalse(krom_runner.state_image_verdict(40.0, 'same_as_authored')[0],
+                         'a declared same-image state still fails when the image changes')
+        with self.assertRaises(ValueError):
+            krom_runner.state_image_verdict(1.0, 'brighter')
+
     # --- compiled.inc with CRLF (the 22 Windows identity failures) -------
     def test_compiled_inc_crlf(self):
         import run_tests
@@ -4333,6 +4362,23 @@ class C20WindowsRound2(unittest.TestCase):
             self.assertEqual(run({'fuzion': {ph: rep}})[f'c23.fuzion.{ph}.as_documented'], 'fail', name)
         bad = self.c23_report(one, workaround=True)
         self.assertEqual(run({'fuzion': {wk: bad}})[f'c23.fuzion.{wk}.workaround'], 'fail')
+
+    # --- Goo world declared by the C20 open views -------------------------
+    def test_goo_declared_world(self):
+        import run_tests
+        base = {'settings': [], 'settings_missing': []}
+        env = {'uniform': False, 'color_from': 'ShaderNodeTexEnvironment', 'strength_linked': False,
+               'detail': 'Background Color from ShaderNodeTexEnvironment'}
+        self.assertEqual(run_tests.goo_settings_problems(dict(base, world={'uniform': True})), [])
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=env)), 'undeclared: still a failure')
+        self.assertEqual(run_tests.goo_settings_problems(dict(base, world=env), 'env'), [])
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=env), 'sky'), 'declared sky, found env')
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=dict(env, strength_linked=True)), 'env'))
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=dict(env, color_from='ShaderNodeTexImage')),
+                                                        'env'))
+        self.assertTrue(run_tests.goo_settings_problems(dict(base, world=env), 'plain'), 'only sky and env')
+        sky = dict(env, color_from='ShaderNodeTexSky')
+        self.assertEqual(run_tests.goo_settings_problems(dict(base, world=sky), 'sky'), [])
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

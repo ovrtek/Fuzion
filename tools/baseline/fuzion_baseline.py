@@ -1713,7 +1713,11 @@ for _name, _spec in C20_SCENES.items():
     if _spec.get('layout') == 'open':
         dirs = C20_OPEN_DIRECTIONS[_spec['world']]
         turned = c20_rotation(c20_direction(*dirs['turned']))
-        S2R_STATES[_name] = [{'name': 'camera_moved', 'objects': {'Camera': {'loc': C20_OPEN_MOVED}}},
+        # 'image' stays in the harness (not sent to the probe): moving an
+        # orthographic camera keeps its viewing direction, so with nothing but
+        # the World in view the frame is expected not to change
+        S2R_STATES[_name] = [{'name': 'camera_moved', 'objects': {'Camera': {'loc': C20_OPEN_MOVED}},
+                              'image': 'same_as_authored'},
                              {'name': 'camera_turned', 'objects': {'Camera': {'rot': turned}}},
                              {'name': 'camera_perspective', 'objects': {'Camera': {'rot': turned}},
                               'cameras': {'Camera': dict(C20_PERSPECTIVE)}}]
@@ -2606,8 +2610,11 @@ def build_s2r_scene(lights, renderer):
 
     # Probe states, with Iron quaternions for rotations
     states = [{'name': 'authored'}]
+    state_images = {}
     for st in S2R_STATES[lights]:
         st = json.loads(json.dumps(st))
+        if 'image' in st:
+            state_images[st['name']] = st.pop('image')
         for obj in (st.get('objects') or {}).values():
             if 'rot' in obj:
                 obj['rot'] = to_iron_quat(obj['rot'])
@@ -2616,6 +2623,12 @@ def build_s2r_scene(lights, renderer):
                 st['actions'][obj] = {k: STATE_HOLD[k] for k in ('action', 'frame_index', 'bone')}
         states.append(st)
     REPORT['states_spec'] = {'settle_frames': 3, 'states': states}
+    REPORT['state_images'] = state_images
+    # C20 open views: nothing but the World in view of an orthographic camera,
+    # so the authored frame is one colour (the World pass's, or C20's empty
+    # frame with the setting off); 'runtime: frame captured' then relies on
+    # the probe's read-back self-test to show that read-back works
+    REPORT['uniform_frame_expected'] = bool(c18 and c18.get('layout') == 'open')
 
     # What the analytic reference needs, per state, from Blender's own objects
     def record():
@@ -3507,10 +3520,11 @@ def evaluate_states(prefix, run, capture, images):
                 img = read_ppm_rgb(path)
                 changed = float((img != base).any(axis=2).mean()) * 100 if img.shape == base.shape else 100.0
                 r['changed_pixels_pct'] = round(changed, 3)
-                if changed < 0.1:
-                    problems.append(f'the capture is identical to the authored one ({changed:.3f}% of pixels differ)')
-                else:
-                    notes.append(f'{changed:.1f}% of pixels changed')
+                # 'same_as_authored' is declared by the scene (C20 open views:
+                # the camera moved along its own plane); the move itself is
+                # checked above
+                good, text = krom_runner.state_image_verdict(changed, (REPORT.get('state_images') or {}).get(name))
+                (notes if good else problems).append(text)
         step(f'{prefix}state {name}', not problems, '; '.join(problems) if problems else ('; '.join(notes) or 'captured'))
 
 
@@ -3651,8 +3665,8 @@ def run_krom():
          None if not errors else (first_error_line or '') + f' (full text: {stderr_txt} / {log_path})')
     if gameplay:
         evaluate_gameplay('runtime: ', run, probe_json, build_dir)
-    step('runtime: frame captured', run['capture'] is not None and not (run.get('capture_diag') or {}).get('uniform'),
-         capture_detail(run))
+    ok, detail = frame_captured_result(run)
+    step('runtime: frame captured', ok, detail)
     if phase_has_states():
         evaluate_states('runtime: ', run, capture, images=True)
     if ARGS.phase.startswith('perf_'):
@@ -3699,6 +3713,17 @@ def run_end_text(run):
     if last:
         parts.append(f'last log line: {last[:160]}')
     return '; '.join(parts)
+
+
+def frame_captured_result(run):
+    """(passed, detail) of 'runtime: frame captured' (krom_runner.frame_captured_verdict;
+    REPORT['uniform_frame_expected'] is declared by the C20 open views)."""
+    detail = capture_detail(run)
+    ok, note = krom_runner.frame_captured_verdict(run.get('capture') is not None, run.get('capture_diag'),
+                                                  REPORT.get('uniform_frame_expected'))
+    if note:
+        detail = (note + ': ' + detail.split(': ', 1)[-1]) if ok else f'{detail}; {note}'
+    return ok, detail
 
 
 def capture_detail(run):
