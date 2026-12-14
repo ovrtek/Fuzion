@@ -296,9 +296,15 @@ Rows in the compatibility matrix, section B:
   `Uniforms.hx:922`). Worked around in lit-node materials; stock unchanged.
 - **C18 (stock):** `extract_ortho` (`exporter.py:2125`) uses transposed
   indices, so an orthographic camera's near and far planes are written as
-  −(far − near) and +(far − near). Not fixed: fixing it changes every
-  project with an orthographic camera, so it needs your approval as its own
-  patch.
+  −(far − near) and +(far − near), and its lens shift is dropped. Not fixed.
+  An opt-in correction, scoped to Goo-node projects, is proposed in
+  `C18_PROPOSAL.md` (decisions D16 and D17); it is not implemented. The
+  analysis confirms it does not affect any M2 scene (§6.3 there).
+- **C19 (stock, candidate):** Armory's deferred light pass reconstructs
+  positions with perspective-only formulas, so stock materials in deferred
+  orthographic projects are lit at the wrong positions (computed, not yet
+  measured in Krom; `C18_PROPOSAL.md` §6.2). Lit-node materials are not
+  affected.
 - **F1 (Fuzion, from M1):** the sun used the last drawn light's matrix, and
   point lights the last drawn light's depth range. Fixed.
 - **F2 (Fuzion):** back faces of two-sided lit-node materials were lit with
@@ -318,4 +324,5 @@ has been chosen for the repository yet.
    passes when it reports 0 failures on the Fuzion SDK.
 2. Then part 2: Shader Info, Toon BSDF, per-node light groups, Self Shadows
    provisional.
-3. Open decision: whether to propose a fix for C18 as its own SDK patch.
+3. C18: proposal written (`C18_PROPOSAL.md`), awaiting decisions D16 and
+   D17; not implemented.
