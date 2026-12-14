@@ -11,12 +11,15 @@ and test code at commit `7a88bc7`, and you approved C18's closure (§13.6).
 The next steps are Toon BSDF (SDK patch 0015) and the C20 orthographic World
 background (SDK patch 0016), each in its own commit with its own Windows
 acceptance, then Shader Info, per-node light groups and Self Shadows.
-**Toon BSDF passed its Windows run** (0 failures on the Fuzion SDK, §14.8)
-and awaits your closure decision. **The C20 World background (patch 0016)
-failed its first Windows run** (78 failures, 76 on the Fuzion SDK); none was
-caused by patch 0016, all are fixed in the test code, and the retest reuses
-`FuzionSDK-c20-0016` (§15.8–15.11, `WINDOWS_M2P2_C20_RETEST.md`). C20 is
-not validated.
+**Toon BSDF (D18, patch 0015): automated Windows validation ACCEPTED** (14
+December 2026; 2,266 passed, 0 failures on the Fuzion SDK, §14.8). AV TEST's
+own check is **deferred, not waived**, until AV TEST exists. **The C20 World
+background (patch 0016) failed its first Windows run** (78 failures, 76 on
+the Fuzion SDK); none was caused by patch 0016, all are fixed in the test
+code, and you authorised the retest, which reuses `FuzionSDK-c20-0016` with
+D21 on (§15.8–15.12, `WINDOWS_M2P2_C20_RETEST.md`). C20 is not validated.
+D21 is approved; D22 is approved as a design proposal only
+(`C23_PROPOSAL.md`, nothing built).
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -1122,7 +1125,7 @@ its perspective-camera cases stay open after it), the candidate C21, harness
 defect H6, and the GPL shader-provenance review, a release blocker that this
 step does not clear (`docs/PROVENANCE.md`, Open items).
 
-### 14.8 Windows run (14 December 2026): passed, awaiting your closure decision
+### 14.8 Windows run (14 December 2026): passed; automated validation accepted
 
 Run on `FuzionSDK-toon-0015`, built from commit `c310395` (patches
 0001–0015, no part of patch 0016), test code at the same commit, Goo Engine
@@ -1154,8 +1157,17 @@ Run on `FuzionSDK-toon-0015`, built from commit `c310395` (patches
 - AV TEST's own export check (`WINDOWS_M2P2_TOON.md` step 9) stays deferred:
   AV TEST does not exist yet.
 
-Results: `test-results/goo-4.4.3-windows-toon/`. Toon BSDF is **not yet
-marked validated**: that waits for your closure decision.
+Results: `test-results/goo-4.4.3-windows-toon/`.
+
+**Decision (14 December 2026): the Toon D18 automated Windows-validation
+milestone is ACCEPTED and closed**, with `FuzionSDK-toon-0015` built from
+commit `c310395` (patches 0001–0015) and test code at the same commit.
+`FuzionSDK-toon-0015` is kept unchanged as a validated baseline, as are
+`FuzionSDK-c18` and `FuzionSDK-m2`. **AV TEST's compatibility check is
+deferred, not waived:** it runs (`project_identity.py`,
+`WINDOWS_M2P2_TOON.md` step 9) once AV TEST exists, and a difference there
+is a finding to resolve, not something this acceptance covers. An opt-in
+for Toon-only projects remains unbuilt and needs its own approval.
 
 ## 15. Part 2, step 3: the C20 World background (D19, D20, SDK patch 0016)
 
@@ -1468,7 +1480,8 @@ stays measured by two new Goo-free, export-only scenes,
   radiance map, every reference exists, no `_Rad` define, the background
   colour path.
 
-A fix in the SDK is proposed for your decision, not built (**D22**, §15.11).
+A fix in the SDK was proposed for your decision (**D22**, §15.11); you approved a
+design proposal only (`C23_PROPOSAL.md`). Nothing is built.
 
 **B. Identity: H8 and three radiance maps.** Armory writes `compiled.inc` in
 text mode, so on Windows its lines end in CRLF. The C20 check that accepts
@@ -1555,8 +1568,9 @@ What changed in the check:
   identical only when undoing exactly patch 0016's lines gives stock's
   file.
 
-**Proposed: D21** (§15.11): run cmft without OpenCL in the test exports, so
-radiance maps can be required byte for byte again. The harness option
+**D21 (proposed here, approved on 14 December 2026, §15.11–15.12):** run
+cmft without OpenCL in the test exports, so radiance maps can be required
+byte for byte again. The harness option
 `--cmft-opencl-off` does this: it switches off Armory's own preference
 *CMFT: Use OpenCL* (`armory.py`, read by `write_probes.py`) in the isolated
 Blender profile of each test export, and records the setting in each
@@ -1608,7 +1622,16 @@ and pyflakes on its own.
 | `686b781` | H9: the open views' declared expectations |
 | `de3195c` | Radiance maps: HDR mips decoded, never accepted; `--cmft-opencl-off` (for D21) |
 
-### 15.11 Decisions needed
+### 15.11 Decisions (asked after run 1, decided 14 December 2026)
+
+**Decided:** D21 option (a) approved, with the five requirements in
+`PHASE3_PLAN.md` §9.10; D22 approved as a design proposal only
+(`C23_PROPOSAL.md`; no SDK patch, no change to SDK behaviour, C23 tracked
+as an independent stock defect); the seven test-fix commits merged into
+`main` (`9edea38`); the C20 retest authorised on `FuzionSDK-c20-0016`,
+results to `C:\Fuzion\TestResults-c20-0016b`.
+
+The questions as asked:
 
 - **D21: cmft without OpenCL in the acceptance runs.** (a, recommended)
   run the acceptance runs with `--cmft-opencl-off` and require every
@@ -1632,3 +1655,38 @@ Fuzion SDK (`WINDOWS_M2P2_C20_RETEST.md`). Results of run 1:
 `test-results/goo-4.4.3-windows-c20/`. Still tracked separately: C13, C15,
 C16, C17, C19, C21, C22, C23, the perspective-camera cases of C20, H6 and
 the GPL provenance review (a release blocker).
+
+### 15.12 D21 in the harness (commit `9bd7cad`)
+
+`--cmft-opencl-off` already switched the preference off in each test
+export's own Blender profile (`fuzion_baseline.py --cmft-opencl off`, which
+sets `prefs.cmft_use_opencl` there and records `cmft_opencl` in the export's
+report). Before D21, byte identity was required only for a comparison whose
+two reports both recorded it off. With D21 approved, giving the option now
+makes the whole run an acceptance run under D21:
+
+| D21 requirement | How the harness meets it |
+|---|---|
+| 1. OpenCL off only in the isolated profile | Unchanged: the preference is set in the Blender profile the harness creates under the results folder for each export; your Goo Engine and Armory preferences are never opened. `sdk.original_unchanged` still checks your ArmorySDK |
+| 2. Byte-identical radiance maps, no wider tolerance | With the option, every stock/Fuzion and previous/Fuzion comparison requires byte identity for every radiance map (JPEG and HDR, every mip), whatever a report says; the M1 allowance is not applied and no `regression.envmap_cmft_jitter` line can appear. `regression.radiance_maps_reproducible` counts every compared map and fails naming any that differs |
+| 3. cmft mode in the reports | `RESULTS.md`'s header names the mode; `sdk.cmft_mode` lists every export's recorded mode and, with the option, fails if any export recorded OpenCL on or no mode at all |
+| 4. CPU path reproducible on Windows | `regression.radiance_maps_reproducible` (independent exports of the same world) and the retest's step 6: `envmap_repeat.py --modes cpu --runs 6` on the gameplay world and on the Nishita sky world that differed by 4 levels in run 1 |
+| 5. OpenCL path still testable | Without the option nothing changes: the M1 allowance applies, `sdk.cmft_mode` and `regression.radiance_maps_reproducible` are INFO, and the retest's optional step 9 shows the command. Such a run is information, not acceptance |
+
+Unit tests (`D21CmftMode`, and `test_opencl_off_requires_byte_identity`
+extended): the mode check passes only when every export recorded OpenCL
+off; with the option, the M1b `gameplay_forward` maps (1,024 pixels, at
+most 2 levels, inside the M1 allowance) are rejected even when a report
+records OpenCL on or no mode; the reproducibility count finds 8 of 8 maps in 2
+pairs, and names the map when one differs. An end-to-end run here with the
+option (two phases, both SDKs) passed with `sdk.cmft_mode` "recorded off in
+all 4 exports"; the reproducibility check skipped there, because world
+probes are off in this container.
+
+**What a pass will and will not mean.** A C20 acceptance under D21
+establishes compatibility with cmft on the CPU. It does not validate
+Armory's default OpenCL path, and it does not confirm H3's suspected
+mechanism (GPU and CPU work sharing a mip's faces): that stays documented
+as not yet experimentally confirmed. If maps still differ with OpenCL off,
+cmft's CPU path is nondeterministic too; that is a finding to investigate,
+not a reason for an exception.
