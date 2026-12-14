@@ -902,7 +902,8 @@ extension parse it. Approved with a restricted scope:
 
 1. **C18** (patch 0014): built; awaiting its Windows run.
 2. **Shader Info, per-node light groups, Self Shadows without Shadow ID.**
-   Proceeds now, as separate scoped work. Dependencies: the validated M1/M2
+   Separate scoped work; on hold until the C18 Windows run is accepted
+   (your instruction after the first C18 run, 14 December 2026). Dependencies: the validated M1/M2
    light library, light data and shadow code only; no part of C18 or of the
    Toon patch. Expected to need no new SDK patch: the node is parsed by the
    Fuzion extension, as Shader to RGB and Twirl are, and the lights' group
@@ -944,6 +945,23 @@ behaviour; the Fuzion code is an independent rewrite, §11):
   lights; a classic toon setup (Diffuse Shading and Shader to RGB through a
   constant Color Ramp); the Goo-free identity corpus and every earlier scene
   unchanged.
+
+### 9.9 C20: proposal prepared, decisions pending (14 December 2026)
+
+You approved preparing a design for stock defect C20 (the World background
+cannot fill an orthographic view), not implementing it. The proposal is
+`docs/phase3/C20_PROPOSAL.md`:
+
+- **D19 (pending):** approach. Recommended: a full-screen world pass for
+  orthographic cameras, drawn at the far plane with the camera's forward
+  axis as the world's direction, as Goo draws it.
+- **D20 (pending):** scope. Recommended: a project setting, off by default,
+  honoured only in Goo-node projects and only for orthographic scene
+  cameras; Goo-free projects (AV TEST included), perspective cameras and
+  Play in viewport stay stock.
+- **Timing:** only after C18 passes on Windows, as its own patch (0016) and
+  commit, independent of C18 and of the Toon patch (0015). It does not
+  change the order of §9.8.
 
 ## 10. Risks
 

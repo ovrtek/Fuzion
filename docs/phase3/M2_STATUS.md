@@ -713,8 +713,11 @@ Armory defect C20, not C18.** It shows with both settings off
   (`ConstData.skydomePos`, 528 triangles), centred 3.5 below the camera with
   a radius of 0.95 × the camera's far plane (`Uniforms.hx`,
   `_skydomeMatrix`), inner faces only, depth-tested, no depth write.
-- Around a perspective camera the sphere encloses the view. An orthographic
-  camera looks along parallel rays. It sees only the part of the sphere's
+- Around a perspective camera the sphere encloses the view, unless the far
+  plane is below about 70 and the camera looks steeply down (corrected
+  14 December 2026, `C20_PROPOSAL.md` §1.4; every perspective camera in the
+  suite is fully covered). An orthographic camera looks along parallel
+  rays. It sees only the part of the sphere's
   lower inner surface inside its clip range: a ring just inside the
   sphere's radius (5.04–5.69 units here with the corrected far plane of 6,
   3.70–3.80 with stock's 4). A 10 × 10 view's corners reach 7.07 units, so
@@ -817,3 +820,16 @@ scenes, the 2 new C20 scenes and a regression subset (`lit_s2r_lights_deferred`,
   background settings).
 - Only your machine can run the Krom checks of the C18 scenes with the
   Clear background, and `c20.*` on fresh captures.
+
+### 13.5 C20 design proposal (14 December 2026)
+
+You approved preparing a C20 design, not implementing it.
+`docs/phase3/C20_PROPOSAL.md` recommends a full-screen world pass for
+orthographic scene cameras, behind a project setting that is off by default
+and honoured only in Goo-node projects (decisions D19 and D20 pending). It
+would be built only after C18 passes on Windows, as its own patch. Nothing
+in the SDK, the test scenes or the C18 thresholds changed. Its measurements
+correct one statement in §13.2: perspective cameras with a far plane below
+about 70 that look steeply down are affected too (none in the suite). It
+also records candidate C21 (Background Strength ignored for a plain-colour
+world) and harness defect H6 (Linux and macOS only).
