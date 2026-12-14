@@ -4198,6 +4198,74 @@ class C20WindowsRound2(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
+    # --- H7: rgbe -------------------------------------------------------
+    @staticmethod
+    def cell(i, j):  # fuzion_baseline.c20_env_colour (bpy-free copy, pinned here)
+        return (0.0625 + 0.09375 * i, 0.0625 + 0.1875 * j, 0.0625 + 0.0625 * ((i * 3 + j * 5) % 8))
+
+    def test_rgbe_cells_round_trip_exactly(self):
+        import rgbe
+        rows = [[self.cell(x // 32, y // 32) for x in range(256)] for y in range(128)]
+        path = os.path.join(self.tmp, 'env.hdr')
+        rgbe.write_hdr(path, rows)
+        with open(path, 'rb') as f:
+            data = f.read()
+        self.assertTrue(data.startswith(b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 128 +X 256\n'))
+        self.assertEqual(data[len(b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 128 +X 256\n'):][:4], b'\x02\x02\x01\x00',
+                         'new-style run-length scanlines, as Blender and stb_image write them')
+        self.assertLess(len(data), 128 * 256 * 4 // 4, 'runs of a flat cell compress')
+        w, h, back = rgbe.read_hdr(path)
+        self.assertEqual((w, h), (256, 128))
+        self.assertEqual(back, rows, 'every value on the 1/64 grid decodes exactly')
+        # the H7 cell: (5, 3) is linear (0.53125, 0.625, 0.4375), not its sRGB encoding
+        self.assertEqual(back[3 * 32 + 16][5 * 32 + 16], (0.53125, 0.625, 0.4375))
+
+    def test_rgbe_decode_rule_and_odd_widths(self):
+        import rgbe
+        # stb_image / OpenImageIO: mantissa * 2^(e - 136), no half-step offset
+        self.assertEqual(rgbe.decode(bytes((136, 160, 112, 128))), (0.53125, 0.625, 0.4375))
+        self.assertEqual(rgbe.decode(bytes((0, 0, 0, 0))), (0.0, 0.0, 0.0))
+        self.assertEqual(rgbe.encode(0.53125, 0.625, 0.4375), bytes((136, 160, 112, 128)))
+        # flat scanlines for widths outside 8..32767, literal and run blocks inside
+        for width in (5, 300):
+            rows = [[((x % 7) / 64 + 1 / 16, (x // 40) / 64 + 1 / 16, 0.25) for x in range(width)] for _ in range(3)]
+            path = os.path.join(self.tmp, f'w{width}.hdr')
+            rgbe.write_hdr(path, rows)
+            self.assertEqual(rgbe.read_hdr(path)[2], rows, width)
+        with open(os.path.join(self.tmp, 'bad.hdr'), 'wb') as f:
+            f.write(b'P6\n1 1\n255\n\x00\x00\x00')
+        with self.assertRaises(ValueError):
+            rgbe.read_hdr(os.path.join(self.tmp, 'bad.hdr'))
+
+    @unittest.skipIf(np is None, 'numpy not installed')
+    def test_h7_explains_the_windows_colours(self):
+        # Windows, orthoenv: observed [225, 232, 217] and [143, 193, 210]
+        # where the cells along the forward axis are [193, 207, 177] and
+        # [71, 137, 165]: the file held sRGB-encoded values, encoded again
+        import references
+        enc = lambda c: np.rint(references.srgb_encode(np.array(c)) * 255).astype(int).tolist()
+        cells = {tuple(enc(self.cell(i, j))): self.cell(i, j) for i in range(8) for j in range(4)}
+        for expected, observed in (((193, 207, 177), [225, 232, 217]), ((71, 137, 165), [143, 193, 210])):
+            linear = cells[expected]
+            twice = enc(references.srgb_encode(np.array(linear)))
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(twice, observed)), 1, (expected, twice, observed))
+
+    def test_env_fixture_check(self):
+        import run_tests
+        good = {'path': 'p/build/debug/krom/c20_env.hdr', 'compiled_copy': True, 'cells_checked': 32,
+                'krom_mismatch': [], 'blender_mismatch': []}
+        ok, text = run_tests.c20_env_fixture_problems(good)
+        self.assertTrue(ok, text)
+        self.assertIn('all 32 cells', text)
+        for name, change in (('Krom decode', {'krom_mismatch': [{'cell': [5, 3], 'want': [0.53125, 0.625, 0.4375],
+                                                                 'got': [[0.7539, 0.8086, 0.6914]]}]}),
+                             ('Blender read', {'blender_mismatch': [{'cell': [0, 0], 'want': [0.0625] * 3,
+                                                                     'got': [0.28] * 3}]}),
+                             ('unreadable', {'error': 'not a Radiance HDR file'}),
+                             ('nothing checked', {'cells_checked': 0})):
+            ok, text = run_tests.c20_env_fixture_problems(dict(good, **change))
+            self.assertFalse(ok, name)
+
     # --- compiled.inc with CRLF (the 22 Windows identity failures) -------
     def test_compiled_inc_crlf(self):
         import run_tests

@@ -2332,6 +2332,29 @@ C20_ENV_MARGIN = 0.05
 C20_DOME_MATCH_MIN_PCT = 99.0
 
 
+def c20_env_fixture_problems(rec):
+    """H7: (passed, text) for fuzion_baseline.c20_env_fixture_record. Every
+    pixel of every cell of the image Krom loads decodes (as stb_image does)
+    to the authored linear colour, and Blender read the project's file as
+    the same colours; nothing else passes."""
+    where = f"{rec.get('path')} ({'compiled copy' if rec.get('compiled_copy') else 'project file'})"
+    if rec.get('error'):
+        return False, f'{where}: {rec["error"]}'
+    if not rec.get('cells_checked'):
+        return False, f'{where}: no cell checked'
+    bad = []
+    if rec.get('krom_mismatch'):
+        bad.append(f"{len(rec['krom_mismatch'])} cells differ from the authored linear colour as Krom decodes "
+                   f"them, e.g. {rec['krom_mismatch'][0]}")
+    if rec.get('blender_mismatch'):
+        bad.append(f"{len(rec['blender_mismatch'])} cells differ as Blender read them, e.g. "
+                   f"{rec['blender_mismatch'][0]}")
+    if bad:
+        return False, f'{where}: ' + '; '.join(bad)
+    return True, (f"{where}: all {rec['cells_checked']} cells hold the authored linear colours exactly, "
+                  f"as Krom (stb_image) decodes them and as Blender read them")
+
+
 def check_c20_export(args, res, phase, fz, c):
     """C20 (SDK patch 0016; D19, D20), per scene with a C20 record:
 
@@ -2347,6 +2370,8 @@ def check_c20_export(args, res, phase, fz, c):
                                       define, all exactly there
       c20.<phase>.export_notes        the pass logged, or the declined note
                                       (setting on, no Goo-node materials)
+      c20.<phase>.env_fixture         environment-image scenes: the image
+                                      holds the authored linear cells (H7)
       c20.<phase>.runtime_flag_*      the probe read the flag Iron loaded"""
     c20 = c['c20']
     on = bool(c20.get('expected_flag'))
@@ -2406,6 +2431,9 @@ def check_c20_export(args, res, phase, fz, c):
     else:
         ok, what = not notes, 'the setting off: no C20 note'
     res.check(f'c20.{phase}.export_notes', ok, f'{what}: {notes}', f'expected: {what}; got {notes}')
+    if 'env_fixture' in ex:
+        good, text = c20_env_fixture_problems(ex['env_fixture'])
+        res.check(f'c20.{phase}.env_fixture', good, text, text, data=ex['env_fixture'])
     for source, label in (() if phase in EXPORT_ONLY_PHASES else (('headless', 'headless'), ('run', 'krom'))):
         recs = c18_runtime_records(fz, source)
         if not recs:

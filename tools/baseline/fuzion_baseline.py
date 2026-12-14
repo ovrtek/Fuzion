@@ -178,6 +178,7 @@ import krom_runner  # noqa: E402  (starts Krom, collects stderr.txt and the prob
 from glsl_checks import outputs_read_before_written  # noqa: E402
 import export_check  # noqa: E402  (every file an exported scene refers to exists)
 import shader_text  # noqa: E402  (Toon BSDF shaders vs their Diffuse BSDF twins, D18)
+import rgbe  # noqa: E402  (Radiance HDR files for the C20 environment fixture, H7)
 
 SDK = os.path.abspath(ARGS.sdk)
 OUT = os.path.abspath(os.path.join(ARGS.out, ARGS.phase))
@@ -2022,21 +2023,19 @@ def c20_env_world(scene):
     cols, rows = C20_ENV['cells']
     px = C20_ENV['cell_px']
     w, h = cols * px, rows * px
-    img = bpy.data.images.new('C20_Env', w, h, alpha=False, float_buffer=True)
-    data = []
-    for y in range(h):  # Blender: bottom row first
-        j = rows - 1 - y // px
-        for x in range(w):
-            data.extend((*c20_env_colour(x // px, j), 1.0))
-    img.pixels.foreach_set(data)
     path = os.path.join(OUT, 'project', C20_ENV['file'])
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    img.filepath_raw = path
-    img.file_format = 'HDR'
-    img.save()
-    bpy.data.images.remove(img)
+    # H7: written here, not with Image.save(), which stored the cells
+    # sRGB-encoded (0.5 as about 0.735) although the image was linear
+    rgbe.write_hdr(path, [[c20_env_colour(x // px, y // px) for x in range(w)] for y in range(h)])
     img = bpy.data.images.load(path, check_existing=False)
     img.colorspace_settings.name = 'Linear Rec.709'  # what Blender gives a Radiance HDR file anyway
+    loaded = list(img.pixels)  # Blender: bottom row first
+    blender_cells = {}
+    for i in range(cols):
+        for j in range(rows):
+            k = ((h - 1 - (j * px + px // 2)) * w + i * px + px // 2) * 4
+            blender_cells[f'{i},{j}'] = [float(v) for v in loaded[k:k + 3]]
     world = bpy.data.worlds.new('C20_Env_World')
     world.use_nodes = True
     nt = world.node_tree
@@ -2050,7 +2049,48 @@ def c20_env_world(scene):
     scene.world = world
     cells = {f'{i},{j}': list(c20_env_colour(i, j)) for i in range(cols) for j in range(rows)}
     return {'kind': 'env', 'file': C20_ENV['file'], 'size': [w, h], 'cells': [cols, rows], 'cell_px': px,
-            'colourspace': img.colorspace_settings.name, 'cell_colours': cells, 'strength': 1.0}
+            'colourspace': img.colorspace_settings.name, 'cell_colours': cells, 'strength': 1.0,
+            'writer': 'rgbe.write_hdr', 'blender_cells': blender_cells}
+
+
+def c20_env_fixture_record(build_dir, winfo):
+    """H7: the environment image Krom loads (the compiled copy, else the
+    project's file) decoded as stb_image decodes it, cell centre by cell
+    centre, against the authored linear colours; and what Blender (Goo)
+    read from the project's file. Exact equality is expected: the cells are
+    on a 1/64 grid that RGBE holds exactly."""
+    name = winfo['file']
+    found = []
+    for root, _dirs, files in os.walk(build_dir):
+        if name in files:
+            found.append(os.path.join(root, name))
+    found.sort(key=lambda p: (os.sep + 'krom' + os.sep not in p + os.sep, p))
+    path = found[0] if found else os.path.join(OUT, 'project', name)
+    rec = {'path': os.path.relpath(path, OUT), 'compiled_copy': bool(found), 'cells_checked': 0,
+           'krom_mismatch': [], 'blender_mismatch': []}
+    try:
+        w, h, rows = rgbe.read_hdr(path)
+    except (OSError, ValueError) as e:
+        rec['error'] = str(e)
+        return rec
+    cols, nrows = winfo['cells']
+    px = winfo['cell_px']
+    rec['size'] = [w, h]
+    if [w, h] != [cols * px, nrows * px]:
+        rec['error'] = f'{w} x {h} pixels, not {cols * px} x {nrows * px}'
+        return rec
+    for i in range(cols):
+        for j in range(nrows):
+            want = [float(v) for v in winfo['cell_colours'][f'{i},{j}']]
+            # every pixel of the cell, as the sampler may read any of them
+            got = {tuple(rows[y][x]) for y in range(j * px, (j + 1) * px) for x in range(i * px, (i + 1) * px)}
+            if got != {tuple(want)}:
+                rec['krom_mismatch'].append({'cell': [i, j], 'want': want, 'got': sorted(got)[:3]})
+            blend = (winfo.get('blender_cells') or {}).get(f'{i},{j}')
+            if blend is not None and blend != want:
+                rec['blender_mismatch'].append({'cell': [i, j], 'want': want, 'got': blend})
+            rec['cells_checked'] += 1
+    return rec
 
 
 def c20_env_cell(direction, cells):
@@ -3071,6 +3111,9 @@ def inspect_c20(build_dir, scene_data):
         rec['compositor'] = {'vignette_define': '#define _CVignette\n' in itext,
                              'vignette_strength': float(m.group(1)) if m else None,
                              'tone_standard': '#define _CToneStandard\n' in itext}
+    winfo = (REPORT.get('s2r') or {}).get('world_info') or {}
+    if winfo.get('kind') == 'env':
+        rec['env_fixture'] = c20_env_fixture_record(build_dir, winfo)
     REPORT['c18']['c20_export'] = rec
     step('C20 World pass exported', True, json.dumps({k: v for k, v in rec.items() if k != 'vertex_shader_text'},
                                                        default=list))
