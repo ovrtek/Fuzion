@@ -11,6 +11,8 @@ and test code at commit `7a88bc7`, and you approved C18's closure (§13.6).
 The next steps are Toon BSDF (SDK patch 0015) and the C20 orthographic World
 background (SDK patch 0016), each in its own commit with its own Windows
 acceptance, then Shader Info, per-node light groups and Self Shadows.
+**Toon BSDF is built** and waits for its Windows run (§14,
+`WINDOWS_M2P2_TOON.md`).
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -921,3 +923,196 @@ pose but from 55° down; a Clear background as not susceptible; a scene
 without a World separately (same symptom, not the dome); a camera in a
 library linked by a relative path is found. The original files were
 unchanged in every run.
+
+## 14. Part 2, step 2: Toon BSDF (D18, SDK patch 0015)
+
+Built on 14 December 2026, after C18's acceptance, as one separate commit
+under D18 (`PHASE3_PLAN.md` §9.7). It contains no part of the C20 fix (patch
+0016), which follows as its own commit. Windows steps:
+`WINDOWS_M2P2_TOON.md`, with a new SDK folder (`FuzionSDK-toon`), because
+patch 0015 changes the exporter. `FuzionSDK-m2` and `FuzionSDK-c18` stay
+unchanged as validated baselines.
+
+### 14.1 What changes for a project
+
+- **Only in a project that already contains Goo-specific material nodes**
+  (`litnodes.project_has_goo_nodes`, the test D16 and D17 use: a material in
+  use whose output is fed, directly or through node groups, by a node type
+  Fuzion translates, such as Twirl or Shader to RGB) is a Toon BSDF drawn by
+  Fuzion. A Toon BSDF does not by itself make
+  a project eligible.
+- There it is drawn as Goo draws it: as a **Diffuse BSDF** with the node's
+  colour, clamped to non-negative values, and its normal. Size, Smooth and
+  the Diffuse/Glossy component are ignored, as in Goo
+  (`gpu_shader_material_toon.glsl`: "Fallback to diffuse"). This holds on
+  Armory's own path (forward and deferred) and inside Fuzion's Shader to RGB,
+  where it is lit by Goo's light model exactly as a Diffuse BSDF is.
+- **Toon materials in such projects can look different from stock Armory.**
+  Stock Armory does not read the node: it warns "material node type
+  BSDF_TOON not supported" and leaves the surface at its default values
+  (base colour 0.8 grey, roughness 0, metallic 0, specular 1). In an eligible
+  project the surface takes the Toon BSDF's colour and normal, with specular
+  0, as a Diffuse BSDF has.
+- **Everywhere else nothing changes:** Goo-free projects, including projects
+  with Toon BSDFs and no other Goo node, export byte for byte as stock, with
+  stock's warning; no material without a Toon BSDF changes in any project.
+- AV TEST keeps its behaviour provided it has no Goo-node materials, which is
+  what every check so far assumed. Whether that is so is checked on your
+  machine by `tools/investigations/project_identity.py` (§14.4). If AV TEST
+  did have Goo-node materials and a Toon BSDF, D18 would change that
+  material, against requirement 3: the tool reports it, and it would need
+  your decision.
+- An opt-in for Toon-only projects is not implemented; it may be proposed
+  separately.
+
+### 14.2 How it is built
+
+- **SDK patch 0015** (`node_meta.py` and one line of `exporter.py`, +47/−3):
+  an extension node type can be registered with a condition. Where the
+  condition declines a node, `is_extension_node` answers False and
+  `get_node_meta` raises the same `KeyError` as for a type Armory does not
+  know, so the node takes exactly stock Armory's path. Unconditional
+  registrations (Twirl, Shader to RGB) behave as before.
+- **The build cache follows the condition.** Armory keeps a material's
+  shaders from the previous export when the material's signature (a string
+  built from its node tree) is unchanged and the material is not flagged as
+  edited. Armory clears that flag only for materials the user edits (its
+  depsgraph handler) or when the project is cleaned. The Toon BSDF's
+  condition depends on the rest of the project, so before this was found, an
+  untouched Toon material in an interactive session kept its stock shader
+  after a Shader to RGB material was added elsewhere, with the build cache on
+  (Armory's default). Reproduced on the SDK as first built; background
+  exports hide it, because there the flag is already clear for every
+  material before the exporter runs. The patch now appends the conditional
+  node types whose condition holds to the signature (`|ext:BSDF_TOON`), so a
+  change of eligibility rebuilds the material. Where no condition holds, the
+  signature is exactly stock's, and an unchanged project still uses the
+  cache. The new check `toon.identity_toon_forward.cache_follows_eligibility`
+  (§14.3) covers it.
+- **`engine/fuzion_armory/nodes/toon.py`**: the condition
+  (`project_has_goo_nodes`) and the parser. The parser calls Armory's own
+  helpers to write exactly the surface Armory's Diffuse BSDF parser writes
+  (normal, base colour, roughness 0, specular 0), with the colour wrapped in
+  `max(colour, vec3(0.0))`.
+- The Toon BSDF is kept out of the set of Goo node types, so it never makes a
+  project eligible for D13, D15, D16, D17 or D18 itself.
+- The extension registers the Toon BSDF only on an SDK that has patch 0015;
+  on an older SDK it does not register it at all (no global change).
+
+### 14.3 Tests
+
+New scenes, forward and deferred:
+
+| Scene | Project | Must show |
+|---|---|---|
+| `identity_toon_*` | **Toon only**: two Toon BSDF materials (Diffuse and Glossy components, one mixed with an emission), no other Goo node | Byte-identical to stock (`regression.identical_output`); every Toon BSDF left to stock (`toon.*.left_to_stock`); stock's own warning on both SDKs (`toon.*.stock_warns`) |
+| `lit_s2r_toon_*` | **Toon with Goo nodes**: the `lit_s2r_lights_*` scene (sphere and ground, four lights, four light states) with a Toon BSDF inside each Shader to RGB, plus, out of view, a Toon BSDF material on Armory's own path and its Diffuse BSDF twin | Every Toon BSDF drawn by Fuzion (`parsed_in_goo_project`); the Armory-path material's shader data and shaders equal its Diffuse twin's except the clamp (`armory_path_shaders_equal_diffuse`); the Shader to RGB materials' shaders equal `lit_s2r_lights_*`'s except the clamp (`lit_node_shaders_equal_diffuse`); every other file as stock; GLSL, Krom and Goo images against the exact Diffuse reference in every state (`parity.s2r.lit_s2r_toon_*`, the same pass marks as `lit_s2r_lights_*`) |
+
+- **Goo projects without Toon:** every earlier scene. Fourteen of them are
+  also exported with the validated `FuzionSDK-c18` (`--previous-fuzion-sdk`)
+  and must be byte-identical to the new SDK's export
+  (`regression.previous_fuzion_identical.*`): `npr_twirl`, the M1 and M2
+  lit-node scenes (lights, mix, Principled, shadows, atlas, many lights,
+  culling, rig, C18 shift) and `perf_cull_on`. The suite checks that it left
+  `FuzionSDK-c18` unchanged.
+- **Material coverage:** the materials scene is a Goo-node project (it
+  contains a Shader to RGB coverage material), so its Toon BSDF coverage
+  material is now drawn; `regression.material_coverage` reports
+  `ShaderNodeBsdfToon: unsupported -> accepted` and no node losing support.
+- **Build cache** (`toon.identity_toon_forward.cache_follows_eligibility`):
+  on a copy of the Toon-only project, with the build cache on and world
+  probes off, six exports into one build folder. The Toon material's cache
+  flag is set at the exporter's entry each time, as an interactive session
+  leaves it for a material nobody edited. Expected: fresh export, stock
+  shader written; no change, shader kept (the cache is in use); a Shader to
+  RGB material added, Fuzion's shader written; removed again, stock shader
+  written; **control**, patch 0015's signature term disabled and the Shader
+  to RGB material added, the stale stock shader kept (so the check can
+  fail); signature term back, Fuzion's shader written. Runs on the Fuzion
+  SDK only.
+- **AV TEST:** `project_identity.py` (§14.4).
+- **Unit tests:** `Patch0015` (7: the patch's files and removed lines,
+  including the exporter's signature line; the unconditional path is
+  unchanged; a declining condition gives Armory's `KeyError`; re-registering
+  clears a condition; unknown, stock and custom node types; the signature
+  term in every registration state; node groups, nested and repeated),
+  `ToonBsdf` (3: the parser writes Armory's Diffuse surface plus
+  the clamp and nothing outside the surface pass; the condition across seven
+  material sets; Toon is not a Goo node type),
+  `ExtensionPackage.test_register_conditional_nodes_with_patch_0015`, and
+  `ShaderText` (6: the clamp stripping; the twin comparison, including
+  Armory's reuse of an identical vertex shader under another material's name;
+  the identity explanation below, including that it rejects any other
+  change).
+- **One new identity explanation.** Armory reuses an identical vertex shader
+  under the name of the first material that wrote it. In `lit_s2r_toon_*`,
+  stock's Diffuse twin names the ground's vertex shader, Fuzion's names the
+  Toon material's, with the same text. `check_identical` accepts a
+  `<material>_data` file that differs from stock only in such a name: every
+  other field of the data must be equal and every shader each context uses
+  must have the same text; it is reported in the check's text.
+
+### 14.4 AV TEST: `project_identity.py`
+
+AV TEST is not reachable from this session. `tools/investigations/project_identity.py`
+exports a project with the stock copy and with a Fuzion SDK and compares
+every generated file (`compiled/` and `Sources/`). It copies the whole
+project folder (without `build_*` and `.git`) to a folder outside it and
+exports only the copies, points paths that leave the folder back at the
+originals in memory only, fingerprints the project folder before and after
+and fails if anything changed. It accepts only the differences the suite
+accepts for Goo-free projects (patch 0006's inactive Standard-tonemap block;
+Blender's JPEG comment stamps and cmft's jitter in radiance maps), and
+reports the Goo-node materials, the Toon BSDFs and which of them Fuzion
+draws. Tested here on two synthetic projects (Blender 4.4.0, a Haxe
+`Sources` folder and an image linked from outside the project folder): a
+project with a Toon BSDF and no Goo node is reported **IDENTICAL** apart from
+the Standard-tonemap block, with the same warnings on both SDKs; with a Shader
+to RGB material added, the report says the project has Goo-node materials and
+lists the Toon material Fuzion now draws. Both project folders were
+unchanged.
+
+### 14.5 Results here (Linux, no GPU)
+
+Full suites, headless, with `--previous-fuzion-sdk` set to a copy of the
+C18 SDK (patches 0001–0014):
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures |
+|---|---|---|---|---|---|---|
+| 4.4.0 | 1,589 | 0 | 77 | 52 | 5 | 0 |
+| 4.5.17 | 1,586 | 0 | 80 | 52 | 5 | 0 |
+
+- **Toon checks:** all 13 `toon.*` checks pass on both versions, including
+  `toon.identity_toon_forward.cache_follows_eligibility`.
+- **Previous SDK:** all 14 `regression.previous_fuzion_identical.*` checks
+  pass: the Goo-node scenes without a Toon BSDF export byte for byte as
+  they do on the C18 SDK.
+- **Skips:** the Krom captures and Goo renders, which need your machine,
+  and checks that need world probes, which are off here.
+
+**A defect found and fixed before this commit.** With Armory's build cache
+on (Armory's own default when you press Play), a Toon material compiled
+before the project gained its first Goo node kept its stale stock shader:
+nothing in the material itself had changed, so Armory reused the cached
+shader file. Background exports clear the cache flag for every material,
+which hid it from the earlier runs. The patch now adds the eligibility to
+the material's shader signature (`extension_condition_signature`, §14.2),
+so a change of eligibility rebuilds the material and nothing else. The
+build-cache check replays the six steps with the cache on: a fresh export,
+an unchanged one (kept), gaining a Goo node (rebuilt as Fuzion's Diffuse),
+losing it (rebuilt as stock), and two controls.
+
+### 14.6 What only the Windows run can verify
+
+- Krom captures and Goo renders of `lit_s2r_toon_*` against the exact Diffuse
+  reference and against each other, in every light state.
+- The previous-SDK comparison with your `FuzionSDK-c18`, including the
+  radiance maps world probes produce on your machine.
+- AV TEST itself, with `project_identity.py` (`WINDOWS_M2P2_TOON.md` step 9).
+
+### 14.7 Still tracked separately
+
+C13, C15, C16, C17, the candidate C19, C20 (patch 0016 next, its own commit;
+its perspective-camera cases stay open after it), the candidate C21, harness
+defect H6, and the GPL shader-provenance review, a release blocker that this
+step does not clear (`docs/PROVENANCE.md`, Open items).

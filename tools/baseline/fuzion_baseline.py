@@ -44,10 +44,15 @@ Phases:
                        data), deferred (binary); probe states move the lights
     identity_ortho_<R> a Goo-free scene with an orthographic camera (lens
                        shift) and both C18 settings on: still identical to stock
+    identity_toon_<R>  a Goo-free scene with Toon BSDF materials (D18): Fuzion
+                       leaves them to stock Armory, so identical to stock
     lit_s2r_ortho*_<R> C18 (SDK patch 0014): orthographic clip range and lens
                        shift (build_s2r_scene, C18_SCENES and C18_SHADOW_SCENES);
                        lit_s2r_orthoworld_<R> measures stock defect C20 (the
                        World background in an orthographic view)
+    lit_s2r_toon_<R>   D18 (SDK patch 0015): the 'lights' scene with Toon BSDFs
+                       in the lit-node materials, and, out of view, a Toon BSDF
+                       material on Armory's own path and its Diffuse BSDF twin
 
 Safety: point --sdk at a *copy* of the SDK. Armory's own start-up code chmods the
 SDK's bundled binaries and rewrites the installed armory.py; this harness installs
@@ -74,7 +79,7 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
 PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cull_scene)
 S2R_PHASE_LIGHTS = ('sun', 'point', 'spot', 'lights')
@@ -96,7 +101,10 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
                     'lit_s2r_orthoshadow_forward', 'lit_s2r_orthoshadow_deferred',
                     'lit_s2r_orthoshadowoff_forward', 'lit_s2r_orthoshadowoff_deferred',
                     # C20 (stock): the World background (sky dome) in an orthographic view
-                    'lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred')
+                    'lit_s2r_orthoworld_forward', 'lit_s2r_orthoworld_deferred',
+                    # D18 (SDK patch 0015): Toon BSDF in a Goo-node project, inside Shader to
+                    # RGB (exact: Goo shades it as Diffuse) and on Armory's own path
+                    'lit_s2r_toon_forward', 'lit_s2r_toon_deferred')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
           + [f'perf_cull_{m}' for m in PERF_CULL_MODES]
@@ -136,6 +144,7 @@ import armpack_read  # noqa: E402  (reads binary .arm scene data like iron.syste
 import krom_runner  # noqa: E402  (starts Krom, collects stderr.txt and the probe log)
 from glsl_checks import outputs_read_before_written  # noqa: E402
 import export_check  # noqa: E402  (every file an exported scene refers to exists)
+import shader_text  # noqa: E402  (Toon BSDF shaders vs their Diffuse BSDF twins, D18)
 
 SDK = os.path.abspath(ARGS.sdk)
 OUT = os.path.abspath(os.path.join(ARGS.out, ARGS.phase))
@@ -1171,6 +1180,14 @@ def build_identity_scene(lights, renderer):
         for i in range(16):
             a = 2.0 * math.pi * i / 16
             add(f'Point_{i:02d}', 'POINT', loc=(4.0 * math.cos(a), 4.0 * math.sin(a), 2.0), energy=200)
+    if lights == 'toon':
+        # D18: Toon BSDF materials in a project without Goo-node materials:
+        # Fuzion must leave them to stock Armory (not supported, defaults)
+        add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
+        for spec in TOON_IDENTITY_MATERIALS:
+            o = cube(spec['object'], scene, 1.0, spec['loc'])
+            o.data.materials.append(toon_material(spec['material'], spec['color'], spec['component'], spec['size'],
+                                                  spec['smooth'], spec.get('mix')))
     if lights == 'ortho':
         # C18: an orthographic camera with a clip range and a lens shift whose
         # stock export is wrong, and both C18 settings on. The project has no
@@ -1216,6 +1233,10 @@ S2R_SHADERS = {
     'mix': {'S2R_Sphere_Mat': {'shader': 'mix', 'fac': 0.3, 'emission': (0.9, 0.2, 0.1), 'strength': 1.5},
             'S2R_Plane_Mat': {'shader': 'add', 'emission': (0.02, 0.04, 0.08), 'strength': 1.0}},
     'principled': {'S2R_Sphere_Mat': {'shader': 'principled', 'roughness': 0.4, 'metallic': 0.0}},
+    # D18: Toon BSDFs (Goo shades them as Diffuse: exact), both components,
+    # Size and Smooth away from their defaults
+    'toon': {'S2R_Sphere_Mat': {'shader': 'toon', 'component': 'DIFFUSE', 'size': 0.3, 'smooth': 0.15},
+             'S2R_Plane_Mat': {'shader': 'toon', 'component': 'GLOSSY', 'size': 0.7, 'smooth': 0.4}},
 }
 # Every light: kind, colour, energy (W, or W/m^2 for a sun), radius (point/spot)
 # or angle (sun, radians), location, rotation (XYZ Euler), spot size and blend.
@@ -1271,7 +1292,8 @@ S2R_SET_LIGHTS = {'sun': ('Sun',), 'point': ('Point',), 'spot': ('Spot',),
                   'shadows': ('Sun', 'Point', 'Point2', 'Spot'), 'atlas': ('Sun', 'Point', 'Point2', 'Spot'),
                   'shadowspot': ('Sun', 'Spot'), 'shadowpoint': ('Point',), 'rig': ('Sun', 'Point'),
                   'mix': ('Sun', 'Point', 'Point2', 'Spot'), 'principled': ('Sun', 'Point'),
-                  'many': S2R_RING, 'cull': ('Sun', 'CullPoint')}
+                  'many': S2R_RING, 'cull': ('Sun', 'CullPoint'),
+                  'toon': ('Sun', 'Point', 'Point2', 'Spot')}
 # Shadowed sets (Armory's shadow maps and filtering; "close" to Goo, not exact,
 # plan section 7): which light mode and shadow-map layout each one covers.
 # Equal shadow conditions for the shadowed sets (docs/phase3/
@@ -1337,7 +1359,7 @@ S2R_STATES = {
 S2R_STATES['shadows'] = S2R_STATES['atlas'] = S2R_STATES['lights']
 S2R_STATES['shadowspot'] = S2R_STATES['spot']
 S2R_STATES['shadowpoint'] = S2R_STATES['point']
-S2R_STATES['mix'] = S2R_STATES['lights']
+S2R_STATES['mix'] = S2R_STATES['toon'] = S2R_STATES['lights']
 S2R_STATES['cull'] = [{'name': 'sun_turned', 'objects': {'Sun': {'rot': (0.7, 0.15, -2.2)}}},
                       {'name': 'point_moved', 'objects': {'CullPoint': {'loc': (-0.3, -0.4, 1.5)}}}]
 # The first and the last ring lights change: light data past Armory's old
@@ -1480,6 +1502,202 @@ def emission_material(name, color, strength=1.0):
     emis.inputs['Strength'].default_value = strength
     nt.links.new(emis.outputs['Emission'], nt.nodes.get('Material Output').inputs['Surface'])
     return mat
+
+
+# --------------------------------------------------------------------------
+# D18 (SDK patch 0015): Toon BSDF. Goo Engine shades a Toon BSDF as a Diffuse
+# BSDF of its Color and Normal (gpu_shader_material_toon.glsl: Size, Smooth
+# and the Diffuse/Glossy component are ignored); Fuzion does the same, only in
+# projects with Goo-node materials. The scenes use non-default Size, Smooth
+# and both components, so ignoring them is part of what is tested.
+# --------------------------------------------------------------------------
+TOON_IDENTITY_MATERIALS = (
+    # Goo-free project: Toon BSDF straight to the output, and in a Mix Shader
+    {'object': 'ToonBox_A', 'loc': (-2.5, 0.0, 0.5), 'material': 'Toon_Diffuse_Mat', 'color': (0.7, 0.3, 0.2),
+     'component': 'DIFFUSE', 'size': 0.3, 'smooth': 0.2},
+    {'object': 'ToonBox_B', 'loc': (2.5, 0.0, 0.5), 'material': 'Toon_Mix_Mat', 'color': (0.2, 0.4, 0.8),
+     'component': 'GLOSSY', 'size': 0.7, 'smooth': 0.1, 'mix': {'fac': 0.4, 'emission': (0.1, 0.1, 0.0),
+                                                                'strength': 2.0}},
+)
+# lit_s2r_toon: a Toon BSDF material on Armory's own path (not lit-node) and
+# its Diffuse BSDF twin, out of the camera's view (the parity images show the
+# lit-node sphere and plane only): they must draw with the same shader data
+# and shaders except the Toon colour's clamp (shader_text.compare_materials)
+TOON_DIRECT = {'material': 'Toon_Direct_Mat', 'twin': 'Toon_Twin_Mat', 'color': (0.6, 0.45, 0.3),
+               'component': 'DIFFUSE', 'size': 0.3, 'smooth': 0.15,
+               'objects': {'Toon_Direct': (-6.0, 0.0, 0.5), 'Toon_Twin': (6.0, 0.0, 0.5)}}
+
+
+def toon_node(nt, color, component='DIFFUSE', size=0.5, smooth=0.0):
+    toon = nt.nodes.new('ShaderNodeBsdfToon')
+    toon.component = component
+    toon.inputs['Color'].default_value = (*color, 1.0)
+    toon.inputs['Size'].default_value = size
+    toon.inputs['Smooth'].default_value = smooth
+    return toon
+
+
+def toon_material(name, color, component='DIFFUSE', size=0.5, smooth=0.0, mix=None):
+    """A material without Goo nodes: Toon BSDF -> Material Output, or a Mix
+    Shader of the Toon BSDF (input 1) and an Emission (input 2) by mix['fac']."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    closure = toon_node(nt, color, component, size, smooth).outputs['BSDF']
+    if mix:
+        emis = nt.nodes.new('ShaderNodeEmission')
+        emis.inputs['Color'].default_value = (*mix['emission'], 1.0)
+        emis.inputs['Strength'].default_value = mix['strength']
+        comb = nt.nodes.new('ShaderNodeMixShader')
+        comb.inputs['Fac'].default_value = mix['fac']
+        nt.links.new(closure, comb.inputs[1])
+        nt.links.new(emis.outputs['Emission'], comb.inputs[2])
+        closure = comb.outputs['Shader']
+    nt.links.new(closure, nt.nodes.get('Material Output').inputs['Surface'])
+    return mat
+
+
+def diffuse_material(name, color):
+    """Diffuse BSDF (roughness 0, its default) -> Material Output."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    diff = nt.nodes.new('ShaderNodeBsdfDiffuse')
+    diff.inputs['Color'].default_value = (*color, 1.0)
+    diff.inputs['Roughness'].default_value = 0.0
+    nt.links.new(diff.outputs['BSDF'], nt.nodes.get('Material Output').inputs['Surface'])
+    return mat
+
+
+def inspect_toon(build_dir):
+    """What Armory did with each Toon BSDF: whether the extension handled it
+    (node_meta.is_extension_node, SDK patch 0015), the "not supported"
+    warnings, whether Fuzion counts the project as a Goo-node project, and,
+    where the scene has them, the Toon/Diffuse twin shaders."""
+    import importlib.util
+    import arm.material.node_meta as nm
+    rec = {'extension_registered': 'BSDF_TOON' in (getattr(nm, 'EXTENSION_NODES', None) or {}),
+           'conditional': 'BSDF_TOON' in (getattr(nm, 'EXTENSION_CONDITIONS', None) or {}),
+           'nodes': {}, 'materials': [],
+           'warnings': [w['text'] for w in REPORT['warnings'] if 'BSDF_TOON' in w['text']],
+           'warned_materials': sorted({w['material'] for w in REPORT['warnings']
+                                       if 'BSDF_TOON' in w['text'] and w['material']})}
+    for m in bpy.data.materials:
+        if not (m.users and m.use_nodes and m.node_tree):
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_TOON':
+                rec['nodes'][f'{m.name}/{n.name}'] = (bool(nm.is_extension_node(n))
+                                                      if hasattr(nm, 'is_extension_node') else None)
+                if m.name not in rec['materials']:
+                    rec['materials'].append(m.name)
+    rec['project_has_goo_nodes'] = None
+    if importlib.util.find_spec('fuzion_armory') is not None:
+        from fuzion_armory import litnodes
+        rec['project_has_goo_nodes'] = litnodes.project_has_goo_nodes()
+    if bpy.data.materials.get(TOON_DIRECT['twin']):
+        sdir = os.path.join(build_dir, 'compiled', 'Shaders')
+        rec['twins'] = shader_text.compare_materials(sdir, TOON_DIRECT['material'], sdir, TOON_DIRECT['twin'])
+    REPORT['toon'] = rec
+
+
+TOON_CACHE_MATERIAL = 'Toon_Diffuse_Mat'
+
+
+def toon_cache_check():
+    """D18: does Armory's build cache follow a project gaining or losing its
+    Goo-node materials? Patch 0015 puts the conditional node types whose
+    condition holds into the material signature; without that, an untouched
+    Toon material keeps its cached shader. Runs on a copy of the project in
+    its own folder (the phase's own export is already recorded), with the
+    build cache on and world probes off (they do not touch material shaders).
+
+    Armory clears a material's cache flag only when the material itself
+    changes (its depsgraph handler) or the project is cleaned; in a
+    background export every flag is already clear before the exporter runs.
+    So each export here sets the Toon material's flag at the exporter's
+    entry, as an interactive session leaves it for a material nobody edited.
+
+    Steps, all exporting into the same build folder:
+      fresh      Goo-free: stock shader, written
+      again      nothing changed: shader kept (the cache is in use)
+      goo        a Shader to RGB material added: Fuzion's shader, rewritten
+      goo_free   that material removed: stock shader, rewritten
+      control    patch 0015's signature hook disabled, Shader to RGB added:
+                 the stale stock shader is kept (shows the check can fail)
+      restored   hook back: Fuzion's shader, rewritten"""
+    import arm.exporter as ex
+    import arm.material.node_meta as nm
+    import arm.utils
+    rec = {'material': TOON_CACHE_MATERIAL, 'steps': [],
+           'available': 'BSDF_TOON' in (getattr(nm, 'EXTENSION_CONDITIONS', None) or {})
+           and hasattr(nm, 'extension_condition_signature')}
+    REPORT['toon_cache'] = rec
+    if not rec['available']:
+        return
+    blend = os.path.join(OUT, 'toon_cache', 'toon_cache.blend')
+    os.makedirs(os.path.dirname(blend), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=blend)  # the build folder follows the .blend
+    wrd = bpy.data.worlds['Arm']
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.arm_irradiance = False
+    rpdat.arm_radiance = False
+    wrd.arm_cache_build = True
+    rec['cache_build'] = bool(wrd.arm_cache_build)
+    mat = bpy.data.materials[TOON_CACHE_MATERIAL]
+    held = {}
+    original_export_scene = ex.ArmoryExporter.__dict__['export_scene']
+
+    def export_scene(cls, *a, **k):
+        held['flag_cleared_before_exporter'] = not mat.arm_cached
+        mat.arm_cached = True
+        return original_export_scene.__func__(cls, *a, **k)
+    original_hook = nm.extension_condition_signature
+    goo = {'obj': None}
+
+    def set_goo(on):
+        if on and goo['obj'] is None:
+            o = cube('ToonCache_Goo', bpy.context.scene, 1.0, (0.0, 6.0, 0.5))
+            o.data.materials.append(shader_to_rgb_material('ToonCache_S2R_Mat', (0.5, 0.5, 0.5)))
+            goo['obj'] = o
+        elif not on and goo['obj'] is not None:
+            m = bpy.data.materials['ToonCache_S2R_Mat']
+            me = goo['obj'].data
+            bpy.data.objects.remove(goo['obj'])
+            bpy.data.meshes.remove(me)
+            bpy.data.materials.remove(m)
+            goo['obj'] = None
+
+    ex.ArmoryExporter.export_scene = classmethod(export_scene)
+    try:
+        sentinel = 1_000_000_000 * 10 ** 9  # 2001-09-09: any rewrite moves the time on
+        for step_name, eligible, hook in (('fresh', False, True), ('again', False, True), ('goo', True, True),
+                                          ('goo_free', False, True), ('control', True, False),
+                                          ('restored', True, True)):
+            set_goo(eligible)
+            nm.extension_condition_signature = original_hook if hook else (lambda material: '')
+            shader = os.path.join(arm.utils.get_fp_build(), 'compiled', 'Shaders',
+                                  f'{TOON_CACHE_MATERIAL}_mesh.frag.glsl')
+            existed = os.path.isfile(shader)
+            if existed:
+                os.utime(shader, ns=(sentinel, sentinel))
+            held.clear()
+            armory_export()
+            text = open(shader, encoding='utf-8').read() if os.path.isfile(shader) else ''
+            line = next((ln.strip() for ln in text.splitlines() if 'basecol =' in ln), None)
+            rec['steps'].append({
+                'step': step_name, 'project_has_goo_nodes': eligible, 'signature_hook': hook,
+                'flag_cleared_before_exporter': held.get('flag_cleared_before_exporter'),
+                'signature': mat.signature[-40:], 'signature_suffix': original_hook(mat),
+                'basecol': line,
+                'shader': ('fuzion' if line and line.startswith('basecol = max(') else
+                           'stock' if line == 'basecol = vec3(0.8);' else 'other'),
+                'written': (not existed) or os.stat(shader).st_mtime_ns != sentinel})
+    finally:
+        ex.ArmoryExporter.export_scene = original_export_scene
+        nm.extension_condition_signature = original_hook
 
 
 def set_c18_settings(wrd, clip, shift):
@@ -1651,7 +1869,8 @@ def uv_bowl(name, scene, radius, segments, rings, loc=(0.0, 0.0, 0.0)):
 def shader_to_rgb_material(name, albedo, spec=None):
     """<closure> -> Shader to RGB -> Emission (strength 1) -> output: the
     Shader to RGB colour is what the camera sees. The closure is a Diffuse
-    BSDF (roughness 0) of the albedo, or what spec (S2R_SHADERS) asks for."""
+    BSDF (roughness 0) of the albedo, or what spec (S2R_SHADERS) asks for
+    (a Toon BSDF of the albedo: the same radiance in Goo Engine, D18)."""
     spec = spec or {'shader': 'diffuse'}
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -1664,6 +1883,8 @@ def shader_to_rgb_material(name, albedo, spec=None):
         emis_in.inputs['Color'].default_value = (*spec['emission'], 1.0)
         emis_in.inputs['Strength'].default_value = spec.get('strength', 1.0)
         closure = emis_in.outputs['Emission']
+    elif spec['shader'] == 'toon':  # D18: shaded as a Diffuse BSDF of the albedo
+        closure = toon_node(nt, albedo, spec['component'], spec['size'], spec['smooth']).outputs['BSDF']
     elif spec['shader'] == 'principled':
         bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
         bsdf.inputs['Base Color'].default_value = (*albedo, 1.0)
@@ -1881,6 +2102,13 @@ def build_s2r_scene(lights, renderer):
                            S2R_SPHERE['center'])
         sphere.data.materials.append(shader_to_rgb_material('S2R_Sphere_Mat', S2R_ALBEDO['S2R_Sphere_Mat'],
                                                             shaders.get('S2R_Sphere_Mat')))
+        if lights == 'toon':  # out of view: Armory's own path for a Toon BSDF, and its Diffuse twin
+            for name, loc in TOON_DIRECT['objects'].items():
+                o = cube(name, scene, 1.0, loc)
+                o.data.materials.append(
+                    toon_material(TOON_DIRECT['material'], TOON_DIRECT['color'], TOON_DIRECT['component'],
+                                  TOON_DIRECT['size'], TOON_DIRECT['smooth']) if name == 'Toon_Direct'
+                    else diffuse_material(TOON_DIRECT['twin'], TOON_DIRECT['color']))
     objs = []
     for name in S2R_SET_LIGHTS[lights]:
         spec = S2R_LIGHTS[name]
@@ -2002,7 +2230,10 @@ def build_s2r_scene(lights, renderer):
                                 'shift': [cam.data.shift_x, cam.data.shift_y],
                                 'clip': [cam.data.clip_start, cam.data.clip_end]},
                      'quads': quads, 'c18': c18_record,
-                     'stock_materials': [q['material'] for q in quads or [] if q['stock']],
+                     # Materials Armory's own path shades (not the lit-node pass): the GLSL
+                     # check leaves them out (C18 panels; the out-of-view Toon cubes)
+                     'stock_materials': [q['material'] for q in quads or [] if q['stock']]
+                                        + ([TOON_DIRECT['material'], TOON_DIRECT['twin']] if lights == 'toon' else []),
                      'shadows': shadow_settings, 'shadow_conditions': shadow_conditions, 'rig': rig_info,
                      'closures': {k: s2r_material_record(v, shaders.get(k)) for k, v in albedo.items()},
                      # Known geometry and no specular (plan section 7); shadowed sets with
@@ -3113,6 +3344,11 @@ def main():
                 inspect_s2r(build_dir)
             if REPORT.get('c18') is not None:
                 inspect_c18(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
+            if ARGS.phase in ('identity_toon_forward', 'identity_toon_deferred', 'lit_s2r_toon_forward',
+                              'lit_s2r_toon_deferred'):
+                inspect_toon(build_dir)
+                if ARGS.phase == 'identity_toon_forward':
+                    toon_cache_check()
             if ARGS.phase.startswith('lit_s2r_cull_'):
                 inspect_cull(build_dir, 'LitS2R')
             if ARGS.phase.startswith('perf_cull_'):

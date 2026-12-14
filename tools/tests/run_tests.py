@@ -76,6 +76,7 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'baseline'))
 import make_fuzion_sdk  # noqa: E402
 import krom_runner  # noqa: E402
 import envmap_compare  # noqa: E402
+import shader_text  # noqa: E402
 
 LIT_PHASES = ('lit_transfer', 'lit_states')
 PERF_LIGHT_COUNTS = (1, 4, 16)
@@ -84,7 +85,7 @@ PERF_PHASES = tuple(f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS)
 # so Fuzion only (stock exports them, STOCK_EXPORT_ONLY_PHASES)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')
 PERF_CULL_PHASES = tuple(f'perf_cull_{m}' for m in PERF_CULL_MODES)
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
 # unshadowed light sets, the Diffuse/Emission mixes and (from M2) the shadowed
@@ -109,7 +110,21 @@ C18_SHADOW_PHASES = tuple(f'lit_s2r_{n}_{r}' for n in ('orthoshadow', 'orthoshad
 # 'orthoworld' is 'orthoclip' with the World background (check_c20). The C18
 # coverage scenes use the Clear background, so C20 stays out of them.
 C20_PHASES = tuple(f'lit_s2r_orthoworld_{r}' for r in ('forward', 'deferred'))
-S2R_EXTRA_PHASES += C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES
+# D18 (SDK patch 0015, check_toon): Toon BSDF. In a Goo-free project (the
+# identity scenes) Fuzion leaves it to stock Armory; in a Goo-node project
+# (the 'lights' scene with Toon BSDFs in its lit-node materials, plus a Toon
+# BSDF material on Armory's own path and its Diffuse twin, out of view) it is
+# shaded as Goo shades it, a Diffuse BSDF.
+TOON_IDENTITY_PHASES = tuple(f'identity_toon_{r}' for r in ('forward', 'deferred'))
+# fuzion_baseline toon_cache_check: (shader, written) after each export into
+# one build folder with the cache on; 'control' disables patch 0015's
+# signature hook, so the stale stock shader must be kept there
+TOON_CACHE_EXPECTED = {'fresh': ('stock', True), 'again': ('stock', False), 'goo': ('fuzion', True),
+                       'goo_free': ('stock', True), 'control': ('stock', False), 'restored': ('fuzion', True)}
+TOON_S2R_PHASES = tuple(f'lit_s2r_toon_{r}' for r in ('forward', 'deferred'))
+TOON_IDENTITY_MATERIALS = ('Toon_Diffuse_Mat', 'Toon_Mix_Mat')
+TOON_DIRECT_MATERIAL = 'Toon_Direct_Mat'
+S2R_EXTRA_PHASES += C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES + TOON_S2R_PHASES
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
               + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + IDENTITY_PHASES + S2R_PHASES)
@@ -153,6 +168,9 @@ C9_DEFINE = re.compile(r'#define _CToneStandard[^\n]*\n')
 D13_LIMITS = re.compile(r'const int maxLights = (\d+);\r?\nconst int maxLightsCluster = (\d+);')
 # Exported scene files (compiled/Assets/<scene>.json|.arm); with the C12 fix
 # only object transforms may differ from stock's.
+# A material's compiled shader data (check_identical: may name another
+# material's identical shader file, shader_text.compare_materials)
+SHADER_DATA = re.compile(r'(^|/)compiled/Shaders/(?P<mat>[^/]+)_data\.(json|arm)$')
 SCENE_FILE = re.compile(r'(^|/)compiled/Assets/[^/]+\.(json|arm)$')
 STATUS_RANK = {'accepted': 3, 'accepted_with_warnings': 2, 'unsupported': 1, 'export_exception': 0}
 
@@ -748,6 +766,27 @@ def c9_only(stock_project, fuzion_project, rel, define_allowed=False, max_lights
     return 'only ' + ' and '.join(what) if what and fuzion == stock else None
 
 
+def explain_envmaps(a, b, keys, generator):
+    """Env-map differences between two exports (reports a and b) that are not
+    real: ({JPEG differing only in Blender's comment fields: the fields},
+    {radiance map within cmft's run-to-run jitter: details},
+    {radiance map that differs and is not explained: details})."""
+    ha, hb = a['output_hashes'], b['output_hashes']
+    da, db = os.path.dirname(a['build_dir']), os.path.dirname(b['build_dir'])
+    metadata_only = {}
+    for k in [k for k in keys if ENVMAP_JPEG.search(k) and k in ha and k in hb]:
+        fields = envmap_metadata_only(da, db, k)
+        if fields is not None:
+            metadata_only[k] = fields
+    # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare)
+    cmft, rejected = {}, {}
+    for k in [k for k in keys if k not in metadata_only and envmap_compare.RADIANCE_MIP.search(k)
+              and k in ha and k in hb]:
+        found = envmap_compare.explain_radiance_difference(da, db, k, ha, hb, generator)
+        (cmft if found['explained'] else rejected)[k] = found
+    return metadata_only, cmft, rejected
+
+
 def check_identical(res, reports, generator=(False, 'not checked')):
     """`generator`: envmap_compare.generator_identical(stock SDK, Fuzion SDK)."""
     if 'stock' not in reports:
@@ -764,6 +803,9 @@ def check_identical(res, reports, generator=(False, 'not checked')):
         if lit:  # the lit-node materials' shaders (stock rejects Shader to RGB); C2 in the rig scene
             allowed = [re.compile(r'compiled/Shaders/S2R_')] + (list(ALLOWED_GAMEPLAY_DIFFS) if rigged else [])
             why = 'the lit-node materials\' shader files' + (' and the C2 action file' if rigged else '')
+            if phase in TOON_S2R_PHASES:  # D18: Fuzion shades the Toon BSDF, stock does not read it
+                allowed.append(re.compile(r'compiled/Shaders/' + TOON_DIRECT_MATERIAL + '_'))
+                why += f' and the Toon BSDF material {TOON_DIRECT_MATERIAL}\'s shader files (D18)'
         elif rigged:
             allowed, why = list(ALLOWED_GAMEPLAY_DIFFS), 'C2 action file'
         elif phase == 'materials':
@@ -784,19 +826,8 @@ def check_identical(res, reports, generator=(False, 'not checked')):
         hs, hf = st['output_hashes'], fz['output_hashes']
         diff = sorted(k for k in set(hs) | set(hf) if hs.get(k) != hf.get(k))
         unexpected = [k for k in diff if not any(p.search(k) for p in allowed)]
-        metadata_only = {}
-        for k in [k for k in unexpected if ENVMAP_JPEG.search(k) and k in hs and k in hf]:
-            fields = envmap_metadata_only(os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k)
-            if fields is not None:
-                metadata_only[k] = fields
-        unexpected = [k for k in unexpected if k not in metadata_only]
-        # cmft's radiance maps: accepted only as its CPU/GPU jitter (envmap_compare)
-        cmft, cmft_rejected = {}, {}
-        for k in [k for k in unexpected if envmap_compare.RADIANCE_MIP.search(k) and k in hs and k in hf]:
-            found = envmap_compare.explain_radiance_difference(
-                os.path.dirname(st['build_dir']), os.path.dirname(fz['build_dir']), k, hs, hf, generator)
-            (cmft if found['explained'] else cmft_rejected)[k] = found
-        unexpected = [k for k in unexpected if k not in cmft]
+        metadata_only, cmft, cmft_rejected = explain_envmaps(st, fz, unexpected, generator)
+        unexpected = [k for k in unexpected if k not in metadata_only and k not in cmft]
         if cmft:
             res.add(f'regression.envmap_cmft_jitter.{phase}', 'info',
                     '; '.join(f"{k.rsplit('/', 1)[-1]}: {v['pixels_differing']} of {v['pixels']} pixels differ, "
@@ -813,6 +844,20 @@ def check_identical(res, reports, generator=(False, 'not checked')):
             if what:
                 c9[k] = what
         unexpected = [k for k in unexpected if k not in c9]
+        # Armory reuses an identical vertex shader of an earlier material under
+        # that material's name: when an earlier material's shaders change (a
+        # Toon BSDF Fuzion now shades, D18), a later material can name a
+        # different file with the same text. Explained only when the shader
+        # data match and every shader each context uses has the same text.
+        # Everything else in the data must be equal (shader_text.shared_shader_names).
+        shared = {}
+        for k in [k for k in unexpected if SHADER_DATA.search(k) and k in hs and k in hf]:
+            renamed = shader_text.shared_shader_names(os.path.join(st['build_dir'], 'compiled', 'Shaders'),
+                                                      os.path.join(fz['build_dir'], 'compiled', 'Shaders'),
+                                                      SHADER_DATA.search(k).group('mat'))
+            if renamed:
+                shared[k] = renamed
+        unexpected = [k for k in unexpected if k not in shared]
         moved, lit_fields = {}, {}
         if rigged or lit or lit_cov_material:
             for k in [k for k in unexpected if SCENE_FILE.search(k) and k in hs and k in hf]:
@@ -851,13 +896,18 @@ def check_identical(res, reports, generator=(False, 'not checked')):
             note += ('; radiance maps within cmft\'s run-to-run jitter ('
                      + ', '.join(f"{k.rsplit('/', 1)[-1]}: max {v['max_level_diff']}, mean {v['mean_level_diff']} levels"
                                  for k, v in cmft.items()) + ')')
-        explained = set(metadata_only) | set(moved) | set(c9) | set(lit_fields) | set(cmft)
+        if shared:
+            note += ('; shader data identical except the names of shared shader files with the same text ('
+                     + ', '.join(f"{k.rsplit('/', 1)[-1]}: " + ', '.join(f'{c} {a} -> {b}' for c, (a, b) in v.items())
+                                 for k, v in shared.items()) + ')')
+        explained = set(metadata_only) | set(moved) | set(c9) | set(lit_fields) | set(cmft) | set(shared)
         res.check(f'regression.identical_output.{phase}', not unexpected,
                   f'{len(hf)} files compared; differences limited to {why}: '
                   f'{[k for k in diff if k not in explained] or "none"}{note}',
                   f'unexpected differences: {unexpected[:20]}{note}',
                   data={'differences': diff, 'envmap_metadata_only': metadata_only, 'c12_transforms_only': moved,
                         'c9_only': c9, 'lit_scene_fields': lit_fields, 'envmap_cmft_jitter': cmft,
+                        'shared_shader_names_only': shared,
                         'envmap_not_explained': cmft_rejected})
 
 
@@ -882,6 +932,160 @@ def check_material_coverage(res, reports):
         counts[f.get('status')] = counts.get(f.get('status'), 0) + 1
     res.check('regression.material_coverage', not worse, f'no node lost support; improved: {better or "none"}; '
               f'Fuzion status counts {counts}', f'nodes lost support: {worse}', data={'improved': better, 'counts': counts})
+
+
+def _toon_nodes(t):
+    return ', '.join(f"{k}: {'extension' if v else 'stock path'}" for k, v in sorted((t.get('nodes') or {}).items()))
+
+
+def check_toon(res, reports):
+    """D18 (SDK patch 0015): the Toon BSDF.
+
+      toon.identity_toon_<R>.left_to_stock   Goo-free project: the extension
+                     is registered for BSDF_TOON with a condition, the
+                     condition declines every Toon BSDF, and Armory warns
+                     "not supported" for each Toon material, as stock does
+                     (regression.identical_output: byte-identical to stock)
+      toon.identity_toon_<R>.stock_warns     the stock reference does the same
+      toon.lit_s2r_toon_<R>.parsed_in_goo_project
+                     Goo-node project: every Toon BSDF goes to the extension,
+                     no "not supported" warning
+      toon.lit_s2r_toon_<R>.armory_path_shaders_equal_diffuse
+                     the Toon BSDF material on Armory's own path generates
+                     the shaders of its Diffuse BSDF twin, except the clamp
+                     of the Toon colour to non-negative values
+      toon.lit_s2r_toon_<R>.lit_node_shaders_equal_diffuse
+                     the lit-node materials (Toon BSDF -> Shader to RGB)
+                     generate the shaders of the same materials with a
+                     Diffuse BSDF (lit_s2r_lights_<R>), except the clamp
+      toon.identity_toon_forward.cache_follows_eligibility
+                     with Armory's build cache on and the Toon material
+                     untouched, its shader follows the project gaining and
+                     losing a Goo-node material (patch 0015's signature);
+                     with that signature hook disabled the stale shader is
+                     kept, so the check can fail (fuzion_baseline
+                     toon_cache_check)
+    The images (Goo vs Krom, both vs the analytic Diffuse reference) are
+    check_s2r's, with the other lit-node scenes."""
+    for phase in TOON_IDENTITY_PHASES:
+        fz = reports.get('fuzion', {}).get(phase)
+        if fz is None:
+            continue
+        t = fz.get('toon') or {}
+        ok = (t.get('extension_registered') is True and t.get('conditional') is True
+              and t.get('project_has_goo_nodes') is False and bool(t.get('nodes'))
+              and not any(t['nodes'].values())
+              and set(t.get('materials') or []) == set(TOON_IDENTITY_MATERIALS)
+              and set(t.get('warned_materials') or []) == set(TOON_IDENTITY_MATERIALS))
+        res.check(f'toon.{phase}.left_to_stock', ok,
+                  f"BSDF_TOON registered with a condition; no Goo-node materials, so it declines every Toon BSDF "
+                  f"({_toon_nodes(t)}); Armory warns 'not supported' for {t.get('warned_materials')}, as stock does",
+                  f'not left to stock Armory: {t or "no Toon record (the export did not complete)"}', data=t)
+        st = reports.get('stock', {}).get(phase)
+        if st is not None:
+            ts = st.get('toon') or {}
+            res.check(f'toon.{phase}.stock_warns',
+                      set(ts.get('warned_materials') or []) == set(TOON_IDENTITY_MATERIALS)
+                      and ts.get('extension_registered') is False,
+                      f"stock Armory: 'not supported' for {ts.get('warned_materials')}",
+                      f'stock reference unexpected (is --stock-sdk really unpatched?): {ts}', data=ts)
+    fz = reports.get('fuzion', {}).get('identity_toon_forward')
+    if fz is not None:
+        tc = fz.get('toon_cache') or {}
+        steps = tc.get('steps') or []
+        got = {st['step']: (st['shader'], st['written']) for st in steps}
+        suffixes_ok = bool(steps) and all(
+            (st['signature_suffix'] == '|ext:BSDF_TOON') == st['project_has_goo_nodes'] for st in steps)
+        ok = tc.get('available') is True and tc.get('cache_build') is True and got == TOON_CACHE_EXPECTED \
+            and suffixes_ok
+        res.check('toon.identity_toon_forward.cache_follows_eligibility', ok,
+                  f"build cache on, {tc.get('material')} untouched: "
+                  + '; '.join(f"{st['step']}: {st['shader']} shader, {'written' if st['written'] else 'kept'}"
+                              for st in steps)
+                  + ' (control: patch 0015\'s signature hook disabled, so the stale shader is kept)',
+                  'the Toon shader does not follow the project\'s Goo-node materials through the build cache: '
+                  + (f'{got} (expected {TOON_CACHE_EXPECTED}; signature suffixes '
+                     f"{[(st['step'], st['signature_suffix']) for st in steps]})"
+                     if tc.get('available') else f'check not run: {tc or "no record (the export did not complete)"}'),
+                  data=tc)
+    for phase in TOON_S2R_PHASES:
+        fz = reports.get('fuzion', {}).get(phase)
+        if fz is None:
+            continue
+        t = fz.get('toon') or {}
+        ok = (t.get('extension_registered') is True and t.get('conditional') is True
+              and t.get('project_has_goo_nodes') is True and bool(t.get('nodes')) and all(t['nodes'].values())
+              and not t.get('warnings') and TOON_DIRECT_MATERIAL in (t.get('materials') or []))
+        res.check(f'toon.{phase}.parsed_in_goo_project', ok,
+                  f'Goo-node project: every Toon BSDF goes to the extension ({_toon_nodes(t)}), no warning',
+                  f'Toon BSDF not handled as D18 requires: {t or "no Toon record (the export did not complete)"}',
+                  data=t)
+        twins = t.get('twins') or {}
+        res.check(f'toon.{phase}.armory_path_shaders_equal_diffuse', twins.get('ok') is True,
+                  f"{TOON_DIRECT_MATERIAL} draws with its Diffuse BSDF twin's shader data and shaders "
+                  f"({', '.join(sorted(twins.get('shaders') or {}))}) except {twins.get('extra_clamps')} clamp(s) "
+                  f"of the colour to >= 0",
+                  f'Toon vs Diffuse twin shaders: {twins or "not compared (the export did not complete)"}',
+                  data=twins)
+        twin_phase = phase.replace('_toon_', '_lights_')
+        lf = reports.get('fuzion', {}).get(twin_phase)
+        if not (lf and lf.get('build_dir') and fz.get('build_dir')):
+            res.add(f'toon.{phase}.lit_node_shaders_equal_diffuse', 'skip',
+                    f'needs a completed {twin_phase} export in the same run')
+        else:
+            found = {mat: shader_text.compare_materials(
+                os.path.join(fz['build_dir'], 'compiled', 'Shaders'), mat,
+                os.path.join(lf['build_dir'], 'compiled', 'Shaders'), mat)
+                for mat in ('S2R_Sphere_Mat', 'S2R_Plane_Mat')}
+            res.check(f'toon.{phase}.lit_node_shaders_equal_diffuse', all(v['ok'] for v in found.values()),
+                      '; '.join(f"{mat}: {len(v['shaders'])} shaders equal {twin_phase}'s (Diffuse BSDF) except "
+                                f"{v['extra_clamps']} clamp(s)" for mat, v in found.items()),
+                      f'lit-node Toon vs Diffuse shaders: {found}', data=found)
+        st = reports.get('stock', {}).get(phase)
+        if st is not None:
+            ts = st.get('toon') or {}
+            res.check(f'toon.{phase}.stock_warns', TOON_DIRECT_MATERIAL in (ts.get('warned_materials') or []),
+                      f"stock Armory: 'not supported' for {ts.get('warned_materials')}",
+                      f'stock reference unexpected: {ts}', data=ts)
+
+
+# Goo-node scenes without a Toon BSDF, exported with --previous-fuzion-sdk too:
+# a new SDK patch must leave them byte for byte as the previous validated
+# Fuzion SDK exported them (D18: nothing new in materials without a Toon BSDF).
+# One scene per lit-node feature: Twirl, Shader to RGB (forward, deferred),
+# mixes, Principled, sun/point/spot shadows and the atlas, 16 lights (D13),
+# Backface Culling (D15), the skinned rig, both C18 settings, and D15's frame-
+# time scene.
+PREVIOUS_SDK_PHASES = ('npr_twirl', 'lit_s2r_lights_forward', 'lit_s2r_lights_deferred', 'lit_s2r_mix_deferred',
+                       'lit_s2r_principled_forward', 'lit_s2r_shadows_forward', 'lit_s2r_shadowspot_forward',
+                       'lit_s2r_shadowpoint_deferred', 'lit_s2r_atlas_deferred', 'lit_s2r_many_forward',
+                       'lit_s2r_cull_deferred', 'lit_s2r_rig_forward', 'lit_s2r_orthoshift_forward',
+                       'perf_cull_on')
+
+
+def check_previous_fuzion(res, reports, generator):
+    """regression.previous_fuzion_identical.<phase>: byte-identical exports
+    on this Fuzion SDK and on --previous-fuzion-sdk (env maps: Blender's JPEG
+    comment metadata and cmft's jitter only, as in check_identical)."""
+    for phase, pr in sorted((reports.get('previous') or {}).items()):
+        fz = reports.get('fuzion', {}).get(phase)
+        cid = f'regression.previous_fuzion_identical.{phase}'
+        if not pr or not fz or 'output_hashes' not in pr or 'output_hashes' not in fz:
+            res.add(cid, 'fail', 'the export did not complete on both Fuzion SDKs')
+            continue
+        hp, hf = pr['output_hashes'], fz['output_hashes']
+        diff = sorted(k for k in set(hp) | set(hf) if hp.get(k) != hf.get(k))
+        metadata_only, cmft, rejected = explain_envmaps(pr, fz, diff, generator)
+        unexpected = [k for k in diff if k not in metadata_only and k not in cmft]
+        note = ''
+        if metadata_only:
+            note += f'; env maps differing in JPEG comment metadata only: {sorted(metadata_only)}'
+        if cmft:
+            note += f'; radiance maps within cmft\'s run-to-run jitter: {sorted(cmft)}'
+        res.check(cid, not unexpected, f'{len(hf)} files identical to the previous Fuzion SDK\'s export{note}',
+                  f'differs from the previous Fuzion SDK\'s export: {unexpected[:20]}{note}',
+                  data={'differences': diff, 'envmap_metadata_only': metadata_only, 'envmap_cmft_jitter': cmft,
+                        'envmap_not_explained': rejected})
 
 
 def check_twirl_export(res, reports):
@@ -1059,7 +1263,7 @@ def run_lit_scene_check(args, rep, state, out):
     for ob in s2r.get('objects') or []:  # mixed scene (D15): stock objects only cast shadows here
         if ob.get('stock'):
             cmd += ['--stock-material', ob['material']]
-    for mat in s2r.get('stock_materials') or []:  # C18 scenes: a stock panel, left out here
+    for mat in s2r.get('stock_materials') or []:  # C18 stock panels, Toon scenes' Armory-path cubes: left out
         cmd += ['--stock-material', mat]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if r.returncode == 0:
@@ -2430,6 +2634,9 @@ def main(argv=None):
     ap.add_argument('--original-sdk', help='installed ArmorySDK-2026-2 (only read; a stock copy is made from it)')
     ap.add_argument('--stock-sdk', help='existing stock copy (make_fuzion_sdk.py --stock) instead of --original-sdk')
     ap.add_argument('--fuzion-sdk', help='Fuzion SDK copy (make_fuzion_sdk.py)')
+    ap.add_argument('--previous-fuzion-sdk',
+                    help='a previous, validated Fuzion SDK copy (only read): the Goo-node scenes in '
+                         'PREVIOUS_SDK_PHASES are exported with it too and must be byte-identical')
     ap.add_argument('--work', help='folder for copies, results and isolated Blender profiles')
     ap.add_argument('--label', help='results subfolder (default: derived from the Blender build)')
     ap.add_argument('--phases', default=','.join(ALL_PHASES), help='comma-separated harness phases')
@@ -2496,6 +2703,14 @@ def main(argv=None):
     before = make_fuzion_sdk.snapshot(original) if original else None
     stock_sdk = ensure_stock_copy(args, work)
     fuzion_identity(res, fuzion_sdk)
+    previous_sdk = os.path.abspath(args.previous_fuzion_sdk) if args.previous_fuzion_sdk else None
+    if previous_sdk:
+        if os.path.normcase(previous_sdk) == os.path.normcase(fuzion_sdk):
+            ap.error('--previous-fuzion-sdk must be another SDK copy than --fuzion-sdk')
+        problems = make_fuzion_sdk.verify(previous_sdk)
+        res.check('sdk.previous_fuzion_intact_before_run', not problems, 'git status clean; toolchain files present',
+                  '; '.join(problems[:10]))
+    previous_before = make_fuzion_sdk.snapshot(previous_sdk) if previous_sdk else None
 
     blender = probe_blender(args, work)
     label = args.label or re.sub(r'[^A-Za-z0-9.]+', '-', ('goo-' if blender['goo'] else 'blender-')
@@ -2510,6 +2725,11 @@ def main(argv=None):
             compile_run = phase not in EXPORT_ONLY_PHASES and not (side == 'stock' and phase in STOCK_EXPORT_ONLY_PHASES)
             reports.setdefault(side, {})[phase] = run_harness(args, sdk, os.path.join(out_root, side), phase,
                                                              compile_run=compile_run)
+    if previous_sdk:  # export only
+        for phase in [p for p in PREVIOUS_SDK_PHASES if p in phases]:
+            reports.setdefault('previous', {})[phase] = run_harness(args, previous_sdk,
+                                                                    os.path.join(out_root, 'previous'), phase,
+                                                                    compile_run=False)
 
     print('== checks', flush=True)
     check_exports(res, reports)
@@ -2525,6 +2745,9 @@ def main(argv=None):
                 ('identical: ' if generator[0] else 'NOT identical, so radiance maps must match byte for byte: ')
                 + generator[1])
     check_identical(res, reports, generator)
+    if previous_sdk:
+        check_previous_fuzion(res, reports, envmap_compare.generator_identical(previous_sdk, fuzion_sdk))
+    check_toon(res, reports)
     check_material_coverage(res, reports)
     check_twirl_export(res, reports)
     perf = check_runtime(res, reports)
@@ -2550,6 +2773,13 @@ def main(argv=None):
         problems = make_fuzion_sdk.verify(sdk)
         res.check(f'sdk.{side}_copy_intact_after_run', not problems, 'git status clean; toolchain files present',
                   '; '.join(problems[:10]))
+    if previous_sdk:
+        after = make_fuzion_sdk.snapshot(previous_sdk)
+        changed = sorted(set(previous_before.items()) ^ set(after.items()))
+        problems = make_fuzion_sdk.verify(previous_sdk)
+        res.check('sdk.previous_fuzion_unchanged', not changed and not problems,
+                  f'{len(after)} files: paths, sizes and mtimes unchanged; git status clean',
+                  f'previous Fuzion SDK changed: {changed[:10]} {problems[:5]}')
     if original:
         after = make_fuzion_sdk.snapshot(original)
         changed = sorted(set(before.items()) ^ set(after.items()))
@@ -2571,6 +2801,7 @@ def main(argv=None):
         'blender': blender,
         'stock_sdk': stock_sdk,
         'fuzion_sdk': fuzion_sdk,
+        'previous_fuzion_sdk': previous_sdk,
         'fuzion_commit': info.get('fuzion_commit'),
         'checkout_commit': checkout_commit(),
         'phases': phases,

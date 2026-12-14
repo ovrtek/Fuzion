@@ -86,13 +86,20 @@ def file_state(path):
 def load_litnodes():
     """engine/fuzion_armory/litnodes.py by file path (it imports nothing at
     module level), and the node types the Fuzion extension translates, read
-    from engine/fuzion_armory/nodes/__init__.py without importing Armory."""
+    from engine/fuzion_armory/nodes/__init__.py without importing Armory:
+    the MATERIAL_NODES tuple only, as litnodes.goo_node_types reads it (the
+    conditional nodes after it, such as the Toon BSDF, never make a project
+    a Goo-node project)."""
     path = os.path.join(REPO, 'engine', 'fuzion_armory', 'litnodes.py')
     spec = importlib.util.spec_from_file_location('fz_litnodes_check', path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     with open(os.path.join(REPO, 'engine', 'fuzion_armory', 'nodes', '__init__.py'), encoding='utf-8') as fh:
-        translated = frozenset(re.findall(r"NodeSpec\('([A-Z_]+)'", fh.read()))
+        text = fh.read()
+    block = re.search(r'^MATERIAL_NODES = \((.*?)^\)', text, re.M | re.S)
+    if block is None:
+        raise SystemExit('engine/fuzion_armory/nodes/__init__.py: MATERIAL_NODES tuple not found')
+    translated = frozenset(re.findall(r"NodeSpec\('([A-Z_]+)'", block.group(1)))
     return mod, translated | mod.LIT_NODE_TYPES
 
 
@@ -423,6 +430,11 @@ def report_md(res):
     lines.append(f"- Nodes the Fuzion extension translates: {', '.join(mats['fuzion_translated']) or 'none'}"
                  f" (a Goo-node project for D16, D17 and D20: {mats['project_has_goo_nodes_fuzion']})")
     lines.append(f"- Toon BSDF: {', '.join(mats['toon_bsdf']) or 'none'}")
+    if mats['toon_bsdf']:
+        lines.append('  (D18, SDK patch 0015: Fuzion shades a Toon BSDF as a Diffuse BSDF only in a project '
+                     'with Goo-node materials; this project: '
+                     + ('yes, so its Toon BSDF materials look different from stock Armory'
+                        if mats['project_has_goo_nodes_fuzion'] else 'no, so they export as stock') + ')')
     lines.append('')
     for sc in res['scenes']:
         lines.append(f"## Scene `{sc['scene']}`" + (' (Play scene)' if sc['is_play_scene'] else ''))

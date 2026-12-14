@@ -897,6 +897,11 @@ extension parse it. Approved with a restricted scope:
   is built for it.
 - An explicit opt-in for Toon-only projects may be proposed separately. It
   is not implemented without approval.
+- **Status (14 December 2026): built, not yet accepted.** SDK patch 0015
+  lets an extension node type be registered with a condition, and puts the
+  conditions that hold into the material signature so Armory's build cache
+  follows them; Fuzion registers the Toon BSDF with `project_has_goo_nodes`. Tests and local
+  results: `M2_STATUS.md` §14; Windows steps: `WINDOWS_M2P2_TOON.md`.
 
 ### 9.8 M2 part 2: order of the steps
 
@@ -916,8 +921,10 @@ tests and Windows acceptance.
    Fuzion extension, as Shader to RGB and Twirl are, and the lights' group
    bits travel in Fuzion's own light data. If an SDK patch turns out to be
    needed, it is proposed first. Tests: below, and §5 (M2).
-3. **Toon BSDF** (D18, patch 0015): next (C18 is accepted). Its own commit
-   and Windows acceptance; built before C20's patch 0016.
+3. **Toon BSDF** (D18, patch 0015): **built** (14 December 2026,
+   `M2_STATUS.md` §14), its own commit; waiting for its Windows acceptance
+   (`WINDOWS_M2P2_TOON.md`, new SDK folder `FuzionSDK-toon`). C20's patch
+   0016 follows as a separate commit.
 4. **Shadow ID** (D12): Self Shadows for materials with Goo's per-material
    Shadow ID option, and the matching change to their cast shadows. Last.
 

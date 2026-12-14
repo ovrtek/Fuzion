@@ -33,6 +33,15 @@ def register_material_nodes(node_meta) -> None:
             spec.type_identifier,
             node_meta.MaterialNodeMeta(parse_func=spec.parse_func, compute_dxdy_variants=dxdy[spec.dxdy]),
         )
+    # Conditional nodes need SDK patch 0015 (EXTENSION_CONDITIONS); without it
+    # they are left to Armory, which then treats them as stock does.
+    if hasattr(node_meta, 'EXTENSION_CONDITIONS'):
+        for spec in nodes.CONDITIONAL_NODES:
+            node_meta.register_extension_node(
+                spec.type_identifier,
+                node_meta.MaterialNodeMeta(parse_func=spec.parse_func, compute_dxdy_variants=dxdy[spec.dxdy]),
+                applies=spec.applies,
+            )
 
 
 def register_hooks(node_meta) -> None:
@@ -43,5 +52,6 @@ def register_hooks(node_meta) -> None:
 
 
 def registered_node_types() -> list:
-    """Node type identifiers this package handles (for tests and reports)."""
-    return [spec.type_identifier for spec in nodes.MATERIAL_NODES]
+    """Node type identifiers this package handles (for tests and reports);
+    the conditional ones (CONDITIONAL_NODES) only where their condition holds."""
+    return [spec.type_identifier for spec in nodes.MATERIAL_NODES + nodes.CONDITIONAL_NODES]

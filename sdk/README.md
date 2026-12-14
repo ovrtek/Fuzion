@@ -23,6 +23,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0012-Honour-Max-Lights-without-the-shadow-map-atlas-for-e.patch` | **Phase 3 M2, D13 option (a).** Exporter `make_renderpath.py`, `write_data.py`, `props_ui.py` and the hook list in `node_meta.py`. Details below the table. 4 files, +32/−3. |
 | `patches/0013-Let-extensions-choose-a-material-s-cull-modes-per-pa.patch` | **Phase 3 M2, D15.** Exporter `exporter.py`, `material/make_depth.py`, `make_mesh.py`, `mat_batch.py` and `node_meta.py`. Details below the table. 5 files, +49/−5. |
 | `patches/0014-Let-extensions-correct-orthographic-camera-planes-Fuzion-C18.patch` | **C18 (Phase 3 M2 part 2, D16 and D17).** Exporter `exporter.py`, the hook list in `material/node_meta.py`, and `armory/blender/start.py`. Details below the table. 3 files, +24. |
+| `patches/0015-Let-extensions-handle-a-node-type-only-where-a-condition-holds-Fuzion-D18.patch` | **Toon BSDF (Phase 3 M2 part 2, D18).** Exporter `material/node_meta.py` and the material-signature line of `exporter.py`. Details below the table. 2 files, +47/−3. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -160,6 +161,26 @@ the lens shift). With both off, without Goo-node materials (a note says so
 when a setting is on), or without the extension, the exported data is
 byte-identical to stock. Details: `docs/phase3/C18_PROPOSAL.md` §10.
 
+**Patch 0015 (D18).** The extension point of patch 0003 gains an optional
+condition: `register_extension_node(type, meta, applies=None)`. Where a
+condition is registered and declines a node, `is_extension_node` answers
+False and `get_node_meta` raises the same `KeyError` as for a type Armory does
+not know, so the node takes exactly stock Armory's path (for a Toon BSDF: the
+"not supported" warning and the surface's default values). Without a
+condition, registration behaves as before. Fuzion registers the Toon BSDF
+with the condition "the project already contains Goo-specific material
+nodes" (`litnodes.project_has_goo_nodes`, the test D16 and D17 use); a Toon
+BSDF alone does not make a project eligible. In an eligible project the
+extension draws it as Goo does: Armory's Diffuse BSDF surface with the
+node's colour clamped to non-negative values and its normal (Size, Smooth
+and the component are ignored, as in Goo). Because the condition depends
+on the rest of the project, the exporter's material signature gains the
+conditional node types whose condition holds (`extension_condition_signature`,
+`|ext:BSDF_TOON`): with Armory's build cache on, a Toon material is rebuilt
+when the project gains or loses its Goo-node materials, even if the material
+itself was not edited. Where no condition holds, the signature is stock's.
+Details: `docs/phase3/M2_STATUS.md` §14.
+
 Without the extension installed, or in a project with no lit-node material,
 the hooks return their defaults, the defines are not set, and the exported
 data and compiled code are byte-identical to stock (checked by the identity
@@ -173,7 +194,7 @@ Patch 0006 changes the exporter (GPL-2.0) and Armory's compositor shader (zlib).
 Patches 0007 and 0008 change the exporter (GPL-2.0) and, for 0007, Iron and
 Armory runtime sources (zlib); patch 0009 changes only Armory's render path
 (zlib). Patches 0010 and 0011 change only Iron (zlib); patches 0012,
-0013 and 0014 change only the exporter and the add-on's Python (GPL-2.0).
+0013, 0014 and 0015 change only the exporter and the add-on's Python (GPL-2.0).
 See `docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a

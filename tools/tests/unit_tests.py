@@ -99,6 +99,58 @@ def import_extension():
     return importlib.import_module('fuzion_armory'), stubs
 
 
+PATCH_0015 = '0015-Let-extensions-handle-a-node-type-only-where-a-condition-holds-Fuzion-D18.patch'
+
+
+def patch_post_image(text, hunk):
+    """The new-side lines of a patch hunk (context and added lines), as text."""
+    hunks = re.split(r'^@@ .*@@.*$', text, flags=re.M)[1:]
+    lines = hunks[hunk].split('\n')
+    out = []
+    for ln in lines:
+        if ln.startswith('-- ') or ln == '--':  # the format-patch signature
+            break
+        if ln.startswith(' ') or ln.startswith('+'):
+            out.append(ln[1:])
+        elif ln == '':
+            out.append('')
+    return '\n'.join(out)
+
+
+def patch_file_section(text, path):
+    """The part of a format-patch text that changes `path` (its diff header
+    and hunks), so hunk numbers count within that file."""
+    parts = re.split(r'^(?=diff --git )', text, flags=re.M)
+    found = [p for p in parts if p.startswith(f'diff --git a/{path} b/{path}')]
+    if len(found) != 1:
+        raise ValueError(f'{path}: {len(found)} sections in the patch')
+    return found[0]
+
+
+def patched_node_meta(all_nodes=None):
+    """The functions SDK patch 0015 leaves in arm/material/node_meta.py,
+    executed from the patch text itself (get_node_meta, EXTENSION_NODES,
+    EXTENSION_CONDITIONS, register_extension_node, _extension_applies,
+    is_extension_node, extension_condition_signature), with stand-ins for
+    the rest of the module."""
+    from typing import Any, Callable, Optional
+    with open(os.path.join(REPO, 'sdk', 'patches', PATCH_0015), encoding='utf-8') as f:
+        text = patch_file_section(f.read(), 'armory/blender/arm/material/node_meta.py')
+    get_meta = 'def get_node_meta(node):\n' + patch_post_image(text, 0)
+    rest = patch_post_image(text, 1)
+    rest = rest[rest.index('EXTENSION_NODES:'):rest.index('# Exporter hooks')]
+
+    class MaterialNodeMeta:
+        def __init__(self, parse_func, compute_dxdy_variants='D'):
+            self.parse_func, self.compute_dxdy_variants = parse_func, compute_dxdy_variants
+    ns = {'Any': Any, 'Callable': Callable, 'Optional': Optional, 'MaterialNodeMeta': MaterialNodeMeta,
+          'bpy': types.SimpleNamespace(types=types.SimpleNamespace(Node=object)),
+          'ALL_NODES': dict(all_nodes or {'BSDF_DIFFUSE': MaterialNodeMeta('stock diffuse')})}
+    exec(compile(get_meta + '\n' + rest, PATCH_0015, 'exec'), ns)  # noqa: S102 - the repository's own patch
+    ns['ComputeDXDYVariant'] = types.SimpleNamespace(ALWAYS='A', NEVER='N', DYNAMIC='D')
+    return types.SimpleNamespace(**ns)
+
+
 class ExtensionPackage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -117,11 +169,23 @@ class ExtensionPackage(unittest.TestCase):
             MaterialNodeMeta=FakeMeta,
             register_extension_node=lambda t, meta: registered.__setitem__(t, meta))
         self.pkg.register_material_nodes(node_meta)
+        # An SDK without patch 0015 (no EXTENSION_CONDITIONS): the conditional
+        # Toon BSDF is left to Armory, which treats it as stock does
         self.assertEqual(sorted(registered), ['SHADERTORGB', 'TWIRL'])
         self.assertEqual(registered['TWIRL'].dxdy, 'D')
         # Shader to RGB is lit: never re-evaluated for bump derivatives
         self.assertEqual(registered['SHADERTORGB'].dxdy, 'N')
-        self.assertEqual(self.pkg.registered_node_types(), ['TWIRL', 'SHADERTORGB'])
+        self.assertEqual(self.pkg.registered_node_types(), ['TWIRL', 'SHADERTORGB', 'BSDF_TOON'])
+
+    def test_register_conditional_nodes_with_patch_0015(self):
+        nm = patched_node_meta()
+        self.pkg.register_material_nodes(nm)
+        self.assertEqual(sorted(nm.EXTENSION_NODES), ['BSDF_TOON', 'SHADERTORGB', 'TWIRL'])
+        self.assertEqual(sorted(nm.EXTENSION_CONDITIONS), ['BSDF_TOON'], 'only the Toon BSDF is conditional')
+        toon = importlib.import_module('fuzion_armory.nodes.toon')
+        self.assertIs(nm.EXTENSION_CONDITIONS['BSDF_TOON'], toon.applies)
+        self.assertIs(nm.EXTENSION_NODES['BSDF_TOON'].parse_func, toon.parse_toon)
+        self.assertEqual(nm.EXTENSION_NODES['BSDF_TOON'].compute_dxdy_variants, 'D')
 
     def test_register_hooks(self):
         hooks = {}
@@ -1905,6 +1969,315 @@ class LitNodeDetection(unittest.TestCase):
         self.assertFalse(self.ln.is_lit_node(_material([diff, stray, out])), 'not connected to the output')
         self.assertFalse(self.ln.is_lit_node(None))
         self.assertFalse(self.ln.is_lit_node(types.SimpleNamespace(use_nodes=False, node_tree=None)))
+
+
+class Patch0015(unittest.TestCase):
+    """SDK patch 0015: an extension node type handled only where its condition holds."""
+
+    def setUp(self):
+        self.nm = patched_node_meta()
+        self.node = types.SimpleNamespace(type='BSDF_TOON', bl_idname='ShaderNodeBsdfToon')
+
+    def test_patch_files_and_removed_lines(self):
+        with open(os.path.join(REPO, 'sdk', 'patches', PATCH_0015), encoding='utf-8') as f:
+            text = f.read()
+        self.assertEqual(re.findall(r'^diff --git a/(\S+) b/', text, re.M),
+                         ['armory/blender/arm/exporter.py', 'armory/blender/arm/material/node_meta.py'])
+        removed = [ln[1:].strip() for ln in text.splitlines() if ln.startswith('-') and not ln.startswith('---')]
+        self.assertEqual(removed, ['return sign + node_meta.extension_cull_signature(mat)',
+                                   'def register_extension_node(type_identifier: str, meta: MaterialNodeMeta) -> None:',
+                                   'return type_identifier in EXTENSION_NODES'],
+                         'the material signature gains a term, register_extension_node an optional argument '
+                         'and the membership test a condition')
+        exporter = patch_post_image(patch_file_section(text, 'armory/blender/arm/exporter.py'), 0)
+        self.assertIn('return sign + node_meta.extension_cull_signature(mat) '
+                      '+ node_meta.extension_condition_signature(mat)', exporter)
+
+    @staticmethod
+    def _tree(*nodes):
+        tree = types.SimpleNamespace(nodes=list(nodes))
+        tree.as_pointer = lambda: id(tree)
+        return tree
+
+    @staticmethod
+    def _node(type_, bl_idname='', tree=None):
+        return types.SimpleNamespace(type=type_, bl_idname=bl_idname, node_tree=tree)
+
+    def test_condition_signature(self):
+        sig = self.nm.extension_condition_signature
+        toon = self._node('BSDF_TOON', 'ShaderNodeBsdfToon')
+        mat = types.SimpleNamespace(node_tree=self._tree(toon, self._node('OUTPUT_MATERIAL')))
+        self.assertEqual(sig(mat), '', 'no conditional node types registered: stock signature')
+        self.nm.register_extension_node('BSDF_TOON', self.nm.MaterialNodeMeta('p'))
+        self.assertEqual(sig(mat), '', 'registered without a condition: stock signature, as before patch 0015')
+        state = {'holds': False}
+        self.nm.register_extension_node('BSDF_TOON', self.nm.MaterialNodeMeta('p'),
+                                        applies=lambda n: state['holds'])
+        self.assertEqual(sig(mat), '', 'condition declines: stock signature')
+        state['holds'] = True
+        self.assertEqual(sig(mat), '|ext:BSDF_TOON', 'condition holds: the signature changes, so the cache rebuilds')
+        self.assertEqual(sig(types.SimpleNamespace(node_tree=self._tree(self._node('BSDF_DIFFUSE')))), '',
+                         'a material without the node type keeps its signature')
+        self.assertEqual(sig(None), '')
+        self.assertEqual(sig(types.SimpleNamespace(node_tree=None)), '')
+
+    def test_condition_signature_in_node_groups(self):
+        self.nm.register_extension_node('BSDF_TOON', self.nm.MaterialNodeMeta('p'), applies=lambda n: True)
+        self.nm.register_extension_node('FzCustom', self.nm.MaterialNodeMeta('c'), applies=lambda n: True)
+        inner = self._tree(self._node('BSDF_TOON'), self._node('CUSTOM', 'FzCustom'))
+        middle = self._tree(self._node('GROUP', tree=inner), self._node('GROUP', tree=inner))
+        mat = types.SimpleNamespace(node_tree=self._tree(self._node('GROUP', tree=middle), self._node('GROUP')))
+        self.assertEqual(self.nm.extension_condition_signature(mat), '|ext:BSDF_TOON|ext:FzCustom',
+                         'nested groups are searched once each; empty group nodes are skipped; sorted')
+
+    def test_unconditional_registration_is_unchanged(self):
+        meta = self.nm.MaterialNodeMeta('p')
+        self.nm.register_extension_node('BSDF_TOON', meta)
+        self.assertTrue(self.nm.is_extension_node(self.node))
+        self.assertIs(self.nm.get_node_meta(self.node), meta)
+
+    def test_declining_condition_is_the_stock_path(self):
+        seen = []
+        self.nm.register_extension_node('BSDF_TOON', self.nm.MaterialNodeMeta('p'),
+                                        applies=lambda n: seen.append(n) or False)
+        self.assertFalse(self.nm.is_extension_node(self.node))
+        with self.assertRaises(KeyError):  # as stock get_node_meta for a type it does not know
+            self.nm.get_node_meta(self.node)
+        self.assertEqual(seen, [self.node, self.node], 'the condition is asked about the node being parsed')
+
+    def test_holding_condition(self):
+        meta = self.nm.MaterialNodeMeta('p')
+        self.nm.register_extension_node('BSDF_TOON', meta, applies=lambda n: 1)
+        self.assertTrue(self.nm.is_extension_node(self.node))
+        self.assertIs(self.nm.get_node_meta(self.node), meta)
+        # registering again without a condition removes it
+        self.nm.register_extension_node('BSDF_TOON', meta)
+        self.assertEqual(self.nm.EXTENSION_CONDITIONS, {})
+
+    def test_unknown_and_stock_types(self):
+        other = types.SimpleNamespace(type='BSDF_HAIR', bl_idname='ShaderNodeBsdfHair')
+        self.assertFalse(self.nm.is_extension_node(other))
+        with self.assertRaises(KeyError):
+            self.nm.get_node_meta(other)
+        diffuse = types.SimpleNamespace(type='BSDF_DIFFUSE', bl_idname='ShaderNodeBsdfDiffuse')
+        self.assertEqual(self.nm.get_node_meta(diffuse).parse_func, 'stock diffuse')
+        with self.assertRaises(ValueError):
+            self.nm.register_extension_node('BSDF_DIFFUSE', self.nm.MaterialNodeMeta('p'), applies=lambda n: True)
+        custom = types.SimpleNamespace(type='CUSTOM', bl_idname='FzCustom')
+        self.nm.register_extension_node('FzCustom', self.nm.MaterialNodeMeta('c'), applies=lambda n: False)
+        self.assertFalse(self.nm.is_extension_node(custom), 'Python nodes go by bl_idname')
+
+
+class ToonBsdf(unittest.TestCase):
+    """fuzion_armory.nodes.toon (D18): Goo's Diffuse BSDF, only in Goo-node projects."""
+
+    def setUp(self):
+        _, self.stubs = import_extension()
+        if 'bpy' not in self.stubs:
+            self.skipTest('the real bpy module is loaded; this test uses the stand-in')
+        self.toon = importlib.import_module('fuzion_armory.nodes.toon')
+        self.ln = importlib.import_module('fuzion_armory.litnodes')
+        self.bpy = self.stubs['bpy']
+
+    def tearDown(self):
+        if hasattr(self, 'bpy'):
+            self.bpy.data.materials = []
+
+    @staticmethod
+    def material(*chain, users=1):
+        """A material whose output is fed by `chain` (node types, first one nearest the output)."""
+        nodes, prev = [], None
+        for t in reversed(chain):
+            node = _Node(t, inputs=[[_Link(prev)]] if prev else [])
+            nodes.append(node)
+            prev = node
+        out = _Node('OUTPUT_MATERIAL', inputs=[[_Link(prev)]])
+        m = _material(nodes + [out])
+        m.users = users
+        return m
+
+    def test_parse_writes_armorys_diffuse_surface(self):
+        cyc = self.stubs['arm.material.cycles']
+        normals = []
+        cyc.write_normal = normals.append
+        cyc.parse_vector_input = lambda inp: {'Color': 'vec3(0.8, 0.6, 0.4)'}[inp]
+        node = types.SimpleNamespace(inputs={'Color': 'Color', 'Normal': 'Normal', 'Size': 'Size', 'Smooth': 'Smooth'})
+        state = types.SimpleNamespace(parse_surface=True, out_basecol='vec3(0.8)', out_roughness='0.5',
+                                      out_specular='0.5', out_metallic='0.0')
+        self.assertIsNone(self.toon.parse_toon(node, None, state))
+        self.assertEqual(normals, ['Normal'])
+        # as Armory's parse_bsdfdiffuse with the Diffuse BSDF's default roughness
+        # (0.0), and Goo's clamp of the colour to non-negative values
+        self.assertEqual((state.out_basecol, state.out_roughness, state.out_specular, state.out_metallic),
+                         ('max(vec3(0.8, 0.6, 0.4), vec3(0.0))', '0.0', '0.0', '0.0'))
+        state = types.SimpleNamespace(parse_surface=False, out_basecol='b')
+        normals.clear()
+        self.toon.parse_toon(node, None, state)
+        self.assertEqual((state.out_basecol, normals), ('b', []), 'nothing outside the surface pass')
+
+    def test_applies_only_in_goo_node_projects(self):
+        cases = [
+            ([], False),
+            ([self.material('BSDF_TOON')], False),                                  # Toon-only project
+            ([self.material('BSDF_TOON'), self.material('BSDF_DIFFUSE')], False),
+            ([self.material('BSDF_TOON'), self.material('EMISSION', 'SHADERTORGB', 'BSDF_DIFFUSE')], True),
+            ([self.material('EMISSION', 'SHADERTORGB', 'BSDF_TOON')], True),         # Toon inside Shader to RGB
+            ([self.material('BSDF_TOON'), self.material('EMISSION', 'TWIRL')], True),
+            ([self.material('BSDF_TOON'), self.material('EMISSION', 'SHADERTORGB', 'BSDF_DIFFUSE', users=0)], False),
+        ]
+        for mats, want in cases:
+            self.bpy.data.materials = mats
+            self.assertIs(self.toon.applies(None), want, [[n.type for n in m.node_tree.nodes] for m in mats])
+
+    def test_toon_is_not_a_goo_node(self):
+        types_ = self.ln.goo_node_types()
+        self.assertNotIn('BSDF_TOON', types_)
+        self.assertLessEqual({'TWIRL', 'SHADERTORGB'}, types_)
+        self.assertFalse(self.ln.is_goo_node(self.material('BSDF_TOON')))
+
+
+
+class ShaderText(unittest.TestCase):
+    """tools/baseline/shader_text.py: the Toon twin comparison (D18) and the
+    identity explanation for shared shader file names."""
+
+    VERT = 'void main() { gl_Position = WVP * vec4(pos, 1.0); }\n'
+    FRAG = 'void main() { vec3 basecol = vec3(0.6, 0.45, 0.3); fragColor = vec4(basecol, 1.0); }\n'
+
+    def setUp(self):
+        import shader_text
+        self.st = shader_text
+        self.tmp = tempfile.mkdtemp(prefix='fz-shader-text-')
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def material(self, folder, mat, vert_name, frag_text, vert_text=None, **extra):
+        d = os.path.join(self.tmp, folder)
+        os.makedirs(d, exist_ok=True)
+        for name, text in ((vert_name, vert_text or self.VERT), (f'{mat}_mesh.frag', frag_text)):
+            with open(os.path.join(d, name + '.glsl'), 'w', encoding='utf-8') as f:
+                f.write(text)
+        ctx = dict({'name': 'mesh', 'vertex_shader': vert_name, 'fragment_shader': f'{mat}_mesh.frag',
+                    'compare_mode': 'less', 'cull_mode': 'clockwise', 'depth_write': True}, **extra)
+        with open(os.path.join(d, f'{mat}_data.json'), 'w', encoding='utf-8') as f:
+            json.dump({'shader_datas': [{'name': f'{mat}_data', 'contexts': [ctx]}]}, f)
+        return d
+
+    def test_strip_clamps(self):
+        f = self.st.strip_clamps
+        self.assertEqual(f('vec3 c = max(a, vec3(0.0));'), ('vec3 c = a;', 1))
+        self.assertEqual(f('max(max(f(x, y), vec3(0.0)), vec3(0.0))'), ('f(x, y)', 2))
+        self.assertEqual(f('max(a,  vec3(0.0) )'), ('a', 1))
+        for unchanged in ('fmax(a, vec3(0.0))', 'imax(a, vec3(0.0))', 'max(a, 0.0)', 'max(a, vec3(0.1))',
+                          'max(a, b, vec3(0.0))', 'no call here'):
+            self.assertEqual(f(unchanged), (unchanged, 0), unchanged)
+        with self.assertRaises(ValueError):
+            f('max(a, vec3(0.0)')
+
+    def test_toon_twin_matches_after_the_clamp(self):
+        toon = self.FRAG.replace('vec3(0.6, 0.45, 0.3)', 'max(vec3(0.6, 0.45, 0.3), vec3(0.0))')
+        d = self.material('a', 'Toon_Mat', 'Toon_Mat_mesh.vert', toon)
+        self.material('a', 'Twin_Mat', 'Twin_Mat_mesh.vert', self.FRAG)
+        r = self.st.compare_materials(d, 'Toon_Mat', d, 'Twin_Mat')
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(r['extra_clamps'], 1)
+        self.assertEqual(r['shaders']['mesh/fragment_shader'], ['Toon_Mat_mesh.frag.glsl', 'Twin_Mat_mesh.frag.glsl'])
+        # without the extra clamp the parser did nothing Toon-specific: not ok
+        self.material('a', 'Plain_Mat', 'Plain_Mat_mesh.vert', self.FRAG)
+        r = self.st.compare_materials(d, 'Plain_Mat', d, 'Twin_Mat')
+        self.assertFalse(r['ok'])
+        self.assertEqual(r['extra_clamps'], 0)
+        # any other text difference fails
+        self.material('a', 'Other_Mat', 'Other_Mat_mesh.vert', toon.replace('1.0);', '0.5);'))
+        r = self.st.compare_materials(d, 'Other_Mat', d, 'Twin_Mat')
+        self.assertFalse(r['ok'])
+        self.assertEqual(r['different'], ['mesh/fragment_shader: Other_Mat_mesh.frag.glsl vs Twin_Mat_mesh.frag.glsl'])
+
+    def test_reused_vertex_shader_is_compared_by_text(self):
+        # Armory names a reused identical vertex shader after the first material
+        d = self.material('a', 'Toon_Mat', 'Toon_Mat_mesh.vert',
+                          self.FRAG.replace('vec3(0.6, 0.45, 0.3)', 'max(vec3(0.6, 0.45, 0.3), vec3(0.0))'))
+        self.material('a', 'Twin_Mat', 'Toon_Mat_mesh.vert', self.FRAG)
+        r = self.st.compare_materials(d, 'Toon_Mat', d, 'Twin_Mat')
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(r['shaders']['mesh/vertex_shader'], ['Toon_Mat_mesh.vert.glsl'] * 2)
+
+    def test_context_data_and_missing_files(self):
+        d = self.material('a', 'A_Mat', 'A_Mat_mesh.vert', self.FRAG)
+        self.material('a', 'B_Mat', 'B_Mat_mesh.vert', self.FRAG, cull_mode='none')
+        r = self.st.compare_materials(d, 'A_Mat', d, 'B_Mat', strip=False)
+        self.assertFalse(r['ok'])
+        self.assertIn("context mesh: shader data differs (['cull_mode'])", r['problems'])
+        r = self.st.compare_materials(d, 'A_Mat', d, 'Missing_Mat', strip=False)
+        self.assertEqual(r['problems'], ['no shader data for Missing_Mat'])
+        self.assertFalse(r['ok'])
+        os.remove(os.path.join(d, 'A_Mat_mesh.frag.glsl'))
+        r = self.st.compare_materials(d, 'A_Mat', d, 'A_Mat', strip=False)
+        self.assertFalse(r['ok'])
+
+    def test_shared_shader_names(self):
+        # stock: the twin reuses the plane's vertex shader; Fuzion: the Toon material's (same text)
+        st = self.material('stock', 'Plane_Mat', 'Plane_Mat_mesh.vert', self.FRAG)
+        self.material('stock', 'Twin_Mat', 'Plane_Mat_mesh.vert', self.FRAG)
+        fz = self.material('fuzion', 'Toon_Mat', 'Toon_Mat_mesh.vert', self.FRAG)
+        self.material('fuzion', 'Twin_Mat', 'Toon_Mat_mesh.vert', self.FRAG)
+        self.assertEqual(self.st.shared_shader_names(st, fz, 'Twin_Mat'),
+                         {'mesh/vertex_shader': ['Plane_Mat_mesh.vert.glsl', 'Toon_Mat_mesh.vert.glsl']})
+        # identical names: nothing to explain (a byte difference elsewhere stays unexplained)
+        self.assertIsNone(self.st.shared_shader_names(st, st, 'Twin_Mat'))
+        # a different text behind the new name
+        self.material('fuzion', 'Toon_Mat', 'Toon_Mat_mesh.vert', self.FRAG, vert_text=self.VERT + '// x\n')
+        self.assertIsNone(self.st.shared_shader_names(st, fz, 'Twin_Mat'))
+        self.material('fuzion', 'Toon_Mat', 'Toon_Mat_mesh.vert', self.FRAG)
+        # any other field of the data, inside or outside the contexts
+        self.material('fuzion', 'Twin_Mat', 'Toon_Mat_mesh.vert', self.FRAG, depth_write=False)
+        self.assertIsNone(self.st.shared_shader_names(st, fz, 'Twin_Mat'))
+        self.material('fuzion', 'Twin_Mat', 'Toon_Mat_mesh.vert', self.FRAG)
+        path = os.path.join(fz, 'Twin_Mat_data.json')
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        data['shader_datas'][0]['name'] = 'Other_data'
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f)
+        self.assertIsNone(self.st.shared_shader_names(st, fz, 'Twin_Mat'))
+
+    def test_identity_check_explains_only_shared_names(self):
+        import run_tests
+        def project(side, files):
+            root = os.path.join(self.tmp, 'p-' + side)
+            hashes = {}
+            for rel, data in files.items():
+                path = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(data)
+                hashes[rel] = hashlib.sha256(data).hexdigest()
+            return root, hashes
+        sh = 'build_fuzion_baseline/compiled/Shaders/'
+        def data(vert, **extra):
+            ctx = dict({'name': 'mesh', 'vertex_shader': vert, 'fragment_shader': 'Twin_Mat_mesh.frag'}, **extra)
+            return json.dumps({'shader_datas': [{'name': 'Twin_Mat_data', 'contexts': [ctx]}]}).encode()
+        v, fr = self.VERT.encode(), self.FRAG.encode()
+        def run(fuzion_twin):
+            st, hs = project('stock', {sh + 'Plane_Mat_mesh.vert.glsl': v, sh + 'Twin_Mat_mesh.frag.glsl': fr,
+                                       sh + 'Twin_Mat_data.json': data('Plane_Mat_mesh.vert')})
+            fz, hf = project('fuzion', {sh + 'Plane_Mat_mesh.vert.glsl': v, sh + 'Toon_Direct_Mat_mesh.vert.glsl': v,
+                                        sh + 'Twin_Mat_mesh.frag.glsl': fr, sh + 'Twin_Mat_data.json': fuzion_twin})
+            reports = {s: {'lit_s2r_toon_forward': {'output_hashes': h, 'build_dir': os.path.join(r, 'build_fuzion_baseline')}}
+                       for s, r, h in (('stock', st, hs), ('fuzion', fz, hf))}
+            res = run_tests.Results()
+            with contextlib.redirect_stdout(io.StringIO()):
+                run_tests.check_identical(res, reports)
+            return {c['id']: c for c in res.cases}['regression.identical_output.lit_s2r_toon_forward']
+        case = run(data('Toon_Direct_Mat_mesh.vert'))
+        self.assertEqual(case['status'], 'pass', case)
+        self.assertIn('mesh/vertex_shader Plane_Mat_mesh.vert.glsl -> Toon_Direct_Mat_mesh.vert.glsl', case['detail'])
+        # the new file itself is a Toon material file (allowed in this phase); a
+        # rename that also changes other data is not explained
+        case = run(data('Toon_Direct_Mat_mesh.vert', cull_mode='none'))
+        self.assertEqual(case['status'], 'fail', case)
+        self.assertIn('Twin_Mat_data.json', case['detail'])
 
 
 def _light(type_, **kw):

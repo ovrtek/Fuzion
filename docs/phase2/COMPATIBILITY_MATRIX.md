@@ -185,6 +185,21 @@ reproduced and fix approved, H5 confirmed, H6 timing). Results:
 `docs/phase3/test-results/goo-4.4.3-windows-c18b/`; details:
 `docs/phase3/M2_STATUS.md` §13.6–13.7.
 
+**Toon BSDF built (D18, SDK patch 0015; 14 December 2026), awaiting Windows
+acceptance.** In projects that already contain Goo-specific material nodes,
+a Toon BSDF is drawn as Goo draws it (a Diffuse BSDF with the node's colour,
+clamped to ≥ 0, and normal); such Toon materials can look different from
+stock Armory. Goo-free projects, Toon-only projects included, stay
+byte-identical to stock. Patch 0015 changes `node_meta.py` and the
+material-signature line of `exporter.py` (so Armory's build cache rebuilds a
+Toon material when the project gains or loses Goo-node materials); it is its
+own commit, with no part of the C20 fix (patch 0016, next). New scenes
+`identity_toon_*` and `lit_s2r_toon_*`; fourteen earlier scenes are compared
+byte for byte with the validated `FuzionSDK-c18`; AV TEST is checked on your
+machine with `tools/investigations/project_identity.py`. Rows changed: C.2
+(Toon BSDF), D. Details: `docs/phase3/M2_STATUS.md` §14; Windows steps:
+`docs/phase3/WINDOWS_M2P2_TOON.md`.
+
 **M2 part 1, Windows run 1 (14 December 2026), superseded by the rerun above.** 1413 passed, 2 failed, 1
 skipped, 81 expected stock failures, 40 informational, on `FuzionSDK-m2`
 (commit `713e3ef`). D13, D15, the 45 identity checks and every Krom and Goo
@@ -372,7 +387,7 @@ Windows run; the atlas and rig scenes need the retest.
 | Per-node light groups | Not implemented | M2: constants in the generated GLSL | 0.2 | Exact |
 | Ambient lighting (Shader Info output) | **Partially implemented (M1)** | `fz_ambient`: a uniform world's colour × strength, exact (level G, used by every Shader to RGB scene). Other worlds use Armory's irradiance SH, without Goo's calibration yet; the Goo renders of the Windows run measure it. The Shader Info output itself is M2. | 0.2 | Exact for uniform worlds; close otherwise |
 | Area lights in lit-node materials and Shader Info | Not implemented | M1: an area light is lit like a point light of the same power in lit-node materials, and the exporter warns, naming each one. Goo's LTC area lighting is not in Phase 3 (plan §2). | 0.4 | Approximate |
-| Toon BSDF (falls back to Diffuse in Goo) | Not implemented | Approved as D18 with a restricted scope (`PHASE3_PLAN.md` §9.7): drawn as Goo's Diffuse BSDF **only in projects that already contain Goo-specific material nodes**; Goo-free projects, Toon-only projects and AV TEST stay byte-identical to stock. SDK patch 0015, built after the C18 Windows run is accepted. Until then, and always outside eligible projects, Armory ignores the node (the surface keeps Armory's default values), in stock Armory and inside Fuzion's Shader to RGB alike. An opt-in for Toon-only projects may be proposed separately | 0.2 | Exact (same fallback), in eligible projects |
+| Toon BSDF (falls back to Diffuse in Goo) | **Implemented in eligible projects (D18); awaiting Windows acceptance.** Not implemented elsewhere, by decision | D18 (`PHASE3_PLAN.md` §9.7): drawn as Goo draws it, as a Diffuse BSDF with the node's colour (clamped to ≥ 0) and normal, Size, Smooth and the component ignored, **only in projects that already contain Goo-specific material nodes**, on Armory's own path (forward and deferred) and inside Shader to RGB. **Toon materials in those projects can look different from stock Armory**, which ignores the node and keeps the surface at its defaults (0.8 grey, specular 1). Goo-free projects, Toon-only projects included, and AV TEST (if it has no Goo-node materials) stay byte-identical to stock, with stock's "not supported" warning. SDK patch 0015 (conditional extension nodes) and `engine/fuzion_armory/nodes/toon.py`. Tested here: Toon-only project identical to stock; Toon shaders equal to their Diffuse twins' except the clamp; GLSL images exact against the Diffuse reference in four light states, forward and deferred (`M2_STATUS.md` §14). Krom and Goo comparisons, the comparison with `FuzionSDK-c18` on your machine and AV TEST's own export check (`project_identity.py`) wait for your run (`WINDOWS_M2P2_TOON.md`). An opt-in for Toon-only projects may be proposed separately; not implemented | 0.2 | Exact (same fallback), in eligible projects |
 | Multiple shadowed suns | Not implemented | Optional second cascaded sun. M1: the exporter warns when a scene has more than one sun, since Armory and Fuzion light only one | 0.4 | Limited by Armory's single-sun design (C8) |
 | Soft-falloff sphere integral (`fz_sphere_integral`) | Partially implemented (M0) | GLSL written from the published closed form, sampled at Goo's 64 × 64 nodes. Level G: on Mesa llvmpipe it is within 2.7e-4 of Goo's own table lookup (M0 target 1e-3); the same check passed on your GPU in the final M0 run. The exact curve would differ from Goo by up to 2e-2. Used by every lit-node material from M1 for soft-falloff lights. Legal review flagged in `docs/PROVENANCE.md`. | 0.2 | Exact (within 3e-4) |
 | Light units and per-type diffuse terms (sun, point, spot; soft falloff on and off) | **Implemented (M1, validated)** | The exporter writes Goo's units per light (`fz_diff`, `fz_spec`, `fz_radius`, `fz_soft`, `fz_spot_blend`; unit-tested against `tools/parity/light_model.py`), and lit-node materials use them (D7: point and spot lights 2.533 times brighter than in stock Armory materials, a sun 0.979 times). Colour and strength changed at run time keep the right brightness. Level G: matches the analytic reference with a sun, point and spot light. Windows (M1 final run): R and P pass for sun, point and spot, moved, turned and recoloured. | 0.2 | Exact |
@@ -425,9 +440,11 @@ Windows run; the atlas and rig scenes need the retest.
 
 ## D. Stock-node gaps relevant to NPR (unchanged from Phase 1 §8)
 
-Toon BSDF, Float Curve, White Noise, AO (colour), Refraction BSDF,
-Metallic BSDF, Gabor, legacy MixRGB: all **Not implemented**, phases 0.2–0.4.
-Shader to RGB: **Partially implemented** in M1 (see C.2).
+Float Curve, White Noise, AO (colour), Refraction BSDF, Metallic BSDF,
+Gabor, legacy MixRGB: all **Not implemented**, phases 0.2–0.4. Toon BSDF:
+**implemented in projects with Goo-specific material nodes only** (D18, M2
+part 2; see C.2), not implemented elsewhere by decision. Shader to RGB:
+**Partially implemented** in M1 (see C.2).
 
 The coverage regression test confirms Fuzion supports every node stock Armory
 supports. On 4.4.0: 66 accepted, 2 accepted with warnings, 26 unsupported.
