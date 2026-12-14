@@ -1,8 +1,10 @@
 # Fuzion Engine — Phase 3 milestone M2 status (part 1: shadows, D13, D15)
 
-Status: **part 1 implemented, waiting for its Windows run** (14 December
-2026). Nothing in this document is validated in Krom or against new Goo
-renders yet; those numbers come from your run (`WINDOWS_M2.md`).
+Status: **part 1 implemented; Windows run 1 had 2 failures, both from a
+test-harness defect (H4), now fixed; waiting for the rerun on the same SDK**
+(14 December 2026). Part 1 stays provisional until a Windows run reports 0
+failures on the Fuzion SDK. Run 1 and H4: §7; the rerun:
+`WINDOWS_M2_RETEST.md`.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -15,9 +17,11 @@ Shadows output is these shadows):
   Windows.
 
 M2 is complete only when both parts pass on Windows with 0 failures on the
-Fuzion SDK. Still tracked separately: C13, C15, the shader licensing review,
-and the M1 shadow comparisons, which are not treated as resolved until the
-Windows run measures them.
+Fuzion SDK. Still tracked separately: C13, C15, C16, C17, C18, the candidate
+C19, the shader licensing review (a release blocker), and the M1 shadow
+comparisons. Those comparisons passed in Krom in Windows run 1, but they are
+not treated as resolved until part 1 is accepted on a run with 0 Fuzion
+failures.
 
 ## 1. What part 1 delivers
 
@@ -273,7 +277,167 @@ and runtime sources (headless runner, `--skip-world-probes`):
   checks, which apply to Blender 4.4 only.
 - The expected stock failures are the stock copy's C10 and C12, as before.
 
-## 7. What only the Windows run can verify
+## 7. Windows run 1 (FuzionSDK-m2) and harness defect H4
+
+Your first Windows run of part 1 (14 December 2026): Goo Engine 4.4.3,
+`C:\Fuzion\FuzionSDK-m2` built from commit `713e3ef`, with
+`--compile --run --headless --goo-render --goo-source`. Results archived in
+`test-results/goo-4.4.3-windows-m2/`.
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 1413 | 2 | 1 | 81 | 40 | 2 | 0 |
+
+### 7.1 What passed
+
+- **D13:** every lit-node project used 16 lights without the atlas, and every
+  Goo-free project kept Armory's 4 (`d13.*.max_lights`). In the 16-light
+  scenes, forward and deferred, every light changed the image visibly.
+- **D15:** the camera and shadow-map cull modes of every material, the open
+  bowl seen and shadowed from both sides, and the mixed scenes with stock
+  materials (`d15.*`, `parity.s2r.lit_s2r_cull_*`).
+- **Identity:** all 45 `regression.identical_output.*` checks, including the
+  Goo-free identity scenes.
+- **Shadow parity in Krom:** in all six shadowed scenes (`shadows_forward`,
+  `atlas_deferred`, `shadowspot_forward`, `shadowpoint_deferred`,
+  `cull_forward`, `cull_deferred`), Krom vs Goo, Krom vs analytic and Goo vs
+  analytic all passed their pass marks (§2.3). These are the comparisons that
+  were informational in M1. They count as resolved only when part 1 is
+  accepted on a run with 0 Fuzion failures.
+- **Frame times on the RTX 5070 Laptop GPU** (8 s per run, VSync off,
+  1920×1080; the GPU was sampled during the timed frames):
+
+  | Run | Mean | p50 | p95 | p99 |
+  |---|---|---|---|---|
+  | `perf_cull_off` (Backface Culling off) | 1.770 ms | 1.639 | 3.094 | 3.970 |
+  | `perf_cull_on` (Backface Culling on) | 1.745 ms | 1.610 | 2.958 | 3.819 |
+  | `perf_cull_stockshadow` (stock-style culled shadow maps) | 1.627 ms | 1.511 | 2.753 | 3.490 |
+
+  D15's cost (`perf.d15_cost`): drawing back faces in the camera pass adds
+  0.025 ms mean (0.029 ms median); two-sided shadow maps add 0.118 ms mean
+  (0.099 ms median) over stock-style culled ones. Every run where the
+  adapter was identified rendered on the RTX 5070; the three stock gameplay
+  runs were not identified, as in earlier rounds.
+- **Skipped (1):** the atlas scene's GLSL check, which the GLSL check does
+  not model (documented); the atlas scene's Krom comparisons passed.
+- **Informational, unchanged:** the Principled scene's Krom vs Goo, 3.24 %
+  of pixels over the threshold (D10 approximation, measured only), and the
+  stock C15 notes.
+
+### 7.2 The two failures
+
+`parity.s2r.lit_s2r_shadows_forward.glsl_vs_analytic` failed in 3 of 4
+states (`spot_moved` passed) and
+`parity.s2r.lit_s2r_shadowspot_forward.glsl_vs_analytic` in all 4: up to
+42.7 % of pixels outside the shadow-edge band over the threshold, with
+displaced, wrongly shaped shadows. The same scenes passed Krom vs Goo,
+Krom vs analytic and Goo vs analytic.
+
+**Cause: harness defect H4. The generated GLSL is correct; the GLSL check
+gave it shadow maps upside down relative to the matrices it was given.**
+
+- Armory's `Uniforms.biasMat` (`Sources/iron/object/Uniforms.hx:25-37`)
+  turns a light's clip coordinates into shadow-map coordinates. Its v row is
+  0.5y + 0.5w on OpenGL and −0.5y + 0.5w on Direct3D 11 without the atlas,
+  because a Direct3D render target's first row is its top.
+- Krom on Windows is a Direct3D 11 build. Every shadow matrix your games
+  uploaded carries the Direct3D bias: `LWVPSpotArray`, `LWVPSpot`, `casData`,
+  and Fuzion's `fzSunShadowMatrix` and `fzSpotShadowMatrix` (`fuzion/Lights.hx`
+  multiplies by `Uniforms.biasMat`). That is right for Krom, which also draws
+  its maps on Direct3D, and its images match Goo.
+- The GLSL check re-renders each state through OpenGL with the generated
+  GLSL and the uniforms the compiled game uploaded. On Windows those come
+  from the Windows-built `krom.js` (`--headless`). The check drew its own
+  shadow maps, assuming the OpenGL bias in two places: it recovered each
+  light's view-projection with the inverse of the OpenGL bias, and it
+  uploaded the maps in OpenGL row order. With Direct3D matrices, the spot
+  maps were therefore sampled mirrored in v.
+- Sun cascades (`casData`) stayed consistent by coincidence: the inverse
+  OpenGL bias applied to a Direct3D-biased matrix gives the light's
+  view-projection mirrored in y, so the map drawn with it is mirrored the
+  same way the lookup is. Point lights use cube maps looked up by direction,
+  so they were unaffected. That is why `shadowpoint_deferred` and the cull
+  scenes passed. In `shadows_forward`, `spot_moved` passed because the moved
+  spot's cone no longer reaches the sphere.
+
+**Evidence:**
+
+1. Your run's `fzSpotShadowMatrix` (spot scene, authored state) equals the
+   Direct3D bias times the spot's view-projection to within 6.3e-8. With the
+   OpenGL bias it is off by up to 1.59. The clustered `LWVPSpotArray` matrix
+   of the four-light scene gives the same result.
+2. Converting this build's light matrices to the Direct3D bias and running
+   the **unchanged** GLSL check here (Mesa, not your GPU) reproduces your
+   run's GLSL images: in the authored state of both scenes, only 0.002 % of
+   pixels differ by more than 2 levels (at most 24, on shadow edges).
+3. So the GPU that ran the GLSL check (your Intel Graphics, OpenGL 4.5) is
+   not the cause, and neither is Krom: the same images come out of Mesa.
+
+`evidence/h4_before_after.png` in the archive shows the analytic reference,
+your run's GLSL render and the GLSL render after the fix, side by side.
+
+Checked and not affected: Iron's cube-face flips (`LightObject.setCubeFace`
+flips ±Y on Direct3D) are not used by the GLSL check, which builds its own
+OpenGL cube faces from the light positions; the atlas tile flips belong to
+the atlas, which the GLSL check does not model.
+
+### 7.3 The fix (test harness only)
+
+- `shadow_maps.compiled_bias` reads `iron_object_Uniforms.biasMat` from the
+  build's own `krom.js` (OpenGL or Direct3D). The light matrices are
+  recovered with that bias, and the maps are uploaded in the row order it
+  addresses (`orient_rows`).
+- `shadow_maps.verify_bias` checks the uploaded `fzSunShadowMatrix`,
+  `fzSpotShadowMatrix` and `LWVPSpotArray` against that bias and the
+  probe's light matrices. If a matrix fits only the other convention, the
+  check stops with an error rather than drawing mirrored maps.
+- Each GLSL render's record (`*.glsl.ppm.json`) now has `shadows.bias`
+  (convention and what confirmed it), and the `glsl_vs_analytic` line in
+  `RESULTS.md` names the bias, for example "shadow maps for the direct3d
+  bias compiled into the game (confirmed by fzSpotShadowMatrix,
+  fzSunShadowMatrix)".
+- **Nothing else changed:** no pass mark, no threshold, no skip and no test
+  downgraded. The GLSL check still compares against the analytic reference
+  with the same limits. No file that goes into the SDK changed (patches,
+  extension or runtime sources), so `C:\Fuzion\FuzionSDK-m2` is reused
+  without a rebuild; the SDK currency checks confirm this on the rerun.
+
+**Regression tests** (`unit_tests.ShadowBiasConvention`, 7 tests, and the new
+GPU check `tools/tests/shadow_bias_gl_check.py`):
+
+- the bias is read from a `krom.js` for both conventions, and an unknown
+  matrix or missing `krom.js` is an error;
+- maps drawn for each bias put a quad in the upper half of clip space on the
+  correct rows, and the Direct3D bias on unreversed rows (the pre-fix
+  behaviour) mirrors it;
+- the light matrix is recovered with the compiled bias, and the pre-fix
+  recovery is pinned as a mirrored matrix;
+- your run's recorded `fzSpotShadowMatrix` and `LWVPSpotArray` (stored in
+  the test) are confirmed as Direct3D, and reading them as OpenGL raises;
+- on the GPU, a `sampler2DShadow` lookup through each bias finds the quad
+  where it should, and the pre-fix case finds it on the wrong side;
+- the `RESULTS.md` text names the bias and the confirming matrices.
+
+### 7.4 Results here after the fix
+
+- Unit tests: 142 passed on both Blender 4.4.0 and 4.5.17 (2 skipped each,
+  as before).
+- The 8 states of the two failing scenes: the OpenGL path gives images
+  byte-identical to before the fix. With the light matrices converted to the
+  Direct3D bias, the fixed check gives the same images as OpenGL (at most 1
+  level apart).
+- The six shadowed scenes, Blender 4.4.0, headless: 299 passed, 0 failed,
+  0 failures on the Fuzion SDK. All five GLSL checks it models pass, with the
+  bias confirmed where the scene has a single sun or spot shadow matrix.
+
+The rerun on your machine (`WINDOWS_M2_RETEST.md`) must show both
+`glsl_vs_analytic` checks passing with "direct3d" in their result line, and
+0 failures on the Fuzion SDK.
+
+## 8. What only the Windows run can verify
+
+Run 1 measured all of these and they passed (§7.1); the rerun must show them
+again on a run with 0 Fuzion failures.
 
 - Krom on Direct3D 11: the shadow lookups after krafix's HLSL translation,
   the atlas scene (not modelled here), every shadowed scene's
@@ -283,7 +447,7 @@ and runtime sources (headless runner, `--skip-world-probes`):
 - Frame times on the RTX 5070 Laptop GPU: `perf_cull_*` and `perf.d15_cost`.
 - That the Goo-free identity scenes stay byte-identical with real Goo.
 
-## 8. Defects found in part 1
+## 9. Defects found in part 1
 
 Rows in the compatibility matrix, section B:
 
@@ -311,8 +475,12 @@ Rows in the compatibility matrix, section B:
   point lights the last drawn light's depth range. Fixed.
 - **F2 (Fuzion):** back faces of two-sided lit-node materials were lit with
   the front normal. Fixed.
+- **H4 (test harness, Windows run 1):** the GLSL check drew its 2D shadow
+  maps for Armory's OpenGL bias, but a Windows build's light matrices carry
+  the Direct3D bias, so spot shadows were sampled mirrored. Fixed in the
+  harness (§7.3); not an Armory or Fuzion defect, and the SDK is unchanged.
 
-## 9. Licensing
+## 10. Licensing
 
 `fz_shadows.glsl` and the shadow lines the light library emits are an
 independent rewrite from Goo's behaviour, not clean-room: I had read Goo's GPL
@@ -320,10 +488,11 @@ shadow code. No code is copied. They are flagged for legal review before any
 game with lit-node shadows is distributed (`docs/PROVENANCE.md`). No licence
 has been chosen for the repository yet.
 
-## 10. Next
+## 11. Next
 
-1. Your Windows run, `WINDOWS_M2.md` (new SDK folder `FuzionSDK-m2`). Part 1
-   passes when it reports 0 failures on the Fuzion SDK.
+1. Your Windows rerun, `WINDOWS_M2_RETEST.md`, on the same
+   `FuzionSDK-m2` (no rebuild). Part 1 passes when it reports 0 failures on
+   the Fuzion SDK. (Run 1, `WINDOWS_M2.md`: §7.)
 2. Then part 2: Shader Info, Toon BSDF, per-node light groups, Self Shadows
    provisional, and the C18 correction (SDK patch 0014, D16 and D17) as its
    own commit (`PHASE3_PLAN.md` §9.5).

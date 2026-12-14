@@ -902,6 +902,36 @@ def check_parity(args, res, reports, work, blender_info):
     return metrics
 
 
+def shadow_bias_note(images):
+    """'shadow maps for the <convention> bias ...; ' from the GLSL renders'
+    records (lit_scene_check, shadow_maps.build): which of Armory's shadow
+    bias matrices (OpenGL or Direct3D 11, read from the build's krom.js) the
+    maps were drawn for, and which uploaded light matrices confirmed it.
+    Empty for scenes without shadow maps."""
+    conventions, checked, unchecked = set(), set(), set()
+    for img in images:
+        try:
+            with open(img + '.json', encoding='utf-8') as f:
+                bias = (json.load(f).get('shadows') or {}).get('bias')
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not bias:
+            continue
+        conventions.add(bias.get('convention'))
+        for name, result in (bias.get('verified') or {}).items():
+            (checked if str(result).startswith('matches') else unchecked).add(name)
+    if not conventions:
+        return ''
+    text = f"shadow maps for the {'/'.join(sorted(map(str, conventions)))} bias compiled into the game"
+    if checked:
+        text += f" (confirmed by {', '.join(sorted(checked))})"
+    else:
+        text += ' (no single sun or spot shadow matrix in this scene to confirm it with)'
+    if unchecked:
+        text += f"; not confirmed: {', '.join(sorted(unchecked))}"
+    return text + '; '
+
+
 def run_lit_scene_check(args, rep, state, out):
     """Draws a lit_s2r build with its generated shaders and the light uniforms
     its headless run uploaded for `state` (tools/tests/lit_scene_check.py).
@@ -1135,7 +1165,8 @@ def check_s2r(args, res, reports, work, blender_info):
                 pairs[state] = (analytic[state], img)
             cid = f'parity.s2r.{phase}.glsl_vs_analytic'
             if problem is None:
-                judge(cid, pairs, note='Armory-generated shaders, uniforms from the compiled game: ')
+                judge(cid, pairs, note='Armory-generated shaders, uniforms from the compiled game: '
+                                       + shadow_bias_note(img for _ref, img in pairs.values()))
             elif problem[0] in (None, 3):  # no headless run, or no OpenGL 4.5 context
                 res.add(cid, 'skip', problem[1][-300:])
             else:

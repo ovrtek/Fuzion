@@ -28,6 +28,17 @@ Sources/iron/object/LightObject.hx, Uniforms.hx):
   lit-node materials), so open meshes cast shadows as Armory would draw
   them.
 
+- Armory's bias matrix as the game was compiled with it (Uniforms.biasMat,
+  read from the build's krom.js by compiled_bias). OpenGL builds address a
+  map with v = 0.5y + 0.5w; Direct3D 11 builds (Krom on Windows) with
+  v = -0.5y + 0.5w, because a Direct3D render target's first row is its top.
+  The uniforms a Direct3D build uploads carry that bias, so its 2D maps are
+  stored here with their rows reversed (orient_rows): the generated shader
+  then samples them exactly as it does in Krom. Cube maps are looked up by
+  direction and need no change. (Windows M2 run: without this, the spot
+  maps of a Direct3D build were sampled upside down: harness defect H4,
+  docs/phase3/M2_STATUS.md §7.)
+
 Not reproduced: the shadow-map atlas (lit_s2r_atlas_* run in Krom only),
 transparent shadows, Direct3D's face and texel conventions (krafix and
 Kinc handle those in Krom; the Windows run checks them), shadow-map
@@ -40,11 +51,98 @@ import re
 
 import numpy as np
 
-# Armory's bias matrix on OpenGL (Uniforms.biasMat): clip -> [0, 1] texture/depth
+# Armory's bias matrix (Uniforms.biasMat, Uniforms.hx:25-37): clip -> [0, 1]
+# texture/depth. OpenGL (and the atlas on Direct3D):
 BIAS = np.array([[0.5, 0.0, 0.0, 0.5],
                  [0.0, 0.5, 0.0, 0.5],
                  [0.0, 0.0, 0.5, 0.5],
                  [0.0, 0.0, 0.0, 1.0]])
+# Direct3D 11 without the atlas (Krom on Windows): v runs from the top row
+D3D_BIAS = np.array([[0.5, 0.0, 0.0, 0.5],
+                     [0.0, -0.5, 0.0, 0.5],
+                     [0.0, 0.0, 0.5, 0.5],
+                     [0.0, 0.0, 0.0, 1.0]])
+KNOWN_BIASES = {'opengl': BIAS, 'direct3d': D3D_BIAS}
+BIAS_IN_KROM_JS = re.compile(r'iron_object_Uniforms\.biasMat\s*=\s*new\s+iron_math_Mat4\(([^)]*)\)')
+
+
+def bias_convention(bias):
+    """'opengl' or 'direct3d' for one of Armory's two bias matrices."""
+    for name, known in KNOWN_BIASES.items():
+        if np.allclose(bias, known):
+            return name
+    raise ValueError(f'not one of Armory\'s bias matrices: {np.asarray(bias).tolist()}')
+
+
+def bias_from_krom_js(text):
+    """(matrix, convention) of Uniforms.biasMat as Haxe compiled it into
+    krom.js (Iron's Mat4 constructor takes the rows in reading order)."""
+    m = BIAS_IN_KROM_JS.search(text)
+    if not m:
+        raise ValueError('krom.js has no iron_object_Uniforms.biasMat initialiser')
+    vals = [float(v) for v in m.group(1).split(',')]
+    if len(vals) != 16:
+        raise ValueError(f'Uniforms.biasMat has {len(vals)} values, not 16')
+    bias = np.array(vals, dtype=np.float64).reshape(4, 4)
+    return bias, bias_convention(bias)
+
+
+def compiled_bias(build):
+    """(matrix, convention, path) of the bias matrix the build's game uses:
+    read from <build>/debug/krom/krom.js (or krom/, release/krom/). The
+    uniforms a game uploads carry this bias, so the maps drawn here must
+    follow it."""
+    for sub in (('debug', 'krom'), ('krom',), ('release', 'krom')):
+        path = os.path.join(build, *sub, 'krom.js')
+        if os.path.isfile(path):
+            with open(path, encoding='utf-8', errors='replace') as f:
+                bias, convention = bias_from_krom_js(f.read())
+            return bias, convention, path
+    raise FileNotFoundError(f'no compiled krom.js under {build} to read Armory\'s shadow bias from')
+
+
+def orient_rows(depth, bias):
+    """A map drawn here (OpenGL: first row = bottom, v = 0.5y + 0.5w) in the
+    row order `bias` addresses: reversed for Direct3D's v = -0.5y + 0.5w."""
+    return np.ascontiguousarray(depth[::-1]) if bias[1, 1] < 0 else depth
+
+
+def verify_bias(uniforms, light_vps, lights, bias, worlds=(), spot_slots=None, rtol=1e-3, atol=1e-4):
+    """Checks the compiled bias against the matrices the game uploaded and
+    the light matrices the probe recorded (light.VP):
+      fzSunShadowMatrix, fzSpotShadowMatrix = bias @ VP (fuzion.Lights) for
+        the scene's sun and its single spot light;
+      LWVPSpotArray[k] = bias @ VP @ W (LightObject.updateLWVPMatrixArray),
+        W the worldUnpack of the object drawn last (one of `worlds`).
+    Returns {uniform: result}. Raises if the other convention reproduces an
+    uploaded matrix and the compiled one does not: the maps would then be
+    sampled mirrored, as in the Windows M2 run before this check existed."""
+    out = {}
+    checks = []
+    suns = [o['name'] for o, d in lights if d['type'] == 'sun']
+    spots = [o['name'] for o, d in lights if d['type'] in ('spot', 'area')]
+    if 'fzSunShadowMatrix' in uniforms and len(suns) == 1 and suns[0] in light_vps:
+        checks.append(('fzSunShadowMatrix', glsl_mat4(uniforms['fzSunShadowMatrix']), [light_vps[suns[0]]]))
+    if 'fzSpotShadowMatrix' in uniforms and len(spots) == 1 and spots[0] in light_vps:
+        checks.append(('fzSpotShadowMatrix', glsl_mat4(uniforms['fzSpotShadowMatrix']), [light_vps[spots[0]]]))
+    if 'LWVPSpotArray' in uniforms and worlds:
+        for name, k in sorted((spot_slots or {}).items(), key=lambda kv: kv[1]):
+            if name in light_vps and (k + 1) * 16 <= len(uniforms['LWVPSpotArray']):
+                checks.append((f'LWVPSpotArray[{k}]', glsl_mat4(uniforms['LWVPSpotArray'], k),
+                               [light_vps[name] @ w for w in worlds]))
+    mine = bias_convention(bias)
+    for label, up, expected in checks:
+        fits = {conv: any(np.allclose(up, b @ x, rtol=rtol, atol=atol) for x in expected)
+                for conv, b in KNOWN_BIASES.items()}
+        if fits[mine]:
+            out[label] = f'matches the compiled {mine} bias'
+        elif any(fits.values()):
+            other = next(c for c, ok in fits.items() if ok)
+            raise RuntimeError(f'{label} was uploaded with the {other} bias, but the build was read as {mine}')
+        else:
+            out[label] = "not verified: matches neither bias with the probe's matrix (different frames?)"
+    return out
+
 
 # OpenGL cube faces: direction and up vector (+X, -X, +Y, -Y, +Z, -Z)
 CUBE_FACES = [((1, 0, 0), (0, -1, 0)), ((-1, 0, 0), (0, -1, 0)), ((0, 1, 0), (0, 0, 1)),
@@ -242,9 +340,11 @@ def zero_shadow_textures(ctx):
     return t2, tc
 
 
-def build(ctx, shaders, assets, scene, uniforms, casters, defs, load_data, light_vps=None):
+def build(ctx, shaders, assets, scene, uniforms, casters, defs, load_data, light_vps=None, bias=BIAS):
     """Renders every shadow map the scene's lights have this frame. Returns
     ({sampler name: texture}, record) for binding and the report.
+    `bias` is the build's compiled bias matrix (compiled_bias): it is taken
+    out of the uploaded matrices, and 2D maps are stored in its row order.
     `light_vps` ({light name: 4x4 matrix}, from the probe's state record)
     is each light's own view-projection matrix, the one Krom draws its map
     with; without it the sun and spot maps fall back to the matrices the
@@ -255,6 +355,11 @@ def build(ctx, shaders, assets, scene, uniforms, casters, defs, load_data, light
     lights = scene_lights(scene)
     assign = shadow_assignment(lights, defs)
     textures, record = {}, {'assignment': [], 'maps': {}}
+    spot_slots = {e['name']: e['cluster_index'] for e in assign
+                  if e['type'] in ('spot', 'area') and 'cluster_index' in e}
+    record['bias'] = {'convention': bias_convention(bias),
+                      'verified': verify_bias(uniforms, light_vps, lights, bias,
+                                              worlds=[c.world for c in casters], spot_slots=spot_slots)}
     size_2d = int(float(compiled_const(shaders, 'shadowmapSize', 'vec2(1024, 1024)').split('(')[1].split(',')[0]))
     cascades = int(compiled_const(shaders, 'shadowmapCascades', '1'))
     for e in assign:
@@ -270,7 +375,7 @@ def build(ctx, shaders, assets, scene, uniforms, casters, defs, load_data, light
             if '_CSM' in defs and 'casData' in uniforms:
                 clips, vps = [], []
                 for c in range(cascades):
-                    b = BIAS.copy()
+                    b = np.array(bias, dtype=np.float64)
                     b[0, 0] /= cascades
                     b[0, 3] = b[0, 3] / cascades + c / cascades
                     clips.append(np.linalg.inv(b) @ glsl_mat4(uniforms['casData'], c))
@@ -281,13 +386,14 @@ def build(ctx, shaders, assets, scene, uniforms, casters, defs, load_data, light
                 tex, depth = render_depth(ctx, (size, size), casters, [light_vps[e['name']]])
                 rec['source'] = 'light VP (probe)'
             elif 'fzLVP' in uniforms:
-                clip = np.linalg.inv(BIAS) @ glsl_mat4(uniforms['fzLVP'])
+                clip = np.linalg.inv(bias) @ glsl_mat4(uniforms['fzLVP'])
                 tex, depth = render_depth(ctx, (size, size), casters, [clip])
                 rec['source'] = 'fzLVP'
             else:
                 rec['skipped'] = 'no sun matrix among the uploaded uniforms'
                 continue
             tex.release()
+            depth = orient_rows(depth, bias)
             textures['shadowMap'] = shadow_texture_2d(ctx, depth.shape[::-1], depth)
         elif e['type'] == 'point':
             pos = light_position(uniforms, e)
@@ -313,11 +419,11 @@ def build(ctx, shaders, assets, scene, uniforms, casters, defs, load_data, light
                 if m is None:
                     rec['skipped'] = 'no spot matrix among the uploaded uniforms'
                     continue
-                clip = np.linalg.inv(BIAS) @ m
+                clip = np.linalg.inv(bias) @ m
                 rec['source'] = 'camera-pass uniform'
             tex, depth = render_depth(ctx, (size, size), casters, [clip])
             tex.release()
-            textures[e['target']] = shadow_texture_2d(ctx, (size, size), depth)
+            textures[e['target']] = shadow_texture_2d(ctx, (size, size), orient_rows(depth, bias))
         record['maps'][e['target']] = {'light': e['name'], 'size': size}
     return textures, record
 

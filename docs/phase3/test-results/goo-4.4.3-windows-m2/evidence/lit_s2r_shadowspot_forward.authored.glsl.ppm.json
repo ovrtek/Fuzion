@@ -1,0 +1,323 @@
+{
+  "gl": {
+    "GL_RENDERER": "Intel(R) Graphics",
+    "GL_VERSION": "4.5.0 - Build 32.0.101.8860",
+    "GL_VENDOR": "Intel"
+  },
+  "drawn": [
+    {
+      "object": "S2R_Plane",
+      "material": "S2R_Plane_Mat",
+      "vertex_shader": "S2R_Plane_Mat_mesh.vert",
+      "fragment_shader": "S2R_Plane_Mat_mesh.frag",
+      "cull_mode": "none",
+      "light_uniforms": [
+        "envmapStrength",
+        "fzEyeLook",
+        "fzPointData",
+        "fzPointData2",
+        "fzPointRot",
+        "fzPointShadow",
+        "fzProj",
+        "fzSpotShadowMatrix",
+        "fzSunData",
+        "fzSunShadowMatrix",
+        "fzWorldAmbient",
+        "pointCol",
+        "pointPos",
+        "receiveShadow",
+        "shirr",
+        "spotData",
+        "spotDir",
+        "spotRight",
+        "sunCol",
+        "sunDir"
+      ],
+      "shadow_samplers": {
+        "shadowMap": true,
+        "shadowMapPoint[0]": false,
+        "shadowMapPoint[1]": false,
+        "shadowMapPoint[2]": false,
+        "shadowMapPoint[3]": false,
+        "shadowMapSpot[0]": true,
+        "shadowMapSpot[1]": false,
+        "shadowMapSpot[2]": false,
+        "shadowMapSpot[3]": false
+      }
+    },
+    {
+      "object": "S2R_Sphere",
+      "material": "S2R_Sphere_Mat",
+      "vertex_shader": "S2R_Plane_Mat_mesh.vert",
+      "fragment_shader": "S2R_Sphere_Mat_mesh.frag",
+      "cull_mode": "none",
+      "light_uniforms": [
+        "envmapStrength",
+        "fzEyeLook",
+        "fzPointData",
+        "fzPointData2",
+        "fzPointRot",
+        "fzPointShadow",
+        "fzProj",
+        "fzSpotShadowMatrix",
+        "fzSunData",
+        "fzSunShadowMatrix",
+        "fzWorldAmbient",
+        "pointCol",
+        "pointPos",
+        "receiveShadow",
+        "shirr",
+        "spotData",
+        "spotDir",
+        "spotRight",
+        "sunCol",
+        "sunDir"
+      ],
+      "shadow_samplers": {
+        "shadowMap": true,
+        "shadowMapPoint[0]": false,
+        "shadowMapPoint[1]": false,
+        "shadowMapPoint[2]": false,
+        "shadowMapPoint[3]": false,
+        "shadowMapSpot[0]": true,
+        "shadowMapSpot[1]": false,
+        "shadowMapSpot[2]": false,
+        "shadowMapSpot[3]": false
+      }
+    }
+  ],
+  "not_drawn_stock": [],
+  "shadows": {
+    "assignment": [
+      {
+        "name": "Sun",
+        "type": "sun",
+        "target": "shadowMap",
+        "cast_shadow": true,
+        "source": "light VP (probe)"
+      },
+      {
+        "name": "Spot",
+        "type": "spot",
+        "target": "shadowMapSpot[0]",
+        "cast_shadow": true,
+        "cluster_index": 0,
+        "source": "light VP (probe)"
+      }
+    ],
+    "maps": {
+      "shadowMap": {
+        "light": "Sun",
+        "size": 4096
+      },
+      "shadowMapSpot[0]": {
+        "light": "Spot",
+        "size": 4096
+      }
+    },
+    "casters": [
+      {
+        "object": "S2R_Plane",
+        "material": "S2R_Plane_Mat",
+        "cull_mode": "none"
+      },
+      {
+        "object": "S2R_Sphere",
+        "material": "S2R_Sphere_Mat",
+        "cull_mode": "none"
+      }
+    ]
+  },
+  "image": "C:\\Fuzion\\TestResults-m2\\goo-4.4.3-Goo-Engine\\parity\\s2r\\lit_s2r_shadowspot_forward.authored.glsl.ppm",
+  "state": "authored",
+  "context": "mesh",
+  "shadow_maps": true,
+  "uniforms": {
+    "LWVP": [
+      1.7697056531906128,
+      0.4929354786872864,
+      0.12905630469322205,
+      0.12854109704494476,
+      -0.5474340915679932,
+      1.5935263633728027,
+      0.4172039031982422,
+      0.4155384302139282,
+      7.942290380924533e-09,
+      0.8057485222816467,
+      -0.9040560722351074,
+      -0.9004470705986023,
+      0.03822100907564163,
+      0.1317070722579956,
+      1.8411005735397339,
+      2.0333516597747803
+    ],
+    "sunCol": [
+      0.65,
+      0.6174999922513962,
+      0.5849999845027923
+    ],
+    "sunDir": [
+      0.40943497932203743,
+      -0.32490761529220996,
+      0.8525245094615709
+    ],
+    "pointPos": [
+      -0.30000001192092896,
+      -0.8999999761581421,
+      1.7999999523162842
+    ],
+    "pointCol": [
+      1.2,
+      0.9600000143051147,
+      0.7200000286102295
+    ],
+    "spotDir": [
+      -0.12854110517404552,
+      -0.41553842908849603,
+      0.9004471101798817
+    ],
+    "spotRight": [
+      0.95533648786743,
+      -0.29552021072868073,
+      4.2874699715539774e-09
+    ],
+    "shirr": [
+      0.3955548405647278,
+      0.43725964426994324,
+      0.5206692218780518,
+      2.8180051003801054e-07,
+      2.7907088906431454e-07,
+      2.7364905008653295e-07,
+      -5.975531621515984e-06,
+      -5.975566637062002e-06,
+      -5.975597105134511e-06,
+      6.126594234956428e-05,
+      6.126732478151098e-05,
+      6.127003871370107e-05,
+      7.080283381810659e-08,
+      7.082187636342496e-08,
+      7.08160214912823e-08,
+      -2.0047578175308445e-07,
+      -1.9845251131300756e-07,
+      -1.9436276943451958e-07,
+      6.863226008135825e-05,
+      6.86322309775278e-05,
+      6.863205635454506e-05,
+      5.088698890176602e-05,
+      5.0887018005596474e-05,
+      5.088709804113023e-05,
+      -4.316765262046829e-05,
+      -4.3167681724298745e-05,
+      -4.316764898248948e-05,
+      0
+    ],
+    "envmapStrength": [
+      1
+    ],
+    "fzEyeLook": [
+      0,
+      0,
+      -1
+    ],
+    "fzProj": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      -0.14492753148078918,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "fzSunData": [
+      46488.382982497526,
+      0.004590032260393215,
+      46488.382982497526,
+      0.05
+    ],
+    "fzSunShadowMatrix": [
+      0.1646685004234314,
+      0.17690597474575043,
+      -0.04549282044172287,
+      0,
+      0.2075083702802658,
+      -0.14038394391536713,
+      0.03610088303685188,
+      0,
+      8.966563602719191e-10,
+      -0.13846322894096375,
+      -0.09472503513097763,
+      0,
+      0.5,
+      0.603759765625,
+      0.8709961175918579,
+      1
+    ],
+    "fzPointData": [
+      1013.2118062273125,
+      0.05000000074505806,
+      1,
+      0.008333333147068819
+    ],
+    "fzPointData2": [
+      0.034843511768364005,
+      1013.2118062273125,
+      0.05000000074505806,
+      0
+    ],
+    "spotData": [
+      0.90044710753787,
+      0.034999999403953555,
+      1.0000000044850652,
+      0.9999999721251757
+    ],
+    "fzPointShadow": [
+      0.05,
+      1.0040080160919078,
+      0.20040080459539544,
+      0
+    ],
+    "fzPointRot": [
+      0.22060110912289219,
+      -0.033340599317761295,
+      -0.14567141278390244,
+      0.963848221758965
+    ],
+    "fzSpotShadowMatrix": [
+      0.9491233825683594,
+      -0.1821971833705902,
+      0.1287986934185028,
+      0.12854109704494476,
+      -0.06594784557819366,
+      -0.5889939665794373,
+      0.4163711667060852,
+      0.4155384302139282,
+      -0.45022353529930115,
+      -0.8530977964401245,
+      -0.9022516012191772,
+      -0.9004470705986023,
+      1.0357862710952759,
+      0.9508222937583923,
+      1.9372260570526123,
+      2.0333516597747803
+    ],
+    "fzWorldAmbient": [
+      0.03999999910593033,
+      0.05000000074505806,
+      0.07000000029802322,
+      1
+    ],
+    "receiveShadow": [
+      1
+    ]
+  },
+  "linear_max": 1.6466909646987915
+}

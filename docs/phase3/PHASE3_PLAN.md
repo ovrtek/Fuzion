@@ -2,10 +2,11 @@
 
 Status: **approved on 13 December 2026** (decisions D7–D12, §9, with the
 conditions recorded there). **M0 is validated** (Windows retest: 0 failures on the
-Fuzion SDK, `docs/phase3/M0_STATUS.md` §5). **M1 is implemented and waits
-for its Windows run** (`docs/phase3/M1_STATUS.md`, `WINDOWS_M1.md`); it
-proposes one new decision, **D13** (§9.1). M2–M5
-follow, each only after the previous milestone's Windows run has 0 failures
+Fuzion SDK, `docs/phase3/M0_STATUS.md` §5). **M1 is validated** (§9.3).
+**M2 part 1 is implemented**; its first Windows run had 2 failures, both from
+the test-harness defect H4, which is fixed. It waits for the rerun on the same
+SDK (`docs/phase3/M2_STATUS.md` §7, `WINDOWS_M2_RETEST.md`). M2 part 2 and
+M3–M5 follow, each only after the previous step's Windows run has 0 failures
 on the Fuzion SDK. Phase 2 is validated
 (`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
 does not block this phase (§8).

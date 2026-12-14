@@ -2511,6 +2511,156 @@ class ShadowReference(unittest.TestCase):
         self.assertEqual(run_tests.s2r_kind(principled)[0], 'measured')
 
 
+class ShadowBiasConvention(unittest.TestCase):
+    """The GLSL check's shadow maps follow the bias matrix the game was
+    compiled with (Windows M2 run: Krom on Windows is a Direct3D 11 build,
+    whose shadow matrices carry Armory's Direct3D bias, v = -0.5y + 0.5w;
+    the check drew its maps for OpenGL's v = 0.5y + 0.5w, so the spot maps
+    were sampled upside down and lit_s2r_shadows_forward and
+    lit_s2r_shadowspot_forward failed glsl_vs_analytic while Krom passed)."""
+
+    GL_JS = 'x;iron_object_Uniforms.biasMat = new iron_math_Mat4(0.5,0.0,0.0,0.5,0.0,0.5,0.0,0.5,0.0,0.0,0.5,0.5,0.0,0.0,0.0,1.0);y'
+    D3D_JS = GL_JS.replace('0.0,0.5,0.0,0.5,0.0,0.0', '0.0,-0.5,0.0,0.5,0.0,0.0')
+    # Recorded by the Windows M2 run (lit_s2r_shadowspot_forward, authored):
+    # fzSpotShadowMatrix and LWVP (the spot's VP; the plane's world is the
+    # identity), column-major as Krom uploaded them
+    WIN_FZ_SPOT = [0.9491233825683594, -0.1821971833705902, 0.1287986934185028, 0.12854109704494476,
+                   -0.06594784557819366, -0.5889939665794373, 0.4163711667060852, 0.4155384302139282,
+                   -0.45022353529930115, -0.8530977964401245, -0.9022516012191772, -0.9004470705986023,
+                   1.0357862710952759, 0.9508222937583923, 1.9372260570526123, 2.0333516597747803]
+    WIN_LWVP = [1.7697056531906128, 0.4929354786872864, 0.12905630469322205, 0.12854109704494476,
+                -0.5474340915679932, 1.5935263633728027, 0.4172039031982422, 0.4155384302139282,
+                7.942290380924533e-09, 0.8057485222816467, -0.9040560722351074, -0.9004470705986023,
+                0.03822100907564163, 0.1317070722579956, 1.8411005735397339, 2.0333516597747803]
+
+    def setUp(self):
+        if np is None:
+            self.skipTest('numpy not installed')
+
+    def test_bias_read_from_krom_js(self):
+        import shadow_maps
+        bias, conv = shadow_maps.bias_from_krom_js(self.GL_JS)
+        self.assertEqual(conv, 'opengl')
+        np.testing.assert_array_equal(bias, shadow_maps.BIAS)
+        bias, conv = shadow_maps.bias_from_krom_js(self.D3D_JS)
+        self.assertEqual(conv, 'direct3d')
+        self.assertEqual(bias[1, 1], -0.5)
+        with self.assertRaises(ValueError):
+            shadow_maps.bias_from_krom_js('no initialiser here')
+        with self.assertRaises(ValueError):
+            shadow_maps.bias_from_krom_js(self.GL_JS.replace('0.5,0.0,0.0,0.5,0.0,0.5', '0.25,0.0,0.0,0.5,0.0,0.5', 1))
+
+    def test_compiled_bias_reads_the_build(self):
+        import shadow_maps
+        build = tempfile.mkdtemp(prefix='fuzion-bias-')
+        with self.assertRaises(FileNotFoundError):
+            shadow_maps.compiled_bias(build)
+        os.makedirs(os.path.join(build, 'debug', 'krom'))
+        with open(os.path.join(build, 'debug', 'krom', 'krom.js'), 'w', encoding='utf-8') as f:
+            f.write(self.D3D_JS)
+        bias, conv, path = shadow_maps.compiled_bias(build)
+        self.assertEqual(conv, 'direct3d')
+        self.assertTrue(path.endswith('krom.js'))
+        shutil.rmtree(build)
+
+    def test_rows_follow_the_bias(self):
+        """A map as OpenGL draws it (first row = bottom) holds each row's clip
+        y; after orient_rows, sampling at the v the bias gives returns the
+        sampled point's own y for both conventions."""
+        import shadow_maps
+        h = 16
+        drawn = (-1.0 + (2.0 * np.arange(h) + 1.0) / h)[:, None]  # row r (from the bottom) holds this clip y
+        ys = np.linspace(-0.95, 0.95, 39)
+        for conv, bias in shadow_maps.KNOWN_BIASES.items():
+            stored = shadow_maps.orient_rows(drawn, bias)
+            v = np.array([(bias @ [0.0, y, 0.0, 1.0])[1] for y in ys])
+            got = stored[np.clip((v * h).astype(int), 0, h - 1), 0]
+            self.assertLess(float(np.abs(got - ys).max()), 1.0 / h + 1e-9, conv)
+        # Pre-fix: the Direct3D bias on rows as OpenGL drew them mirrors y
+        v = np.array([(shadow_maps.D3D_BIAS @ [0.0, y, 0.0, 1.0])[1] for y in ys])
+        got = drawn[np.clip((v * h).astype(int), 0, h - 1), 0]
+        self.assertLess(float(np.abs(got + ys).max()), 1.0 / h + 1e-9)
+
+    def test_light_matrices_recovered_with_the_compiled_bias(self):
+        import shadow_maps
+        rng = np.random.default_rng(7)
+        vp = rng.normal(size=(4, 4))
+        for conv, bias in shadow_maps.KNOWN_BIASES.items():
+            for cascades, c in ((1, 0), (4, 2)):
+                b = np.array(bias)
+                b[0, 0] /= cascades
+                b[0, 3] = b[0, 3] / cascades + c / cascades
+                np.testing.assert_allclose(np.linalg.inv(b) @ (b @ vp), vp, atol=1e-12, err_msg=conv)
+        # Pre-fix: OpenGL's bias taken out of a Direct3D matrix leaves y flipped
+        flip = np.diag([1.0, -1.0, 1.0, 1.0])
+        np.testing.assert_allclose(np.linalg.inv(shadow_maps.BIAS) @ (shadow_maps.D3D_BIAS @ vp), flip @ vp, atol=1e-12)
+
+    def test_windows_m2_matrices_carry_the_direct3d_bias(self):
+        import shadow_maps
+        fz, lwvp = shadow_maps.glsl_mat4(self.WIN_FZ_SPOT), shadow_maps.glsl_mat4(self.WIN_LWVP)
+        np.testing.assert_allclose(fz, shadow_maps.D3D_BIAS @ lwvp, atol=1e-6)
+        self.assertGreater(float(np.abs(fz - shadow_maps.BIAS @ lwvp).max()), 1.0)
+        lights = [({'name': 'Spot'}, {'type': 'spot'})]
+        uniforms = {'fzSpotShadowMatrix': self.WIN_FZ_SPOT}
+        got = shadow_maps.verify_bias(uniforms, {'Spot': lwvp}, lights, shadow_maps.D3D_BIAS)
+        self.assertEqual(got, {'fzSpotShadowMatrix': 'matches the compiled direct3d bias'})
+        with self.assertRaises(RuntimeError):  # read as an OpenGL build: the maps would be mirrored
+            shadow_maps.verify_bias(uniforms, {'Spot': lwvp}, lights, shadow_maps.BIAS)
+        # Clustered: LWVPSpotArray[k] = bias @ VP @ W of the object drawn last
+        w = np.eye(4)
+        w[:3, 3] = (0.2, -0.1, 0.3)
+        arr = list(np.zeros(16)) + list((shadow_maps.D3D_BIAS @ lwvp @ w).T.reshape(-1))
+        got = shadow_maps.verify_bias({'LWVPSpotArray': arr}, {'Spot': lwvp}, lights, shadow_maps.D3D_BIAS,
+                                      worlds=[np.eye(4), w], spot_slots={'Spot': 1})
+        self.assertEqual(got, {'LWVPSpotArray[1]': 'matches the compiled direct3d bias'})
+        with self.assertRaises(RuntimeError):
+            shadow_maps.verify_bias({'LWVPSpotArray': arr}, {'Spot': lwvp}, lights, shadow_maps.BIAS,
+                                    worlds=[w], spot_slots={'Spot': 1})
+
+    def test_gpu_samples_both_conventions(self):
+        """A real sampler2DShadow (tools/tests/shadow_bias_gl_check.py): the
+        point under an occluder is in shadow and the one beside it lit, for
+        both biases; the Direct3D bias on unreversed rows swaps them."""
+        import subprocess
+        python = os.environ.get('FUZION_GL_PYTHON') or sys.executable
+        out = os.path.join(tempfile.mkdtemp(prefix='fuzion-bias-gl-'), 'bias.json')
+        r = subprocess.run([python, os.path.join(HERE, 'shadow_bias_gl_check.py'), '--out', out],
+                           capture_output=True, text=True, timeout=300)
+        if r.returncode == 3 or 'No module named' in r.stderr:
+            self.skipTest('no OpenGL 4.5 context or no moderngl')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(out, encoding='utf-8') as f:
+            got = json.load(f)
+        self.assertEqual(got['opengl'], [0.0, 1.0])
+        self.assertEqual(got['direct3d'], [0.0, 1.0])
+        self.assertEqual(got['direct3d_rows_not_reversed'], [1.0, 0.0])
+
+    def test_results_name_the_bias(self):
+        """RESULTS.md says which bias the GLSL check drew its maps for and
+        which uploaded matrices confirmed it (records without shadow maps,
+        such as the pre-fix Windows ones, add nothing)."""
+        import run_tests
+        with tempfile.TemporaryDirectory() as d:
+            def record(name, shadows):
+                img = os.path.join(d, name + '.glsl.ppm')
+                with open(img + '.json', 'w', encoding='utf-8') as f:
+                    json.dump({'shadows': shadows} if shadows is not None else {}, f)
+                return img
+            spot = [record('a', {'bias': {'convention': 'direct3d',
+                                          'verified': {'fzSpotShadowMatrix': 'matches the compiled direct3d bias'}}}),
+                    record('b', {'bias': {'convention': 'direct3d', 'verified': {}}})]
+            note = run_tests.shadow_bias_note(spot)
+            self.assertIn('for the direct3d bias', note)
+            self.assertIn('confirmed by fzSpotShadowMatrix', note)
+            cube = [record('c', {'bias': {'convention': 'opengl', 'verified': {}}})]
+            self.assertIn('no single sun or spot shadow matrix', run_tests.shadow_bias_note(cube))
+            odd = [record('d', {'bias': {'convention': 'direct3d', 'verified': {
+                'LWVPSpotArray[1]': "not verified: matches neither bias with the probe's matrix (different frames?)"}}})]
+            self.assertIn('not confirmed: LWVPSpotArray[1]', run_tests.shadow_bias_note(odd))
+            self.assertEqual(run_tests.shadow_bias_note([record('e', None), record('f', {}),
+                                                         os.path.join(d, 'missing.ppm')]), '')
+
+
 class GooShadowModelCheck(unittest.TestCase):
     """tools/parity/goo_shadow_model_check.py: the zone left out for renders
     with coarse sun cascades covers every pixel the sun's shadow changes, and
