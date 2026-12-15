@@ -1932,11 +1932,29 @@ for _case, _mat, _own, _scale in INFO_GROUP_CASES:
 # change; Cast Shadows only where it is also in the shadow set)
 INFO_GROUP_SOLO = {'Sun': [0.7, 0.8, 1.0], 'GrpPoint': [0.6, 1.0, 0.8], 'GrpPoint2': [1.0, 0.5, 0.2],
                    'GrpSpot': [0.5, 0.9, 1.0], 'GrpLost': [1.0, 0.2, 0.9]}
+# A light in no case's light set (GrpLost) lights no Shader Info output and
+# casts no shadow any output counts (Goo rule 1), and nothing else in the
+# scene is lit: its solo state must leave the capture as authored (Windows
+# gate 2b run 1 failed the default "must change" here, with 0.000 % changed).
+# Derived from INFO_GROUP_EXPECTED, so a light some case sees keeps the
+# default; 'image' stays in the harness (not sent to the probe).
+INFO_GROUP_UNSEEN = tuple(n for n in INFO_GROUP_LIGHTS
+                          if not any(n in lit for lit, _ in INFO_GROUP_EXPECTED.values()))
+
+
+def info_group_solo_state(name, col):
+    st = {'name': f'solo_{name.lower()}', 'lights': {name: {'color': col, 'strength_scale': 2.0}}}
+    if name in INFO_GROUP_UNSEEN:
+        st['image'] = {'expect': 'same_as_authored',
+                       'why': f'{name} shares no light group with any Shader Info node, so Goo leaves it out of '
+                              'every output; its uniforms still change (uploaded_light_uniforms)'}
+    return st
+
+
 S2R_STATES['infogroups'] = (
     [{'name': 'point_moved', 'objects': {'GrpPoint': {'loc': (-0.6, -1.0, 2.4)}}},
      {'name': 'sun_turned', 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}}]
-    + [{'name': f'solo_{name.lower()}', 'lights': {name: {'color': col, 'strength_scale': 2.0}}}
-       for name, col in INFO_GROUP_SOLO.items()])
+    + [info_group_solo_state(name, col) for name, col in INFO_GROUP_SOLO.items()])
 # Stand-in stored bits (stock Blender only; Goo writes its own): per phase,
 # the order the stand-in sync numbers the light names in and the encoding of
 # bit i (the Windows runs' Goo build: 1 << (i % 32) in word i // 32; Goo's
@@ -4652,8 +4670,8 @@ def evaluate_states(prefix, run, capture, images):
                 changed = float((img != base).any(axis=2).mean()) * 100 if img.shape == base.shape else 100.0
                 r['changed_pixels_pct'] = round(changed, 3)
                 # 'same_as_authored' is declared by the scene (C20 open views:
-                # the camera moved along its own plane); the move itself is
-                # checked above
+                # the camera moved along its own plane, the move itself
+                # checked above; infogroups: a light no node sees)
                 good, text = krom_runner.state_image_verdict(changed, (REPORT.get('state_images') or {}).get(name))
                 (notes if good else problems).append(text)
         step(f'{prefix}state {name}', not problems, '; '.join(problems) if problems else ('; '.join(notes) or 'captured'))

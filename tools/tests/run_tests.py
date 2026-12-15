@@ -2403,6 +2403,35 @@ def goo_group_numbering(stored, groups):
     return out
 
 
+def session_export_differences(twin, session):
+    """The compiled files of two exports of one .blend in different sessions
+    (infogroups.sessions.identical_exports): (real, metadata_only). real: the
+    files that differ, or exist on one side only, beyond what is allowed;
+    metadata_only: {env map JPEG: the comment fields that differ}. The one
+    allowance is envmap_metadata_only's: a world's env map JPEG (not a
+    radiance map) whose image data (everything outside its COM segments) is
+    byte for byte the same and
+    whose differing comment fields are only Blender's per-run stamp fields
+    (VOLATILE_STAMP: the .blend's file name, the date, the render time).
+    Windows gate 2b run 1: env_S2R_World.jpg, with world probes on. Radiance
+    maps and every other file must be byte-identical (D21)."""
+    ha = {k: v for k, v in (twin.get('output_hashes') or {}).items() if '/compiled/' in k}
+    hb = {k: v for k, v in (session.get('output_hashes') or {}).items() if '/compiled/' in k}
+    da = os.path.dirname(twin.get('build_dir') or '')
+    db = os.path.dirname(session.get('build_dir') or '')
+    real, metadata_only = [], {}
+    for k in sorted(set(ha) | set(hb)):
+        if ha.get(k) == hb.get(k):
+            continue
+        world_jpeg = ENVMAP_JPEG.search(k) and '_radiance' not in os.path.basename(k)  # radiance maps: D21
+        fields = envmap_metadata_only(da, db, k) if k in ha and k in hb and world_jpeg and da and db else None
+        if fields:
+            metadata_only[k] = fields
+        else:
+            real.append(k)
+    return real, metadata_only
+
+
 def check_info_groups(res, reports, s2r_out):
     """Shader Info gate 2b (D26, SHADER_INFO_PLAN.md 14.4):
 
@@ -2601,18 +2630,23 @@ def check_info_groups(res, reports, s2r_out):
     sessions = [p for p in INFO_SESSION_PHASES if p in fz_all]
     if sessions:
         th = {k: v for k, v in (twin.get('output_hashes') or {}).items() if '/compiled/' in k}
-        bad = []
+        bad, stamps = [], {}
         for p in sessions:
             sh = {k: v for k, v in ((fz_all[p] or {}).get('output_hashes') or {}).items() if '/compiled/' in k}
             if not th or not sh:
                 bad.append(f'{p}: no export to compare (needs {INFO_SESSION_TWIN} in the same run)')
                 continue
-            diff = sorted(k for k in set(th) | set(sh) if th.get(k) != sh.get(k))
-            if diff:
-                bad.append(f'{p}: differs from {INFO_SESSION_TWIN} in {diff[:8]}')
+            real, stamped = session_export_differences(twin, fz_all[p] or {})
+            if real:
+                bad.append(f'{p}: differs from {INFO_SESSION_TWIN} in {real[:8]}')
+            if stamped:
+                stamps[p] = stamped
+        stamp_note = ('; env map JPEGs equal but for Blender\'s per-run comment fields (file name, date, render '
+                      'time; image data byte for byte): ' + '; '.join(f'{p}: {v}' for p, v in stamps.items())
+                      if stamps else '')
         res.check('infogroups.sessions.identical_exports', not bad,
-                  f'{sessions} export every compiled file byte for byte as {INFO_SESSION_TWIN} ({len(th)} files)',
-                  '; '.join(bad))
+                  f'{sessions} export every compiled file byte for byte as {INFO_SESSION_TWIN} ({len(th)} files)'
+                  + stamp_note, '; '.join(bad), data={'metadata_only': stamps})
         export_sessions = {p: v for p, v in numberings.items() if p in (INFO_SESSION_TWIN,) + tuple(sessions)}
         prints = {p: json.dumps(v['stored_numbering'], sort_keys=True) for p, v in export_sessions.items()}
         if len(prints) < 2 or any(v['stored_numbering'] is None for v in export_sessions.values()):
