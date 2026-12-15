@@ -4891,6 +4891,47 @@ class ShaderInfoParser(unittest.TestCase):
             self.out('Cast Shadows')
             self.assertTrue(self.loop_line().startswith('fz_shader_info('), (stored, self.frag.lines))
 
+    def test_windows_run_1_scene_keeps_gate_2a_without_messages(self):
+        """Gate 2a Windows run 1 (ported to gate 2b): the ordinary Shader Info
+        scenes as Goo 4.4.3 exported them, material, node and every light in
+        the default group only, stored as (0, 0, 0, -2147483648). Run 1 warned
+        here; now no warning, no note, and gate 2a's call for every output."""
+        self.ms.material = types.SimpleNamespace(name='S2R_InfoCast_Mat', check_shadow_id=False,
+                                                 light_groups=self.groups_of(),
+                                                 light_group_bits=self.DEFAULT_WINDOWS,
+                                                 light_group_shadow_bits=self.DEFAULT_WINDOWS)
+        self.node.light_groups = self.groups_of()
+        self.node.light_group_bits = self.node.light_group_shadow_bits = self.DEFAULT_WINDOWS
+        for stored in (self.DEFAULT_WINDOWS, (0, 0, 0, 2147483648), (2, 0, 0, 1)):
+            self.lights = {n: self.light_data(bits=stored) for n in ('Point', 'Point2', 'Spot', 'Sun')}
+            self.state.parsed.clear()
+            del self.frag.lines[:], self.added[:]
+            for name in ('Diffuse Shading', 'Cast Shadows', 'Half-lambert factor'):
+                self.out(name)
+            self.assertEqual(self.added, [(self.frag, False)], stored)
+            self.assertTrue(self.loop_line().startswith('fz_shader_info(wposition,'), (stored, self.frag.lines))
+            self.assertEqual((self.warnings, self.infos), ([], []), stored)
+
+    def test_fallback_scene_named_group_light(self):
+        """The fallback scene as Goo 4.4.3 exported it: light "Key" in the
+        named group "Fuzion Rim" only, stored (1, 0, 0, 0); the material and
+        the Sun in the default group only. Run 1's legitimate warning is
+        replaced (D28) by the grouped call and one note naming Key."""
+        self.ms.material = types.SimpleNamespace(name='S2R_InfoMatGroups_Mat', check_shadow_id=False,
+                                                 light_groups=self.groups_of(),
+                                                 light_group_bits=self.DEFAULT_WINDOWS,
+                                                 light_group_shadow_bits=self.DEFAULT_WINDOWS)
+        self.lights = {'Sun': self.light_data(),
+                       'Key': self.light_data(['Fuzion Rim'], use_default=False, bits=(1, 0, 0, 0))}
+        self.out('Cast Shadows')
+        self.assertEqual(self.added, [(self.frag, True)])
+        self.assertTrue(self.loop_line().startswith('fz_shader_info_g('), self.frag.lines)
+        self.assertEqual(self.warnings, [], 'D28: no light-group fallback warning')
+        self.assertEqual(len(self.infos), 1, self.infos)
+        for part in ('Material "S2R_InfoMatGroups_Mat"', 'Shader Info node "Shader Info"', 'no light from "Key"'):
+            self.assertIn(part, self.infos[0])
+        self.assertNotIn('"Sun"', self.infos[0])
+
     def test_stand_in_without_goo_properties_is_the_default_group(self):
         """Stock Blender (no light_groups property): every owner and light in
         the default group only, so gate 2a's call."""

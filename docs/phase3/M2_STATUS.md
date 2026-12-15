@@ -2582,7 +2582,72 @@ gate 2b is accepted; every validated SDK folder stays unchanged.
 
 ### 17.5 Results here (Linux, no GPU)
 
-*To be filled in from the full local suites.*
+Full local suites with a local SDK built from the gate 2b extension
+(`67b9536`) and the test code of `2d4a84e`, D21 on, headless Krom
+stand-in, world probes off, the sources of `FuzionSDK-si-2a-r2` as the
+previous SDK:
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures |
+|---|---:|---:|---:|---:|---:|---:|
+| 4.4.0 | 3,894 | 0 | 152 | 73 | 7 | **0** |
+| 4.5.17 | 3,891 | 0 | 155 | 73 | 7 | **0** |
+
+Compared with the gate 2a R2 runs of §16.10, check by check (the same on
+both versions):
+
+- **Added: 333 checks**, 326 PASS, 6 SKIP and 1 XFAIL. The skips are
+  `krom_vs_analytic`, `krom_vs_goo` and `goo_session_sets` of the two group
+  scenes (no Krom or Goo Engine here); the expected failure is stock
+  defect C10 on the new forward scene's JSON data
+  (`c10.loader.stock.scenes.lit_s2r_infogroups_forward`).
+- **No check changed status.**
+- **Removed: 9 unit tests**, those of the D25 light-group fallback (run 1's
+  fix, `7094a92`), because D28 removed the fallback they tested. Two of
+  them guarded run 1's failure and are ported to gate 2b's rules (below).
+- **Key results:**
+  - `regression.previous_fuzion_identical.*`: **135 of 135 PASS**, the
+    only allowance used being `info_fallback_*`'s `fz_groups_*` fields;
+    `regression.identical_output.*`: 145 of 145 PASS (stock identity).
+  - `parity.s2r.lit_s2r_infogroups_{forward,deferred}.glsl_vs_analytic`
+    and `.every_light_visible` PASS; `negative_controls` PASS (80
+    comparisons each, every one rejected) and
+    `negative_controls_cover_every_rule` PASS.
+  - `infogroups.*`: `reference_sets_match_expected`, `exported_bits`,
+    `properties_unchanged` and `stale_bits_warning` PASS in all four group
+    scenes; `generated_sets` (21 of 21 nodes) and `contribution` (sources
+    analytic and GLSL) PASS forward and deferred.
+  - `infogroups.sessions.identical_exports` PASS (109 compiled files byte
+    for byte) and `numberings_differ` PASS: 3 different numberings among 3
+    export sessions. **Here these are the stand-in's numberings**, set by
+    the test (§17.4); Goo's own session numberings are recorded only in the
+    Windows run.
+  - `groups.*.m3_warnings` PASS in all four D27 scenes;
+    `shaderinfo.info_fallback_*.d25_fallbacks` and every
+    `no_fallback_warnings` PASS.
+  - `sdk.cmft_mode` PASS (OpenCL off in all 425 exports);
+    `regression.radiance_maps_reproducible` skipped, as in every local run
+    (world probes off here, so no radiance maps).
+  - The SDK checks PASS, `sdk.previous_fuzion_unchanged` included.
+- `unit.C18Blender` (skipped inside the suites, which start from a Python
+  without a Blender module) PASS when run separately with Blender 4.4.0
+  and 4.5.17.
+
+**After the suites** (test code only, `tools/`; nothing exported changes):
+
+- Two unit tests ported from the removed ones:
+  `ShaderInfoParser.test_windows_run_1_scene_keeps_gate_2a_without_messages`
+  (run 1's scenes: every owner and light in the default group, stored as
+  `(0, 0, 0, -2147483648)`, `(0, 0, 0, 2147483648)` or stale `(2, 0, 0, 1)`:
+  gate 2a's call, no warning, no note) and
+  `test_fallback_scene_named_group_light` (the "Fuzion Rim" light: the
+  grouped call and one note naming it, no warning). The whole unit module:
+  256 tests OK.
+- The pass text of `shaderinfo.*.fuzion_translates` named only
+  `fz_shader_info` although it counts both calls; it now says "fz_shader_info
+  or fz_shader_info_g". Confirmed by a rerun of `lit_s2r_infogroups_forward`
+  (312 passed, 0 failed).
+- The Windows run will therefore show two more unit tests than these
+  tables.
 
 ### 17.6 What only the Windows run can verify
 

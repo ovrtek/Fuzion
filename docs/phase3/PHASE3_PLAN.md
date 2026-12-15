@@ -1222,7 +1222,9 @@ D23 and D24 stay on hold.
 the canonical mapping and D27 in the exporter, the group words in the
 light data of Shader Info projects only, the group uniforms in
 `fuzion.Lights`, and a group-aware `fz_shader_info_g` used only by nodes
-whose groups leave a light out. Implemented and tested here; **not
+whose groups leave a light out. Implemented and tested here (full Linux
+suites on Blender 4.4.0 and 4.5.17: 3,894 and 3,891 passed, 0 failures,
+all 135 previous-SDK comparisons identical); **not
 validated** until its Windows run (`WINDOWS_M2P2_SI_2B.md`, new SDK folder
 `C:\Fuzion\FuzionSDK-si-2b`, previous SDK `FuzionSDK-si-2a-r2`) has been
 reviewed. Gate 2c, Shadow ID, D23 and D24 stay on hold; C24 a candidate;

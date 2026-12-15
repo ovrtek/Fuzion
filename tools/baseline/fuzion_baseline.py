@@ -3827,7 +3827,8 @@ def inspect_s2r(build_dir):
     info = REPORT['s2r'].get('info')
     if info:
         # Shader Info scenes: each shader of a material with a Shader Info node
-        # calls fz_shader_info once (one light loop per node, whichever
+        # calls fz_shader_info once, or fz_shader_info_g where its light
+        # groups leave a light out (one light loop per node, whichever
         # outputs it uses); a material without one (Shader
         # to RGB only), or one that uses Ambient Lighting alone, neither calls
         # nor defines it. Shader to RGB materials call fz_shade as in M1.
@@ -3844,7 +3845,7 @@ def inspect_s2r(build_dir):
                 s2r_found[f] = v
         n_info = sum(1 for f in found if ((info['materials'] or {}).get(material_of(f)) or {}).get('loops'))
         ok = n_info >= 1 and not bad and not unsupported
-        step(S2R_INFO_STEP, ok, f'{n_info} shaders with one fz_shader_info call each; {len(found) - n_info} '
+        step(S2R_INFO_STEP, ok, f'{n_info} shaders with one fz_shader_info or fz_shader_info_g call each; {len(found) - n_info} '
              f'without a Shader Info light loop (no Shader Info, or Ambient Lighting alone), none calling or '
              f'defining it' if ok
              else f'wrong fz_shader_info use: {bad}; unsupported: {unsupported}; shaders {sorted(found)}')
