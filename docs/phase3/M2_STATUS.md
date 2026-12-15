@@ -8,18 +8,20 @@ Its first step, **the C18 correction (SDK patch 0014), is VALIDATED** (14
 December 2026): the Windows retest reported 2,105 passed, 0 failed, 0
 failures on the Fuzion SDK, with `FuzionSDK-c18` built from commit `35b97e6`
 and test code at commit `7a88bc7`, and you approved C18's closure (§13.6).
-The next steps are Toon BSDF (SDK patch 0015) and the C20 orthographic World
-background (SDK patch 0016), each in its own commit with its own Windows
-acceptance, then Shader Info, per-node light groups and Self Shadows.
-**Toon BSDF (D18, patch 0015): automated Windows validation ACCEPTED** (14
-December 2026; 2,266 passed, 0 failures on the Fuzion SDK, §14.8). AV TEST's
-own check is **deferred, not waived**, until AV TEST exists. **The C20 World
-background (patch 0016) failed its first Windows run** (78 failures, 76 on
-the Fuzion SDK); none was caused by patch 0016, all are fixed in the test
-code, and you authorised the retest, which reuses `FuzionSDK-c20-0016` with
-D21 on (§15.8–15.12, `WINDOWS_M2P2_C20_RETEST.md`). C20 is not validated.
-D21 is approved; D22 is approved as a design proposal only
-(`C23_PROPOSAL.md`, nothing built).
+**Toon BSDF (D18, patch 0015): CLOSED, automated Windows validation
+accepted** (14 December 2026; 2,266 passed, 0 failures on the Fuzion SDK,
+§14.8). AV TEST's own check is **deferred, not waived**, until AV TEST
+exists. **The C20 World background for orthographic scene cameras (D19,
+D20, patch 0016): CLOSED, automated Windows validation accepted under D21**
+(15 December 2026, §15.14): the retest reported 3,943 passed, 0 failed, 0
+failures on the Fuzion SDK, with `FuzionSDK-c20-0016` built from `35a7a07`,
+test code at `2d70756`, and cmft's OpenCL off in all 227 exports. This
+closes patch 0016's scope only: **C20's perspective-camera cases stay
+open**, and so does stock C20 wherever the setting is off. Under D21 the
+radiance maps were byte-identical; that does not validate Armory's default
+OpenCL path. D22 was a design proposal only (`C23_PROPOSAL.md`); D23 and
+D24 are not approved, so nothing is built for C23. **Next: Shader Info**,
+planned in `SHADER_INFO_PLAN.md` for your review before any SDK change.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -33,15 +35,17 @@ Shadows output is these shadows):
   passed.
 
 M2 is complete only when both parts pass on Windows with 0 failures on the
-Fuzion SDK. Still tracked separately: C13, C15, C16, C17, the candidate
-C19, C20 (not fixed; reproduced in Windows Krom; patch 0016 approved for
-orthographic scene cameras only), the candidate C21, the stock defect C23
-(§15.8; design proposal in `C23_PROPOSAL.md`, §15.13), the candidate C24,
-harness defect H6, and
-the shader licensing review, which is a release blocker that no rendering
-result clears. C18 is fixed by patch 0014 where its settings are on (§13.6).
-The M1 shadow comparisons
-are resolved by part 1's validation (§11).
+Fuzion SDK. Remaining in part 2: Shader Info, per-node light groups and
+Self Shadows, each with its own Windows acceptance. Still tracked
+separately: C13, C15, C16, C17, the candidate C19, C20's perspective-camera
+cases and stock C20 (patch 0016, validated, covers orthographic scene
+cameras only, where its setting is on), the candidate C21, the candidate
+C22, the stock defect C23 (§15.8; design proposal in `C23_PROPOSAL.md`,
+§15.13; D23 and D24 not approved), the candidate C24, harness defect H6,
+AV TEST's own checks (deferred, not waived) and the shader licensing
+review, which is a release blocker that no rendering result clears. C18 is
+fixed by patch 0014 where its settings are on (§13.6). The M1 shadow
+comparisons are resolved by part 1's validation (§11).
 
 ## 1. What part 1 delivers
 
@@ -1719,3 +1723,103 @@ honoured in every project, declined with a warning where another world
 sets `_Rad`; D24, an export-time warning when the setting is off. C23
 stays an independent stock defect until a fix is approved, built and
 accepted on Windows.
+
+### 15.14 C20 validated (Windows run 2, c20b, 15 December 2026)
+
+You ran `WINDOWS_M2P2_C20_RETEST.md` with D21 on and accepted the result:
+**the D19/D20 milestone is closed** (automated Windows validation, under
+D21). Archive: `test-results/goo-4.4.3-windows-c20b/`.
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 3,943 | 0 | 1 (documented) | 102 | 99 | 0 | 0 |
+
+| Item | Reference |
+|---|---|
+| SDK | `C:\Fuzion\FuzionSDK-c20-0016`, built from Fuzion commit `35a7a07` (patches 0001–0016; patch 0016 itself is commit `4532a48`), reused unchanged from run 1 |
+| Test code | `2d70756` (`2d707564cad5edfb1de87a55b4b325fb32f9f9cf`), `main`: the run-1 fixes (`b28a181` … `cea7629`, merged as `9edea38`) and the D21 check `9bd7cad` |
+| Previous SDK | `C:\Fuzion\FuzionSDK-toon-0015`, built from `c310395`: unchanged (`sdk.previous_fuzion_unchanged`, 15,413 files); 17 of 17 `regression.previous_fuzion_identical.*` PASS |
+| Original SDK | unchanged (`sdk.original_unchanged`, 14,180 files) |
+| Runtime | Goo Engine 4.4.3, Windows Krom, Direct3D 11; every run whose adapter was identified rendered on the NVIDIA GeForce RTX 5070 Laptop GPU |
+
+**D21 configuration and reproducibility.**
+
+| Check | Result |
+|---|---|
+| `sdk.cmft_mode` | PASS: cmft's OpenCL recorded off in all 227 exports, set only in the harness's own Blender profile |
+| `regression.radiance_maps_reproducible` | PASS: 1,298 of 1,298 radiance maps byte-identical, in 122 compared export pairs (stock/Fuzion and previous/Fuzion) |
+| `regression.envmap_cmft_jitter` | none: the M1 allowance was never applied |
+| CPU repeat, gameplay world (step 6) | cmft's `.hdr` output identical in 6 of 6 runs; radiance JPEGs identical; all six mip-0 faces filtered on the CPU in every run; both exports' maps reproduced by every run |
+| CPU repeat, Nishita sky world (the map that differed by 4 levels in run 1) | identical in 6 of 6 runs, as above |
+| kraffiti | deterministic: the same `.hdr` gave the same `.jpg` 5 times, in both repeats |
+| `sdk.envmap_generator_identical` (INFO) | identical: 2 Armory probe scripts, 4 cmft files, 3 kraffiti binaries; `make_world.py` differs only by patch 0016, outside the radiance-map code |
+
+What this does and does not establish: compatibility, and byte-identical
+radiance maps, with cmft on the CPU. It does not validate Armory's default
+OpenCL path, and it does not confirm H3's suspected mechanism (GPU and CPU
+work sharing a mip's faces): that stays documented as not yet
+experimentally confirmed. Run 1's OpenCL-on variation stays recorded in
+§15.9 and in H3.
+
+**What passed.** The 214 `c20.*` checks and the 126 gating
+`parity.c20.*` checks, including:
+
+- the World pass for solid-colour, Nishita sky and environment-image
+  Worlds, in forward and deferred projects, with the camera authored,
+  moved, turned and switched to perspective;
+- far-plane panels still drawn over the World (6 of 6), background-only
+  coverage, shadows unchanged by the setting (4 of 4), vignette after the
+  World pass (2 of 2);
+- perspective cameras identical with the setting on and off (2 of 2);
+- D16 and D17 together with the World pass (`orthofillshift`,
+  `orthofillshiftonly`);
+- Film > Transparent (`lit_s2r_orthofilltransparent_*`, with the C23
+  workaround: Radiance off in that scene, checked by `c23.*`, 8 PASS);
+- the environment-image fixture checks (H7) and the setting-off negative
+  controls, which must show stock C20.
+
+The INFO comparisons are by design: the setting-off scenes
+(`orthoenvoff`, worst mean ΔE_OK 83.7, stock C20 as documented) and the
+Nishita sky scenes (Armory draws its own sky model, worst mean ΔE_OK 43.8;
+their `world_pass` and `open_view` checks gate and pass). The only skip is
+`parity.s2r.lit_s2r_atlas_deferred.glsl_vs_analytic` (the GLSL check does
+not model the atlas; that scene's Krom vs Goo comparison passes).
+
+**Frame times** (`perf.c20_cost`, RTX 5070 Laptop GPU, 1920×1080, VSync
+off; setting off → on, same scene):
+
+| Case | Mean change | Median change | Frame mean off → on |
+|---|---|---|---|
+| Orthographic, plain colour, forward | +0.000 ms | +0.006 ms | 0.965 → 0.966 ms |
+| **Orthographic, plain colour, deferred** | **+0.270 ms** | **+0.175 ms** | 1.052 → 1.322 ms |
+| Orthographic, Nishita sky, forward | +0.002 ms | +0.003 ms | 0.970 → 0.972 ms |
+| **Orthographic, Nishita sky, deferred** | **+0.134 ms** | **+0.135 ms** | 1.238 → 1.372 ms |
+| Perspective, Nishita sky, forward | −0.150 ms | −0.103 ms | 1.124 → 0.974 ms |
+| Perspective, Nishita sky, deferred | +0.012 ms | +0.001 ms | 1.410 → 1.422 ms |
+
+The setting does nothing for perspective cameras, so the perspective rows
+measure run-to-run noise: up to about 0.15 ms between two runs of the same
+work. In forward projects the World pass costs nothing measurable. **In
+deferred projects it costs a measurable 0.13–0.27 ms a frame (mean;
+0.14–0.18 ms median)**, about 11–26 % of these small scenes' frame time.
+The pass is drawn where Armory draws its sky dome, as one full-screen
+triangle at the far plane, depth-tested and writing no depth; why it costs
+more in deferred projects than in forward ones has not been measured
+pass by pass. Its cost depends on the screen resolution, not on how much
+the scene holds, and only orthographic scene cameras in projects with the
+setting on pay it.
+
+Other frame times in this run (same GPU): D15 costs +0.034 ms (mean;
++0.033 median) for drawing back faces and +0.098 ms (mean; +0.084 median)
+for two-sided shadow maps (frame means 1.764 / 1.730 / 1.632 ms); 1, 4 and
+16 lights: Fuzion 1.298 / 3.461 / 3.623 ms, stock 1.311 / 3.458 / 3.594
+ms.
+
+**Not resolved by this milestone.** C20's perspective-camera cases
+(outside patch 0016's scope), and stock C20 wherever the setting is off or
+the project has no Goo nodes; the candidates C21 and C22; C23 (D23 and
+D24 not approved; the test scenes keep their workaround); the candidate
+C24; C13, C15, C16, C17, the candidate C19, H6; AV TEST's own checks
+(deferred, not waived); and the GPL provenance review, which stays a
+release blocker (the World pass is an independent rewrite, not
+clean-room; `docs/PROVENANCE.md`).
