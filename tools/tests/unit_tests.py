@@ -2560,8 +2560,24 @@ class LitNodeHooks(unittest.TestCase):
             self.skipTest('the real bpy module is loaded; this test uses the stand-in')
         self.stubs['arm.utils'].get_rp = lambda: None
         self.stubs['bpy'].data.worlds['Arm'] = types.SimpleNamespace(world_defs='')
-        self.exporter = types.SimpleNamespace(scene=types.SimpleNamespace(eevee=types.SimpleNamespace(light_threshold=0.01)))
+        self.scene_objects = []
+        scene = types.SimpleNamespace(name='Scene', arm_export=True, eevee=types.SimpleNamespace(light_threshold=0.01),
+                                      collection=types.SimpleNamespace(all_objects=self.scene_objects))
+        self.exporter = types.SimpleNamespace(scene=scene)
+        self.groups = importlib.import_module('fuzion_armory.groups')
+        data = self.stubs['bpy'].data
+        self.saved_data = {k: getattr(data, k, None) for k in ('scenes', 'materials', 'lights', 'node_groups')}
+        data.scenes, data.materials, data.lights, data.node_groups = [scene], [], [], []
         self.world = types.SimpleNamespace(use_nodes=False, node_tree=None, color=(0.1, 0.2, 0.3))
+
+    def tearDown(self):
+        if hasattr(self, 'saved_data'):
+            data = self.stubs['bpy'].data
+            for k, v in self.saved_data.items():
+                if v is None:
+                    delattr(data, k)
+                else:
+                    setattr(data, k, v)
 
     def test_goo_free_project_unchanged(self):
         self.litnodes.project_has_lit_nodes = lambda: False
@@ -2581,6 +2597,61 @@ class LitNodeHooks(unittest.TestCase):
         self.assertAlmostEqual(out_light['fz_diff'], 253.30295, places=4)
         self.assertEqual([out_world[k] for k in ('fz_ambient_r', 'fz_ambient_g', 'fz_ambient_b')], [0.1, 0.2, 0.3])
         self.assertEqual(len(self.stubs['arm.log'].warnings), 1, 'warnings are reported once per export')
+
+    def grouped_light(self, names, use_default=False):
+        data = _light('POINT', energy=10.0, color=(1.0, 1.0, 1.0), use_shadow=True)
+        data.light_groups = types.SimpleNamespace(
+            groups=[types.SimpleNamespace(name=n, ignore_shadow=False) for n in names], use_default=use_default,
+            ignore_default_shadow=False)
+        return data
+
+    def add_light_object(self, name, data):
+        self.scene_objects.append(types.SimpleNamespace(name=name, type='LIGHT', data=data, arm_export=True,
+                                                        hide_render=False, material_slots=[]))
+
+    def test_group_fields_only_with_a_shader_info_node(self):
+        """Gate 2b (D26): fz_groups_* only in projects with a Shader Info node
+        and only for a light outside the default-group-only set; a Goo-free
+        project and a lit project without Shader Info get none."""
+        key = self.grouped_light(['Rim'])
+        self.add_light_object('Key', key)
+        self.groups.project_warnings = lambda: ([], None)
+        for lit, info, want in ((False, True, False), (True, False, False), (True, True, True)):
+            self.litnodes.project_has_lit_nodes = lambda v=lit: v
+            self.groups.project_has_shader_info = lambda v=info: v
+            self.exporter = types.SimpleNamespace(scene=self.exporter.scene)  # a new export
+            out = {'name': 'Key'}
+            self.hooks.export_light(self.exporter, key, out)
+            got = {k: v for k, v in out.items() if k.startswith('fz_groups')}
+            self.assertEqual(got, {'fz_groups_0': 1, 'fz_groups_1': 0, 'fz_groups_2': 0, 'fz_groups_3': 0}
+                             if want else {}, (lit, info))
+        out = {'name': 'Sun'}
+        self.hooks.export_light(self.exporter, _light('POINT'), out)
+        self.assertFalse([k for k in out if k.startswith('fz_groups')], 'the default set: no fields')
+
+    def test_project_light_group_messages_once(self):
+        """D26 warnings and the stored-bits record: once per project, from its
+        first exported scene with lights; D27 per scene."""
+        self.litnodes.project_has_lit_nodes = lambda: True
+        self.add_light_object('Key', self.grouped_light(['Rim']))
+        calls = []
+        self.groups.project_has_shader_info = lambda: True
+        self.groups.project_warnings = lambda: (calls.append(1) or ['Fuzion: stale'],
+                                                {'lights': {'Key': [1, 0, 0, 0]}, 'owners': {}})
+        self.groups.m3_warnings = lambda scene, shadows: [f'Fuzion: m3 {scene.name}']
+        self.hooks.export_light(self.exporter, self.grouped_light(['Rim']), {})
+        self.hooks.export_light(self.exporter, self.grouped_light(['Rim']), {})
+        other = types.SimpleNamespace(scene=types.SimpleNamespace(name='Level2', arm_export=True,
+                                                                  eevee=self.exporter.scene.eevee,
+                                                                  collection=types.SimpleNamespace(all_objects=[])))
+        self.hooks.export_light(other, self.grouped_light(['Rim']), {})
+        log = self.stubs['arm.log']
+        self.assertEqual(calls, [1])
+        self.assertEqual(log.warnings, ['a warning', 'Fuzion: m3 Scene', 'Fuzion: stale', 'a warning',
+                                        'Fuzion: m3 Level2'])
+        self.assertEqual(len(log.infos), 1)
+        self.assertTrue(log.infos[0].startswith('Fuzion: stored light-group bits read (D26; compared only, never '
+                                                'used for shading): {"lights": {"Key": [1, 0, 0, 0]}'), log.infos)
 
     def test_max_lights_only_for_lit_projects(self):
         """D13 (patch 0012): Max Lights without the atlas, lit-node projects only."""
@@ -4598,9 +4669,11 @@ class D21CmftMode(unittest.TestCase):
 
 
 class ShaderInfoParser(unittest.TestCase):
-    """fuzion_armory.nodes.shader_info (gate 2a): one light loop per node,
-    Ambient Lighting on its own, constants outside lit contexts, and the D25
-    fallbacks with a warning naming the material and the node."""
+    """fuzion_armory.nodes.shader_info: one light loop per node, Ambient
+    Lighting on its own, constants outside lit contexts (gate 2a), the
+    light-group variant only for a node whose groups leave a light out (gate
+    2b, D26), and the remaining D25 fallbacks (Self Shadows, Shadow ID) with a
+    warning naming the material and the node; no light-group fallback (D28)."""
 
     def setUp(self):
         _, self.stubs = import_extension()
@@ -4608,14 +4681,21 @@ class ShaderInfoParser(unittest.TestCase):
             self.skipTest('the real bpy module is loaded; this test uses the stand-in')
         self.mod = importlib.import_module('fuzion_armory.nodes.shader_info')
         self.mod._warned.clear()
+        self.groups = self.mod.groups
         self.bpy = self.stubs['bpy']
         self.bpy.data.objects = []
         self.added, self.libs = [], []
-        self.mod.lighting.add_shader_info = self.added.append
+        self.mod.lighting.add_shader_info = lambda frag, grouped=False: self.added.append((frag, grouped))
+        # The export's lights (groups.current): none unless a test sets them
+        self.lights = {}
+        self._current = self.groups.current
+        self.groups.current = self.current
         self.mod.lighting.add_library = self.libs.append
         self.stubs['arm.material.cycles'].parse_vector_input = lambda inp: f'linked_{inp.name}'
         self.stubs['arm.material.cycles'].node_name = lambda name: name.replace(' ', '_')
         self.warnings = self.stubs['arm.log'].warnings
+        self.infos = self.stubs['arm.log'].infos
+        del self.warnings[:], self.infos[:]
         self.ms = self.stubs['arm.material.mat_state']
         self.ms.material = types.SimpleNamespace(name='Mat', light_group_bits=(0, 0, 0, 1),
                                                  light_group_shadow_bits=(0, 0, 0, 1), check_shadow_id=False)
@@ -4633,6 +4713,14 @@ class ShaderInfoParser(unittest.TestCase):
             del self.bpy.data.objects
         if hasattr(self, 'ms'):
             self.ms.material = None
+        if hasattr(self, '_current'):
+            self.groups.current = self._current
+
+    def current(self):
+        """groups.current over self.lights ({object name: light data})."""
+        objs = [types.SimpleNamespace(name=n, data=d) for n, d in sorted(self.lights.items())]
+        mapping = self.groups.mapping_for(objs)
+        return mapping, {o.name: mapping.light_set(o.data) for o in objs}
 
     def out(self, name):
         return self.mod.parse_shader_info(self.node, types.SimpleNamespace(identifier=name, name=name), self.state)
@@ -4648,7 +4736,7 @@ class ShaderInfoParser(unittest.TestCase):
         self.assertEqual(self.out('Cast Shadows'), 'fzinfo_Shader_Info_cast')
         self.assertEqual(self.out('Diffuse Shading'), 'fzinfo_Shader_Info_diff')
         self.assertEqual(self.out('Half-lambert factor'), 'fzinfo_Shader_Info_hl')
-        self.assertEqual(self.added, [self.frag], 'fz_shader_info is added once')
+        self.assertEqual(self.added, [(self.frag, False)], 'fz_shader_info is added once')
         self.assertEqual(self.frag.lines, ['vec3 fzinfo_Shader_Info_n = n;',
                                            'vec3 fzinfo_Shader_Info_diff; float fzinfo_Shader_Info_cast; '
                                            'float fzinfo_Shader_Info_hl;',
@@ -4703,133 +4791,119 @@ class ShaderInfoParser(unittest.TestCase):
                      'gate 2c', 'D25', '1.0 (no shadow)', 'not what Goo renders'):
             self.assertIn(part, w)
 
-    def test_light_group_fallback_warns_with_what_is_not_applied(self):
-        """D25: non-default groups (material, node, lights) are not applied;
-        the warning names the material, the node and each setting."""
-        self.ms.material.light_group_bits = (0, 0, 0, 3)
-        self.ms.material.light_groups = types.SimpleNamespace(
-            groups=[types.SimpleNamespace(name='Rim', ignore_shadow=False)], use_default=True,
-            ignore_default_shadow=True)
-        self.bpy.data.objects = [self.light('Zed'), self.light('Key', (0, 0, 0, 2), ['Rim'], use_default=False),
-                                 types.SimpleNamespace(name='Cube', type='MESH', data=None)]
-        self.out('Diffuse Shading')
-        self.out('Half-lambert factor')
-        self.assertEqual(len(self.warnings), 1, self.warnings)
-        w = self.warnings[0]
-        for part in ('Material "Mat"', 'Shader Info node "Shader Info"', 'light groups are not implemented',
-                     'gate 2b', 'D25', 'every light counts', 'material groups: named groups "Rim"',
-                     'Ignore Default Light Group Shadows on',
-                     'light "Key" (named groups "Rim"; Use Default Light Group off)'):
-            self.assertIn(part, w)
-        self.assertNotIn('Zed', w, 'a light in the default group only is not reported')
-        self.assertNotIn('bits', w, 'with named groups the stored bits (build-dependent) are not read')
-        self.assertEqual(sum(ln.startswith('fz_shader_info(') for ln in self.frag.lines), 1,
-                         'the fallback is the default-group loop')
-
-    # Goo's default group as the v4.4 release branch's script writes it, and as
-    # the Goo Engine 4.4.3 build of the Windows run wrote it (bit 31 of the last
-    # integer, signed); the first named group likewise (M2_STATUS.md 16.9)
-    DEFAULT_SOURCE, DEFAULT_WINDOWS = (0, 0, 0, 1), (0, 0, 0, -2147483648)
-    FIRST_GROUP_WINDOWS = (1, 0, 0, -2147483648)
-
     @staticmethod
-    def groups(names=(), use_default=True, ignore_default_shadow=False):
-        return types.SimpleNamespace(groups=[types.SimpleNamespace(name=g, ignore_shadow=False) for g in names],
+    def groups_of(names=(), use_default=True, ignore_default_shadow=False, ignore_shadow=()):
+        return types.SimpleNamespace(groups=[types.SimpleNamespace(name=g, ignore_shadow=g in ignore_shadow)
+                                             for g in names],
                                      use_default=use_default, ignore_default_shadow=ignore_default_shadow)
 
-    def owner(self, bits, names=(), **kw):
-        return types.SimpleNamespace(light_group_bits=bits, light_group_shadow_bits=bits,
-                                     light_groups=self.groups(names, **kw))
+    def light_data(self, names=(), use_default=True, bits=(0, 0, 0, -2147483648)):
+        return types.SimpleNamespace(light_groups=self.groups_of(names, use_default), light_group_bits=bits)
 
-    def test_default_group_in_any_encoding_is_not_reported(self):
-        """Windows gate 2a run 1: every owner in Goo's default group only, stored
-        as (0, 0, 0, -2147483648), gave a D25 warning. With named groups, the
-        names decide, whatever the bits."""
-        for bits in (self.DEFAULT_SOURCE, self.DEFAULT_WINDOWS, (0, 0, 0, 2147483648), (2, 0, 0, 1)):
-            self.assertEqual(self.mod.group_settings(self.owner(bits)), [], bits)
-            self.assertEqual(self.mod.group_settings(self.owner(bits), shadow=False), [], bits)
+    # Goo's default set as the Goo Engine 4.4.3 build of the Windows runs
+    # stores it (bit 31 of the last word, signed); Fuzion's canonical default
+    # set is the same (groups.DEFAULT_SET)
+    DEFAULT_WINDOWS = (0, 0, 0, -2147483648)
+    DEFAULT_HALVES = ('ivec4(0, 0, 0, 0)', 'ivec4(0, 0, 0, 32768)')
 
-    def test_windows_run_scene_gives_no_warning(self):
-        """The ordinary Shader Info scenes as Goo 4.4.3 exported them: material,
-        node and every light in the default group, bits (0, 0, 0, -2147483648)."""
-        self.ms.material = types.SimpleNamespace(name='S2R_InfoCast_Mat', check_shadow_id=False,
-                                                 **vars(self.owner(self.DEFAULT_WINDOWS)))
-        self.node.light_groups = self.groups()
-        self.node.light_group_bits = self.node.light_group_shadow_bits = self.DEFAULT_WINDOWS
-        self.bpy.data.objects = [self.light(n, self.DEFAULT_WINDOWS) for n in ('Point', 'Point2', 'Spot', 'Sun')]
-        for name in ('Diffuse Shading', 'Cast Shadows', 'Half-lambert factor'):
-            self.out(name)
-        self.assertEqual(self.warnings, [])
+    def loop_line(self):
+        return next(ln for ln in self.frag.lines if ln.startswith('fz_shader_info'))
 
-    def test_named_group_light_still_reported(self):
-        """The fallback scene as Goo 4.4.3 exported it: a light "Key" in the
-        named group "Fuzion Rim" (bits (1, 0, 0, -2147483648)), the material
-        and the other light in the default group only."""
-        self.ms.material = types.SimpleNamespace(name='S2R_InfoSelfShadows_Mat', check_shadow_id=False,
-                                                 **vars(self.owner(self.DEFAULT_WINDOWS)))
-        self.bpy.data.objects = [self.light('Sun', self.DEFAULT_WINDOWS),
-                                 self.light('Key', self.FIRST_GROUP_WINDOWS, ['Fuzion Rim'])]
+    def test_every_light_in_the_node_groups_keeps_gate_2a(self):
+        """Lights in the default group, and a named group the material also
+        has: the node leaves no light out, so gate 2a's call, unchanged."""
+        self.lights = {'Sun': self.light_data(), 'Key': self.light_data(['Rim'])}
+        self.ms.material.light_groups = self.groups_of(['Rim'])
         self.out('Cast Shadows')
-        self.assertEqual(len(self.warnings), 1, self.warnings)
-        w = self.warnings[0]
-        for part in ('Material "S2R_InfoSelfShadows_Mat"', 'Shader Info node "Shader Info"', 'gate 2b', 'D25',
-                     'Not applied: light "Key" (named groups "Fuzion Rim")'):
-            self.assertIn(part, w)
-        for part in ('material groups', 'Sun', 'bits'):
-            self.assertNotIn(part, w)
+        self.assertEqual(self.added, [(self.frag, False)])
+        self.assertTrue(self.loop_line().startswith('fz_shader_info(wposition, fzinfo_Shader_Info_n, '
+                                                    'fzinfo_Shader_Info_diff,'), self.frag.lines)
+        self.assertEqual((self.warnings, self.infos), ([], []))
 
-    def test_group_settings_each_non_default_setting(self):
-        self.assertEqual(self.mod.group_settings(self.owner(self.DEFAULT_WINDOWS, use_default=False)),
-                         ['Use Default Light Group off'])
-        ignore = self.owner(self.DEFAULT_WINDOWS, ignore_default_shadow=True)
-        self.assertEqual(self.mod.group_settings(ignore), ['Ignore Default Light Group Shadows on'])
-        self.assertEqual(self.mod.group_settings(ignore, shadow=False), [], 'lights have no shadow groups')
-        mixed = self.owner(self.FIRST_GROUP_WINDOWS, ['Fuzion Rim', 'Back'])  # named and default together
-        self.assertEqual(self.mod.group_settings(mixed), ['named groups "Back", "Fuzion Rim"'])
+    def test_a_light_outside_the_light_set_uses_the_grouped_call(self):
+        """Goo rule 1: "Key" in "Rim" only, the material in the default group
+        only: the node gets no light from Key. Its two sets go in as
+        constants (canonical bits); one log line names the light."""
+        self.lights = {'Sun': self.light_data(), 'Key': self.light_data(['Rim'], use_default=False)}
+        self.ms.material.light_groups = self.groups_of()
+        self.out('Diffuse Shading')
+        self.out('Half-lambert factor')
+        self.assertEqual(self.added, [(self.frag, True)], 'the grouped function, once')
+        sets = ', '.join(self.DEFAULT_HALVES * 2)
+        self.assertEqual(self.loop_line(), f'fz_shader_info_g(wposition, fzinfo_Shader_Info_n, {sets}, '
+                                           'fzinfo_Shader_Info_diff, fzinfo_Shader_Info_cast, fzinfo_Shader_Info_hl);')
+        self.assertEqual(self.warnings, [], 'D28: no light-group fallback warning any more')
+        self.assertEqual(len(self.infos), 1, self.infos)
+        for part in ('Material "Mat"', 'Shader Info node "Shader Info"', "its material's light groups",
+                     'no light from "Key"', 'gate 2b'):
+            self.assertIn(part, self.infos[0])
+        self.assertNotIn('Sun', self.infos[0])
 
-    def test_group_settings_without_named_groups_read_the_bits(self):
-        """No light-group script: the bits against Goo's DNA default. Without
-        names, (0, 0, 0, -2147483648) is not known to be the default (it is
-        bit 126 under the v4.4 branch's script), so it is reported."""
-        bare = types.SimpleNamespace(light_group_bits=self.DEFAULT_SOURCE,
-                                     light_group_shadow_bits=self.DEFAULT_SOURCE)
-        self.assertEqual(self.mod.group_settings(bare), [])
-        bare.light_group_bits = self.DEFAULT_WINDOWS
-        self.assertEqual(self.mod.group_settings(bare), ['light group bits (0, 0, 0, -2147483648)'])
-        bare.light_group_bits = (0, 0, 0, 2147483648)
-        self.assertEqual(self.mod.group_settings(bare), ['light group bits (0, 0, 0, -2147483648)'])
-        self.assertEqual(self.mod.group_settings(types.SimpleNamespace(name='stock')), [])
-
-    def test_own_light_groups_in_the_default_group_not_reported(self):
-        """Use Own Light Groups with the node in the default group only: Goo
-        lights it with the default group, as gate 2a does, whatever the
-        material's groups."""
-        self.ms.material.light_groups = self.groups(['Rim'])
-        self.node.use_own_light_groups = True
-        self.node.light_groups = self.groups()
-        self.node.light_group_bits = self.node.light_group_shadow_bits = self.DEFAULT_WINDOWS
+    def test_a_light_outside_the_shadow_set_only(self):
+        """Goo rule 2: the material has "Rim" with Ignore Shadows; Key in Rim
+        lights the node but adds no Cast Shadows weight."""
+        self.lights = {'Key': self.light_data(['Rim'], use_default=False), 'Sun': self.light_data()}
+        self.ms.material.light_groups = self.groups_of(['Rim'], ignore_shadow=('Rim',))
         self.out('Cast Shadows')
-        self.assertEqual(self.warnings, [])
-        self.node.light_groups = self.groups(['Own'])
+        self.assertEqual(self.added, [(self.frag, True)])
+        rim = self.groups.Mapping(['Rim'])
+        light = self.groups.glsl_set(self.groups.set_of({rim.index['Rim'], 127}))
+        self.assertEqual(light, ('ivec4(1, 0, 0, 0)', 'ivec4(0, 0, 0, 32768)'))
+        self.assertIn(', '.join(light + self.DEFAULT_HALVES), self.loop_line())
+        self.assertIn('no shadow weight from "Key"', self.infos[0])
+        self.assertNotIn('no light from', self.infos[0])
+
+    def test_ignore_default_group_shadows(self):
+        """Every light in the default group only, the material with Ignore
+        Default Group Shadows on: every light lights, none shadows."""
+        self.lights = {'Sun': self.light_data(), 'Point': self.light_data()}
+        self.ms.material.light_groups = self.groups_of(ignore_default_shadow=True)
+        self.out('Cast Shadows')
+        self.assertIn(', '.join(self.DEFAULT_HALVES + ('ivec4(0, 0, 0, 0)', 'ivec4(0, 0, 0, 0)')),
+                      self.loop_line())
+        self.assertIn('no shadow weight from "Point", "Sun"', self.infos[0])
+
+    def test_use_own_light_groups_replace_the_material_groups(self):
+        """Goo rule 5: with Use Own Light Groups the node's groups decide,
+        whatever its material's (and the material's do without it)."""
+        self.lights = {'A': self.light_data(['Own'], use_default=False), 'B': self.light_data()}
+        self.ms.material.light_groups = self.groups_of(['Own'], use_default=False)
+        self.node.light_groups = self.groups_of()
+        self.out('Diffuse Shading')
+        self.assertIn('no light from "B"', self.infos[0], "the material's groups: only A")
         self.mod._warned.clear()
-        self.out('Cast Shadows')
-        self.assertEqual(len(self.warnings), 1, self.warnings)
-        self.assertIn('Use Own Light Groups on (named groups "Own")', self.warnings[0])
-        self.assertNotIn('Rim', self.warnings[0])
-
-    def test_own_light_groups_reported(self):
+        self.state.parsed.clear()
+        del self.infos[:], self.frag.lines[:]
         self.node.use_own_light_groups = True
-        self.node.light_group_shadow_bits = (0, 0, -2147483648, 0)
-        self.out('Cast Shadows')
-        self.assertEqual(len(self.warnings), 1, self.warnings)
-        self.assertIn('Use Own Light Groups on (shadow group bits (0, 0, -2147483648, 0))', self.warnings[0])
-        self.assertNotIn('material groups', self.warnings[0], "the node's own groups replace the material's")
+        self.out('Diffuse Shading')
+        self.assertIn('its own light groups (Use Own Light Groups)', self.infos[0])
+        self.assertIn('no light from "A"', self.infos[0], "the node's own groups: only B")
 
-    def test_ambient_has_no_group_warning(self):
-        """Goo's ambient term does not depend on light groups."""
-        self.ms.material.light_group_bits = (0, 0, 0, 3)
+    def test_stored_bits_are_never_used_for_shading(self):
+        """D26: the stored integers, in any encoding or numbering, change
+        nothing; only the named groups do."""
+        self.lights = {'Key': self.light_data(['Rim'], bits=(1, 0, 0, 0))}
+        self.ms.material.light_groups = self.groups_of(['Rim'], use_default=False)
+        for stored in ((0, 0, 0, 0), (0, 0, 0, 1), (2, 0, 0, -2147483648), (0, 5, 0, 0)):
+            self.ms.material.light_group_bits = self.ms.material.light_group_shadow_bits = stored
+            self.state.parsed.clear()
+            del self.frag.lines[:]
+            self.out('Cast Shadows')
+            self.assertTrue(self.loop_line().startswith('fz_shader_info('), (stored, self.frag.lines))
+
+    def test_stand_in_without_goo_properties_is_the_default_group(self):
+        """Stock Blender (no light_groups property): every owner and light in
+        the default group only, so gate 2a's call."""
+        self.lights = {'Sun': types.SimpleNamespace(), 'Point': types.SimpleNamespace()}
+        self.out('Cast Shadows')
+        self.assertTrue(self.loop_line().startswith('fz_shader_info('))
+        self.assertEqual((self.warnings, self.infos), ([], []))
+
+    def test_ambient_lighting_ignores_light_groups(self):
+        """Goo rule 4: Ambient Lighting has no groups and needs no light loop."""
+        self.lights = {'Key': self.light_data(['Rim'], use_default=False)}
         self.out('Ambient Lighting')
-        self.assertEqual(self.warnings, [])
+        self.assertEqual((self.added, self.infos, self.warnings), ([], [], []))
 
     def test_shadow_id_warns_for_cast_shadows_only(self):
         self.ms.material.check_shadow_id = True
@@ -4844,20 +4918,24 @@ class ShaderInfoParser(unittest.TestCase):
 
     def test_warnings_again_in_the_next_export(self):
         import arm
-        self.ms.material.light_group_bits = (0, 0, 0, 3)
+        self.ms.material.check_shadow_id = True
+        self.lights = {'Key': self.light_data(['Rim'], use_default=False)}
         try:
             arm.exporter = types.SimpleNamespace(current_output=object())
             sys.modules['arm.exporter'] = arm.exporter
             self.out('Self Shadows')
-            self.out('Diffuse Shading')
+            self.out('Cast Shadows')
             self.state.parsed.clear()
             self.out('Self Shadows')
-            self.out('Diffuse Shading')
+            self.out('Cast Shadows')
             self.assertEqual(len(self.warnings), 2, 'once per export')
+            self.assertEqual(len(self.infos), 1, 'the light-group note too')
             arm.exporter.current_output = object()
+            self.state.parsed.clear()
             self.out('Self Shadows')
-            self.out('Diffuse Shading')
+            self.out('Cast Shadows')
             self.assertEqual(len(self.warnings), 4, 'and again in the next export')
+            self.assertEqual(len(self.infos), 2)
         finally:
             del arm.exporter
             del sys.modules['arm.exporter']
@@ -4931,7 +5009,7 @@ class ShaderInfoLibrary(unittest.TestCase):
                                             'out float castSh, out float halfLambert) {'), defs)
             self.assertIn('\tcastSh = 1.0 - castSum / max(wsum, 1.0);\n}', code, "Goo divides by max(sum of w, 1)")
             self.assertNotIn('vis', code, defs)
-            self.assertNotIn('Groups', code, 'light groups: gate 2b')
+            self.assertNotIn('Groups', code, 'light groups only in fz_shader_info_g (gate 2b)')
             self.assertNotIn('self', code.lower(), 'Self Shadows: gate 2c')
             n_lights = ('_Sun' in defs) + ('_SinglePoint' in defs) + ('_Clusters' in defs)
             self.assertEqual(code.count('halfLambert +='), n_lights, defs)
@@ -4941,6 +5019,101 @@ class ShaderInfoLibrary(unittest.TestCase):
                 self.assertNotIn('shadowTest', code, defs)
             if '_Sun' in defs:
                 self.assertEqual(frag.links.get('vec4 fzSunData'), '_fzSunData', defs)
+
+    @staticmethod
+    def _hash(code, frag):
+        import hashlib
+        import json
+        return hashlib.sha256(json.dumps([code, frag.uniforms, frag.includes], sort_keys=True).encode()).hexdigest()
+
+    class _Recorder:
+        def __init__(self):
+            self.uniforms, self.includes = [], []
+
+        def add_uniform(self, s, link=None, included=False, top=False):
+            self.uniforms.append([s, link, included, top])
+
+        def add_include(self, s):
+            self.includes.append(s)
+
+    def test_fz_shader_info_unchanged(self):
+        """Gate 2b (SHADER_INFO_PLAN.md 14.2): gate 2a's fz_shader_info (code,
+        uniforms with links and flags, includes) stays as the accepted
+        FuzionSDK-si-2a-r2 generates it, in all 110 light modes, so every node
+        whose groups leave no light out exports as before."""
+        import json
+        with open(os.path.join(HERE, 'fixtures', 'fz_shader_info_si2a.json'), encoding='utf-8') as f:
+            want = json.load(f)['modes']
+        got = {}
+        for defs in self.modes():
+            fr = self._Recorder()
+            got[defs] = self._hash(self.lighting._shader_info_function(fr, defs), fr)
+        self.assertEqual(len(got), 110)
+        self.assertEqual(sorted(got), sorted(want))
+        self.assertEqual(sorted(k for k in got if got[k] != want[k]), [])
+
+    def test_grouped_variant_every_mode(self):
+        """fz_shader_info_g: gate 2a's statements for each light, inside the
+        light-set test, with the Cast Shadows weight inside the shadow-set
+        test (Goo rules 1-3), and the same light-loop body otherwise."""
+        for defs in self.modes():
+            frag, plain = _Frag(), _Frag()
+            code = self.lighting._shader_info_function(frag, defs, grouped=True)
+            base = self.lighting._shader_info_function(plain, defs)
+            self.assertTrue(code.startswith('void fz_shader_info_g(const vec3 P, const vec3 Nin, const ivec4 lg0, '
+                                            'const ivec4 lg1, const ivec4 sg0, const ivec4 sg1, out vec3 diffuse, '
+                                            'out float castSh, out float halfLambert) {'), defs)
+            self.assertEqual(code.count('{'), code.count('}'), defs)
+            n_lights = ('_Sun' in defs) + ('_SinglePoint' in defs) + ('_Clusters' in defs)
+            self.assertEqual(code.count(', lg0, lg1)) {'), n_lights, defs)
+            self.assertEqual(code.count(', sg0, sg1)) {'), n_lights, defs)
+            # Without the group tests and indentation, the statements are gate 2a's
+            strip = [ln.strip() for ln in code.splitlines()[1:]
+                     if 'fz_in_groups' not in ln and ln.strip() != '}']
+            want = [ln.strip() for ln in base.splitlines()[1:] if ln.strip() != '}']
+            self.assertEqual(strip, want, defs)
+            for ln_set, link in (('_Sun', ('vec4 fzSunGroups[2]', '_fzSunGroups')),
+                                 ('_SinglePoint', ('vec4 fzPointGroups[2]', '_fzPointGroups')),
+                                 ('_Clusters', ('vec4 fzLightGroups[maxLights * 2]', '_fzLightGroups'))):
+                if ln_set in defs:
+                    self.assertEqual(frag.links.get(link[0]), link[1], defs)
+                else:
+                    self.assertNotIn(link[0], frag.uniforms, defs)
+            self.assertEqual(set(frag.uniforms) - set(plain.uniforms),
+                             {u for u in frag.uniforms if 'Groups' in u}, 'only the group uniforms are new')
+
+    def test_grouped_variant_nesting(self):
+        """The light-set test holds geometry, Diffuse Shading and Half-lambert;
+        the shadow-set test holds the window, cone, shadow map and both sums."""
+        code = self.lighting._shader_info_function(_Frag(), '_Clusters_Spot_ShadowMap_ShadowMapAtlas', grouped=True)
+        lines = code.splitlines()
+        lit = next(i for i, ln in enumerate(lines) if 'lg0, lg1' in ln)
+        sh = next(i for i, ln in enumerate(lines) if 'sg0, sg1' in ln)
+        self.assertIn('fzLightGroups[i * 2], fzLightGroups[i * 2 + 1]', lines[lit])
+        for term in ('vec3 ld = ', 'diffuse +=', 'halfLambert +='):
+            i = next(k for k, ln in enumerate(lines) if term in ln)
+            self.assertTrue(lit < i < sh, term)
+        for term in ('fz_distance_window', 'fz_spot_mask', 'float sh = 1.0;', 'castSum +=', 'wsum += w;'):
+            i = next(k for k, ln in enumerate(lines) if term in ln)
+            self.assertGreater(i, sh, term)
+        self.assertTrue(lines[-1] == '}' and 'castSh = 1.0 - castSum / max(wsum, 1.0);' in lines[-2],
+                        'the division stays outside every test')
+
+    def test_grouped_added_once_with_fz_in_groups(self):
+        lighting = self.lighting
+        saved = lighting.add_library
+        lighting.add_library = lambda frag, vert=None: None
+        try:
+            frag = _Frag()
+            lighting.add_shader_info(frag)
+            lighting.add_shader_info(frag, True)
+            lighting.add_shader_info(frag, True)
+        finally:
+            lighting.add_library = saved
+        self.assertEqual(list(frag.functions), ['void fz_shader_info', 'bool fz_in_groups', 'void fz_shader_info_g'],
+                         'two nodes of one material can use both')
+        self.assertTrue(frag.functions['bool fz_in_groups'].startswith('bool fz_in_groups(const vec4 a, const vec4 b, '
+                                                                       'const ivec4 g0, const ivec4 g1) {'))
 
     def test_goo_terms(self):
         for defs, start in (('_Sun_SinglePoint_Spot_ShadowMap', 'vec3 ld = pointPos - P;'),
@@ -4991,6 +5164,301 @@ class ShaderInfoLibrary(unittest.TestCase):
             lighting.add_library = saved
         self.assertEqual(len(added), 2, 'the library is idempotent by itself')
         self.assertEqual(list(frag.functions), ['void fz_shader_info'])
+
+
+def goo_stored_bits(order, names, use_default=True, windows=True):
+    """Goo's light-group script as it numbers groups in one Blender session
+    (behaviour model, not Goo's code): `order` is the session's set order of
+    every name on a light; bit i of the session gets mask 1 << (i % 32) in the
+    Goo Engine 4.4.3 build of the Windows runs, 1 << ((i + 1) % 32) in the v4.4
+    source branch; the default group is bit 127."""
+    words = [0, 0, 0, 0]
+
+    def put(bit):
+        words[bit // 32] |= 1 << ((bit if windows else bit + 1) % 32)
+    for n in names:
+        if n in order and order.index(n) < 127:
+            put(order.index(n))
+    if use_default:
+        put(127)
+    return tuple(w - (1 << 32) if w & 0x80000000 else w for w in words)
+
+
+class LightGroups(unittest.TestCase):
+    """engine/fuzion_armory/groups.py (Shader Info gate 2b, D26 and D27):
+    the canonical numbering, the sets, the stale-bits warning, the M3
+    warning, and the light fields as JSON and ArmPack carry them."""
+
+    @classmethod
+    def setUpClass(cls):
+        _, cls.stubs = import_extension()
+        cls.g = importlib.import_module('fuzion_armory.groups')
+        cls.lights_mod = importlib.import_module('fuzion_armory.lights')
+
+    @staticmethod
+    def lg(names=(), use_default=True, ignore_default_shadow=False, ignore_shadow=()):
+        return types.SimpleNamespace(groups=[types.SimpleNamespace(name=n, ignore_shadow=n in ignore_shadow)
+                                             for n in names],
+                                     use_default=use_default, ignore_default_shadow=ignore_default_shadow)
+
+    def light(self, name, names=(), use_default=True, stored=None, **kw):
+        data = types.SimpleNamespace(light_groups=self.lg(names, use_default), energy=1.0, color=(1.0, 1.0, 1.0),
+                                     use_shadow=kw.get('use_shadow', True))
+        if stored is not None:
+            data.light_group_bits = stored
+        return types.SimpleNamespace(name=name, type='LIGHT', data=data, arm_export=True,
+                                     hide_render=kw.get('hide_render', False))
+
+    def test_canonical_order_is_by_code_point(self):
+        m = self.g.Mapping(['b', 'B', 'a', '\u00c4', 'B', 'Rim'])
+        self.assertEqual(m.names, ('B', 'Rim', 'a', 'b', '\u00c4'), 'code points: upper case first, duplicates once')
+        self.assertEqual([m.index[n] for n in m.names], [0, 1, 2, 3, 4])
+        self.assertEqual(self.g.Mapping(reversed(m.names)).index, m.index, 'the input order does not matter')
+
+    def test_bit_encoding_of_the_windows_build(self):
+        """Bit b is 1 << (b % 32) of word b // 32, signed: the default group
+        (bit 127) and the first named group with it are exactly what Goo Engine
+        4.4.3 stored on the Windows runs (M2_STATUS.md 16.9)."""
+        g = self.g
+        self.assertEqual(g.set_of({127}), (0, 0, 0, -2147483648))
+        self.assertEqual(g.set_of({127}), g.DEFAULT_SET)
+        self.assertEqual(g.set_of({0, 127}), (1, 0, 0, -2147483648))
+        self.assertEqual(g.set_of({31}), (-2147483648, 0, 0, 0), 'the sign bit of word 0')
+        self.assertEqual(g.set_of({32, 63, 64, 96}), (0, -2147483647, 1, 1))
+        self.assertEqual(g.set_of(()), g.EMPTY_SET)
+        for w in (0, 1, -1, 2147483647, -2147483648):
+            self.assertEqual(g.signed(w & 0xFFFFFFFF), w)
+
+    def test_meet_and_halves(self):
+        g = self.g
+        self.assertTrue(g.meet((0, 0, 0, -2147483648), (0, 0, 0, 2147483648)), 'signed and unsigned spellings')
+        self.assertFalse(g.meet((1, 0, 0, 0), (2, 0, 0, 0)))
+        self.assertFalse(g.meet(g.EMPTY_SET, g.DEFAULT_SET))
+        self.assertEqual(g.halves((-1, 65536, 65535, -2147483648)), [65535, 65535, 0, 1, 65535, 0, 0, 32768])
+        self.assertEqual(g.glsl_set(g.DEFAULT_SET), ('ivec4(0, 0, 0, 0)', 'ivec4(0, 0, 0, 32768)'))
+        for v in g.halves((-1, -1, -1, -1)):
+            self.assertEqual(float(v), v, 'every half is exact in a 32-bit float')
+            self.assertLess(v, 1 << 24)
+
+    def test_light_and_owner_sets(self):
+        g = self.g
+        m = g.Mapping(['Back', 'Rim'])
+        self.assertEqual(m.light_set(types.SimpleNamespace()), g.DEFAULT_SET, 'stock Blender: default group only')
+        self.assertEqual(m.light_set(types.SimpleNamespace(light_groups=self.lg(use_default=False))), g.EMPTY_SET)
+        self.assertEqual(m.light_set(types.SimpleNamespace(light_groups=self.lg(['Rim', 'Gone']))),
+                         g.set_of({1, 127}), 'a name no exported light has gets no bit')
+        own = types.SimpleNamespace(light_groups=self.lg(['Back', 'Rim', 'Gone'], ignore_shadow=('Rim',),
+                                                         ignore_default_shadow=True))
+        self.assertEqual(m.owner_sets(own), (g.set_of({0, 1, 127}), g.set_of({0})))
+        self.assertEqual(m.owner_sets(types.SimpleNamespace(light_groups=self.lg(use_default=False))),
+                         (g.EMPTY_SET, g.EMPTY_SET))
+        self.assertEqual(m.owner_sets(None), (g.DEFAULT_SET, g.DEFAULT_SET))
+
+    def test_more_than_127_names_follow_goos_rule(self):
+        g = self.g
+        names = [f'G{i:03d}' for i in range(130)]
+        m = g.Mapping(names)
+        self.assertEqual(m.index['G126'], 126)
+        self.assertEqual((m.merged, m.dropped), (['G127'], ['G128', 'G129']))
+        self.assertEqual(m.index['G127'], g.DEFAULT_BIT, 'index 127 is the default bit, as in Goo')
+        lone = types.SimpleNamespace(light_groups=self.lg(['G127'], use_default=False))
+        self.assertTrue(g.meet(m.light_set(lone), g.DEFAULT_SET))
+        self.assertEqual(m.light_set(types.SimpleNamespace(light_groups=self.lg(['G129'], use_default=False))),
+                         g.EMPTY_SET)
+        data = types.SimpleNamespace(lights=[types.SimpleNamespace(light_groups=self.lg(names))])
+        w = g.too_many_warning(m, data)
+        for part in ('130 named light groups', 'at most 127', 'cannot match Goo', '"G127" shares the default group',
+                     '2 later names get no group (G128, G129)'):
+            self.assertIn(part, w)
+        self.assertIsNone(g.too_many_warning(g.Mapping(names[:127]),
+                                             types.SimpleNamespace(lights=[types.SimpleNamespace(
+                                                 light_groups=self.lg(names[:127]))])))
+
+    def test_excluded_lights(self):
+        g = self.g
+        sets = {'Sun': g.DEFAULT_SET, 'Key': g.set_of({0}), 'Back': g.set_of({1, 127})}
+        self.assertEqual(g.excluded_lights(sets, g.DEFAULT_SET, g.DEFAULT_SET), (['Key'], []))
+        self.assertEqual(g.excluded_lights(sets, g.set_of({0, 127}), g.set_of({0})), ([], ['Back', 'Sun']))
+        self.assertEqual(g.excluded_lights(sets, g.set_of({0, 1, 127}), g.set_of({0, 1, 127})), ([], []))
+        self.assertEqual(g.excluded_lights(sets, g.EMPTY_SET, g.EMPTY_SET), (['Back', 'Key', 'Sun'], []))
+
+    def scene_and_owners(self, order, windows=True, owner_names=('Rim',), owner_stored_order=None):
+        """Lights "Key" (Rim), "Back" (Back), "Sun" (default only) and a material
+        owner in `owner_names` plus the default group, with Goo's stored bits of
+        a session whose set order is `order` (the owner's from
+        `owner_stored_order` when given: a stale owner)."""
+        lights = [self.light('Back', ['Back'], use_default=False,
+                             stored=goo_stored_bits(order, ['Back'], False, windows)),
+                  self.light('Key', ['Rim'], use_default=False, stored=goo_stored_bits(order, ['Rim'], False, windows)),
+                  self.light('Sun', stored=goo_stored_bits(order, [], True, windows))]
+        so = owner_stored_order or order
+        owner = types.SimpleNamespace(light_groups=self.lg(owner_names),
+                                      light_group_bits=goo_stored_bits(so, owner_names, True, windows),
+                                      light_group_shadow_bits=goo_stored_bits(so, owner_names, True, windows))
+        return lights, [('material "Mat"', owner)]
+
+    def test_exports_identical_across_session_numberings(self):
+        """D26 requirement 7, with controlled numberings: every order Goo's set
+        could take, in both bit encodings, gives the same canonical sets and no
+        stale-bits warning (the stored bits are consistent, just numbered
+        differently)."""
+        import itertools
+        g = self.g
+        results = set()
+        for order in itertools.permutations(['Back', 'Rim', 'Spare']):
+            for windows in (True, False):
+                lights, owners = self.scene_and_owners(list(order), windows)
+                m = g.mapping_for(lights)
+                sets = tuple((o.name, m.light_set(o.data)) for o in lights) + (m.owner_sets(owners[0][1]),)
+                results.add(sets)
+                self.assertEqual(g.stale_warnings(m, lights, owners), [], (order, windows))
+                stored = {o.name: o.data.light_group_bits for o in lights}
+                self.assertNotEqual(len({str(v) for v in stored.values()}), 1)
+        self.assertEqual(len(results), 1, 'one canonical result for all 12 numberings')
+        (back, key, sun, (ls, ss)), = results
+        self.assertEqual((back[1], key[1], sun[1]), (g.set_of({0}), g.set_of({1}), g.DEFAULT_SET),
+                         'Back < Rim by code point; "Spare" is on no exported light')
+        self.assertEqual((ls, ss), (g.set_of({1, 127}),) * 2)
+
+    def test_stale_bits_warn_with_the_cause(self):
+        """Positive control: the owner's stored bits come from an earlier
+        session's numbering, so by the stored bits it shares a group with
+        "Back" and none with "Key"; by name it is the reverse."""
+        g = self.g
+        lights, owners = self.scene_and_owners(['Rim', 'Back'], owner_stored_order=['Back', 'Rim'])
+        msgs = g.stale_warnings(g.mapping_for(lights), lights, owners)
+        self.assertEqual(len(msgs), 1, msgs)
+        for part in ('material "Mat"', 'light "Back" shares a light group in the stored bits but does not by name',
+                     'light "Key" shares no light group in the stored bits but does by name',
+                     'numbers the groups differently in each Blender session', 'had not been re-synced',
+                     'not that the project is set up wrongly', 'Fuzion uses the named groups', 'D26'):
+            self.assertIn(part, msgs[0])
+        self.assertNotIn('"Sun"', msgs[0], 'the default group agrees')
+        # A shadow-only difference is reported as such
+        lights, owners = self.scene_and_owners(['Back', 'Rim'])
+        owners[0][1].light_group_shadow_bits = goo_stored_bits(['Back', 'Rim'], [], True)
+        msgs = g.stale_warnings(g.mapping_for(lights), lights, owners)
+        self.assertIn('light "Key" shares no shadow group in the stored bits but does by name', msgs[0])
+
+    def test_stale_bits_need_both_properties(self):
+        g = self.g
+        lights, owners = self.scene_and_owners(['Back', 'Rim'], owner_stored_order=['Rim', 'Back'])
+        del owners[0][1].light_group_bits
+        self.assertEqual(g.stale_warnings(g.mapping_for(lights), lights, owners), [], 'no stored bits: stock')
+        lights, owners = self.scene_and_owners(['Back', 'Rim'], owner_stored_order=['Rim', 'Back'])
+        for o in lights:
+            del o.data.light_group_bits
+        self.assertEqual(g.stale_warnings(g.mapping_for(lights), lights, owners), [])
+
+    def test_group_values_as_json_and_armpack(self):
+        """fz_groups_0..3: signed 32-bit scalars, absent for the default set;
+        JSON and Armory's ArmPack keep every bit, and fuzion.Lights' halves
+        (Lights.hx writeGroups) equal groups.halves."""
+        g = self.g
+        m = g.Mapping(['Rim'])
+        default = types.SimpleNamespace(light_groups=self.lg())
+        self.assertEqual(self.lights_mod.group_values(default, m), {})
+        self.assertEqual(self.lights_mod.group_values(types.SimpleNamespace(), m), {}, 'stock: no fields')
+        key = types.SimpleNamespace(light_groups=self.lg(['Rim']))
+        vals = self.lights_mod.group_values(key, m)
+        self.assertEqual(vals, {'fz_groups_0': 1, 'fz_groups_1': 0, 'fz_groups_2': 0,
+                                'fz_groups_3': -2147483648})
+        self.assertEqual(json.loads(json.dumps(vals)), vals)
+        many = g.Mapping([f'N{i:03d}' for i in range(127)])
+        top = self.lights_mod.group_values(types.SimpleNamespace(light_groups=self.lg(['N031', 'N063', 'N095'])), many)
+        self.assertEqual(list(top.values()), [-2147483648] * 4)
+
+        def lights_hx_halves(fields):  # Lights.hx groupWord and writeGroups
+            words = [int(fields.get(f'fz_groups_{i}', -2147483648 if i == 3 else 0)) for i in range(4)]
+            out = []
+            for w in words:
+                out += [w & 0xFFFF, (w & 0xFFFFFFFF) >> 16 & 0xFFFF]
+            return out
+        self.assertEqual(lights_hx_halves(vals), g.halves(m.light_set(key)))
+        self.assertEqual(lights_hx_halves({}), g.halves(g.DEFAULT_SET), 'absent fields: the default set')
+        sdk = os.environ.get('FUZION_SDK') or ''
+        packer = os.path.join(sdk, 'armory', 'blender', 'arm', 'lib', 'armpack.py')
+        if not (sdk and os.path.isfile(packer)) or np is None:
+            self.skipTest('ArmPack half: needs FUZION_SDK (Armory\'s packer) and numpy')
+        spec = importlib.util.spec_from_file_location('fuzion_sdk_armpack_groups', packer)
+        ap_w = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ap_w)
+        import armpack_read as ap_r
+        for fields in (vals, top):
+            self.assertEqual(ap_r.decode(ap_w.packb(fields)), fields)
+
+    def test_m3_warning_names_material_lights_and_kind(self):
+        """D27: a material with a BSDF that Goo would light differently
+        because of light groups: excluded lighting and excluded shadows are
+        told apart, the lights named, M3 named, once per material."""
+        g, litnodes = self.g, importlib.import_module('fuzion_armory.litnodes')
+        bpy = self.stubs['bpy']
+        mat = types.SimpleNamespace(name='Body', kinds={'BSDF'},
+                                    light_groups=self.lg(['Rim'], ignore_shadow=('Rim',), ignore_default_shadow=True))
+        plain = types.SimpleNamespace(name='Floor', kinds={'BSDF'})
+        emit = types.SimpleNamespace(name='Glow', light_groups=self.lg(use_default=False), kinds={'EMISSION'})
+        objs = [self.light('Key', ['Rim']), self.light('Sun'),
+                self.light('Off', ['Rim'], use_default=False, hide_render=True),
+                types.SimpleNamespace(name='Cube', type='MESH', data=None, arm_export=True,
+                                      material_slots=[types.SimpleNamespace(material=m) for m in (mat, plain, emit)])]
+        scene = types.SimpleNamespace(name='Level', arm_export=True, collection=types.SimpleNamespace(all_objects=objs))
+        saved_has, saved_scenes = litnodes._material_has, getattr(bpy.data, 'scenes', None)
+        litnodes._material_has = lambda m, t: t is g.LIT_CLOSURE_TYPES and 'BSDF' in m.kinds
+        bpy.data.scenes = [scene]
+        try:
+            msgs = g.m3_warnings(scene, shadows=True)
+            self.assertEqual(len(msgs), 1, msgs)
+            w = msgs[0]
+            for part in ('material "Body" in scene "Level"',
+                         'excluded shadows: it shares no shadow group with "Key", "Sun", so Goo lights it with them '
+                         'without their shadows, but Fuzion draws them', 'Phase 3 M3', 'D27', 'nothing exported changes'):
+                self.assertIn(part, w)
+            for part in ('excluded lighting', '"Off"', 'Floor', 'Glow'):
+                self.assertNotIn(part, w)
+            self.assertEqual(g.m3_warnings(scene, shadows=False), [], 'no shadows drawn: no difference')
+            objs[1].data.use_shadow = False
+            self.assertNotIn('"Sun"', g.m3_warnings(scene, shadows=True)[0], 'a light without shadows: none to drop')
+            mat.light_groups = self.lg(['Rim'], use_default=False)
+            w = g.m3_warnings(scene, shadows=False)[0]
+            self.assertIn('excluded lighting: it shares no light group with "Sun", so Goo does not light it with it, '
+                          'but Fuzion does', w)
+            self.assertNotIn('excluded shadows', w)
+            mat.light_groups = self.lg()
+            objs[0].data.light_groups = self.lg(['Rim'], use_default=False)
+            msgs = g.m3_warnings(scene, shadows=True)
+            self.assertEqual([m.split('"')[1] for m in msgs], ['Body', 'Floor'],
+                             'Key in Rim only: both default-group materials, one message each, by name')
+            self.assertTrue(all('excluded lighting: it shares no light group with "Key"' in m for m in msgs))
+            objs[0].data.light_groups = self.lg()
+            self.assertEqual(g.m3_warnings(scene, shadows=True), [], 'every light meets every material: nothing')
+            for o in objs[:3]:
+                del o.data.light_groups
+            for m in (mat, plain, emit):
+                m.__dict__.pop('light_groups', None)
+            self.assertEqual(g.m3_warnings(scene, shadows=True), [], 'stock Blender: nothing')
+        finally:
+            litnodes._material_has = saved_has
+            if saved_scenes is None:
+                del bpy.data.scenes
+            else:
+                bpy.data.scenes = saved_scenes
+
+    def test_gpu_fz_in_groups(self):
+        """A real GPU (tools/tests/groups_gl_check.py): fz_in_groups answers as
+        groups.meet for 97 sets across every word and half boundary, and
+        dropping the halves' top bits changes answers (the check notices)."""
+        import subprocess
+        python = os.environ.get('FUZION_GL_PYTHON') or sys.executable
+        out = os.path.join(tempfile.mkdtemp(prefix='fuzion-groups-gl-'), 'groups.json')
+        r = subprocess.run([python, os.path.join(HERE, 'groups_gl_check.py'), '--out', out],
+                           capture_output=True, text=True, timeout=300)
+        if r.returncode == 3 or 'No module named' in r.stderr:
+            self.skipTest('no OpenGL 4.5 context or no moderngl')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(out, encoding='utf-8') as f:
+            got = json.load(f)
+        self.assertEqual((got['cases'], got['wrong']), (97, []))
+        self.assertGreater(got['mutation_changes'], 0)
 
 
 class ShaderInfoChecks(unittest.TestCase):
@@ -5124,24 +5592,89 @@ class ShaderInfoChecks(unittest.TestCase):
             write(b, other)
             self.assertIsNone(run_tests.material_entries_only(a, b, rel, names), 'the scene changed too')
 
+    def test_group_fields_only(self):
+        """Gate 2b: info_fallback_* may differ from the previous SDK's export in
+        its lights' fz_groups fields only (check_previous_fuzion)."""
+        import run_tests
+        with tempfile.TemporaryDirectory() as d:
+            a, b = os.path.join(d, 'a'), os.path.join(d, 'b')
+            rel = 'build_fuzion_baseline/compiled/Assets/InfoFallback.json'
+            for root in (a, b):
+                os.makedirs(os.path.dirname(os.path.join(root, rel)))
+            base = {'name': 'InfoFallback', 'objects': [{'name': 'Key'}],
+                    'light_datas': [{'name': 'Key', 'strength': 2.0}, {'name': 'Sun', 'strength': 1.0}]}
+
+            def write(root, doc):
+                with open(os.path.join(root, rel), 'w', encoding='utf-8') as f:
+                    json.dump(doc, f)
+            write(a, base)
+            grouped = json.loads(json.dumps(base))
+            grouped['light_datas'][0].update({'fz_groups_0': 1, 'fz_groups_1': 0, 'fz_groups_2': 0,
+                                              'fz_groups_3': -2147483648})
+            write(b, grouped)
+            self.assertEqual(run_tests.group_fields_only(a, b, rel),
+                             ['Key.fz_groups_0', 'Key.fz_groups_1', 'Key.fz_groups_2', 'Key.fz_groups_3'])
+            write(b, base)
+            self.assertIsNone(run_tests.group_fields_only(a, b, rel), 'identical files: nothing to allow')
+            other = json.loads(json.dumps(grouped))
+            other['light_datas'][1]['strength'] = 3.0
+            write(b, other)
+            self.assertIsNone(run_tests.group_fields_only(a, b, rel), 'another light changed too')
+            other = json.loads(json.dumps(grouped))
+            other['objects'][0]['name'] = 'Moved'
+            write(b, other)
+            self.assertIsNone(run_tests.group_fields_only(a, b, rel), 'the scene changed too')
+            other = json.loads(json.dumps(grouped))
+            other['light_datas'][0]['fz_groups_3'] = 2.5
+            write(b, other)
+            self.assertIsNone(run_tests.group_fields_only(a, b, rel), 'not a 32-bit integer')
+            other = json.loads(json.dumps(grouped))
+            other['light_datas'][0]['fz_groups_0'] = 2 ** 31
+            write(b, other)
+            self.assertIsNone(run_tests.group_fields_only(a, b, rel), 'out of the signed 32-bit range')
+            other = json.loads(json.dumps(grouped))
+            other['light_datas'][0]['fz_groups_4'] = 0
+            write(b, other)
+            self.assertIsNone(run_tests.group_fields_only(a, b, rel), 'no such group word')
+            write(a, grouped)
+            write(b, dict(grouped, name='Other'))
+            self.assertIsNone(run_tests.group_fields_only(a, b, rel), 'the previous export already has them')
+
     def test_phase_lists(self):
         import ast
         import run_tests
-        self.assertEqual(len(run_tests.INFO_PHASES), 12)
+        self.assertEqual(len(run_tests.INFO_PHASES), 14)
         self.assertEqual(len(run_tests.PERF_INFO_PHASES), 12)
-        self.assertEqual(run_tests.GATE_2A_PHASES,
-                         run_tests.INFO_PHASES + run_tests.INFO_FALLBACK_PHASES + run_tests.PERF_INFO_PHASES)
-        self.assertTrue(set(run_tests.GATE_2A_PHASES) <= set(run_tests.ALL_PHASES))
-        self.assertTrue(set(run_tests.GATE_2A_PHASES) <= set(run_tests.LIT_NODE_PHASES))
+        self.assertEqual(len(run_tests.PERF_INFO_GROUP_PHASES), 6)
+        gate_2a = run_tests.INFO_PHASES + run_tests.INFO_FALLBACK_PHASES + run_tests.PERF_INFO_PHASES
+        self.assertTrue(set(gate_2a) <= set(run_tests.ALL_PHASES) & set(run_tests.LIT_NODE_PHASES))
         self.assertTrue(set(run_tests.INFO_FALLBACK_PHASES) <= set(run_tests.EXPORT_ONLY_PHASES))
-        self.assertFalse(set(run_tests.GATE_2A_PHASES) & set(run_tests.PREVIOUS_SDK_PHASES),
-                         'gate 2a scenes need gate 2a: the previous SDK cannot export them')
-        self.assertEqual(set(run_tests.PREVIOUS_SDK_PHASES) | set(run_tests.GATE_2A_PHASES), set(run_tests.ALL_PHASES))
+        # Gate 2b: the scenes with light groups the previous SDK (si-2a-r2) cannot
+        # export as this one does; every other scene must be byte-identical to it
+        self.assertEqual(run_tests.GATE_2B_PHASES, run_tests.INFO_GROUP_PHASES + run_tests.INFO_SESSION_PHASES
+                         + run_tests.PERF_INFO_GROUP_PHASES)
+        self.assertTrue(set(run_tests.GATE_2B_PHASES) <= set(run_tests.ALL_PHASES) & set(run_tests.LIT_NODE_PHASES))
+        self.assertFalse(set(run_tests.GATE_2B_PHASES) & set(run_tests.PREVIOUS_SDK_PHASES))
+        self.assertEqual(set(run_tests.PREVIOUS_SDK_PHASES) | set(run_tests.GATE_2B_PHASES), set(run_tests.ALL_PHASES))
+        # ... gate 2a's own scenes, the D27 scenes and the Goo-free group scenes included
+        for p in (run_tests.INFO_PHASES[:10] + run_tests.INFO_FALLBACK_PHASES + run_tests.GROUPS_S2R_PHASES
+                  + run_tests.GROUPS_IDENTITY_PHASES):
+            self.assertIn(p, run_tests.PREVIOUS_SDK_PHASES)
+        self.assertTrue(set(run_tests.INFO_GROUP_PHASES) <= set(run_tests.INFO_PHASES) & set(run_tests.S2R_PHASES))
+        self.assertTrue(set(run_tests.INFO_SESSION_PHASES + run_tests.GROUPS_S2R_PHASES)
+                        <= set(run_tests.EXPORT_ONLY_PHASES) & set(run_tests.LIT_NODE_PHASES))
+        self.assertTrue(set(run_tests.GROUPS_IDENTITY_PHASES) <= set(run_tests.IDENTITY_PHASES))
+        self.assertFalse(set(run_tests.GROUPS_IDENTITY_PHASES) & set(run_tests.LIT_NODE_PHASES))
+        self.assertIn(run_tests.INFO_SESSION_TWIN, run_tests.INFO_GROUP_PHASES)
         with open(os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py'), encoding='utf-8') as f:
             tree = ast.parse(f.read())
         consts = {t.id: node.value for node in tree.body if isinstance(node, ast.Assign)
                   for t in node.targets if isinstance(t, ast.Name)}
-        self.assertEqual(ast.literal_eval(consts['INFO_SETS'])[:len(run_tests.INFO_SETS)], run_tests.INFO_SETS)
+        harness_sets = ast.literal_eval(consts['INFO_SETS'])
+        self.assertTrue(set(run_tests.INFO_SETS) <= set(harness_sets))
+        # the rig and environment scenes are forward only (INFO_PHASES lists them)
+        self.assertEqual(set(harness_sets) - set(run_tests.INFO_SETS), {'inforig', 'infoenv'})
+        self.assertEqual(ast.literal_eval(consts['INFO_GROUP_SESSION_PHASES']), run_tests.INFO_SESSION_PHASES)
 
     def test_perf_info_cost(self):
         import run_tests
@@ -5155,7 +5688,19 @@ class ShaderInfoChecks(unittest.TestCase):
         self.assertEqual(len(out['info_cost']), 2 * len(run_tests.PERF_LIGHT_COUNTS))
         self.assertAlmostEqual(out['info_cost']['16_forward']['mean_ms'], 1.6)
         self.assertEqual([c['status'] for c in res.cases], ['info'])
+        self.assertNotIn('info_groups_cost', out)
         self.assertEqual(run_tests.check_perf_info(run_tests.Results(), {}), {})
+        # gate 2b: the grouped loop against 'info', reported apart
+        for n in run_tests.PERF_LIGHT_COUNTS:
+            for r in ('forward', 'deferred'):
+                ms = 2.0 + n * 0.1 + n * 0.01
+                perf[f'perf_info_{n}_{r}_groups'] = {'fuzion': {'mean_ms': ms, 'p50_ms': ms, 'gpu_adapter': 'GPU'}}
+        res = run_tests.Results()
+        out = run_tests.check_perf_info(res, perf)
+        self.assertEqual(len(out['info_groups_cost']), 2 * len(run_tests.PERF_LIGHT_COUNTS))
+        self.assertAlmostEqual(out['info_groups_cost']['16_deferred']['mean_ms'], 0.16)
+        self.assertEqual([(c['id'], c['status']) for c in res.cases],
+                         [('perf.info_cost', 'info'), ('perf.info_groups_cost', 'info')])
 
 
 if __name__ == '__main__':
