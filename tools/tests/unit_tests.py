@@ -492,6 +492,59 @@ class EnvmapMetadata(unittest.TestCase):
                                                        'envmaps/env_World.jpg'))
 
 
+    def test_session_exports_allow_only_stamp_fields(self):
+        """infogroups.sessions.identical_exports (Windows gate 2b run 1): the
+        world's env map JPEG of session B differed in Blender:Date and
+        Blender:File, session C's also in the render times; everything else
+        must stay byte for byte, radiance maps included (D21)."""
+        env = 'build_fuzion_baseline/compiled/Assets/envmaps/env_S2R_World.jpg'
+        rad = 'build_fuzion_baseline/compiled/Assets/envmaps/env_S2R_World_radiance_0.jpg'
+        shader = 'build_fuzion_baseline/compiled/Shaders/a.frag.glsl'
+        twin = ['Blender:File:C:/w/fuzion/lit_s2r_infogroups_forward/p.blend',
+                'Blender:Date:2026/12/15 10:00:01', 'Blender:RenderTime:00:00.08',
+                'Blender:cycles.ViewLayer.render_time:00:00.07', 'Blender:cycles.ViewLayer.total_time:00:00.08',
+                'Blender:Frame:001']
+        session_b = ['Blender:File:C:/w/fuzion/info_session_b/p.blend', 'Blender:Date:2026/12/15 10:05:12'] + twin[2:]
+        session_c = (['Blender:File:C:/w/fuzion/info_session_c/p.blend', 'Blender:Date:2026/12/15 10:09:40',
+                      'Blender:RenderTime:00:00.05', 'Blender:cycles.ViewLayer.render_time:00:00.04',
+                      'Blender:cycles.ViewLayer.total_time:00:00.05', 'Blender:Frame:001'])
+
+        def export(side, files):
+            root = os.path.join(self.tmp, side)
+            hashes = {}
+            for rel, data in files.items():
+                path = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(data)
+                hashes[rel] = hashlib.sha256(data).hexdigest()
+            return {'output_hashes': hashes, 'build_dir': os.path.join(root, 'build_fuzion_baseline')}
+
+        base = {env: self.jpeg(twin), rad: self.jpeg([]), shader: b'void main(){}'}
+        a = export('twin', base)
+        for label, comments, fields in (
+                ('session B', session_b, ['Blender:Date', 'Blender:File']),
+                ('session C', session_c, ['Blender:Date', 'Blender:File', 'Blender:RenderTime',
+                                          'Blender:cycles.ViewLayer.render_time',
+                                          'Blender:cycles.ViewLayer.total_time'])):
+            b = export(label, dict(base, **{env: self.jpeg(comments)}))
+            self.assertEqual(self.rt.session_export_differences(a, b), ([], {env: fields}), label)
+        # Not allowed: other image data, another comment field, a radiance map
+        # differing even in comments only, any other file, a file on one side only
+        bad = (('scan', {env: self.jpeg(session_b, scan=b'\x11\x22\x34')}, [env]),
+               ('frame', {env: self.jpeg(session_b[:-1] + ['Blender:Frame:002'])}, [env]),
+               ('radiance', {rad: self.jpeg(['Blender:Date:2026/12/15 10:05:12'])}, [rad]),
+               ('shader', {shader: b'void main(){ }'}, [shader]))
+        for label, change, real in bad:
+            b = export('bad-' + label, dict(base, **change))
+            self.assertEqual(self.rt.session_export_differences(a, b), (real, {}), label)
+        extra = 'build_fuzion_baseline/compiled/Shaders/b.frag.glsl'
+        b = export('bad-extra', dict(base, **{extra: b'x'}))
+        self.assertEqual(self.rt.session_export_differences(a, b)[0], [extra])
+        b = export('bad-missing', {k: v for k, v in base.items() if k != env})
+        self.assertEqual(self.rt.session_export_differences(a, b)[0], [env])
+
+
 class JpegBaseline(unittest.TestCase):
     """tools/parity/jpeg_baseline.py: the decoder and writer the env-map check uses."""
 
@@ -4456,6 +4509,17 @@ class C20WindowsRound2(unittest.TestCase):
                          'a declared same-image state still fails when the image changes')
         with self.assertRaises(ValueError):
             krom_runner.state_image_verdict(1.0, 'brighter')
+        # A scene's own reason (infogroups: a light no Shader Info node sees)
+        unseen = {'expect': 'same_as_authored', 'why': 'GrpLost shares no light group'}
+        ok, text = krom_runner.state_image_verdict(0.0, unseen)
+        self.assertTrue(ok, text)
+        self.assertIn('GrpLost shares no light group', text)
+        self.assertNotIn('viewing direction', text)
+        ok, text = krom_runner.state_image_verdict(6.9, unseen)
+        self.assertFalse(ok, 'a light no node sees must not change the image')
+        self.assertIn('GrpLost shares no light group', text)
+        with self.assertRaises(ValueError):
+            krom_runner.state_image_verdict(1.0, {'expect': 'brighter'})
 
     # --- compiled.inc with CRLF (the 22 Windows identity failures) -------
     def test_compiled_inc_crlf(self):
@@ -5716,6 +5780,41 @@ class ShaderInfoChecks(unittest.TestCase):
         # the rig and environment scenes are forward only (INFO_PHASES lists them)
         self.assertEqual(set(harness_sets) - set(run_tests.INFO_SETS), {'inforig', 'infoenv'})
         self.assertEqual(ast.literal_eval(consts['INFO_GROUP_SESSION_PHASES']), run_tests.INFO_SESSION_PHASES)
+
+    def test_infogroups_solo_states_and_the_unseen_light(self):
+        """Windows gate 2b run 1: solo_grplost's capture equalled the authored
+        one, as Goo's rule 1 requires (GrpLost shares no group with any node),
+        and failed the default "must change". Exactly the lights no case sees
+        are declared same_as_authored, derived from INFO_GROUP_EXPECTED; every
+        other solo state must still change the image."""
+        import ast
+        with open(os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py'), encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+        names = ('INFO_GROUP_FILLERS', 'INFO_GROUP_LIGHTS', 'INFO_GROUP_EXPECTED', 'INFO_GROUP_UNSEEN',
+                 'INFO_GROUP_SOLO', 'info_group_solo_state')
+        nodes = [n for n in tree.body
+                 if (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in n.targets))
+                 or (isinstance(n, ast.FunctionDef) and n.name in names)]
+        ns = {}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), 'fuzion_baseline.py', 'exec'), ns)
+        self.assertEqual(ns['INFO_GROUP_UNSEEN'], ('GrpLost',))
+        seen = {n for lit, _ in ns['INFO_GROUP_EXPECTED'].values() for n in lit}
+        self.assertEqual(seen | set(ns['INFO_GROUP_UNSEEN']), set(ns['INFO_GROUP_LIGHTS']))
+        states = {n: ns['info_group_solo_state'](n, c) for n, c in ns['INFO_GROUP_SOLO'].items()}
+        self.assertEqual(set(states), set(ns['INFO_GROUP_LIGHTS']), 'one solo state per light')
+        for name, st in states.items():
+            if name == 'GrpLost':
+                self.assertEqual(st['image']['expect'], 'same_as_authored')
+                self.assertIn('GrpLost', st['image']['why'])
+            else:
+                self.assertNotIn('image', st, f'{name}: its solo state must still change the image')
+        # Dropping the Sun from every case would make it unseen too: derived, not listed
+        ns['INFO_GROUP_EXPECTED'] = {c: (tuple(n for n in lit if n != 'Sun'), sh)
+                                     for c, (lit, sh) in ns['INFO_GROUP_EXPECTED'].items()}
+        exec(compile(ast.Module(body=[n for n in nodes if isinstance(n, ast.Assign)
+                                      and n.targets[0].id == 'INFO_GROUP_UNSEEN'], type_ignores=[]),
+                     'fuzion_baseline.py', 'exec'), ns)
+        self.assertEqual(set(ns['INFO_GROUP_UNSEEN']), {'Sun', 'GrpLost'})
 
     def test_perf_info_cost(self):
         import run_tests

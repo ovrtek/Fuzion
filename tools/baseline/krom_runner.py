@@ -345,15 +345,19 @@ def frame_captured_verdict(captured, diag, uniform_expected):
 def state_image_verdict(changed_pct, expectation=None):
     """(passed, text) for a state's capture against the authored one.
     Default: the state must change the image (at least SAME_IMAGE_MAX_PCT %
-    of pixels). expectation 'same_as_authored' (declared by the scene, e.g.
-    an orthographic camera moved along its own plane with only the World in
-    view): it must not."""
+    of pixels). expectation 'same_as_authored' (declared by the scene): it
+    must not. The scene may give its reason as {'expect': 'same_as_authored',
+    'why': ...}; the bare string is C20's open views (an orthographic camera
+    moved along its own plane with only the World in view)."""
+    why = 'the viewing direction is unchanged'
+    if isinstance(expectation, dict):
+        why = expectation.get('why') or why
+        expectation = expectation.get('expect')
     if expectation == 'same_as_authored':
         if changed_pct >= SAME_IMAGE_MAX_PCT:
             return False, (f'{changed_pct:.3f}% of pixels differ from the authored capture; this state is expected '
-                           'to show the same image (the viewing direction is unchanged)')
-        return True, (f'{changed_pct:.3f}% of pixels changed: the same image as authored, as expected (the viewing '
-                      'direction is unchanged)')
+                           f'to show the same image ({why})')
+        return True, f'{changed_pct:.3f}% of pixels changed: the same image as authored, as expected ({why})'
     if expectation is not None:
         raise ValueError(f'unknown state image expectation {expectation!r}')
     if changed_pct < SAME_IMAGE_MAX_PCT:
