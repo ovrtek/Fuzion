@@ -1181,6 +1181,18 @@ failures on the Fuzion SDK. Your decisions:
   `FuzionSDK-si-2a-r2` is the tested candidate; every validated SDK stays
   unchanged.
 
+**Gate 2a CLOSED (15 December 2026).** You made the manual Krom record with
+`WINDOWS_M2P2_SI_2A_KROM_VIEW.md`: all eight Shader Info scenes showed their
+geometry, changed lighting and closed normally (exit code 0), with no error,
+and the results and SDK preservation checks passed. You then formally
+accepted and closed gate 2a (`M2_STATUS.md` §16.13). The D25 fallbacks stay
+*Not implemented*.
+
+**Gate 2b (D26) authorised** the same day, kept separate from gate 2a: its
+implementation plan and acceptance criteria are written first, for your
+review, before any code or SDK change (`SHADER_INFO_PLAN.md` §14). Gate 2c,
+D23 and D24 stay on hold.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |

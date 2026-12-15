@@ -1,0 +1,70 @@
+Krom viewing notes — Shader Info Gate 2a R2
+Date: 2026-12-15
+PowerShell version: 7.7.1
+Hold frames: 300
+Approximate seconds per lighting state: 6 seconds
+
+Scene: lit_s2r_info_forward
+What I observed: Spheres and ground illuminated by multiple lights.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0 
+Black screens, artifacts, or errors: None
+
+Scene: lit_s2r_info_deferred
+What I observed: Spheres and ground illuminated by multiple lights.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0
+Black screens, artifacts, or errors: None
+
+Scene: lit_s2r_infospot_forward
+What I observed: Spheres and ground illuminated by multiple lights.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0
+Black screens, artifacts, or errors: None
+
+Scene: lit_s2r_infowindow_forward
+What I observed: Spheres and ground illuminated by multiple lights.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0
+Black screens, artifacts, or errors: None
+
+Scene: lit_s2r_infodim_forward
+What I observed: Spheres and ground illuminated by multiple lights.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0
+Black screens, artifacts, or errors: None
+
+Scene: lit_s2r_infomany_forward
+What I observed: One large gray sphere above a ground plane.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0
+Black screens, artifacts, or errors: None
+
+Scene: lit_s2r_inforig_forward
+What I observed: A character or mechanical test rig instead of the usual sphere arrangement.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0
+Black screens, artifacts, or errors: None
+
+Scene: lit_s2r_infoenv_forward
+What I observed: Spheres and a ground plane.
+Did the lighting change? Yes
+Did the window close normally? Yes
+Krom exit code: 0
+Black screens, artifacts, or errors: None
+
+Additional observations:
+
+Preservation checks:
+Original results unchanged: True
+Before: 48702 files, 4820214314 bytes, newest 2026-12-15T05:53:12.8369721Z
+After:  48702 files, 4820214314 bytes, newest 2026-12-15T05:53:12.8369721Z
+SDK copy intact: YES
+Runtime stderr check: No stderr.txt files found.

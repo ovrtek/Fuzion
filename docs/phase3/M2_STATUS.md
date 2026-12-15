@@ -21,8 +21,8 @@ open**, and so does stock C20 wherever the setting is off. Under D21 the
 radiance maps were byte-identical; that does not validate Armory's default
 OpenCL path. D22 was a design proposal only (`C23_PROPOSAL.md`); D23 and
 D24 are not approved, so nothing is built for C23. **Shader Info gate 2a
-(four outputs, D25): automated Windows validation ACCEPTED (R2, 15 December
-2026); formal closure PENDING the manual Krom observation record** (§16.12).
+(four outputs, D25): CLOSED, accepted on 15 December 2026** (§16.13): the
+automated Windows validation (R2, §16.12) and your manual Krom record.
 Windows run 1 (`FuzionSDK-si-2a`) was not accepted: 15 failures on the
 Fuzion SDK, 14 from a defect in the D25 light-group warning (fixed in the
 exporter, `7094a92`) and 1 from a gap in the previous-SDK identity check
@@ -31,10 +31,12 @@ exporter, `7094a92`) and 1 from a gap in the previous-SDK identity check
 4,970 passed, 0 failed, 0 failures on the Fuzion SDK; all 15 run 1 failures
 are resolved, and you accepted the D25 correction, H10, the 105
 previous-SDK comparisons, D21 and the Shader Info rendering comparisons.
-What is missing is `krom-notes.txt`, a record of what the live Krom windows
-showed: an outstanding manual validation requirement, not a test failure
-(`WINDOWS_M2P2_SI_2A_KROM_VIEW.md`). Gate 2b (D26) and gate 2c wait for the
-formal closure. Still no SDK patch.
+The record of the live Krom windows, missing from the R2 package, was made
+with `WINDOWS_M2P2_SI_2A_KROM_VIEW.md`: all eight scenes showed their
+geometry, changed lighting and closed normally (exit code 0), with no error
+reported. **Gate 2b (D26) is authorised;** its plan and acceptance criteria
+come first, for your review (`SHADER_INFO_PLAN.md` §14). Gate 2c, D23 and D24
+stay on hold. The D25 fallbacks stay *Not implemented*. Still no SDK patch.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -2351,8 +2353,9 @@ state stays on screen depends on Krom's frame rate. The notes template asks
 for the PowerShell version and the rough seconds per state, so the record
 shows both.
 
-Status: automated Windows validation **accepted**; manual Krom visual
-inspection **pending**; formal gate 2a closure **pending**.
+Status at that point: automated Windows validation **accepted**; manual
+Krom visual inspection **pending**; formal gate 2a closure **pending**.
+Both were completed on the same day (§16.13).
 
 **SDK folders.** `FuzionSDK-si-2a` and run 1's results stay as the failure
 baseline; `FuzionSDK-si-2a-r2` is the tested candidate. `FuzionSDK-c20-0016`,
@@ -2364,3 +2367,55 @@ baselines. None was changed.
 C20's perspective-camera cases, H6. AV TEST's checks are deferred, not
 waived. The GPL provenance review stays a release blocker, including the
 independently rewritten Shader Info shader code (`docs/PROVENANCE.md`).
+
+### 16.13 Gate 2a closed (15 December 2026)
+
+You ran `WINDOWS_M2P2_SI_2A_KROM_VIEW.md` and sent the record
+(`krom-notes-si-2a-r2.txt`, archived as written in
+`test-results/goo-4.4.3-windows-si-2a-r2/`). Then you **formally accepted
+and closed Shader Info gate 2a**.
+
+**What the record says** (your observations of the live windows, PowerShell
+7.7.1, 300-frame hold, about 6 seconds per state as observed):
+
+- all eight scenes (`lit_s2r_info_forward`, `_info_deferred`,
+  `_infospot_forward`, `_infowindow_forward`, `_infodim_forward`,
+  `_infomany_forward`, `_inforig_forward`, `_infoenv_forward`) showed their
+  geometry: spheres and a ground, one large grey sphere in `infomany`, the
+  test rig in `inforig`;
+- the lighting changed in every scene;
+- every window closed normally, Krom exit code 0;
+- no black screen, artefact or error;
+- preservation: the R2 results fingerprint was unchanged before and after
+  (48,702 files), `SDK copy intact: YES` for `FuzionSDK-si-2a-r2`, and no
+  `stderr.txt`.
+
+**What it does and does not add.** The record confirms that the built games
+run in real Krom on your machine, show the scenes, step through the light
+states and quit cleanly, and that the viewing changed nothing. Visual
+parity with Goo rests on the automated comparisons of R2 (§16.12); the
+notes do not describe the per-output detail (for example the Cast Shadows
+half of the ground), and nothing here adds to them from the captures.
+Windows PowerShell 5.1 remains untested.
+
+**Gate 2a scope, closed:**
+
+- Shader Info's Diffuse Shading, Cast Shadows, Half-lambert factor and
+  Ambient Lighting outputs, with Goo's quirks, in forward and deferred
+  projects and on the skinned rig, without an SDK patch;
+- the D25 fallbacks and their warnings: Self Shadows gives no shadow, light
+  groups are not applied, Shadow ID is not honoured in Cast Shadows. These
+  stay **Not implemented** in the matrix and are never presented as parity.
+  Each fallback and its warning is removed only when its own gate passes.
+
+**References:** `FuzionSDK-si-2a-r2` built from `94878f8`; test code
+`94878f8`; records merged into `main` as `5566599` and `e43cf80`. The
+validated SDK folders stay as they are: `FuzionSDK-si-2a-r2` (gate 2a),
+`FuzionSDK-c20-0016`, `FuzionSDK-toon-0015`, `FuzionSDK-c18`,
+`FuzionSDK-m2`; `FuzionSDK-si-2a` stays as run 1's failure baseline.
+
+**Next: gate 2b (D26, light groups in Shader Info), authorised.** Its plan
+and acceptance criteria are written for your review before any code or SDK
+change (`SHADER_INFO_PLAN.md` §14). Gate 2c, D23 and D24 stay on hold; C24
+a candidate; C20's perspective-camera cases open; AV TEST's checks
+deferred; the GPL provenance review a release blocker.
