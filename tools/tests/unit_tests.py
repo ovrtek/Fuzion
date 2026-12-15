@@ -2338,6 +2338,95 @@ class ShaderText(unittest.TestCase):
         self.assertEqual(case['status'], 'fail', case)
         self.assertIn('Twin_Mat_data.json', case['detail'])
 
+    def test_previous_sdk_materials_merged_shader_file(self):
+        # H10, from the gate 2a Windows run 1: the newly translated Shader Info
+        # coverage material sorts first and writes a vertex shader identical to
+        # Shader to RGB's; Armory then points Shader to RGB at the new file and
+        # no longer writes cov_ShaderNodeShaderToRGB_mesh.vert.glsl
+        import run_tests
+        sh = 'build_fuzion_baseline/compiled/Shaders/'
+        info, s2r, emi = 'cov_ShaderNodeShaderInfo', 'cov_ShaderNodeShaderToRGB', 'cov_ShaderNodeEmission'
+        v, fr = self.VERT.encode(), self.FRAG.encode()
+        info_frag = self.FRAG.replace('0.6', '0.2').encode()
+
+        def data(mat, vert, **extra):
+            ctx = dict({'name': 'mesh', 'vertex_shader': vert, 'fragment_shader': f'{mat}_mesh.frag'}, **extra)
+            return json.dumps({'shader_datas': [{'name': f'{mat}_data', 'contexts': [ctx]}]}).encode()
+
+        def project(side, files):
+            root = os.path.join(self.tmp, f'prev-{side}-{len(os.listdir(self.tmp))}')
+            hashes = {}
+            for rel, content in files.items():
+                path = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(content)
+                hashes[rel] = hashlib.sha256(content).hexdigest()
+            return root, hashes
+
+        common = {sh + f'{emi}_mesh.vert.glsl': v, sh + f'{emi}_mesh.frag.glsl': fr,
+                  sh + f'{emi}_data.json': data(emi, f'{emi}_mesh.vert')}
+        previous = dict(common, **{sh + f'{s2r}_mesh.vert.glsl': v, sh + f'{s2r}_mesh.frag.glsl': fr,
+                                   sh + f'{s2r}_data.json': data(s2r, f'{s2r}_mesh.vert')})
+        # what Windows run 1 exported on the gate 2a SDK
+        windows = dict(common, **{sh + f'{info}_mesh.vert.glsl': v, sh + f'{info}_mesh.frag.glsl': info_frag,
+                                  sh + f'{info}_data.json': data(info, f'{info}_mesh.vert'),
+                                  sh + f'{s2r}_mesh.frag.glsl': fr,
+                                  sh + f'{s2r}_data.json': data(s2r, f'{info}_mesh.vert')})
+        nodes_prev = {'ShaderNodeShaderInfo': {'status': 'unsupported', 'material': info},
+                      'ShaderNodeShaderToRGB': {'status': 'accepted', 'material': s2r},
+                      'ShaderNodeEmission': {'status': 'accepted', 'material': emi}}
+        nodes_fz = dict(nodes_prev, ShaderNodeShaderInfo={'status': 'accepted', 'material': info})
+
+        def run(fz_files, prev_files=previous, fz_nodes=nodes_fz):
+            pr, hp = project('previous', prev_files)
+            fz, hf = project('fuzion', fz_files)
+            reports = {'previous': {'materials': {'output_hashes': hp, 'node_types': nodes_prev,
+                                                  'build_dir': os.path.join(pr, 'build_fuzion_baseline')}},
+                       'fuzion': {'materials': {'output_hashes': hf, 'node_types': fz_nodes,
+                                                'build_dir': os.path.join(fz, 'build_fuzion_baseline')}}}
+            res = run_tests.Results()
+            with contextlib.redirect_stdout(io.StringIO()):
+                run_tests.check_previous_fuzion(res, reports, (True, 'test'), require_identity=True)
+            return {c['id']: c for c in res.cases}['regression.previous_fuzion_identical.materials']
+
+        old = f'{sh}{s2r}_mesh.vert.glsl'
+        case = run(windows)
+        self.assertEqual(case['status'], 'pass', case)
+        self.assertIn(f"'{old}': '{sh}{info}_mesh.vert.glsl'", case['detail'])
+        # (a) the new name is not a newly translated material's file: Shader to
+        # RGB now uses Emission's identical vertex shader, its own is gone
+        case = run(dict(windows, **{sh + f'{s2r}_data.json': data(s2r, f'{emi}_mesh.vert')}))
+        self.assertEqual(case['status'], 'fail', case)
+        self.assertIn(old, case['detail'])
+        # ... and Shader Info was not newly translated (already accepted before)
+        case = run(windows, prev_files=dict(previous, **{sh + f'{info}_mesh.vert.glsl': v,
+                                                         sh + f'{info}_mesh.frag.glsl': info_frag,
+                                                         sh + f'{info}_data.json': data(info, f'{info}_mesh.vert')}),
+                   fz_nodes=dict(nodes_fz))
+        self.assertEqual(case['status'], 'pass', case)  # its files are identical then: nothing to explain
+        # (b) the shared file's text differs from the old file's
+        case = run(dict(windows, **{sh + f'{info}_mesh.vert.glsl': v + b'// changed\n'}))
+        self.assertEqual(case['status'], 'fail', case)
+        self.assertIn(old, case['detail'])
+        self.assertIn(f'{s2r}_data.json', case['detail'])
+        # (c) the old file is still written but changed
+        case = run(dict(windows, **{old: v + b'// changed\n'}))
+        self.assertEqual(case['status'], 'fail', case)
+        self.assertIn(old, case['detail'])
+        # (d) another Shader to RGB file differs
+        case = run(dict(windows, **{sh + f'{s2r}_mesh.frag.glsl': fr + b'// changed\n'}))
+        self.assertEqual(case['status'], 'fail', case)
+        self.assertIn(f'{s2r}_mesh.frag.glsl', case['detail'])
+        # (e) the old file is gone but Shader to RGB still refers to it
+        case = run(dict(windows, **{sh + f'{s2r}_data.json': data(s2r, f'{s2r}_mesh.vert')}))
+        self.assertEqual(case['status'], 'fail', case)
+        self.assertIn(old, case['detail'])
+        # (f) any other context data of Shader to RGB changed with the rename
+        case = run(dict(windows, **{sh + f'{s2r}_data.json': data(s2r, f'{info}_mesh.vert', cull_mode='none')}))
+        self.assertEqual(case['status'], 'fail', case)
+        self.assertIn(old, case['detail'])
+
 
 def _light(type_, **kw):
     d = dict(type=type_, shadow_soft_size=0.1, angle=0.00918, diffuse_factor=1.0, specular_factor=1.0,
