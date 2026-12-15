@@ -21,10 +21,14 @@ open**, and so does stock C20 wherever the setting is off. Under D21 the
 radiance maps were byte-identical; that does not validate Armory's default
 OpenCL path. D22 was a design proposal only (`C23_PROPOSAL.md`); D23 and
 D24 are not approved, so nothing is built for C23. **Shader Info gate 2a
-(four outputs, D25): implemented and tested here, NOT validated** (15
-December 2026, §16): D25 and D26 are approved (D26 for gate 2b); gate 2a
-needs no SDK patch; its Windows run (`WINDOWS_M2P2_SI_2A.md`) decides
-acceptance, and gate 2b waits for it.
+(four outputs, D25): NOT validated** (§16). Windows run 1 (15 December
+2026, `FuzionSDK-si-2a`) was not accepted: 15 failures on the Fuzion SDK,
+14 from a defect in the D25 light-group warning (fixed in the exporter,
+`7094a92`) and 1 from a gap in the previous-SDK identity check (H10, fixed
+in the harness, `6d0a772`); Shader Info's rendering comparisons all passed
+(§16.9). The retest needs a new SDK folder, `FuzionSDK-si-2a-r2`
+(`WINDOWS_M2P2_SI_2A_R2.md`); gate 2b (D26) and gate 2c wait for it. Still
+no SDK patch.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -1876,7 +1880,10 @@ SDK. The validated SDK folders stay unchanged.
     groups, so it cannot tell whether they would change a given node's
     result: the warning appears for every Shader Info node that uses a
     light-loop output while any of these exist, even where Goo would light
-    the node the same way. It says "can differ from Goo";
+    the node the same way. It says "can differ from Goo". Membership is
+    judged by Goo's named groups and its Use Default / Ignore Default
+    Shadows settings, not by the stored bits, whose encoding differs
+    between Goo builds (§16.9; corrected after Windows run 1);
   - **Shadow ID** on a material is ignored by Cast Shadows (Goo leaves the
     object's shadow on itself out of it), until step 4 (D12).
 - Materials without Shader Info are unchanged: `fz_direct`, the light loop
@@ -2040,3 +2047,150 @@ Windows acceptance; Shadow ID (step 4, D12) after them. C13, C15, C16,
 C17, the candidate C19, C20's perspective-camera cases, the candidates C21,
 C22 and C24, C23 (D23 and D24 not approved), H6; AV TEST's checks
 (deferred, not waived); the GPL provenance review (release blocker).
+
+### 16.9 Windows run 1 (15 December 2026): 15 failures; not accepted
+
+Your run with `FuzionSDK-si-2a` (built from `e4b8e89`) and test code
+`e4b8e89`, D21 on, `FuzionSDK-c20-0016` as the previous SDK: 4,948 passed,
+**15 failed (all on the Fuzion SDK)**, 1 skipped (the documented atlas GLSL
+limit), 109 expected stock failures, 127 informational, 0 failures on the
+stock copy. Archived as the failure baseline in
+`test-results/goo-4.4.3-windows-si-2a/`. Shader Info's rendering passed
+everywhere it gates: Krom vs Goo, Krom and Goo vs the analytic reference and
+the generated GLSL vs the analytic reference in every gate 2a scene, the
+toon thresholds, the negative controls, and the Strength-2 world (§16.6;
+the first runtime measurement of the lit-node world term with a Strength
+other than 1, passed). `sdk.cmft_mode` and
+`regression.radiance_maps_reproducible` (2,508 of 2,508 maps
+byte-identical) passed, and so did 104 of the 105 previous-SDK comparisons
+and the SDK integrity checks. Shader Info toon cost against Shader to RGB
+toon on the RTX 5070 Laptop GPU (`perf.info_cost`): between −0.146 and
++0.037 ms mean at 1, 4 and 16 lights, forward and deferred, that is, not
+measurable in these scenes. `krom-notes.txt` was not in the zip, so what
+the Krom windows showed is not recorded.
+
+The failures fall into two independent groups; neither is caused by the
+other, and neither comes from the shaders.
+
+**Group 1: the D25 light-group warning (14 failures; an exporter defect,
+fixed in commit `7094a92`).** `shaderinfo.<scene>.no_fallback_warnings`
+failed in all 12 ordinary Shader Info scenes, and
+`shaderinfo.info_fallback_{forward,deferred}.d25_fallbacks` failed because
+the light-group warning of materials without groups named material groups.
+
+- *What the exporter did.* `group_settings` decided whether a material, a
+  Shader Info node or a light was outside Goo's default light group by
+  comparing its four stored group integers with `(0, 0, 0, 1)`, the default
+  in Goo's source (`DNA_light_defaults.h`, `DNA_material_defaults.h`, the
+  node's init) and what the light-group script writes for the default group
+  in Goo's v4.4 release branch (`goo_engine_light_groups.py` at `745be868`:
+  `mask = 1 << ((bit + 1) % 32)`, default group `127` → `(0, 0, 0, 1)`).
+- *What your Goo Engine 4.4.3 stored.* Every material and light in the
+  default group only: `(0, 0, 0, -2147483648)`; the light `Key` in the named
+  group `Fuzion Rim` and the default group: `(1, 0, 0, -2147483648)`
+  (recorded by the scene builder after Goo's sync). `-2147483648` is bit 31
+  of the last integer read back as a signed 32-bit value. Both values are
+  exactly what `mask = 1 << (bit % 32)` gives: group 127 → bit 31 of the
+  fourth integer, named group 0 → bit 0 of the first. So the light-group
+  script in your build numbers bits one place lower than the four branches
+  of Goo's repository checked (`goo-engine-v4.4-release`, `goo-engine-main`,
+  `goo-engine-v4.3-release`, `light_groups_fix_mac` all have `(bit + 1)`;
+  their history was not inspected, so which builds use which form is not
+  known).
+  This explains the numbers; it is **not yet confirmed from your build**:
+  step 3 of the retest prints the `mask =` line of the script your Goo
+  Engine actually loads. Inside Goo either form works (its shader only
+  tests whether a light and a material share any bit), so this is not a Goo
+  defect; it means the stored bits depend on the build.
+- *Why the warning was wrong.* With the stored bits compared to `(0, 0, 0,
+  1)`, every owner looked non-default, and every Shader Info node got a
+  warning listing all materials and lights as having groups. The genuine
+  part (light `Key`, named group `Fuzion Rim`) was there, but buried in
+  wrong claims.
+- *The fix.* Goo's named groups decide, as they do in Goo, whose script
+  rebuilds the bits from them on load, render and edit (§1.4 of the plan).
+  An owner that has Goo's `light_groups` property is in the default group
+  only when it has no named group, Use Default Light Group is on and (for
+  materials and nodes) Ignore Default Light Group Shadows is off; its
+  stored bits are not read. Only an owner without named groups (no
+  light-group script, for example stock Blender) is judged by its bits,
+  against the DNA default, and then any other value, in either sign, is
+  reported. A Shader Info node with Use Own Light Groups whose own groups
+  are the default group only is no longer reported: it lights the node
+  exactly as gate 2a does. Genuine cases are still reported, with the
+  material and the node named: named groups on a material, a node or a
+  light, Use Default off, Ignore Default Shadows on. The warning names the
+  groups, not bits. No group mapping is built (D26 stays for gate 2b), no
+  warning is suppressed, no negative control is removed, and the `.blend`
+  is not changed.
+- *Tests.* Unit tests in `ShaderInfoParser`: the default group in both
+  encodings (source `(0, 0, 0, 1)`, your build `(0, 0, 0, -2147483648)`)
+  gives no warning; your run's scene (four lights and three materials in
+  the default group) gives none; a named group with the default group
+  still gives the warning, naming the group; each non-default setting
+  alone, and named plus default together; bits alone (no named groups):
+  the DNA default gives none, `-2147483648` and its unsigned form are
+  reported; Use Own Light Groups in the default group gives none. Six fail
+  without the fix. The stand-in scenes on Linux now store your build's
+  bits, so the local suites run the case that failed on Windows, and
+  `d25_fallbacks` also requires that the warning names neither the light
+  `Sun` (default group) nor any bits. Reproduced here first: the gate 2a
+  SDK gave exactly your failures in the four scenes run (plus the expected
+  `sdk.fuzion_extension_current`, as its extension is older than the
+  checkout); the rebuilt SDK gave none (322 passed, 0 failed).
+
+**Group 2: `regression.previous_fuzion_identical.materials` (1 failure; a
+harness gap, H10, fixed in commit `6d0a772`).** The one unexplained
+difference was that `cov_ShaderNodeShaderToRGB_mesh.vert.glsl` is no longer
+written.
+
+- *Cause.* Armory writes one file per identical shader text: when a
+  material's shader equals one already written, `assets.shader_equal`
+  points the material at the existing file and `make_shader.write_shader`
+  skips writing its own. Materials are exported in name order, so the
+  newly translated `cov_ShaderNodeShaderInfo` comes before
+  `cov_ShaderNodeShaderToRGB`. Their vertex shaders came out identical
+  (both are lit-node materials), so Shader to RGB's data now names
+  `cov_ShaderNodeShaderInfo_mesh.vert`, and its own file is not written.
+- *Evidence from your run.* The check had already compared Shader to RGB's
+  shader data and the texts behind both names (`shared_shader_names`):
+  every field equal except that file name, and the old and new vertex
+  shaders identical in content. That is why `cov_ShaderNodeShaderToRGB_data.json`
+  was explained. Its fragment shader was identical file for file. Only the
+  absent old file was left over. Local builds show the same behaviour for
+  every pair of materials with identical shaders.
+- *The fix.* An old shader file is explained only when all of these hold:
+  its material's data differs only in that file's name and both texts are
+  identical; the new name belongs to a material this SDK newly translates;
+  and the old file is absent, not changed. Nothing else about Shader to RGB
+  or any other existing material is accepted.
+- *Tests.* `ShaderText.test_previous_sdk_materials_merged_shader_file`
+  builds your run's file set and passes; it fails if the new name is
+  another material's (for example Emission's identical shader), if the
+  texts differ, if the old file is still written but changed, if another
+  Shader to RGB file differs, if the old file is gone while the data still
+  names it, or if any other context field changed. It fails without the
+  fix.
+- *Why Linux did not catch it.* On stock Blender the coverage scene's
+  Shader Info node is a stand-in that neither SDK translates, so both
+  exports were identical (352 files). Only Goo has the real node.
+
+**The radiance map in that comparison** (`env_World.jpg`) differed in
+Blender's JPEG comment only, which the check explains; its pixels are
+identical.
+
+**SDK.** The exporter changed (`engine/fuzion_armory/nodes/shader_info.py`),
+so the retest builds a new SDK folder, `C:\Fuzion\FuzionSDK-si-2a-r2`.
+`FuzionSDK-si-2a` stays as it is, with run 1 as the failure baseline. Still
+no SDK patch: `sdk/` is unchanged since `35a7a07`. The previous SDK is still
+`FuzionSDK-c20-0016`.
+
+### 16.10 Results here after the fixes
+
+(Filled in when the full local suites finish.)
+
+### 16.11 The retest
+
+`docs/phase3/WINDOWS_M2P2_SI_2A_R2.md`. Gate 2a stays open until that run
+reports 0 failures on the Fuzion SDK and you have reviewed it. Gate 2b
+(D26) and gate 2c wait for that.

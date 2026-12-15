@@ -1140,6 +1140,24 @@ clears it.
   AV TEST's checks deferred; C20's perspective cases open; the GPL review a
   release blocker.
 
+**Gate 2a Windows run 1 (15 December 2026): not accepted** (15 failures on
+the Fuzion SDK; `M2_STATUS.md` §16.9). Corrective work authorised the same
+day, without broadening any check:
+
+- the D25 light-group warning judged membership by stored bits, which your
+  Goo build encodes differently from Goo's source; it now reads Goo's named
+  groups (exporter fix `7094a92`, so a new SDK folder,
+  `FuzionSDK-si-2a-r2`);
+- the previous-SDK check of the node-coverage scene did not explain
+  Armory's merging of an identical vertex shader into the new Shader Info
+  material's file (H10; harness fix `6d0a772`);
+- D26's design (gate 2b, not built) no longer keeps Goo's default-group
+  bit, whose position differs between Goo builds
+  (`SHADER_INFO_PLAN.md` §1.4, §5.2).
+
+Retest: `WINDOWS_M2P2_SI_2A_R2.md`. Gates 2b and 2c still wait for gate 2a's
+acceptance.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |
