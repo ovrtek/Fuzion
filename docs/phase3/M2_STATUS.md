@@ -2750,7 +2750,33 @@ run 1's folders untouched).
 
 ### 17.10 Results here after the fix
 
-*To be filled in from the full local suites.*
+Full suites on `f3c9c1c`'s test code with the local gate 2b SDK (built
+from `c341804`'s `engine/` and `sdk/`, which the fix does not change), D21
+on, world probes off (kraffiti does not run here), stand-ins for Krom's
+tools:
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Informational | Fuzion failures |
+|---|---:|---:|---:|---:|---:|---:|
+| 4.4.0 | 3,898 | 0 | 152 | 73 | 7 | **0** |
+| 4.5.17 | 3,895 | 0 | 155 | 73 | 7 | **0** |
+
+- Against the suites before the fix (§17.5), on both versions: 4 checks
+  added, none removed, **none changed status**. The 4 added are unit tests:
+  the two ported in `ed6c722` (which the §17.5 runs predate) and the two
+  new ones above.
+- `regression.previous_fuzion_identical.*` 135/135, identity corpus
+  145/145, `sdk.cmft_mode` passes; `regression.radiance_maps_reproducible`
+  skips here as before (no radiance maps with world probes off).
+- `infogroups.sessions.identical_exports` passes (109 files byte for
+  byte); with world probes off there is no env map JPEG here, so the new
+  allowance is exercised by its unit test and by the probes-on
+  reproduction above, and on Windows by R2.
+  `infogroups.sessions.numberings_differ` passes with the 3 numberings
+  the test sets up.
+- The `state_solo_grplost` image comparison needs Krom captures, so it runs
+  only on Windows; here the headless state checks pass as before.
+- `unit.C18Blender` (skipped in the suites' Python) passes with Blender 4.4
+  and 4.5.
 
 Gate 2b stays open until a Windows run reports 0 Fuzion failures and you
 have reviewed it with your manual Krom record. Gate 2c, D23 and D24 stay on
