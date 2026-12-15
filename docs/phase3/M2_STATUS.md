@@ -2421,3 +2421,197 @@ D27 (scope of the M3 material-groups warning) and D28 (when the D25
 light-group fallback is removed), §14.8. Gate 2c, D23 and D24 stay on hold; C24
 a candidate; C20's perspective-camera cases open; AV TEST's checks
 deferred; the GPL provenance review a release blocker.
+
+## 17. Part 2, step 5: Shader Info gate 2b (light groups; D26, D27, D28)
+
+Built on 15 December 2026 under your gate 2b authorisation, kept separate
+from gate 2a. **Status: implemented and tested here; not validated** until
+its Windows run has been reviewed. Windows steps: `WINDOWS_M2P2_SI_2B.md`.
+The plan (`SHADER_INFO_PLAN.md` §14) was merged into `main` as `8e08ac2`;
+what the build changes from it is in §14.9.
+
+**No SDK patch.** The 16 patches are those of `FuzionSDK-c20-0016` and
+`FuzionSDK-si-2a-r2` (`git diff 35a7a07 -- sdk` is empty). The Fuzion
+extension and its run-time library changed, so the Windows run builds a new
+SDK folder, `C:\Fuzion\FuzionSDK-si-2b`, and reads `FuzionSDK-si-2a-r2` as
+its previous SDK. **`FuzionSDK-si-2a-r2` stays the accepted baseline** until
+gate 2b is accepted; every validated SDK folder stays unchanged.
+
+### 17.1 Your decisions (15 December 2026)
+
+- **The gate 2b plan approved**, with §14.4 and §14.5 as its tests and
+  acceptance criteria; the Windows procedure includes the manual Krom
+  record within the run.
+- **D26's canonical mapping approved:** names from exported lights only,
+  sorted by Unicode code point, bits 0–126, the default group at bit 127,
+  your build's bit formula, applied alike to lights, materials and nodes,
+  the `.blend` never modified. Goo's rules for Shader Info (§14.1): no
+  shared light group, no contribution; a shared light group without a
+  shared shadow group, Diffuse Shading and Half-lambert only; both shared,
+  gate 2a's formulas; Ambient Lighting unaffected; Use Own Light Groups
+  gives the node its own sets. More than 127 names keep their warning and
+  no parity is claimed. Cross-session numberings are recorded, never
+  assumed; identical numberings make the check inconclusive (a failure),
+  and the controlled permutations stay separate, mandatory evidence.
+- **D27 approved:** warn, in every project including Goo-free ones, where a
+  material's own BSDF lighting would differ from Goo because of groups,
+  naming the material and the lights, separating excluded lighting from
+  excluded shadows, marked Phase 3 M3, only where a difference is expected,
+  without duplicates; informational only: no shader, scene data or
+  material behaviour changes. Normal Goo-free projects get nothing new.
+- **D28 approved:** the gate 2b commit removes the D25 light-group fallback
+  and its warning; the Self Shadows warning stays until gate 2c and the
+  Shadow ID warning until its step; no other warning is removed; light
+  groups stay *Not implemented* in the matrix until gate 2b's Windows
+  acceptance.
+- **Compatibility:** gate 2a's shader code where every light passes a
+  node's tests; every one of the 131 scenes of `FuzionSDK-si-2a-r2`
+  identical with it except the documented `info_fallback_*` allowance;
+  Goo-free exports stock-identical; BSDF lighting unchanged until M3; Toon
+  and C20 unchanged; no unnecessary SDK patch. **If an SDK patch becomes
+  necessary, I stop and ask first** (none was).
+
+### 17.2 What changes for a project
+
+- **Only projects with a Shader Info node change what they export.** In
+  such a project, a Shader Info node follows Goo's light groups: its
+  material's groups, or its own with Use Own Light Groups on.
+  - A light that shares **no light group** with the node's light set gives
+    it nothing: no Diffuse Shading, no Half-lambert, no Cast Shadows weight.
+  - A light that shares a light group but **no shadow group** lights
+    Diffuse Shading and the Half-lambert factor, and is **left out of both
+    sums of Cast Shadows** (Goo's quirk: neither shadowed nor counted as
+    lit there).
+  - A light sharing both counts as in gate 2a. Ambient Lighting has no
+    groups.
+- **Bits are Fuzion's own numbering (D26).** The named groups of the
+  exported lights, sorted by Unicode code point, take bits 0–126; the
+  default group is bit 127; bit *b* is `1 << (b % 32)` in word `b // 32`.
+  Lights outside the default-only set carry four signed 32-bit words,
+  `fz_groups_0` … `fz_groups_3`, in their scene data (JSON numbers, ArmPack
+  `int32`), only in projects with a Shader Info node. The same file
+  therefore always exports the same bits, whatever order Goo numbered the
+  groups in during the session.
+- **Shaders.** A node whose groups admit every exported light keeps gate
+  2a's `fz_shader_info` call, byte for byte. A node that leaves a light
+  out calls `fz_shader_info_g`, with its light and shadow sets as
+  constants; the export log names which lights give it no light and which
+  no shadow weight.
+- **Warnings and notes:**
+  - **Stale stored bits (D26):** where the bits Goo stored for a light and
+    a material or node disagree with their named groups, the export warns
+    once, naming them and the group, and says this usually means the bits
+    were not re-synced yet (Goo numbers groups differently in each
+    session), not a wrong setup. Fuzion uses the named groups, which is
+    what Goo renders.
+  - **More than 127 names (D26):** Goo's rule applied to the sorted order,
+    with a warning naming the names affected; no parity claimed (new
+    matrix row).
+  - **D27 (M3):** one warning per material and scene where the material's
+    BSDFs would be lit differently from Goo: "excluded lighting" (lights it
+    shares no light group with: Goo does not light it with them, Fuzion
+    does) and "excluded shadows" (shadow-casting lights it shares a light
+    group but no shadow group with: Goo lights it without their shadows,
+    Fuzion draws them). In every project, Goo-free ones included; nothing
+    exported changes.
+  - **D28:** the D25 light-group warning is gone. Self Shadows and Shadow
+    ID keep theirs.
+- **Projects without groups or without Shader Info** export exactly as on
+  `FuzionSDK-si-2a-r2` (the previous-SDK comparisons), and Goo-free
+  projects exactly as stock (the identity corpus).
+- **Run time:** `fuzion.Lights` uploads each light's group words as eight
+  exact 16-bit halves (`_fzSunGroups`, `_fzPointGroups`, `_fzLightGroups`),
+  linked only by shaders that declare them.
+
+### 17.3 How it is built
+
+- `engine/fuzion_armory/groups.py` (new): the canonical mapping, the sets
+  of lights, materials and nodes, the stale-bits and more-than-127
+  warnings, and D27's warning.
+- `engine/fuzion_armory/glsl/fz_groups.glsl` (new): `fz_in_groups`, the
+  share test on two `ivec4` constants and a light's eight halves.
+- `lighting.py`: `fz_shader_info_g`, gate 2a's loop with the two group
+  tests; `fz_shader_info` itself is unchanged (fixture
+  `fz_shader_info_si2a.json`).
+- `nodes/shader_info.py`: the grouped call where a light is left out, the
+  notes, the D25 light-group fallback removed (D28).
+- `lights.py` (`group_values`) and `hooks.py`: the group words in the light
+  data of Shader Info projects; D27 per scene; the D26 project warnings and
+  the log of the stored bits read, once per project. D27 counts the
+  Diffuse BSDF under both of its type names (C7).
+- `engine/Sources/fuzion/Lights.hx`: the three group uniforms.
+
+### 17.4 Tests
+
+| Scene | Contents | Checks |
+|---|---|---|
+| `lit_s2r_infogroups_*` (forward JSON, deferred binary) | Five shadowed lights (Sun, GrpPoint, GrpPoint2, GrpSpot; GrpLost in no group at all) and seven columns of cases: default groups; a named group only; Use Default off with two names; Ignore Shadows on one group; Ignore Default Group Shadows; Use Own Light Groups with a different light and shadow subset; a material group name no light has. Each column: a Diffuse Shading, a Half-lambert and a Cast Shadows sphere over a Cast Shadows strip. 78 filler names on the Sun put the tested names on bit 31 (word 0's sign bit), in word 1 and in word 2's high half; the default group is bit 127. States: a point moved, the sun turned, then each light recoloured on its own | `parity.s2r.*` (GLSL, Krom and Goo vs the analytic reference; Krom vs Goo), `every_light_visible`; `infogroups.<scene>.reference_sets_match_expected`, `.exported_bits`, `.generated_sets`, `.properties_unchanged`, `.stale_bits_warning`, `.contribution` (each solo light changes the Diffuse Shading spheres that take it, at least 20 % of their pixels, and changes nothing a node leaves it out of, nor a Cast Shadows surface that takes it without its shadows, at most 1 %), `.goo_session_sets` (Goo's own stored bits share as the exported ones do); `shaderinfo.*.negative_controls` |
+| `info_session_b`, `info_session_c` (export only) | The forward scene exported in two more sessions; here with other stand-in numberings (seeded shuffles, both encodings) and, in `_c`, stale stored bits on one material | `infogroups.sessions.identical_exports` (every compiled file byte for byte as the forward scene's), `infogroups.sessions.numberings_differ` (each session's numbering recorded; identical numberings fail as INCONCLUSIVE), `.stale_bits_warning` (warned exactly for the stale material) |
+| `groups_s2r_*` (export only) | A Goo-node project: Shader to RGB materials with material groups (one excluded from a light, one taking it without shadows, one admitting every light) | `groups.<scene>.m3_warnings` (one D27 warning per affected material, the right lights in each part, none for the third), previous-SDK identity |
+| `identity_groups_*` (export only, Goo-free) | Named groups on lights and BSDF materials, no Goo node | stock-identical exports; `groups.<scene>.m3_warnings` |
+| `info_fallback_*` (existing) | The D25 fallback scene | `d25_fallbacks`: the light-group warning gone (D28), Self Shadows and Shadow ID still warned; previous-SDK identity with the `fz_groups_*` allowance |
+| `perf_info_{1,4,16}_{forward,deferred}_groups` | `perf_info_*`'s Shader Info scene with every other light in a named group taken without shadows | `perf.info_groups_cost` (information) |
+
+- **Negative controls** (`shaderinfo.<scene>.negative_controls`; each must
+  be rejected wherever it changes the image): groups ignored; the light set
+  used for shadows; lights outside the shadow set kept in Cast Shadows'
+  sums; the material's set for a node with its own groups; Ignore Shadows
+  ignored; Ignore Default Group Shadows ignored; the sign bit dropped; the
+  upper words dropped. `shaderinfo.negative_controls_cover_every_rule`
+  requires each to change a state of the gating scenes.
+- **Previous SDK:** 135 comparisons, the 131 scenes of
+  `FuzionSDK-si-2a-r2` and the 4 new export-only scenes; the one
+  allowance is `info_fallback_*`'s scene file differing only by the added
+  `fz_groups_*` fields (`group_fields_only`; its unit test has one positive
+  and seven negative cases).
+- **`no_fallback_warnings`** now matches the D25 texts only (Self Shadows,
+  Shadow ID, and the removed light-group text, which must not come back),
+  so D27's M3 warning cannot be mistaken for one.
+- **Unit tests:** `LightGroups` (12: canonical order by code point; your
+  build's encoding; meet and halves; light and owner sets; more than 127
+  names; excluded lights; one canonical result for all twelve numberings
+  of three names in both encodings; stale bits warned with the cause, and
+  only where both bit properties exist; JSON and ArmPack round trips of
+  signed words; the M3 warning's wording; `fz_in_groups` on a real OpenGL
+  4.5 GPU at every word and half-word boundary, with a mutation that must
+  be caught), `ShaderInfoParser` (grouped call, sets, own groups, stored
+  bits never used for shading, Ambient ignoring groups),
+  `ShaderInfoLibrary` (`fz_shader_info` unchanged for every light mode;
+  `fz_shader_info_g` in every mode), `ShaderInfoChecks` (phase lists,
+  `group_fields_only`, the frame-time report).
+
+### 17.5 Results here (Linux, no GPU)
+
+*To be filled in from the full local suites.*
+
+### 17.6 What only the Windows run can verify
+
+- Krom vs Goo and Goo vs the analytic reference for the group scenes, and
+  the contribution check on Krom's and Goo's images.
+- Goo's own named-group properties and its own sync: its stored bits at
+  render time (`goo_session_sets`), its session numberings (two export
+  sessions and the render sessions), and that its handlers leave the group
+  properties as they were during the export.
+- Direct3D's translation of the integer group test (`ivec4 &`); if it
+  fails, I propose a float-only test before using it (§14.7).
+- Frame times on the RTX 5070 Laptop GPU.
+- Your manual Krom record of the group scenes, within the run (step 6 of
+  the procedure).
+
+### 17.7 Licensing
+
+`groups.py`, `fz_in_groups`, `fz_shader_info_g` and the `Lights.hx`
+additions are independent rewrites, not clean-room work: their author read
+Goo's GPL light-group script and shaders to learn the rules. No code is
+copied, and Fuzion numbers the groups its own way. The group test ships in
+games whose Shader Info materials have groups that leave a light out and
+is flagged for the legal review (`docs/PROVENANCE.md`). **The GPL
+provenance review stays a release blocker.**
+
+### 17.8 Still tracked separately
+
+Gate 2c (Self Shadows) and Shadow ID (step 4, D12) are not authorised; M3
+(light groups on BSDF lighting) is warned by D27. C13, C15, C16, C17, the
+candidate C19, C20's perspective-camera cases, the candidates C21, C22 and
+C24, C23 (D23 and D24 pending), H6; AV TEST's checks (deferred, not
+waived); the GPL provenance review (release blocker).

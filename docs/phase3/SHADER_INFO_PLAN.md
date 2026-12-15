@@ -550,11 +550,17 @@ is needed, it is proposed to you before it is built.
 
 ---
 
-## 14. Gate 2b implementation plan and acceptance criteria (for review)
+## 14. Gate 2b implementation plan and acceptance criteria
 
 Written on 15 December 2026, after gate 2a closed, for your review **before
 any code or SDK change**. It refines §5.2, §6.2 and §7 for gate 2b; where
-they differ, this section applies. Nothing in it is built yet.
+they differ, this section applies.
+
+**Status (15 December 2026): approved, with D26's canonical mapping, D27
+and D28 (§14.8), and built** as its own commits, with no SDK patch; what
+differs from the plan is in §14.9. **Not validated** until its Windows run
+(`WINDOWS_M2P2_SI_2B.md`) has been reviewed; light groups stay *Not
+implemented* in the compatibility matrix until then.
 
 ### 14.1 What Goo does (rechecked in its source for this plan)
 
@@ -839,7 +845,16 @@ Written in full with the gate 2b commit (`WINDOWS_M2P2_SI_2B.md`):
 | Group-aware loop costs frame time | Measured at 1, 4 and 16 lights |
 | A change leaks into scenes without groups | The default case keeps gate 2a's function and omits light fields; 131-scene comparison with `FuzionSDK-si-2a-r2` |
 
-### 14.8 Decisions needed
+### 14.8 Decisions (approved 15 December 2026)
+
+You approved D27 (a) and D28 (a) and the three design choices below on 15
+December 2026, with these requirements: D27's warning names the material
+and the relevant lights, separates excluded lighting from excluded shadows,
+names Phase 3 M3, appears only where a difference is expected, without
+duplicates, and changes nothing exported; D28's removal is limited to the
+light-group fallback (Self Shadows and Shadow ID keep their warnings until
+their own gates), and the matrix keeps light groups *Not implemented*
+until gate 2b's Windows acceptance. The options as proposed:
 
 - **D27, M3 warning scope.** (a, recommended) warn in every project where
   Goo would light a material's BSDFs differently because of groups,
@@ -859,3 +874,73 @@ Written in full with the gate 2b commit (`WINDOWS_M2P2_SI_2B.md`):
 Design choices within the approved D26, for you to overrule if you wish:
 names sorted by Unicode code point; only exported lights' names; default
 group at bit 127 with your build's bit formula.
+
+### 14.9 As built (15 December 2026)
+
+Built as planned in §14.3, with no SDK patch (`git diff 35a7a07 -- sdk` is
+empty). Where the build differs from the plan, or makes it concrete:
+
+- **Scenes.** `lit_s2r_infogroups_*` has five shadowed lights (Sun,
+  GrpPoint, GrpPoint2, GrpSpot and GrpLost, the last in no group at all)
+  and seven columns of cases (default groups; a named group only; Use
+  Default off with two names; Ignore Shadows on one group; Ignore Default
+  Group Shadows; Use Own Light Groups with a different light and shadow
+  subset; a material group name no light has), each with a Diffuse Shading,
+  a Half-lambert factor and a Cast Shadows sphere over a Cast Shadows
+  strip. The Sun carries 78 filler names so that the tested names fall on
+  bit 31 (word 0's sign bit), in word 1 and in word 2's high half; the
+  default group is bit 127. States: a point moved, the sun turned, then
+  each light recoloured at twice its strength on its own (the
+  contribution check). The plan's `identity_groups_s2r_*` is built as
+  `groups_s2r_*` (Shader to RGB is a Goo node, so the project is not
+  Goo-free; it is compared with the previous SDK instead), and
+  `identity_groups_*` is the Goo-free scene. The perf scenes are
+  `perf_info_{1,4,16}_{forward,deferred}_groups` (every other light in a
+  named group the materials take with Ignore Shadows).
+- **Cross-session reproducibility.** Two export-only sessions of the
+  forward scene, `info_session_b` and `info_session_c`, must export every
+  compiled file byte for byte as `lit_s2r_infogroups_forward`
+  (`infogroups.sessions.identical_exports`). Each session's numbering is
+  read from the stored bits the exporter logs and recorded; if they do not
+  differ, `infogroups.sessions.numberings_differ` fails as INCONCLUSIVE.
+  Here the stand-in sync writes three different numberings (reversed,
+  seeded shuffles) in both encodings, with stale bits on one material in
+  `info_session_c`; in Goo, Goo's own sync numbers each session. The
+  controlled permutations are the separate unit test
+  `LightGroups.test_exports_identical_across_session_numberings` (all six
+  orders of three names, both encodings).
+- **Previous-SDK allowance, narrower than planned.** The `info_fallback_*`
+  group materials admit every light of their scene, so their shaders are
+  unchanged; only the scene file differs, by the `fz_groups_*` fields of
+  its named-group light, and the check accepts nothing else
+  (`group_fields_only`). The new export-only scenes `groups_s2r_*` and
+  `identity_groups_*` are also compared with the previous SDK, which must
+  export them identically: 135 comparisons in all (131 earlier scenes).
+- **`every_light_visible`** measures GrpLost, which no node takes, with
+  the reference as if it were in the default group ("if lit anyway"),
+  so the scene still shows that a dropped light would be caught.
+- **Negative controls** (each must be rejected wherever it changes the
+  image): groups ignored; the light set used for shadows; lights outside
+  the shadow set kept unshadowed in Cast Shadows' sums; the material's set
+  used for a node with its own groups; Ignore Shadows ignored; Ignore
+  Default Group Shadows ignored; a group test without the sign bit; one
+  without the upper words.
+- **The group test on the GPU** (`fz_in_groups`, two `ivec4` per set, a
+  light's set as eight exact 16-bit halves in two `vec4`) is checked on a
+  real OpenGL 4.5 context at every word and half-word boundary, bits 31 and
+  127 included, with a mutation that drops each half's top bit and must be
+  caught (`tools/tests/groups_gl_check.py`). Direct3D compiles it only on
+  Windows (§14.7).
+- **Gate 2a's function is kept byte for byte** for every node whose groups
+  admit every light: a fixture with the SHA-256 of `fz_shader_info` for
+  every light mode as `FuzionSDK-si-2a-r2` generates it
+  (`fz_shader_info_si2a.json`).
+- **Logs.** In Shader Info projects the exporter logs the stored bits it
+  read ("stored light-group bits read (D26; compared only, never used for
+  shading)"), for the stale-bits check and the session numberings; for
+  each node that leaves a light out it logs which lights give no light and
+  which no shadow weight. D27's warning is one per material per scene, from
+  the first exported light of the scene; Goo-free projects without such a
+  mismatch get no new message. With C7, bpy 4.4.0 names the Diffuse BSDF
+  `DIFFUSE_BSDF`; D27 counts both names.
+

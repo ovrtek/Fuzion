@@ -1193,6 +1193,42 @@ implementation plan and acceptance criteria are written first, for your
 review, before any code or SDK change (`SHADER_INFO_PLAN.md` §14). Gate 2c,
 D23 and D24 stay on hold.
 
+### 9.13 Shader Info gate 2b: plan approved, D26 to D28, built (15 December 2026)
+
+**Decided on 15 December 2026** (`SHADER_INFO_PLAN.md` §14.8):
+
+- **The gate 2b plan approved** (§14), with §14.4 and §14.5 as its tests
+  and acceptance criteria, and the Windows procedure required to include
+  the manual Krom record within the run.
+- **D26's canonical mapping approved:** names from exported lights only,
+  sorted by Unicode code point, bits 0 to 126, the default group at bit
+  127, your build's bit formula, applied alike to lights, materials and
+  nodes; the `.blend` never changed. Goo's rules 1 to 5 of §14.1 for
+  Shader Info; the warning and the non-parity classification above 127
+  names kept. Cross-session numberings are recorded, never assumed: if
+  they coincide the check is reported as inconclusive (a failure), and the
+  controlled permutations stay separate, mandatory evidence.
+- **D27 approved:** warn, in every project including Goo-free ones, where a
+  material's own BSDF lighting would differ from Goo because of groups,
+  naming material and lights, separating excluded lighting from excluded
+  shadows, marked Phase 3 M3; informational only, no exported file changes.
+- **D28 approved:** the gate 2b commit removes the D25 light-group fallback
+  and its warning; Self Shadows and Shadow ID keep theirs; light groups stay
+  *Not implemented* in the matrix until gate 2b's Windows acceptance, and
+  `FuzionSDK-si-2a-r2` stays the accepted baseline until then.
+- If an SDK patch becomes necessary, I stop and ask first.
+
+**Built** as its own commits, with no SDK patch (`M2_STATUS.md` §17):
+the canonical mapping and D27 in the exporter, the group words in the
+light data of Shader Info projects only, the group uniforms in
+`fuzion.Lights`, and a group-aware `fz_shader_info_g` used only by nodes
+whose groups leave a light out. Implemented and tested here; **not
+validated** until its Windows run (`WINDOWS_M2P2_SI_2B.md`, new SDK folder
+`C:\Fuzion\FuzionSDK-si-2b`, previous SDK `FuzionSDK-si-2a-r2`) has been
+reviewed. Gate 2c, Shadow ID, D23 and D24 stay on hold; C24 a candidate;
+C20's perspective cases open; AV TEST's checks deferred; the GPL review a
+release blocker.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |
