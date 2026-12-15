@@ -329,7 +329,11 @@ With `use_own_light_groups`, the node's bits are written as constants.
 
 **Self Shadows before Shadow ID exists** (until M4): the output equals Cast
 Shadows, and the exporter warns once per material. That matches Goo whenever
-the object only shadows itself.
+the object only shadows itself. *(Superseded on 14–15 December 2026, §9.8
+and `SHADER_INFO_PLAN.md` §1.3, §5.3: without Goo's Shadow ID option, Goo's
+Self Shadows is the shadow-map term alone, with no spot cone or distance
+window, so Fuzion computes exactly that; materials with Shadow ID on are
+reported for both shadow outputs until Shadow ID is built.)*
 
 ### 3.6 Light groups
 

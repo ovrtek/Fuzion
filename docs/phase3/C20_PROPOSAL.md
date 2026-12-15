@@ -519,8 +519,12 @@ camera's forward axis (§1.5). Background pixels, which C18 leaves out of
   - The probe's `strength` is set to 1.0 and the colour irradiance is
     written without it (`make_world.py`, `parse_surface`;
     `write_probes.write_color_irradiance`). So world lighting also ignores
-    it, for stock materials and for Fuzion's lit-node world term, which
-    reads the same irradiance and strength.
+    it, for stock materials. *(Corrected 15 December 2026: this note first
+    said Fuzion's lit-node world term is affected too. It is not for an
+    unlinked colour and Strength: in projects with lit-node materials the
+    exporter writes colour × Strength into the world data (`fz_ambient_*`,
+    `engine/fuzion_armory/worlds.py`), which `fz_ambient` uses in place of
+    Armory's irradiance. See the C21 row of the compatibility matrix.)*
   - Only the camera clear colour applies it, clamped to 1
     (`exporter.py:2092`).
   - Goo applies the Strength to both.
