@@ -1,13 +1,13 @@
 # Fuzion Engine — Shader Info implementation plan (M2 part 2, step 2)
 
 Status: **reviewed; D25 and D26 approved, 15 December 2026. Gate 2a:
-automated Windows validation accepted (R2, 0 failures on the Fuzion SDK);
-formal closure pending the manual Krom observation record**
-(`M2_STATUS.md` §16.12, `WINDOWS_M2P2_SI_2A_KROM_VIEW.md`). Run 1 was not
+CLOSED** (15 December 2026; Windows R2 with 0 failures on the Fuzion SDK and
+your manual Krom record; `M2_STATUS.md` §16.12, §16.13). Run 1 was not
 accepted (15 failures: the D25 light-group warning and H10, both fixed and
-resolved in R2; §16.9). As built: §5.5. Gate 2b (D26) is not started until
-gate 2a is formally closed; gate 2c waits for gate 2b. No SDK patch has been
-needed. Authorised on 15 December 2026 as the next Phase
+resolved in R2; §16.9). As built: §5.5. **Gate 2b (D26) authorised; its
+implementation plan and acceptance criteria are in §14, for your review
+before any code or SDK change.** Gate 2c waits for gate 2b. No SDK patch has
+been needed so far. Authorised on 15 December 2026 as the next Phase
 3 task, after Toon BSDF (D18) and the C20 World background (D19/D20) were
 closed (`PHASE3_PLAN.md` §9.11). Each step below is its own implementation
 commit with its own tests and its own Windows acceptance run.

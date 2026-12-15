@@ -1,14 +1,14 @@
-# Shader Info gate 2a, Windows run 2 (R2: FuzionSDK-si-2a-r2, D21 on), 15 December 2026: automated validation accepted; closure pending the manual Krom record
+# Shader Info gate 2a, Windows run 2 (R2: FuzionSDK-si-2a-r2, D21 on), 15 December 2026: accepted; gate 2a CLOSED
 
 Your second Windows run of Shader Info gate 2a (M2 part 2, step 4: Shader
 Info's Diffuse Shading, Cast Shadows, Half-lambert factor and Ambient
 Lighting outputs, with the D25 fallbacks), after the run 1 fixes. You
 **accepted the automated validation**: 0 failures on the Fuzion SDK, and all
-15 failures of run 1 resolved. **Formal closure of gate 2a is pending one
-item:** the record of what the live Krom windows showed (`krom-notes.txt`)
-was not in the package. That is an outstanding manual validation
-requirement, not an automated test failure (`docs/phase3/M2_STATUS.md`
-§16.12; procedure: `docs/phase3/WINDOWS_M2P2_SI_2A_KROM_VIEW.md`).
+15 failures of run 1 resolved. The record of what the live Krom windows
+showed was not in the R2 package; you made it afterwards with
+`docs/phase3/WINDOWS_M2P2_SI_2A_KROM_VIEW.md` (`krom-notes-si-2a-r2.txt`,
+below) and then **formally accepted and closed gate 2a** (15 December 2026;
+`docs/phase3/M2_STATUS.md` §16.13).
 
 | Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Failures on the stock copy |
 |---|---|---|---|---|---|---|
@@ -92,16 +92,27 @@ encodings (`M2_STATUS.md` §16.9).
   | 4 | +0.103 ms (3.127 → 3.229) | +0.082 ms (3.214 → 3.295) |
   | 16 | +0.016 ms (13.585 → 13.601) | −0.021 ms (13.621 → 13.600) |
 
-## Not included
+## The manual Krom record (added after the run)
 
-- **`krom-notes.txt`:** not in the package, so what the live Krom windows
-  showed is unrecorded. Nothing here is reconstructed from the captures.
-  Part of the reason is an error in my R2 procedure: its step 5 said the
-  lights change "every few seconds", but in the automated run each Shader
-  Info window steps through its light states a few frames apart and closes
-  after about 1.5 seconds, too fast to watch. The viewing procedure holds
-  each state for about 5 seconds instead.
-- `stderr.txt`: none was written.
+- **Not in the R2 package:** `krom-notes.txt`. Part of the reason was an
+  error in my R2 procedure: its step 5 said the lights change "every few
+  seconds", but in the automated run each Shader Info window steps through
+  its light states a few frames apart and closes after about 1.5 seconds,
+  too fast to watch.
+- **Made afterwards:** `krom-notes-si-2a-r2.txt`, your notes from the
+  viewing procedure (`WINDOWS_M2P2_SI_2A_KROM_VIEW.md`): the eight Shader
+  Info games R2 built, run from copies in `C:\Fuzion\KromView-si-2a-r2`
+  with each light state held for 300 frames. Archived as you wrote it
+  (line endings converted to LF only). It records PowerShell 7.7.1, about
+  6 seconds per state as you observed it, and for every scene: geometry
+  shown, lighting changed, the window closed normally with exit code 0, no
+  black screen, artefact or error. Preservation: the results folder's
+  fingerprint was unchanged (48,702 files), `SDK copy intact: YES`, and no
+  `stderr.txt`.
+- **What the record is:** your observation of the live windows. It does not
+  replace the automated captures, and nothing in it was reconstructed from
+  them.
+- `stderr.txt` in the R2 run: none was written.
 
 ## Files
 
@@ -109,6 +120,7 @@ encodings (`M2_STATUS.md` §16.9).
   (`si-2a-r2-validation.zip`).
 - `goo-light-groups-script.txt`: your step 3 record (see above for the one
   change).
+- `krom-notes-si-2a-r2.txt`: your manual Krom record (see above).
 - `evidence/` (Goo | Krom | difference):
   - `lit_s2r_info_forward.krom_vs_goo.authored.sbs.png`
   - `lit_s2r_infospot_forward.krom_vs_goo.authored.sbs.png`
