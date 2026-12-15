@@ -1967,15 +1967,37 @@ Checks:
 
 ### 16.4 Results here (Linux, no GPU)
 
-*Pending.* The full local suites (Blender 4.4.0 and 4.5.17, D21 on, with
-`FuzionSDK-c20-0016`'s sources as the previous SDK) were running when this
-commit was made; their counts are added in a follow-up documentation
-commit. Before them, a run of the twelve Shader Info scenes and both
-fallback scenes on Blender 4.4.0 passed every check that can run here
-(583 passed; every `glsl_vs_analytic`, `toon_threshold`,
-`negative_controls`, `negative_controls_cover_every_rule` and
-`d25_fallbacks` passed), as did the four- and sixteen-light frame-time
-scenes (302 passed, 0 failed) and the unit tests.
+Full local suites at the gate 2a commit `dba54e7`, with D21 on
+(`--cmft-opencl-off`), headless Krom stand-in, world probes off, and the
+sources of `FuzionSDK-c20-0016` (`35a7a07`) as the previous SDK:
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures |
+|---|---:|---:|---:|---:|---:|---:|
+| 4.4.0 | 3,571 | 0 | 145 | 72 | 7 | **0** |
+| 4.5.17 | 3,568 | 0 | 148 | 72 | 7 | **0** |
+
+(The last full run before gate 2a, on `main`, had 2,772 and 2,769 passed.)
+In both:
+
+- **Previous SDK:** `regression.previous_fuzion_identical.*` 105 of 105
+  PASS. Here `materials` was identical file for file (352 files), because
+  the stand-in node is untranslated by both SDKs; on Goo the allowance for
+  the Shader Info coverage material is exercised for the first time.
+- **Shader Info:** `glsl_vs_analytic` 10 of 10 PASS (for example
+  `infowindow` worst mean ΔE_OK 0.0054, `infomany` 0.0035);
+  `every_light_visible` 10 PASS; `toon_threshold` 8 PASS (the glsl images);
+  `negative_controls` 10 PASS and `negative_controls_cover_every_rule` PASS
+  (averaged Half-lambert 30 states, cone ignored 32, shadowed Diffuse 32,
+  Σw denominator 6, World Strength ignored 10); `fuzion_translates`,
+  `stock_rejects` and `no_fallback_warnings` 12 each PASS;
+  `d25_fallbacks` 2 PASS.
+- `sdk.cmft_mode` PASS (OpenCL recorded off in all 367 exports);
+  `regression.radiance_maps_reproducible` skipped (no radiance maps with
+  world probes off).
+- The skips are the checks that need Krom captures (72), Goo renders (60),
+  world probes (7), the two-scene images (4), the documented atlas GLSL
+  limit (1), the real Krom run (1) and, on 4.5 only, C1's three
+  Blender-4.4-only checks.
 
 ### 16.5 What only the Windows run can verify
 
