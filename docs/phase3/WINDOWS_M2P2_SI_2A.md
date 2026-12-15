@@ -236,6 +236,14 @@ Info views are from straight above, on a ground that fills the window:
 
 Note if a window stays black, closes early, or shows an error dialog.
 
+**Correction (after R2, `M2_STATUS.md` §16.11):** two statements in the
+table above are wrong. The Shader Info windows do not change "every few
+seconds": the probe applies each light state 3 frames after the previous one,
+so each window shows all its states and closes after about 1.5 seconds. And
+large white areas are correct on the Cast Shadows half of the ground, which
+is white wherever it is lit. To watch the scenes with each state held for
+about 5 seconds, use `WINDOWS_M2P2_SI_2A_KROM_VIEW.md`.
+
 ## 6. Read the results
 
 ```powershell

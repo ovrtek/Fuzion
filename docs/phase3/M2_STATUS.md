@@ -21,14 +21,20 @@ open**, and so does stock C20 wherever the setting is off. Under D21 the
 radiance maps were byte-identical; that does not validate Armory's default
 OpenCL path. D22 was a design proposal only (`C23_PROPOSAL.md`); D23 and
 D24 are not approved, so nothing is built for C23. **Shader Info gate 2a
-(four outputs, D25): NOT validated** (§16). Windows run 1 (15 December
-2026, `FuzionSDK-si-2a`) was not accepted: 15 failures on the Fuzion SDK,
-14 from a defect in the D25 light-group warning (fixed in the exporter,
-`7094a92`) and 1 from a gap in the previous-SDK identity check (H10, fixed
-in the harness, `6d0a772`); Shader Info's rendering comparisons all passed
-(§16.9). The retest needs a new SDK folder, `FuzionSDK-si-2a-r2`
-(`WINDOWS_M2P2_SI_2A_R2.md`); gate 2b (D26) and gate 2c wait for it. Still
-no SDK patch.
+(four outputs, D25): automated Windows validation ACCEPTED (R2, 15 December
+2026); formal closure PENDING the manual Krom observation record** (§16.12).
+Windows run 1 (`FuzionSDK-si-2a`) was not accepted: 15 failures on the
+Fuzion SDK, 14 from a defect in the D25 light-group warning (fixed in the
+exporter, `7094a92`) and 1 from a gap in the previous-SDK identity check
+(H10, fixed in the harness, `6d0a772`) (§16.9). Run 2 (R2), with
+`FuzionSDK-si-2a-r2` built from `94878f8` and test code `94878f8`, reported
+4,970 passed, 0 failed, 0 failures on the Fuzion SDK; all 15 run 1 failures
+are resolved, and you accepted the D25 correction, H10, the 105
+previous-SDK comparisons, D21 and the Shader Info rendering comparisons.
+What is missing is `krom-notes.txt`, a record of what the live Krom windows
+showed: an outstanding manual validation requirement, not a test failure
+(`WINDOWS_M2P2_SI_2A_KROM_VIEW.md`). Gate 2b (D26) and gate 2c wait for the
+formal closure. Still no SDK patch.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -2097,9 +2103,11 @@ the light-group warning of materials without groups named material groups.
   `goo-engine-v4.3-release`, `light_groups_fix_mac` all have `(bit + 1)`;
   their history was not inspected, so which builds use which form is not
   known).
-  This explains the numbers; it is **not yet confirmed from your build**:
-  step 3 of the retest prints the `mask =` line of the script your Goo
-  Engine actually loads. Inside Goo either form works (its shader only
+  This explains the numbers. **Confirmed from your build by R2** (§16.12):
+  the script your Goo Engine 4.4.3 loads (`4.4\scripts\startup\goo_engine_light_groups.py`
+  in its folder) has `SIZEOF_INT = 32`,
+  `MAX_LIGHT_GROUP_BIT = 127` and `mask = 1 << (bit % SIZEOF_INT)` (lines
+  16, 17 and 22). Inside Goo either form works (its shader only
   tests whether a light and a material share any bit), so this is not a Goo
   defect; it means the stored bits depend on the build.
 - *Why the warning was wrong.* With the stored bits compared to `(0, 0, 0,
@@ -2223,6 +2231,116 @@ so H10 is exercised by its unit test only), and everything of §16.5.
 
 ### 16.11 The retest
 
-`docs/phase3/WINDOWS_M2P2_SI_2A_R2.md`. Gate 2a stays open until that run
-reports 0 failures on the Fuzion SDK and you have reviewed it. Gate 2b
-(D26) and gate 2c wait for that.
+`docs/phase3/WINDOWS_M2P2_SI_2A_R2.md`. Run on 15 December 2026 (R2,
+§16.12): 0 failures on the Fuzion SDK, automated validation accepted.
+**Correction to its step 5:** it said the lights in the Shader Info windows
+change "every few seconds". They do not: in the automated run the probe
+applies each state 3 frames after the previous one (`settle_frames: 3` in
+each scene's `fuzion_states.json`), so each window shows all its states and
+closes after about 1.5 seconds. It also said "large areas of pure white
+would be wrong", which is wrong for the Cast Shadows half of the ground:
+that half is white wherever it is lit. Run 1's procedure
+(`WINDOWS_M2P2_SI_2A.md` step 5) had the same two errors. The viewing
+procedure (§16.12) has the corrected descriptions.
+
+### 16.12 Windows run 2 (R2, 15 December 2026): automated validation accepted; closure pending the manual Krom record
+
+Your run with `FuzionSDK-si-2a-r2` (built from `94878f8`, patches 0001–0016
+unchanged since `35a7a07`, extension with the D25 fix) and test code
+`94878f8`, D21 on, `FuzionSDK-c20-0016` (built from `35a7a07`) as the
+previous SDK. Archived in `test-results/goo-4.4.3-windows-si-2a-r2/`.
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures |
+|---|---|---|---|---|---|---|
+| 4,970 | 0 | 1 (documented atlas GLSL limit) | 109 | 127 | **0** | 0 |
+
+**Your decisions:**
+
+- **Accepted:** the Linux validation on Blender 4.4 and 4.5 (§16.10); the
+  Windows R2 automated validation; the D25 exporter correction; the H10
+  harness correction; all 105 previous-SDK comparisons; D21 (cmft OpenCL
+  off in 367 of 367 exports; 2,508 of 2,508 radiance maps byte-identical in
+  236 pairs); the Shader Info rendering comparisons.
+- **All 15 run 1 failures: resolved.**
+- **Pending:** the manual Krom observation record, and with it the formal
+  closure of gate 2a. Gate 2b (D26) is not started until then; gate 2c,
+  Shadow ID, D23 and D24 are outside the current authorisation.
+
+**What R2 showed:**
+
+- *The 15 checks of run 1.* `shaderinfo.<scene>.no_fallback_warnings`: 12
+  of 12 PASS. `shaderinfo.info_fallback_{forward,deferred}.d25_fallbacks`:
+  PASS, each of the four fallback materials warned, naming the material and
+  the node, with shaders equal to its twin's. The legitimate warning for
+  the light `Key` in the named group `Fuzion Rim` is still given.
+  `regression.previous_fuzion_identical.materials`: PASS, 404 files
+  identical, with H10's single allowance
+  (`cov_ShaderNodeShaderToRGB_mesh.vert.glsl` → the identical
+  `cov_ShaderNodeShaderInfo_mesh.vert.glsl`).
+- *Your Goo Engine's light-group encoding, confirmed.* The step 3 record
+  (archived with the user-profile part of the path replaced) shows
+  `mask = 1 << (bit % SIZEOF_INT)` with `SIZEOF_INT = 32`. The stored bits
+  were again `Key (1, 0, 0, -2147483648)` and `Sun (0, 0, 0, -2147483648)`,
+  recorded as information only: the exporter decides from the named groups
+  (§16.9). This is the encoding gate 2b's D26 must handle; D26 still
+  assigns its own fixed bits (`SHADER_INFO_PLAN.md` §1.4, D26).
+- *Shader Info rendering.* `parity.s2r.lit_s2r_info*`: 63 PASS, 1 INFO
+  (`lit_s2r_infoenv_forward`, by design). Krom vs Goo, worst mean ΔE_OK:
+  `info` 0.0404, `infospot` 0.0231, `infowindow` 0.0252, `infodim` 0.0258,
+  `infomany` 0.0267, `inforig` 0.0525, forward and deferred alike.
+  `shaderinfo.*`: 57 PASS. The Strength-2 world passed again (C21, lit-node
+  path only).
+- *Earlier milestones.* Toon, C18, C20, D13, D15, the identity checks and
+  the SDK integrity checks all pass (`sdk.original_unchanged` 14,180 files;
+  `sdk.previous_fuzion_unchanged` 15,430 files, git status clean;
+  `sdk.fuzion_built_from_these_patches` 16 patches).
+- *GPU.* Every run whose adapter was identified (39) used the NVIDIA
+  GeForce RTX 5070 Laptop GPU.
+- *Performance* (`perf.info_cost`, INFO; Shader Info toon vs Shader to RGB
+  toon, mean frame time):
+
+  | Lights | Forward | Deferred |
+  |---|---|---|
+  | 1 | +0.003 ms | −0.019 ms |
+  | 4 | +0.103 ms | +0.082 ms |
+  | 16 | +0.016 ms | −0.021 ms |
+
+  Run 1 measured between −0.146 and +0.037 ms. In both runs the four
+  outputs cost at most about 0.1 ms in these scenes.
+
+**The outstanding manual record.** `krom-notes.txt` was not in the package,
+so nothing records what the live Krom windows showed. It is not
+reconstructed here from the captures. Part of the cause was my procedure:
+the automated run shows each Shader Info window for about 1.5 seconds
+(§16.11). `docs/phase3/WINDOWS_M2P2_SI_2A_KROM_VIEW.md` lets you view the
+eight Shader Info scenes R2 already built, without rebuilding anything or
+touching any result:
+
+- each built game is copied from `C:\Fuzion\TestResults-si-2a-r2` into a
+  new folder, `C:\Fuzion\KromView-si-2a-r2`;
+- the copy gets an extra states file that holds each state for 300 frames
+  (about 5 seconds);
+- Krom from `FuzionSDK-si-2a-r2` runs the copy, from a working folder inside
+  it, so `stderr.txt` and the probe's files land there;
+- a fingerprint of the results folder and `make_fuzion_sdk.py --verify` on
+  the SDK, before and after, show that nothing changed.
+
+Tested here: the PowerShell blocks in PowerShell 7.4 against a mock folder
+layout, and a real local build of `lit_s2r_info_forward` under the headless
+stand-in for Krom with the extra states file (all five states recorded, 300
+frames each, then the game quit by itself). Real Krom and Windows
+PowerShell 5.1 were not available.
+
+Gate 2a is formally closed when you have sent and accepted the notes. No
+new SDK build and no full regression run are needed for this.
+
+**SDK folders.** `FuzionSDK-si-2a` and run 1's results stay as the failure
+baseline; `FuzionSDK-si-2a-r2` is the tested candidate. `FuzionSDK-c20-0016`,
+`FuzionSDK-toon-0015`, `FuzionSDK-c18` and `FuzionSDK-m2` stay as validated
+baselines. None was changed.
+
+**Still tracked separately:** C13, C15, C16, C17, C19 (candidate), C21
+(stock path unmeasured), C22, C23 (D23 and D24 pending), C24 (candidate),
+C20's perspective-camera cases, H6. AV TEST's checks are deferred, not
+waived. The GPL provenance review stays a release blocker, including the
+independently rewritten Shader Info shader code (`docs/PROVENANCE.md`).

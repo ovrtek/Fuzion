@@ -1,11 +1,13 @@
 # Fuzion Engine — Shader Info implementation plan (M2 part 2, step 2)
 
-Status: **reviewed; D25 and D26 approved, 15 December 2026. Gate 2a is
-implemented, not validated:** its Windows run 1 was not accepted (15
-failures: the D25 light-group warning and H10, both fixed; `M2_STATUS.md`
-§16.9); retest `WINDOWS_M2P2_SI_2A_R2.md` (as built: §5.5; results:
-`M2_STATUS.md` §16). Gates 2b and 2c wait for gate 2a's Windows
-acceptance. No SDK patch has been needed. Authorised on 15 December 2026 as the next Phase
+Status: **reviewed; D25 and D26 approved, 15 December 2026. Gate 2a:
+automated Windows validation accepted (R2, 0 failures on the Fuzion SDK);
+formal closure pending the manual Krom observation record**
+(`M2_STATUS.md` §16.12, `WINDOWS_M2P2_SI_2A_KROM_VIEW.md`). Run 1 was not
+accepted (15 failures: the D25 light-group warning and H10, both fixed and
+resolved in R2; §16.9). As built: §5.5. Gate 2b (D26) is not started until
+gate 2a is formally closed; gate 2c waits for gate 2b. No SDK patch has been
+needed. Authorised on 15 December 2026 as the next Phase
 3 task, after Toon BSDF (D18) and the C20 World background (D19/D20) were
 closed (`PHASE3_PLAN.md` §9.11). Each step below is its own implementation
 commit with its own tests and its own Windows acceptance run.
@@ -107,8 +109,10 @@ hence `(0, 0, 0, 1)`, in the script of the four Goo branches checked
 4.4.3 build stored the default group as `(0, 0, 0, -2147483648)` (bit 31 of
 the last integer, read back signed) and the first named group as bit 0 of
 the first integer, which is what `mask = 1 << (bit % 32)` gives. Its script
-evidently numbers bits one place lower (to be confirmed from the script
-your build loads; retest step 3). Inside Goo either form works, because its
+numbers bits one place lower: **confirmed in gate 2a R2**, where the script
+your build loads (`4.4\scripts\startup\goo_engine_light_groups.py`) has
+`SIZEOF_INT = 32` and `mask = 1 << (bit % SIZEOF_INT)` (`M2_STATUS.md`
+§16.12). Inside Goo either form works, because its
 shader only tests whether two owners share a bit. So **the stored bits
 depend on the build** as well as on the session (§1.5), and only the named
 groups and the two default-group settings are reliable. Gate 2a's D25

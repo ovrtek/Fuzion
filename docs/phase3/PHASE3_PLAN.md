@@ -1158,6 +1158,29 @@ day, without broadening any check:
 Retest: `WINDOWS_M2P2_SI_2A_R2.md`. Gates 2b and 2c still wait for gate 2a's
 acceptance.
 
+**Gate 2a Windows run 2 (R2, 15 December 2026): automated validation
+accepted; formal closure pending** (`M2_STATUS.md` §16.12). With
+`FuzionSDK-si-2a-r2` and test code at `94878f8`: 4,970 passed, 0 failed, 0
+failures on the Fuzion SDK. Your decisions:
+
+- **Accepted:** the Linux validation (Blender 4.4 and 4.5), the Windows R2
+  automated validation, the D25 exporter correction, the H10 harness
+  correction, all 105 previous-SDK comparisons, D21 (CPU cmft path only)
+  and the Shader Info rendering comparisons. All 15 run 1 failures are
+  resolved.
+- **Confirmed:** your Goo Engine's light-group script has
+  `mask = 1 << (bit % SIZEOF_INT)`, which explains the stored bits.
+- **Pending:** the record of what the live Krom windows showed
+  (`krom-notes.txt` was not in the package): an outstanding manual
+  validation requirement, not a test failure. Procedure:
+  `WINDOWS_M2P2_SI_2A_KROM_VIEW.md` (no rebuild, no rerun, no result
+  changed). **Gate 2a is formally closed only when you accept that record.**
+- **Gate 2b (D26) is not started until gate 2a is formally closed.** Gate
+  2c, Shadow ID, D23 and D24 remain outside the current authorisation.
+- `FuzionSDK-si-2a` and run 1's results stay as the failure baseline;
+  `FuzionSDK-si-2a-r2` is the tested candidate; every validated SDK stays
+  unchanged.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |
