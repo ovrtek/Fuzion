@@ -1,0 +1,2029 @@
+{
+"_about": "The s2r sections of two Shader Info scene reports (fuzion_baseline.build_s2r_scene, bpy 4.4.0, local run), for the unit tests of tools/parity/references.py lit_info and run_tests.info_toon_wrong. Regenerate from a report.json when the scenes change.",
+"scenes": {
+"lit_s2r_info_forward": {
+"albedo": {},
+"analytic": true,
+"binary_scene_data": false,
+"c18": null,
+"camera": {
+"clip": [
+0.10000000149011612,
+7.0
+],
+"location": [
+0.0,
+0.0,
+5.0
+],
+"ortho_scale": 4.0,
+"resolution": [
+512,
+512
+],
+"shift": [
+0.0,
+0.0
+]
+},
+"camera_axes": {
+"authored": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"point2_recoloured": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"point_moved": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"spot_moved": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"sun_turned": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+},
+"camera_states": {
+"authored": [
+0.0,
+0.0,
+5.0
+],
+"point2_recoloured": [
+0.0,
+0.0,
+5.0
+],
+"point_moved": [
+0.0,
+0.0,
+5.0
+],
+"spot_moved": [
+0.0,
+0.0,
+5.0
+],
+"sun_turned": [
+0.0,
+0.0,
+5.0
+]
+},
+"camera_types": {
+"authored": null,
+"point2_recoloured": null,
+"point_moved": null,
+"spot_moved": null,
+"sun_turned": null
+},
+"closures": {},
+"info": {
+"ground": [
+{
+"material": "S2R_InfoCast_Mat",
+"name": "Info_GroundCast",
+"x": [
+-3.0,
+0.0
+]
+},
+{
+"material": "S2R_InfoGround_Mat",
+"name": "Info_GroundDiffuse",
+"x": [
+0.0,
+3.0
+]
+}
+],
+"kind": "python_stand_in",
+"materials": {
+"S2R_InfoAmbient_Mat": {
+"linked": true,
+"loops": 0,
+"output": "Ambient Lighting",
+"plain": false,
+"scale": 8.0,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.06,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoGround_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.4,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoHalfLambert_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.25,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoMix_Mat": {
+"albedo": [
+0.4,
+0.3,
+0.2
+],
+"linked": false,
+"loops": 1,
+"output": "S2R",
+"plain": false,
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": "Cast Shadows"
+},
+"S2R_InfoPlain_Mat": {
+"albedo": [
+0.18,
+0.22,
+0.27
+],
+"linked": false,
+"loops": 0,
+"output": "S2R",
+"plain": true,
+"scale": 1.0,
+"shader_info_nodes": 0,
+"times": null
+},
+"S2R_InfoToonDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"ramp": {
+"channel": "R",
+"scale": 0.5,
+"stops": [
+[
+0.0,
+[
+0.1,
+0.05,
+0.12
+]
+],
+[
+0.4,
+[
+0.95,
+0.9,
+0.7
+]
+]
+]
+},
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoToonHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"ramp": {
+"channel": null,
+"scale": 0.25,
+"stops": [
+[
+0.0,
+[
+0.05,
+0.07,
+0.15
+]
+],
+[
+0.65,
+[
+0.9,
+0.75,
+0.5
+]
+]
+]
+},
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": null
+}
+},
+"measured_only": false,
+"node": "FuzionTestShaderInfo",
+"world_strength": 2.0
+},
+"light_threshold": 0.009999999776482582,
+"lights": "info",
+"materials": [
+"S2R_InfoAmbient_Mat",
+"S2R_InfoCast_Mat",
+"S2R_InfoDiffuse_Mat",
+"S2R_InfoGround_Mat",
+"S2R_InfoHalfLambert_Mat",
+"S2R_InfoMix_Mat",
+"S2R_InfoPlain_Mat",
+"S2R_InfoToonDiffuse_Mat",
+"S2R_InfoToonHL_Mat"
+],
+"objects": [
+{
+"backface_culling": false,
+"center": [
+-1.35,
+0.85,
+0.55
+],
+"material": "S2R_InfoDiffuse_Mat",
+"name": "Info_Diffuse",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.0,
+0.85,
+0.55
+],
+"material": "S2R_InfoHalfLambert_Mat",
+"name": "Info_HalfLambert",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+1.35,
+0.85,
+0.55
+],
+"material": "S2R_InfoAmbient_Mat",
+"name": "Info_Ambient",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-1.35,
+-0.85,
+0.55
+],
+"material": "S2R_InfoToonHL_Mat",
+"name": "Info_ToonHL",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.0,
+-0.85,
+0.55
+],
+"material": "S2R_InfoToonDiffuse_Mat",
+"name": "Info_ToonDiffuse",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+1.35,
+-0.85,
+0.55
+],
+"material": "S2R_InfoMix_Mat",
+"name": "Info_Mix",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.0,
+0.0,
+0.45
+],
+"material": "S2R_InfoPlain_Mat",
+"name": "Info_Plain",
+"radius": 0.25,
+"shape": "sphere"
+}
+],
+"quads": null,
+"renderer": "Forward",
+"rig": null,
+"shadow_conditions": {
+"camera_clip": [
+0.1,
+7.0
+],
+"spot_arm_fov": {
+"Spot": 0.9900000095367432
+},
+"sun_arm_clip": [
+3.0,
+5.5
+]
+},
+"shadows": {
+"atlas": false,
+"cascade": "1024",
+"cascades": "4",
+"cube": "512"
+},
+"sphere": {
+"center": [
+0.0,
+0.0,
+0.0
+],
+"radius": 0.6,
+"rings": 64,
+"segments": 128
+},
+"states": {
+"authored": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+1.0,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 40.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point",
+"position": [
+0.699999988079071,
+-0.5,
+1.399999976158142
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 25.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point2",
+"position": [
+-0.800000011920929,
+0.6000000238418579,
+0.8999999761581421
+],
+"radius": 0.25,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": false,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.800000011920929,
+0.6000000238418579
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+0.12854111194610596,
+0.4155384302139282,
+-0.9004471302032471
+],
+"kind": "SPOT",
+"name": "Spot",
+"position": [
+-0.30000001192092896,
+-0.8999999761581421,
+1.7999999523162842
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9553365111351013,
+-0.29552021622657776,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.3499999940395355,
+"spot_size": 0.8999999761581421,
+"up": [
+0.26610031723976135,
+0.8602299690246582,
+0.4349655210971832
+]
+}
+],
+"point2_recoloured": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+1.0,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 40.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point",
+"position": [
+0.699999988079071,
+-0.5,
+1.399999976158142
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.30000001192092896,
+0.20000000298023224
+],
+"diffuse_factor": 1.0,
+"energy": 50.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point2",
+"position": [
+-0.800000011920929,
+0.6000000238418579,
+0.8999999761581421
+],
+"radius": 0.25,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": false,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.800000011920929,
+0.6000000238418579
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+0.12854111194610596,
+0.4155384302139282,
+-0.9004471302032471
+],
+"kind": "SPOT",
+"name": "Spot",
+"position": [
+-0.30000001192092896,
+-0.8999999761581421,
+1.7999999523162842
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9553365111351013,
+-0.29552021622657776,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.3499999940395355,
+"spot_size": 0.8999999761581421,
+"up": [
+0.26610031723976135,
+0.8602299690246582,
+0.4349655210971832
+]
+}
+],
+"point_moved": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+1.0,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 40.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point",
+"position": [
+-0.20000000298023224,
+-0.800000011920929,
+1.100000023841858
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 25.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point2",
+"position": [
+-0.800000011920929,
+0.6000000238418579,
+0.8999999761581421
+],
+"radius": 0.25,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": false,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.800000011920929,
+0.6000000238418579
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+0.12854111194610596,
+0.4155384302139282,
+-0.9004471302032471
+],
+"kind": "SPOT",
+"name": "Spot",
+"position": [
+-0.30000001192092896,
+-0.8999999761581421,
+1.7999999523162842
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9553365111351013,
+-0.29552021622657776,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.3499999940395355,
+"spot_size": 0.8999999761581421,
+"up": [
+0.26610031723976135,
+0.8602299690246582,
+0.4349655210971832
+]
+}
+],
+"spot_moved": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+1.0,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 40.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point",
+"position": [
+0.699999988079071,
+-0.5,
+1.399999976158142
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 25.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point2",
+"position": [
+-0.800000011920929,
+0.6000000238418579,
+0.8999999761581421
+],
+"radius": 0.25,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": false,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.800000011920929,
+0.6000000238418579
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+0.12854111194610596,
+0.4155384302139282,
+-0.9004471302032471
+],
+"kind": "SPOT",
+"name": "Spot",
+"position": [
+0.6000000238418579,
+0.30000001192092896,
+1.600000023841858
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9553365111351013,
+-0.29552021622657776,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.3499999940395355,
+"spot_size": 0.8999999761581421,
+"up": [
+0.26610031723976135,
+0.8602299690246582,
+0.4349655210971832
+]
+}
+],
+"sun_turned": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+0.2671700119972229,
+0.7466406226158142,
+-0.6092191934585571
+],
+"energy": 2.0,
+"forward": [
+0.2671700119972229,
+0.7466406226158142,
+-0.6092191934585571
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.8600893616676331,
+-0.4698689579963684,
+-0.19866932928562164
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+0.4345877766609192,
+0.4709044396877289,
+0.7677125334739685
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+1.0,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 40.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point",
+"position": [
+0.699999988079071,
+-0.5,
+1.399999976158142
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 25.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "Point2",
+"position": [
+-0.800000011920929,
+0.6000000238418579,
+0.8999999761581421
+],
+"radius": 0.25,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": false,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.800000011920929,
+0.6000000238418579
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+0.12854111194610596,
+0.4155384302139282,
+-0.9004471302032471
+],
+"kind": "SPOT",
+"name": "Spot",
+"position": [
+-0.30000001192092896,
+-0.8999999761581421,
+1.7999999523162842
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9553365111351013,
+-0.29552021622657776,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.3499999940395355,
+"spot_size": 0.8999999761581421,
+"up": [
+0.26610031723976135,
+0.8602299690246582,
+0.4349655210971832
+]
+}
+]
+},
+"stock_materials": [],
+"tonemap": "Standard",
+"world": [
+0.04,
+0.05,
+0.07
+],
+"world_info": {
+"colour": [
+0.02,
+0.025,
+0.035
+],
+"kind": "plain",
+"strength": 2.0
+}
+},
+"lit_s2r_infodim_forward": {
+"albedo": {},
+"analytic": true,
+"binary_scene_data": false,
+"c18": null,
+"camera": {
+"clip": [
+0.10000000149011612,
+7.0
+],
+"location": [
+0.0,
+0.0,
+5.0
+],
+"ortho_scale": 4.0,
+"resolution": [
+512,
+512
+],
+"shift": [
+0.0,
+0.0
+]
+},
+"camera_axes": {
+"authored": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"dim_moved": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"dim_recoloured": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+},
+"camera_states": {
+"authored": [
+0.0,
+0.0,
+5.0
+],
+"dim_moved": [
+0.0,
+0.0,
+5.0
+],
+"dim_recoloured": [
+0.0,
+0.0,
+5.0
+]
+},
+"camera_types": {
+"authored": null,
+"dim_moved": null,
+"dim_recoloured": null
+},
+"closures": {},
+"info": {
+"ground": [
+{
+"material": "S2R_InfoCast_Mat",
+"name": "Info_GroundCast",
+"x": [
+-3.0,
+0.0
+]
+},
+{
+"material": "S2R_InfoGround_Mat",
+"name": "Info_GroundDiffuse",
+"x": [
+0.0,
+3.0
+]
+}
+],
+"kind": "python_stand_in",
+"materials": {
+"S2R_InfoAmbient_Mat": {
+"linked": true,
+"loops": 0,
+"output": "Ambient Lighting",
+"plain": false,
+"scale": 8.0,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 6.5,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoGround_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 15.0,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoHalfLambert_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.5,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoMix_Mat": {
+"albedo": [
+0.4,
+0.3,
+0.2
+],
+"linked": false,
+"loops": 1,
+"output": "S2R",
+"plain": false,
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": "Cast Shadows"
+},
+"S2R_InfoPlain_Mat": {
+"albedo": [
+0.18,
+0.22,
+0.27
+],
+"linked": false,
+"loops": 0,
+"output": "S2R",
+"plain": true,
+"scale": 1.0,
+"shader_info_nodes": 0,
+"times": null
+},
+"S2R_InfoToonDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"ramp": {
+"channel": "R",
+"scale": 12.0,
+"stops": [
+[
+0.0,
+[
+0.1,
+0.05,
+0.12
+]
+],
+[
+0.4,
+[
+0.95,
+0.9,
+0.7
+]
+]
+]
+},
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_InfoToonHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"ramp": {
+"channel": null,
+"scale": 0.5,
+"stops": [
+[
+0.0,
+[
+0.05,
+0.07,
+0.15
+]
+],
+[
+0.65,
+[
+0.9,
+0.75,
+0.5
+]
+]
+]
+},
+"scale": 1.0,
+"shader_info_nodes": 1,
+"times": null
+}
+},
+"measured_only": false,
+"node": "FuzionTestShaderInfo",
+"world_strength": 1.0
+},
+"light_threshold": 0.009999999776482582,
+"lights": "infodim",
+"materials": [
+"S2R_InfoAmbient_Mat",
+"S2R_InfoCast_Mat",
+"S2R_InfoDiffuse_Mat",
+"S2R_InfoGround_Mat",
+"S2R_InfoHalfLambert_Mat",
+"S2R_InfoMix_Mat",
+"S2R_InfoPlain_Mat",
+"S2R_InfoToonDiffuse_Mat",
+"S2R_InfoToonHL_Mat"
+],
+"objects": [
+{
+"backface_culling": false,
+"center": [
+-1.35,
+0.85,
+0.55
+],
+"material": "S2R_InfoDiffuse_Mat",
+"name": "Info_Diffuse",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.0,
+0.85,
+0.55
+],
+"material": "S2R_InfoHalfLambert_Mat",
+"name": "Info_HalfLambert",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+1.35,
+0.85,
+0.55
+],
+"material": "S2R_InfoAmbient_Mat",
+"name": "Info_Ambient",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-1.35,
+-0.85,
+0.55
+],
+"material": "S2R_InfoToonHL_Mat",
+"name": "Info_ToonHL",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.0,
+-0.85,
+0.55
+],
+"material": "S2R_InfoToonDiffuse_Mat",
+"name": "Info_ToonDiffuse",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+1.35,
+-0.85,
+0.55
+],
+"material": "S2R_InfoMix_Mat",
+"name": "Info_Mix",
+"radius": 0.38,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.0,
+0.0,
+0.45
+],
+"material": "S2R_InfoPlain_Mat",
+"name": "Info_Plain",
+"radius": 0.25,
+"shape": "sphere"
+}
+],
+"quads": null,
+"renderer": "Forward",
+"rig": null,
+"shadow_conditions": {
+"camera_clip": [
+0.1,
+7.0
+],
+"spot_arm_fov": {},
+"sun_arm_clip": [
+3.0,
+5.5
+]
+},
+"shadows": {
+"atlas": false,
+"cascade": "1024",
+"cascades": "4",
+"cube": "512"
+},
+"sphere": {
+"center": [
+0.0,
+0.0,
+0.0
+],
+"radius": 0.6,
+"rings": 64,
+"segments": 128
+},
+"states": {
+"authored": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8999999761581421,
+0.800000011920929
+],
+"diffuse_factor": 1.0,
+"energy": 3.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "DimA",
+"position": [
+0.800000011920929,
+-0.4000000059604645,
+1.600000023841858
+],
+"radius": 0.5,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.699999988079071,
+0.800000011920929,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 3.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "DimB",
+"position": [
+-0.6000000238418579,
+0.5,
+1.7000000476837158
+],
+"radius": 0.5,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"dim_moved": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8999999761581421,
+0.800000011920929
+],
+"diffuse_factor": 1.0,
+"energy": 3.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "DimA",
+"position": [
+-0.20000000298023224,
+-0.699999988079071,
+1.2000000476837158
+],
+"radius": 0.5,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.699999988079071,
+0.800000011920929,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 3.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "DimB",
+"position": [
+-0.6000000238418579,
+0.5,
+1.7000000476837158
+],
+"radius": 0.5,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"dim_recoloured": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8999999761581421,
+0.800000011920929
+],
+"diffuse_factor": 1.0,
+"energy": 3.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "DimA",
+"position": [
+0.800000011920929,
+-0.4000000059604645,
+1.600000023841858
+],
+"radius": 0.5,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.4000000059604645,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 6.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "DimB",
+"position": [
+-0.6000000238418579,
+0.5,
+1.7000000476837158
+],
+"radius": 0.5,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+]
+},
+"stock_materials": [],
+"tonemap": "Standard",
+"world": [
+0.04,
+0.05,
+0.07
+],
+"world_info": null
+}
+}
+}

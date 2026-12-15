@@ -92,6 +92,11 @@ PERF_CULL_PHASES = tuple(f'perf_cull_{m}' for m in PERF_CULL_MODES)
 PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')
 PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS for r in ('forward', 'deferred')
                           for m in ('off', 'on'))
+# Shader Info frame times (fuzion_baseline.build_perf_info_scene, gate 2a): a
+# Shader Info toon material ('info') against a Shader to RGB one ('s2r') at
+# 1, 4 and 16 lights. Lit-node materials: Fuzion only, as the D15 scenes.
+PERF_INFO_PHASES = tuple(f'perf_info_{n}_{r}_{m}' for n in PERF_LIGHT_COUNTS for r in ('forward', 'deferred')
+                         for m in ('info', 's2r'))
 IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
@@ -163,25 +168,40 @@ TOON_CACHE_EXPECTED = {'fresh': ('stock', True), 'again': ('stock', False), 'goo
 TOON_S2R_PHASES = tuple(f'lit_s2r_toon_{r}' for r in ('forward', 'deferred'))
 TOON_IDENTITY_MATERIALS = ('Toon_Diffuse_Mat', 'Toon_Mix_Mat')
 TOON_DIRECT_MATERIAL = 'Toon_Direct_Mat'
+# Shader Info, gate 2a (fuzion_baseline INFO_SETS; check_shader_info): its
+# four outputs under shadowed lights (info), Goo's rules for the spot cone and
+# the distance window in Cast Shadows (infospot, infowindow), the max(sum w,
+# 1) floor (infodim), 16 lights (infomany), each forward and deferred
+# (binary scene data); the skinned rig and an environment-image world
+# (Ambient Lighting from Armory's harmonics) are compared with Goo only. The
+# export-only info_fallback_* scenes hold the D25 fallbacks and warnings.
+INFO_SETS = ('info', 'infospot', 'infowindow', 'infodim', 'infomany')
+INFO_PHASES = (tuple(f'lit_s2r_{n}_{r}' for n in INFO_SETS for r in ('forward', 'deferred'))
+               + ('lit_s2r_inforig_forward', 'lit_s2r_infoenv_forward'))
+INFO_FALLBACK_PHASES = ('info_fallback_forward', 'info_fallback_deferred')
 S2R_EXTRA_PHASES += (C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES + TOON_S2R_PHASES + C20_FILL_PHASES
-                     + C20_OPEN_PHASES + C20_POST_PHASES + C20_SHADOW_PHASES)
+                     + C20_OPEN_PHASES + C20_POST_PHASES + C20_SHADOW_PHASES + INFO_PHASES)
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
-              + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + IDENTITY_PHASES + S2R_PHASES)
-# Scenes whose materials are lit-node (Shader to RGB)
-LIT_NODE_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES
+              + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + IDENTITY_PHASES + S2R_PHASES
+              + PERF_INFO_PHASES + INFO_FALLBACK_PHASES)
+# The scenes gate 2a adds; every other scene must export byte for byte as
+# --previous-fuzion-sdk (FuzionSDK-c20-0016) exports it (PREVIOUS_SDK_PHASES)
+GATE_2A_PHASES = INFO_PHASES + INFO_FALLBACK_PHASES + PERF_INFO_PHASES
+# Scenes whose materials are lit-node (Shader to RGB, Shader Info)
+LIT_NODE_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES + INFO_FALLBACK_PHASES
 # Export-only phases: no khamake build, no Krom or headless run.
-EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES
+EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES + INFO_FALLBACK_PHASES
 # Stock Armory rejects the lit-node materials of these scenes ("node type
 # SHADERTORGB not supported"), so its builds are export-only: the rejection
 # and the byte comparison of everything else.
-STOCK_EXPORT_ONLY_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES
+STOCK_EXPORT_ONLY_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES
 # C18: exported and recorded camera values match the expected ones within this
 # (relative; binary scene data and Krom hold 32-bit floats)
 C18_TOL = 1e-5
 # Node types that make a material lit-node (engine/fuzion_armory/litnodes.py,
 # LIT_NODE_TYPES; unit test PhaseLists keeps the two equal).
-LIT_NODE_TYPES = ('SHADERTORGB',)
+LIT_NODE_TYPES = ('SHADERTORGB', 'SHADERINFO')
 # Materials of the Shader to RGB scenes (lit-node materials).
 S2R_MATERIAL = re.compile(r'^S2R_')
 GAMEPLAY_PHASES = ('gameplay_forward', 'gameplay_deferred', 'gameplay_binary')
@@ -960,6 +980,30 @@ def scene_only(stock_project, fuzion_project, rel, transforms=False, lit_materia
     return {'moved': moved, 'fuzion_fields': fields}
 
 
+def material_entries_only(a_project, b_project, rel, names):
+    """The material names (of `names`) whose scene entries (material_datas)
+    alone make a scene file differ, or None if anything else differs."""
+    try:
+        a = load_exported(os.path.join(a_project, rel))
+        b = load_exported(os.path.join(b_project, rel))
+    except Exception:
+        return None
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return None
+    a, b = json.loads(json.dumps(a, default=list)), json.loads(json.dumps(b, default=list))
+
+    def entries(d):
+        return {m.get('name'): json.dumps(m, sort_keys=True) for m in d.get('material_datas') or []
+                if m.get('name') in names}
+    ea, eb = entries(a), entries(b)
+    for d in (a, b):
+        d['material_datas'] = [m for m in d.get('material_datas') or [] if m.get('name') not in names]
+    if json.dumps(a, sort_keys=True) != json.dumps(b, sort_keys=True):
+        return None
+    changed = sorted(n for n in set(ea) | set(eb) if ea.get(n) != eb.get(n))
+    return changed or None
+
+
 def c9_only(stock_project, fuzion_project, rel, define_allowed=False, max_lights_allowed=False, c20_allowed=False):
     """How a file differs from stock when the only difference is C9 (patch 0006)
     or, in compiled.inc of a lit-node project, D13 (patch 0012), else None.
@@ -1039,7 +1083,7 @@ def check_identical(res, reports, generator=(False, 'not checked'), require_iden
             res.add(f'regression.identical_output.{phase}', 'skip', 'export did not complete on both SDKs')
             continue
         # scenes with the AV_Rig armature
-        rigged = phase.startswith('gameplay') or phase in ('lit_states', 'lit_s2r_rig_forward')
+        rigged = phase.startswith('gameplay') or phase in ('lit_states', 'lit_s2r_rig_forward', 'lit_s2r_inforig_forward')
         lit = phase in LIT_NODE_PHASES
         lit_cov_material = None
         if lit:  # the lit-node materials' shaders (stock rejects Shader to RGB); C2 in the rig scene
@@ -1307,22 +1351,14 @@ def check_toon(res, reports):
                       f'stock reference unexpected: {ts}', data=ts)
 
 
-# Goo-node scenes without a Toon BSDF, exported with --previous-fuzion-sdk too:
-# a new SDK patch must leave them byte for byte as the previous validated
-# Fuzion SDK exported them (D18: nothing new in materials without a Toon BSDF).
-# One scene per lit-node feature: Twirl, Shader to RGB (forward, deferred),
-# mixes, Principled, sun/point/spot shadows and the atlas, 16 lights (D13),
-# Backface Culling (D15), the skinned rig, both C18 settings, and D15's frame-
-# time scene. The C20 scenes with the setting off (patch 0016: a Goo-node
-# project with the World background, a plain colour or an environment image,
-# must export as before) are new scenes: the previous SDK has no C20
-# setting, and the export sets a plain custom property in its place.
-PREVIOUS_SDK_PHASES = ('npr_twirl', 'lit_s2r_lights_forward', 'lit_s2r_lights_deferred', 'lit_s2r_mix_deferred',
-                       'lit_s2r_principled_forward', 'lit_s2r_shadows_forward', 'lit_s2r_shadowspot_forward',
-                       'lit_s2r_shadowpoint_deferred', 'lit_s2r_atlas_deferred', 'lit_s2r_many_forward',
-                       'lit_s2r_cull_deferred', 'lit_s2r_rig_forward', 'lit_s2r_orthoshift_forward',
-                       'perf_cull_on', 'lit_s2r_orthoworld_deferred', 'lit_s2r_orthoworldshiftonly_forward',
-                       'lit_s2r_orthoenvoff_deferred')
+# Exported with --previous-fuzion-sdk too (Shader Info gate 2a, requirement 5:
+# FuzionSDK-c20-0016): every scene but the ones gate 2a adds must export
+# byte for byte as the previous validated Fuzion SDK exports it - gameplay,
+# identity, every lit-node, Toon, C18 and C20 scene and the frame-time scenes
+# (export only). The one allowed difference is in the materials phase on Goo
+# Engine: the coverage material of Goo's Shader Info node, which the previous
+# SDK rejected and this one translates (check_previous_fuzion).
+PREVIOUS_SDK_PHASES = tuple(p for p in ALL_PHASES if p not in GATE_2A_PHASES)
 
 
 def check_previous_fuzion(res, reports, generator, require_identity=False):
@@ -1339,7 +1375,30 @@ def check_previous_fuzion(res, reports, generator, require_identity=False):
         diff = sorted(k for k in set(hp) | set(hf) if hp.get(k) != hf.get(k))
         metadata_only, cmft, rejected = explain_envmaps(pr, fz, diff, generator, require_identity)
         unexpected = [k for k in diff if k not in metadata_only and k not in cmft]
-        note = ''
+        improved_note = ''
+        if phase == 'materials':
+            # Nodes this SDK newly translates (gate 2a: Shader Info on Goo): their
+            # coverage materials' shader files and scene entries, nothing else
+            pats, improved = improved_node_files(pr, fz)
+            names = sorted(fz['node_types'][i]['material'] for i in improved
+                           if (fz.get('node_types') or {}).get(i, {}).get('material'))
+            files = [k for k in unexpected if any(p.search(k) for p in pats)]
+            shared = {k: r for k in unexpected if k not in files and SHADER_DATA.search(k) and k in hp and k in hf
+                      for r in [shader_text.shared_shader_names(
+                          os.path.join(pr['build_dir'], 'compiled', 'Shaders'),
+                          os.path.join(fz['build_dir'], 'compiled', 'Shaders'), SHADER_DATA.search(k).group('mat'))]
+                      if r}
+            entries = {k: e for k in unexpected if names and SCENE_FILE.search(k) and k in hp and k in hf
+                       for e in [material_entries_only(os.path.dirname(pr['build_dir']),
+                                                       os.path.dirname(fz['build_dir']), k, names)] if e}
+            explained = set(files) | set(shared) | set(entries)
+            unexpected = [k for k in unexpected if k not in explained]
+            if explained:
+                improved_note = (f'; newly translated nodes {improved}: their materials\' files {files}'
+                                 + (f', shared shader names {sorted(shared)}' if shared else '')
+                                 + (f', scene entries of {sorted({m for v in entries.values() for m in v})}'
+                                    if entries else ''))
+        note = improved_note
         if metadata_only:
             note += f'; env maps differing in JPEG comment metadata only: {sorted(metadata_only)}'
         if cmft:
@@ -1665,6 +1724,9 @@ def s2r_kind(rep):
     s2r = (rep or {}).get('s2r') or {}
     if any(not c.get('exact', True) for c in (s2r.get('closures') or {}).values()):
         return 'measured', 'Principled BSDF: specular approximate (D10), measured only'
+    if (s2r.get('info') or {}).get('measured_only'):
+        return 'measured', ("Shader Info's Ambient Lighting under an environment-image world: Armory's harmonics, "
+                            "not Goo's probe; measured, not gating (SHADER_INFO_PLAN.md 7)")
     if s2r.get('shadows'):
         return 'shadowed', None
     return 'exact', None
@@ -1710,6 +1772,11 @@ def check_s2r(args, res, reports, work, blender_info):
         fz = reports['fuzion'][phase] or {}
         tr = step_ok(fz, 'Shader to RGB translated to GLSL (fz_shade)')
         lf = step_ok(fz, 'Fuzion light and world fields exported')
+        info = (fz.get('s2r') or {}).get('info')
+        if info and not any(m.get('output') == 'S2R' for m in (info.get('materials') or {}).values()):
+            # A Shader Info scene without a Shader to RGB material (infomany):
+            # translation is shaderinfo.<phase>.fuzion_translates's (INFO_STEP)
+            tr = step_ok(fz, INFO_STEP) if tr is None else False
         res.check(f'npr.s2r.{phase}.fuzion_translates', tr is True and lf is True,
                   f"lit-node shaders {sorted(((fz.get('s2r') or {}).get('shaders') or {}))}; "
                   f"{step_detail(fz, 'Fuzion light and world fields exported')}",
@@ -1724,7 +1791,7 @@ def check_s2r(args, res, reports, work, blender_info):
                 res.check(f'npr.s2r.{phase}.{check}', ok is True, step_detail(fz, step_name),
                           step_detail(fz, step_name) or 'the export did not reach this check')
         st = reports.get('stock', {}).get(phase)
-        if st is not None:
+        if st is not None and not info:  # Shader Info scenes: shaderinfo.<phase>.stock_rejects
             warn = (st.get('s2r') or {}).get('unsupported_warnings') or []
             rejected = step_ok(st, 'Shader to RGB translated to GLSL (fz_shade)') is False and \
                 any('SHADERTORGB' in w for w in warn)
@@ -1817,6 +1884,7 @@ def check_s2r(args, res, reports, work, blender_info):
                 pairs[state] = (analytic[state], img)
             cid = f'parity.s2r.{phase}.glsl_vs_analytic'
             if problem is None:
+                found['images'] = {'analytic': dict(analytic), 'glsl': {st: t for st, (_r, t) in pairs.items()}}
                 judge(cid, pairs, note='Armory-generated shaders, uniforms from the compiled game: '
                                        + shadow_bias_note(img for _ref, img in pairs.values()))
             elif problem[0] in (None, 3):  # no headless run, or no OpenGL 4.5 context
@@ -1851,6 +1919,7 @@ def check_s2r(args, res, reports, work, blender_info):
         done = {d['name']: d for d in info.get('states') or []}
         bad = [f"{n}: {'; '.join(d['problems'])}" for n, d in done.items() if d.get('problems')]
         goo = {n: d['ppm'] for n, d in done.items() if os.path.isfile(d.get('ppm') or '') and not d.get('problems')}
+        found.setdefault('images', {})['goo'] = dict(goo)
         res.check(f'parity.s2r.{phase}.goo_renders', not bad and set(goo) >= set(states),
                   f'{len(goo)} states rendered by Goo Engine',
                   f'rendered {sorted(goo)} of {states}; problems: {bad or "none"}')
@@ -1865,6 +1934,185 @@ def check_s2r(args, res, reports, work, blender_info):
         else:
             res.add(cid, 'skip', 'no Krom capture (run with --compile --run on a desktop)')
     return out
+
+
+# Shader Info, gate 2a (SHADER_INFO_PLAN.md 6.1 and 7)
+INFO_TOON_MAX_WRONG_PCT = 0.5   # toon pixels on the wrong side of a constant ramp's threshold
+INFO_TOON_MARGIN = 1e-3         # |ramp input - threshold| below this: either side is right (float precision)
+INFO_TOON_ERODE_PX = 2          # silhouettes left out (rasterisation, not shading)
+INFO_MUTATION_MIN_PCT = 1.0     # a negative control applies to a state when it moves this share over dE_OK 2
+INFO_FALLBACK_STEP = 'D25 fallbacks warn and leave the shaders as without the setting'
+INFO_STEP = 'Shader Info translated to GLSL (fz_shader_info)'
+
+
+def _erode(mask, px):
+    import numpy as np
+    out = mask.copy()
+    for _ in range(px):
+        m = out.copy()
+        m[1:, :] &= out[:-1, :]
+        m[:-1, :] &= out[1:, :]
+        m[:, 1:] &= out[:, :-1]
+        m[:, :-1] &= out[:, 1:]
+        out = m
+    return np.asarray(out, dtype=bool)
+
+
+def info_toon_wrong(s2r, state, img_path):
+    """{material: (wrong pixels, counted pixels)} of the constant-ramp
+    materials of a Shader Info scene in an image: a pixel is on the wrong
+    side when its colour is nearer the other stop's than the side the
+    reference's ramp input puts it on (silhouettes and inputs within
+    INFO_TOON_MARGIN of the threshold left out)."""
+    import numpy as np
+    import parity_lib
+    import references
+    img = parity_lib.read_image(img_path).astype(np.float64)
+    h, w = img.shape[:2]
+    out = {}
+    for name, (mask, signed) in references.info_ramp_margin(s2r, state, w, h).items():
+        stops = s2r['info']['materials'][name]['ramp']['stops']
+        lo, hi = (np.rint(references.srgb_encode(np.asarray(stops[i][1], dtype=np.float64)) * 255.0) for i in (0, 1))
+        keep = _erode(mask, INFO_TOON_ERODE_PX) & (np.abs(signed) >= INFO_TOON_MARGIN)
+        near_hi = np.linalg.norm(img - hi, axis=-1) < np.linalg.norm(img - lo, axis=-1)
+        wrong = keep & (near_hi != (signed > 0))
+        out[name] = (int(wrong.sum()), int(keep.sum()))
+    return out
+
+
+def check_shader_info(res, reports, work, s2r_out):
+    """Shader Info, gate 2a, beyond check_s2r's image comparisons (which
+    cover every Shader Info scene with the analytic reference and Goo):
+
+      shaderinfo.<phase>.fuzion_translates   one fz_shader_info call per node
+          using a light-loop output; none (and no definition) in materials
+          without one (the plain Shader to RGB control, Ambient Lighting alone)
+      shaderinfo.<phase>.stock_rejects       stock Armory reports the node as
+          not supported
+      shaderinfo.<phase>.no_fallback_warnings  no D25 warning where every light
+          and material is in Goo's default group and Self Shadows is unused
+      shaderinfo.<phase>.toon_threshold      fewer than 0.5 % of constant-ramp
+          pixels on the wrong side of the threshold, per image source (plan 7.3)
+      shaderinfo.<phase>.negative_controls   the reference with one of Goo's
+          rules broken (references.INFO_MUTATIONS; also the World's Strength
+          ignored, C21's stock behaviour) fails the comparison
+          wherever it changes the image (plan 6.1)
+      shaderinfo.negative_controls_cover_every_rule  each broken rule changes
+          at least one state of the gating scenes
+      shaderinfo.<fallback phase>.d25_fallbacks  each fallback warns, naming
+          material and node, and leaves the shaders as without the setting"""
+    fz_all, st_all = reports.get('fuzion', {}), reports.get('stock', {})
+    for phase in [p for p in INFO_PHASES if p in fz_all]:
+        fz = fz_all[phase] or {}
+        ok = step_ok(fz, INFO_STEP)
+        res.check(f'shaderinfo.{phase}.fuzion_translates', ok is True, step_detail(fz, INFO_STEP),
+                  step_detail(fz, INFO_STEP) or 'the export did not reach this check')
+        kind = ((fz.get('s2r') or {}).get('info') or {}).get('kind')
+        token = 'CUSTOM' if kind == 'python_stand_in' else 'SHADERINFO'
+        st = st_all.get(phase)
+        if st is not None:
+            warn = (st.get('s2r') or {}).get('unsupported_warnings') or []
+            rejected = step_ok(st, INFO_STEP) is False and any(token in w for w in warn)
+            res.check(f'shaderinfo.{phase}.stock_rejects', rejected,
+                      f'stock Armory reports the Shader Info node ({token}) as not supported',
+                      f'stock SDK did not reject Shader Info (is --stock-sdk really unpatched?): {warn}')
+        d25 = [w['text'] for w in fz.get('warnings') or [] if 'not implemented yet' in w['text']]
+        res.check(f'shaderinfo.{phase}.no_fallback_warnings', 'warnings' in fz and not d25,
+                  'no D25 warning: every light and material in Goo\'s default group, Self Shadows unused',
+                  f'D25 warnings where nothing unsupported is set: {d25[:3]}')
+    for phase in [p for p in INFO_FALLBACK_PHASES if p in fz_all]:
+        fz = fz_all[phase] or {}
+        ok = step_ok(fz, INFO_FALLBACK_STEP)
+        res.check(f'shaderinfo.{phase}.d25_fallbacks', ok is True, step_detail(fz, INFO_FALLBACK_STEP),
+                  step_detail(fz, INFO_FALLBACK_STEP) or 'the export did not reach this check',
+                  data=(fz.get('info_fallback') or {}).get('materials'))
+    try:
+        import numpy  # noqa: F401
+        import parity_lib
+        import references
+    except ImportError:
+        res.add('shaderinfo.images', 'skip', 'numpy not installed for the test runner')
+        return
+    ndir = os.path.join(work, 'parity', 's2r', 'negative')
+    os.makedirs(ndir, exist_ok=True)
+    applied = {m: [] for m in references.INFO_MUTATIONS}
+    for phase in [p for p in INFO_PHASES if p in fz_all and p in (s2r_out or {})]:
+        fz = fz_all[phase] or {}
+        s2r = fz.get('s2r') or {}
+        found = s2r_out[phase]
+        images = dict(found.get('images') or {})
+        caps = state_captures(fz)
+        if caps:
+            images['krom'] = caps
+        states = [st for st in s2r.get('states') or [] if all(st in (images.get(k) or {}) for k in images)] \
+            if images else []
+        ramps = [n for n, m in ((s2r.get('info') or {}).get('materials') or {}).items() if m.get('ramp')]
+        # 1. Toon thresholds (constant ramps) in every image source
+        if ramps and s2r.get('analytic'):
+            per, worst = {}, 0.0
+            for src in ('glsl', 'krom', 'goo'):
+                for state in [st for st in s2r['states'] if st in (images.get(src) or {})]:
+                    for name, (wrong, n) in info_toon_wrong(s2r, state, images[src][state]).items():
+                        pct = 100.0 * wrong / max(n, 1)
+                        per.setdefault(src, {})[f'{state}/{name}'] = {'wrong': wrong, 'pixels': n,
+                                                                      'pct': round(pct, 4)}
+                        worst = max(worst, pct)
+            cid = f'shaderinfo.{phase}.toon_threshold'
+            if per:
+                text = (f"sources {sorted(per)}: worst {round(worst, 4)}% of constant-ramp pixels on the wrong side "
+                        f"(limit {INFO_TOON_MAX_WRONG_PCT}%; {INFO_TOON_ERODE_PX} px silhouettes and inputs within "
+                        f"{INFO_TOON_MARGIN} of the threshold left out)")
+                res.check(cid, worst < INFO_TOON_MAX_WRONG_PCT, text, text, data=per)
+            else:
+                res.add(cid, 'skip', 'no GLSL, Krom or Goo image of this scene')
+        # 2. Negative controls: the reference with a rule broken must fail
+        if not s2r.get('analytic') or not states:
+            continue
+        w, h = (s2r.get('camera') or {}).get('resolution') or (512, 512)
+        tests = {src: images[src] for src in ('glsl', 'krom') if src in images}
+        results, missed = {}, []
+        for mut in references.INFO_MUTATIONS:
+            for state in states:
+                ref = parity_lib.read_image(images['analytic'][state]) if 'analytic' in images else None
+                mutated = references.lit_info8(s2r, state, w, h, mutate=mut)
+                if ref is None:
+                    break
+                band = references.s2r_shadow_edge_band(s2r, state, w, h, px=S2R_BAND_PX) if s2r.get('shadows') \
+                    else None
+                de = numpy.linalg.norm(parity_lib.srgb8_to_oklab(ref) - parity_lib.srgb8_to_oklab(mutated),
+                                       axis=-1) * 100.0
+                keep = ~band if band is not None else numpy.ones(de.shape, dtype=bool)
+                moved = float((de[keep] > 2.0).mean() * 100.0)
+                if moved < INFO_MUTATION_MIN_PCT:
+                    continue
+                applied[mut].append(f'{phase}/{state}')
+                mpath = os.path.join(ndir, f'{phase}.{state}.{mut}.png')
+                parity_lib.write_png(mpath, mutated)
+                for src, by_state in tests.items():
+                    r = compare(mpath, by_state[state], os.path.join(ndir, f'{phase}.{mut}.{src}.{state}'), band=band)
+                    results[f'{mut}/{state}/{src}'] = {'moved_pct': round(moved, 3), 'rejected': not r['ok']}
+                    if r['ok']:
+                        missed.append(f'{mut} ({state}, {src}): {round(moved, 2)}% of pixels moved, yet the '
+                                      f'{src} image passes against it')
+        cid = f'shaderinfo.{phase}.negative_controls'
+        if not tests:
+            res.add(cid, 'skip', 'no GLSL or Krom image of this scene')
+        elif not results:
+            res.add(cid, 'info', f'no broken rule changes this scene by {INFO_MUTATION_MIN_PCT}% of pixels', data={})
+        else:
+            n = len(results)
+            res.check(cid, not missed, f'{n} comparisons against a reference with one of Goo\'s rules broken, '
+                      f'every one rejected ({", ".join(sorted({k.split("/")[0] for k in results}))})',
+                      '; '.join(missed[:6]), data=results)
+    gating = [p for p in INFO_PHASES if p != 'lit_s2r_infoenv_forward']
+    if any(p in fz_all for p in gating) and not all(p in fz_all for p in gating):
+        res.add('shaderinfo.negative_controls_cover_every_rule', 'skip',
+                f'needs every gating Shader Info phase; this run has {sorted(p for p in gating if p in fz_all)}')
+    elif gating and all(p in fz_all for p in gating):
+        none = sorted(m for m, where in applied.items() if not where)
+        res.check('shaderinfo.negative_controls_cover_every_rule', not none,
+                  '; '.join(f'{m}: {len(where)} states' for m, where in sorted(applied.items())),
+                  f'no scene state tells these rules apart: {none}', data=applied)
 
 
 # C18 coverage scenes: what counts as an empty pixel (nothing drawn: the
@@ -3097,7 +3345,8 @@ def check_runtime(res, reports):
                     else:
                         res.check(cid, s['ok'], s.get('detail'), s.get('detail'))
             run = (rep or {}).get('run') or {}
-            if phase in PERF_PHASES or phase in PERF_CULL_PHASES or phase in PERF_WORLD_PHASES:
+            if phase in PERF_PHASES or phase in PERF_CULL_PHASES or phase in PERF_WORLD_PHASES \
+                    or phase in PERF_INFO_PHASES:
                 continue  # reported below, with VSync off
             timings = run.get('frame_timings') or (run.get('probe') or {}).get('frame_timings')
             if timings:
@@ -3110,6 +3359,7 @@ def check_runtime(res, reports):
     perf.update(check_perf_lights(res, reports))
     perf.update(check_perf_cull(res, perf))
     perf.update(check_perf_world(res, perf, reports))
+    perf.update(check_perf_info(res, perf))
     check_gpu(res, reports)
     return perf
 
@@ -3120,7 +3370,7 @@ def check_perf_lights(res, reports):
     simulated. Informational: no pass mark is set for frame times in M0."""
     import gpu_info
     out = {}
-    for phase in PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES:
+    for phase in PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES:
         sides = {}
         for side, by_phase in reports.items():
             rep = by_phase.get(phase) or {}
@@ -3187,6 +3437,31 @@ def check_perf_world(res, perf, reports):
                 'perspective: should be noise): ' + '; '.join(texts)
                 + f"; GPU: {', '.join(sorted({g for v in cost.values() for g in v['gpu']}))}", data=cost)
     return {'c20_cost': cost} if cost else {}
+
+
+def check_perf_info(res, perf):
+    """Shader Info's second light loop (gate 2a): perf_info 'info' (a Shader
+    Info toon material) minus 's2r' (the same toon through Shader to RGB) at
+    1, 4 and 16 lights, forward and deferred, from real Krom runs.
+    Informational, like every frame time in Phase 3 (SHADER_INFO_PLAN.md 8)."""
+    cost, texts = {}, []
+    for n in PERF_LIGHT_COUNTS:
+        for r in ('forward', 'deferred'):
+            t = {m: (perf.get(f'perf_info_{n}_{r}_{m}') or {}).get('fuzion') for m in ('info', 's2r')}
+            if not all(t.values()) or None in [t[m].get('mean_ms') for m in t] + [t[m].get('p50_ms') for m in t]:
+                continue
+            k = f'{n}_{r}'
+            cost[k] = {'mean_ms': round(t['info']['mean_ms'] - t['s2r']['mean_ms'], 4),
+                       'p50_ms': round(t['info']['p50_ms'] - t['s2r']['p50_ms'], 4),
+                       's2r_mean_ms': t['s2r']['mean_ms'], 'info_mean_ms': t['info']['mean_ms'],
+                       'gpu': sorted({t[m].get('gpu_adapter') or '?' for m in t})}
+            texts.append(f"{n} light{'s' if n > 1 else ''} {r}: {cost[k]['mean_ms']:+.3f} ms mean, "
+                         f"{cost[k]['p50_ms']:+.3f} ms median ({t['s2r']['mean_ms']:.3f} -> {t['info']['mean_ms']:.3f} ms)")
+    if cost:
+        res.add('perf.info_cost', 'info', 'Shader Info toon vs Shader to RGB toon (the second light loop): '
+                + '; '.join(texts) + f"; GPU: {', '.join(sorted({g for v in cost.values() for g in v['gpu']}))}",
+                data=cost)
+    return {'info_cost': cost} if cost else {}
 
 
 def check_perf_cull(res, perf):
@@ -3778,6 +4053,7 @@ def main(argv=None):
         parity['transfer'] = transfer
     check_goo_states(args, res, reports, out_root, blender)
     s2r = check_s2r(args, res, reports, out_root, blender)
+    check_shader_info(res, reports, out_root, s2r)
     if s2r:
         parity['s2r'] = s2r
     c18 = check_c18(args, res, reports, out_root, blender)

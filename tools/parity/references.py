@@ -712,12 +712,187 @@ def lit_quads8(s2r, state='authored', width=512, height=512, which='krom'):
     return np.rint(srgb_encode(lit_quads(s2r, state, width, height, which)) * 255.0).astype(np.uint8)
 
 
+# --------------------------------------------------------------------------
+# Shader Info, gate 2a (Phase 3 M2 part 2 step 2; SHADER_INFO_PLAN.md 1.2):
+# Goo's Shader Info node (calc_shader_info in Goo 4.4.3's legacy engine, read
+# for its behaviour, not copied), for every light (Goo's default groups):
+#   Diffuse Shading      sum of l_color * l_diff * diffuse term (no visibility)
+#   Half-lambert factor  sum of 0.5 * N.L + 0.5 (a sum, not an average)
+#   Cast Shadows         1 - sum((1 - window * cone * shadow) * w) / max(sum w, 1),
+#                        w = max(l_color) * l_diff
+#   Ambient Lighting     the world's diffuse light (a uniform world: colour *
+#                        strength)
+# The report's s2r.info: materials {name: output, scale, times, ramp,
+# albedo}, ground [{x: [x0, x1], material}]; the spheres are s2r.objects,
+# as in the cull scene. A material's 'output' 'S2R' is a Shader to RGB of a
+# Diffuse BSDF of its albedo (no Shader Info), optionally times a Shader
+# Info output.
+#
+# Negative controls (SHADER_INFO_PLAN.md 6.1): the same terms with one of
+# Goo's rules broken; each must fail the comparisons of the scenes it
+# changes, so the comparisons can tell them apart.
+# --------------------------------------------------------------------------
+INFO_MUTATIONS = {
+    'shadowed_diffuse': 'Diffuse Shading multiplied by the visibility (shadow, cone, window)',
+    'cone_ignored': 'Cast Shadows without the spot cone and the distance window',
+    'averaged_half_lambert': 'Half-lambert factor averaged over the lights',
+    'sum_denominator': 'Cast Shadows divided by sum(w) instead of max(sum(w), 1)',
+    # Not a Shader Info rule: C21's stock behaviour (Background Strength
+    # ignored) in the lit-node world term, so that the Strength-2 worlds of
+    # the Shader Info scenes are shown to be measured
+    'world_strength_ignored': 'the world term (Ambient Lighting, Shader to RGB) without the Background Strength',
+}
+
+
+def shader_info_terms(lights, pos, nrm, objects=None, threshold=0.01, mutate=None):
+    """Goo's Shader Info outputs (but Ambient Lighting) at each point: a dict
+    of arrays over pos's leading shape (Diffuse Shading with a last axis of
+    3). Shadows are Goo's hard shadows of `objects` (cull_shadow_visibility)
+    for lights that cast them. `mutate`: one of INFO_MUTATIONS (negative
+    controls)."""
+    import light_model as lm
+    shape = pos.shape[:-1]
+    diffuse = np.zeros(pos.shape, dtype=np.float64)
+    hl = np.zeros(shape)
+    cast_sum, wsum = np.zeros(shape), 0.0
+    for li in lights:
+        kind = li['kind']
+        r = lm.light_radius(kind, li.get('radius', 0.1), li.get('sun_angle'))
+        l_col = lm.light_color(kind, li['color'], li['energy'], r) * li.get('diffuse_factor', 1.0)
+        if kind == 'SUN':
+            L = -np.asarray(li['direction'], dtype=np.float64)
+            nl = nrm @ (L / np.linalg.norm(L))
+            term = lm.light_diffuse('SUN', nl, r=r)
+            atten = np.ones(shape)
+        else:
+            to_light = np.asarray(li['position'], dtype=np.float64) - pos
+            dist = np.linalg.norm(to_light, axis=-1)
+            nl = np.einsum('...i,...i->...', nrm, to_light) / dist
+            term = lm.light_diffuse(kind, nl, dist, r, li.get('soft_falloff', True))
+            atten = lm.distance_window(dist, lm.influence_radius(
+                li['color'], li['energy'], li.get('diffuse_factor', 1.0), li.get('specular_factor', 1.0),
+                threshold, li.get('custom_distance')))
+            if kind == 'SPOT':
+                atten = atten * lm.spot_mask(to_light, li['forward'], li['right'], li['up'], li['spot_size'],
+                                             li['spot_blend'], li.get('scale', (1.0, 1.0, 1.0)))
+        atten = np.broadcast_to(np.asarray(atten, dtype=np.float64), shape)
+        sh = cull_shadow_visibility(li, pos, objects) if objects is not None else np.ones(shape)
+        d = l_col * np.asarray(term)[..., None]
+        if mutate == 'shadowed_diffuse':
+            d = d * (atten * sh)[..., None]
+        diffuse += d
+        hl += 0.5 * nl + 0.5
+        w = float(np.max(l_col))
+        vis = sh if mutate == 'cone_ignored' else atten * sh
+        cast_sum += (1.0 - vis) * w
+        wsum += w
+    if mutate == 'averaged_half_lambert' and lights:
+        hl = hl / len(lights)
+    denom = wsum if mutate == 'sum_denominator' else max(wsum, 1.0)
+    return {'Diffuse Shading': diffuse, 'Cast Shadows': 1.0 - cast_sum / max(denom, 1e-12),
+            'Half-lambert factor': hl}
+
+
+def info_surfaces(s2r, which, pos):
+    """[(mask, material name)] of a Shader Info scene: the objects, then the
+    ground halves."""
+    out = [(which == i, ob['material']) for i, ob in enumerate(s2r['objects'])]
+    for g in s2r['info']['ground']:
+        x0, x1 = g['x']
+        out.append(((which == -1) & (pos[..., 0] >= x0) & (pos[..., 0] < x1), g['material']))
+    return out
+
+
+def info_world(s2r):
+    """Goo's world light for a uniform world: colour * strength (the report's
+    s2r.world is that product; s2r.info.world_strength records the strength
+    the scene's Background node has)."""
+    return np.asarray(s2r['world'], dtype=np.float64)
+
+
+def info_material_colour(s2r, m, t, s2r_radiance):
+    """A Shader Info material's emission colour from the terms `t` at its
+    pixels (n, ...); s2r_radiance: Shader to RGB of a Diffuse BSDF of the
+    material's albedo there (n, 3), for 'S2R' materials."""
+    def colour(v):
+        v = np.asarray(v, dtype=np.float64)
+        return v if v.ndim == 2 else np.repeat(v[:, None], 3, axis=1)
+    if m.get('ramp'):
+        fac = np.asarray(t[m['output']], dtype=np.float64)
+        fac = fac if fac.ndim == 1 else fac[:, 0]
+        fac = fac * m['ramp']['scale']
+        stops = m['ramp']['stops']
+        if len(stops) != 2:
+            raise ValueError('the reference models two-stop constant ramps (exact in Goo and Armory)')
+        return np.where((fac > stops[1][0])[:, None], np.array(stops[1][1]), np.array(stops[0][1]))
+    base = s2r_radiance if m['output'] == 'S2R' else colour(t[m['output']])
+    strength = m.get('scale', 1.0) * (np.asarray(t[m['times']])[:, None] if m.get('times') else 1.0)
+    return base * strength
+
+
+def lit_info(s2r, state='authored', width=512, height=512, mutate=None):
+    """Linear radiance of a Shader Info scene: each surface's emission-only
+    material shows Shader Info outputs (fuzion_baseline INFO_MATERIALS), or
+    a Shader to RGB of a Diffuse BSDF ('S2R'), alone or times an output."""
+    if mutate is not None and mutate not in INFO_MUTATIONS:
+        raise ValueError(f'unknown negative control {mutate!r}; one of {sorted(INFO_MUTATIONS)}')
+    pos, nrm, which = cull_geometry(s2r, width, height)
+    info = s2r['info']
+    lights = s2r['states'][state]
+    threshold = s2r.get('light_threshold', 0.01)
+    world = info_world(s2r)
+    if mutate == 'world_strength_ignored':
+        world = world / float(info.get('world_strength') or 1.0)
+    out = np.zeros(pos.shape, dtype=np.float64)
+    for mask, name in info_surfaces(s2r, which, pos):
+        if not mask.any():
+            continue
+        m = info['materials'][name]
+        p, n = pos[mask], nrm[mask]
+        t = shader_info_terms(lights, p, n, s2r['objects'], threshold, mutate)
+        t['Ambient Lighting'] = np.broadcast_to(world, p.shape)
+        rad = None
+        if m['output'] == 'S2R':
+            light = np.zeros(p.shape)
+            for li in lights:
+                light += goo_diffuse_light([li], p, n, threshold) * \
+                    cull_shadow_visibility(li, p, s2r['objects'])[..., None]
+            rad = np.array(m['albedo']) * (light + world)
+        out[mask] = info_material_colour(s2r, m, t, rad)
+    return out
+
+
+def info_ramp_margin(s2r, state='authored', width=512, height=512):
+    """{material: (mask, fac - threshold per pixel)} for the constant-ramp
+    materials, where fac is the ramp's input (a Shader Info output, its red
+    channel for a colour, times the ramp scale): positive where the ramp
+    gives its second stop; +inf outside the material. The toon check's
+    expected side and distance from the step."""
+    pos, nrm, which = cull_geometry(s2r, width, height)
+    info = s2r['info']
+    out = {}
+    for mask, name in info_surfaces(s2r, which, pos):
+        m = info['materials'][name]
+        if not m.get('ramp') or not mask.any():
+            continue
+        t = shader_info_terms(s2r['states'][state], pos[mask], nrm[mask], s2r['objects'],
+                              s2r.get('light_threshold', 0.01))
+        fac = np.asarray(t[m['output']], dtype=np.float64)
+        fac = (fac if fac.ndim == 1 else fac[:, 0]) * m['ramp']['scale']
+        signed = np.full(mask.shape, np.inf)
+        signed[mask] = fac - m['ramp']['stops'][1][0]
+        out[name] = (mask, signed)
+    return out
+
+
 def lit_s2r(s2r, state='authored', width=512, height=512):
     """Linear radiance of a lit_s2r scene for one probe state (the report's
     's2r' record). Returns (height, width, 3) floats. In shadowed scenes
     each light is multiplied by its Goo hard shadow (goo_shadow_visibility)."""
     if s2r.get('quads'):
         return lit_quads(s2r, state, width, height)
+    if s2r.get('info'):
+        return lit_info(s2r, state, width, height)
     if s2r.get('objects'):
         return lit_cull(s2r, state, width, height)
     pos, nrm, on_sphere = s2r_geometry(s2r['sphere'], width, height, s2r['camera'].get('ortho_scale', 2.0))
@@ -745,6 +920,11 @@ def lit_s2r(s2r, state='authored', width=512, height=512):
 def lit_s2r8(s2r, state='authored', width=512, height=512):
     """lit_s2r through Blender's Standard view transform, as 8-bit sRGB."""
     return np.rint(srgb_encode(lit_s2r(s2r, state, width, height)) * 255.0).astype(np.uint8)
+
+
+def lit_info8(s2r, state='authored', width=512, height=512, mutate=None):
+    """lit_info (optionally a negative control) as 8-bit sRGB."""
+    return np.rint(srgb_encode(lit_info(s2r, state, width, height, mutate)) * 255.0).astype(np.uint8)
 
 
 SCENES = {'npr_twirl': npr_twirl, 'lit_transfer': lit_transfer}

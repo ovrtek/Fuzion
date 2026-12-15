@@ -7,7 +7,7 @@ Armory's signature ``parse(node, out_socket, state) -> GLSL expression``.
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from . import shader_to_rgb, toon, twirl
+from . import shader_info, shader_to_rgb, toon, twirl
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,10 @@ MATERIAL_NODES = (
     # Blender/Goo Engine: ShaderNodeShaderToRGB, input Shader; outputs Color, Alpha.
     # Lit inside the graph (lit-node material); not re-evaluated for bump derivatives.
     NodeSpec('SHADERTORGB', shader_to_rgb.parse_shader_to_rgb, 'never', 'ShaderNodeShaderToRGB'),
+    # Goo Engine: ShaderNodeShaderInfo (enum_name_legacy "SHADERINFO"), inputs WorldPosition, Normal;
+    # outputs Diffuse Shading, Cast Shadows, Self Shadows, Ambient Lighting, Half-lambert factor.
+    # Lit inside the graph (lit-node material); one light loop per node; not re-evaluated for bump.
+    NodeSpec('SHADERINFO', shader_info.parse_shader_info, 'never', 'ShaderNodeShaderInfo'),
 )
 
 # Stock Blender nodes that stock Armory does not read, handled only where a

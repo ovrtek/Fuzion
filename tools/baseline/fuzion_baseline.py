@@ -96,6 +96,10 @@ PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cu
 PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')  # C20 frame times (build_perf_world_scene)
 PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS for r in ('forward', 'deferred')
                           for m in ('off', 'on'))
+# Shader Info frame times (build_perf_info_scene, gate 2a): a Shader Info toon
+# material against a Shader to RGB one, at 1, 4 and 16 lights
+PERF_INFO_PHASES = tuple(f'perf_info_{n}_{r}_{m}' for n in PERF_LIGHT_COUNTS for r in ('forward', 'deferred')
+                         for m in ('info', 's2r'))
 S2R_PHASE_LIGHTS = ('sun', 'point', 'spot', 'lights')
 # Shadowed and skinned Shader to RGB variants, one renderer each
 S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2r_shadowspot_forward',
@@ -137,10 +141,20 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
                     'lit_s2r_orthoenvoff_forward', 'lit_s2r_orthoenvoff_deferred',
                     # ... with Armory's Vignette post-process, and with shadows (orthoshadow, the setting on)
                     'lit_s2r_orthofillpost_forward', 'lit_s2r_orthofillpost_deferred',
-                    'lit_s2r_orthofillshadow_forward', 'lit_s2r_orthofillshadow_deferred')
+                    'lit_s2r_orthofillshadow_forward', 'lit_s2r_orthofillshadow_deferred',
+                    # Shader Info, gate 2a (INFO_SETS): its four outputs, the spot cone and
+                    # distance window in Cast Shadows, the max(sum w, 1) floor, 16 lights, the
+                    # skinned rig, and an environment-image world (measured)
+                    'lit_s2r_info_forward', 'lit_s2r_info_deferred',
+                    'lit_s2r_infospot_forward', 'lit_s2r_infospot_deferred',
+                    'lit_s2r_infowindow_forward', 'lit_s2r_infowindow_deferred',
+                    'lit_s2r_infodim_forward', 'lit_s2r_infodim_deferred',
+                    'lit_s2r_infomany_forward', 'lit_s2r_infomany_deferred',
+                    'lit_s2r_inforig_forward', 'lit_s2r_infoenv_forward')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
-          + [f'perf_cull_{m}' for m in PERF_CULL_MODES] + list(PERF_WORLD_PHASES)
+          + [f'perf_cull_{m}' for m in PERF_CULL_MODES] + list(PERF_WORLD_PHASES) + list(PERF_INFO_PHASES)
+          + ['info_fallback_forward', 'info_fallback_deferred']
           + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')]
           + [f'lit_s2r_{lights}_{r}' for lights in S2R_PHASE_LIGHTS for r in ('forward', 'deferred')]
           + list(S2R_EXTRA_PHASES))
@@ -1223,6 +1237,100 @@ def build_perf_world_scene(view, renderer, mode):
                             'vsync': False}
 
 
+def toon_s2r_material(name, albedo, ramp):
+    """Diffuse BSDF -> Shader to RGB -> red channel * scale -> constant Color
+    Ramp -> Emission: the perf_info 's2r' twin of a Shader Info toon
+    material (M1's light loop only)."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    out = nt.nodes.get('Material Output')
+    diff = nt.nodes.new('ShaderNodeBsdfDiffuse')
+    diff.inputs['Color'].default_value = (*albedo, 1.0)
+    diff.inputs['Roughness'].default_value = 0.0
+    s2r = nt.nodes.new('ShaderNodeShaderToRGB')
+    nt.links.new(diff.outputs['BSDF'], s2r.inputs['Shader'])
+    sep = nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(s2r.outputs['Color'], sep.inputs['Color'])
+    r = nt.nodes.new('ShaderNodeValToRGB')
+    r.color_ramp.interpolation = 'CONSTANT'
+    for el, (pos, col) in zip(r.color_ramp.elements, ramp['stops']):
+        el.position = pos
+        el.color = (*col, 1.0)
+    nt.links.new(_math(nt, 'MULTIPLY', sep.outputs['Red'], ramp['scale']), r.inputs['Fac'])
+    emis = nt.nodes.new('ShaderNodeEmission')
+    nt.links.new(r.outputs['Color'], emis.inputs['Color'])
+    nt.links.new(emis.outputs['Emission'], out.inputs['Surface'])
+    return mat
+
+
+PERF_INFO_RAMP = {'scale': 0.5, 'stops': ((0.0, (0.1, 0.08, 0.15)), (0.4, (0.9, 0.8, 0.6)))}
+
+
+def build_perf_info_scene(n_lights, renderer, mode):
+    """Frame-time scene for Shader Info (gate 2a, SHADER_INFO_PLAN.md 8): 9
+    spheres (64 x 32 segments) on a ground, a shadowed sun (4 cascades) and
+    n_lights - 1 unshadowed point lights in a ring (so 1, 4 or 16 lights:
+    Armory's sun-only and clustered modes), 1920x1080, VSync off. 'info':
+    every material is a Shader Info toon (Diffuse Shading's red channel
+    through a constant Color Ramp: one Shader Info light loop); 's2r': the
+    same toon from a Shader to RGB of a Diffuse BSDF (M1's loop). 'info'
+    minus 's2r' is what the second loop costs."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'PerfInfo'
+    cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
+    cam.location = (0.0, -14.0, 9.0)
+    cam.rotation_euler = (math.radians(55.0), 0.0, 0.0)
+    cam.data.clip_start, cam.data.clip_end = 0.1, 100.0
+    scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.render.resolution_percentage = 100
+    sun = link(bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')), scene)
+    sun.rotation_euler = (0.6, 0.2, 0.5)
+    sun.data.energy = 2.0
+    sun.data.use_shadow = True
+    for i in range(n_lights - 1):
+        a = 2.0 * math.pi * i / max(1, n_lights - 1)
+        lamp = link(bpy.data.objects.new(f'Point_{i:02d}', bpy.data.lights.new(f'Point_{i:02d}', 'POINT')), scene)
+        lamp.location = (5.0 * math.cos(a), 5.0 * math.sin(a), 2.0)
+        lamp.data.energy = 200.0
+        lamp.data.use_shadow = False
+    uniform_world(scene, S2R_WORLD)
+    mats = {}
+    for key, albedo in (('ground', (0.5, 0.5, 0.5)), ('ball', (0.6, 0.7, 0.8))):
+        name = f'S2R_PerfInfo{key.capitalize()}_Mat'
+        if mode == 'info':
+            idname, _kind = shader_info_node_type()
+            mats[key] = shader_info_material(name, {'output': 'Diffuse Shading', 'ramp': PERF_INFO_RAMP}, idname)
+        else:
+            mats[key] = toon_s2r_material(name, albedo, PERF_INFO_RAMP)
+    ground = plane('Ground', scene, 12)
+    ground.data.materials.append(mats['ground'])
+    for i in range(9):
+        o = uv_sphere(f'Perf_ball_{i}', scene, 0.9, 64, 32, ((i % 3) * 3.0 - 3.0, (i // 3) * 3.0 - 3.0, 1.0))
+        o.data.materials.append(mats['ball'])
+    add_probe_trait(cam)
+
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = True
+    wrd.arm_vsync = False
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    rpdat.rp_renderer = renderer.capitalize()
+    rpdat.rp_shadows = True
+    rpdat.rp_shadowmap_cascades = '4'
+    rpdat.rp_shadowmap_atlas = False
+    apply_probe_option(rpdat)
+    REPORT['perf_scene'] = {'kind': 'info', 'mode': mode, 'lights': n_lights, 'point_lights': n_lights - 1,
+                            'point_light_shadows': False, 'sun_shadows': True,
+                            'cascades': rpdat.rp_shadowmap_cascades, 'renderer': renderer.capitalize(),
+                            'spheres': 9, 'segments': [64, 32], 'resolution': [1920, 1080], 'vsync': False,
+                            'max_lights': getattr(rpdat, 'rp_max_lights', None)}
+
+
 def inspect_perf_world(build_dir):
     """perf_world_*: the camera flag and the world contexts as exported."""
     assets = os.path.join(build_dir, 'compiled', 'Assets')
@@ -1512,6 +1620,127 @@ S2R_STATES['rig'] = [
     {'name': 'pose_held_point_moved', 'actions': {'AV_Frame': 'hold'}, 'objects': {'Point': {'loc': (-1.2, -1.0, 1.6)}}},
     {'name': 'pose_held_sun_turned', 'actions': {'AV_Frame': 'hold'}, 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}},
 ]
+
+
+# --------------------------------------------------------------------------
+# Shader Info, gate 2a (Phase 3 M2 part 2 step 2; docs/phase3/
+# SHADER_INFO_PLAN.md 6.1): Goo Engine's Shader Info node. Each surface is an
+# emission-only lit-node material that shows Shader Info outputs (the usual
+# Goo setup: Shader Info -> ... -> Emission), so an output is an image:
+#   spheres   Diffuse Shading, Half-lambert factor, Ambient Lighting (its
+#             Position and Normal inputs linked), two toon materials (a
+#             two-stop constant Color Ramp on Half-lambert factor and on
+#             Diffuse Shading's red channel), a Shader to RGB of a Diffuse
+#             BSDF times Cast Shadows, and a plain Shader to RGB without
+#             Shader Info (the generated-shader control);
+#   ground    Cast Shadows left of x = 0, Diffuse Shading right of it.
+# Every light is in Goo's default group (gate 2a: light groups are gate 2b,
+# Self Shadows gate 2c; both fall back with a warning, D25, checked by the
+# export-only phases info_fallback_*). Sets:
+#   info        sun, two points and a spot, shadowed (clustered: CSM sun,
+#               point cube maps, spot map), the world at Strength 2 (C21: Goo
+#               and the lit-node path use colour * strength)
+#   infospot    a dim sun and a shadowed spot (_SinglePoint _Spot, one
+#               cascade): Cast Shadows is dark outside the cone (Goo's rule:
+#               the cone counts as shadow), Diffuse Shading is not
+#   infowindow  one point light without shadows and a Custom Distance: Cast
+#               Shadows is dark beyond it, Diffuse Shading is not
+#   infodim     two dim shadowed points (sum of w about 0.6 < 1): the
+#               max(sum w, 1) floor keeps Cast Shadows above 0.39
+#   infomany    16 point lights (D13): every light reaches Diffuse Shading
+#               and Half-lambert factor
+#   inforig     the skinned rig with a Shader Info toon material (Goo only)
+#   infoenv     an environment-image world: Ambient Lighting from Armory's
+#               harmonics, measured (not gating, plan 7)
+# --------------------------------------------------------------------------
+INFO_SETS = ('info', 'infospot', 'infowindow', 'infodim', 'infomany', 'inforig', 'infoenv')
+INFO_ORTHO_SCALE = 4.0
+INFO_WORLD_STRENGTH = 2.0  # the info set's world: S2R_WORLD / 2 at Strength 2 (C21)
+# (name, (x, y), material); spheres of INFO_SPHERE_RADIUS at INFO_SPHERE_Z,
+# the plain control smaller, between the rows
+INFO_SPHERE_RADIUS, INFO_SPHERE_Z = 0.38, 0.55
+INFO_OBJECTS = (
+    ('Info_Diffuse', (-1.35, 0.85), 'S2R_InfoDiffuse_Mat'),
+    ('Info_HalfLambert', (0.0, 0.85), 'S2R_InfoHalfLambert_Mat'),
+    ('Info_Ambient', (1.35, 0.85), 'S2R_InfoAmbient_Mat'),
+    ('Info_ToonHL', (-1.35, -0.85), 'S2R_InfoToonHL_Mat'),
+    ('Info_ToonDiffuse', (0.0, -0.85), 'S2R_InfoToonDiffuse_Mat'),
+    ('Info_Mix', (1.35, -0.85), 'S2R_InfoMix_Mat'),
+)
+INFO_PLAIN = {'name': 'Info_Plain', 'center': (0.0, 0.0, 0.45), 'radius': 0.25, 'material': 'S2R_InfoPlain_Mat'}
+INFO_GROUND = ({'name': 'Info_GroundCast', 'x': (-3.0, 0.0), 'material': 'S2R_InfoCast_Mat'},
+               {'name': 'Info_GroundDiffuse', 'x': (0.0, 3.0), 'material': 'S2R_InfoGround_Mat'})
+# What each material shows: 'output' (a float shown as grey) * 'scale' as
+# the Emission colour; 'times': the Emission strength is another output *
+# scale; 'ramp': the output (its red channel for a colour) * the ramp's scale
+# through a two-stop constant Color Ramp (exact in both engines); 'linked':
+# Geometry Position and Normal linked to the node's inputs; output 'S2R': a
+# Shader to RGB of a Diffuse BSDF of 'albedo' (no Shader Info when 'plain').
+# A scale of None is 1 / (the number of lights): Half-lambert factor is a sum
+# over the lights (Goo), so this shows its mean and the toon threshold of
+# 0.65 falls on the spheres whatever the set.
+INFO_MATERIALS = {
+    # Scales and albedos keep each material's 99.5th percentile below about
+    # 0.85 (linear) in every state, so that no comparison runs on clipped white
+    'S2R_InfoDiffuse_Mat': {'output': 'Diffuse Shading', 'scale': 0.06},
+    'S2R_InfoHalfLambert_Mat': {'output': 'Half-lambert factor', 'scale': None},
+    'S2R_InfoAmbient_Mat': {'output': 'Ambient Lighting', 'scale': 8.0, 'linked': True},
+    'S2R_InfoToonHL_Mat': {'output': 'Half-lambert factor',
+                           'ramp': {'scale': None, 'stops': ((0.0, (0.05, 0.07, 0.15)), (0.65, (0.9, 0.75, 0.5)))}},
+    'S2R_InfoToonDiffuse_Mat': {'output': 'Diffuse Shading',
+                                'ramp': {'scale': 0.5, 'stops': ((0.0, (0.1, 0.05, 0.12)), (0.4, (0.95, 0.9, 0.7)))}},
+    'S2R_InfoMix_Mat': {'output': 'S2R', 'albedo': (0.4, 0.3, 0.2), 'times': 'Cast Shadows', 'scale': 1.0},
+    'S2R_InfoPlain_Mat': {'output': 'S2R', 'albedo': (0.18, 0.22, 0.27), 'plain': True},
+    'S2R_InfoCast_Mat': {'output': 'Cast Shadows', 'scale': 1.0},
+    'S2R_InfoGround_Mat': {'output': 'Diffuse Shading', 'scale': 0.4},
+    'S2R_InfoRig_Mat': {'output': 'Half-lambert factor',
+                        'ramp': {'scale': None, 'stops': ((0.0, (0.08, 0.06, 0.12)), (0.65, (0.85, 0.7, 0.55)))}},
+}
+# Per-set changes: material scales and albedos (dim lights need more), the ground
+INFO_SET_MATERIALS = {
+    'infospot': {'S2R_InfoDiffuse_Mat': {'scale': 1.0}, 'S2R_InfoGround_Mat': {'scale': 0.7},
+                 'S2R_InfoToonDiffuse_Mat': {'ramp_scale': 1.0}, 'S2R_InfoPlain_Mat': {'albedo': (0.45, 0.55, 0.65)}},
+    'infowindow': {'S2R_InfoDiffuse_Mat': {'scale': 0.3}, 'S2R_InfoGround_Mat': {'scale': 1.2},
+                   'S2R_InfoToonDiffuse_Mat': {'ramp_scale': 1.0}},
+    'infodim': {'S2R_InfoDiffuse_Mat': {'scale': 6.5}, 'S2R_InfoGround_Mat': {'scale': 15.0},
+                'S2R_InfoToonDiffuse_Mat': {'ramp_scale': 12.0}},
+    'infomany': {'S2R_InfoGround_Mat': {'scale': 0.15}},
+}
+INFO_SET_LIGHTS = {'info': ('Sun', 'Point', 'Point2', 'Spot'), 'infospot': ('Sun', 'Spot'),
+                   'infowindow': ('Point',), 'infodim': ('DimA', 'DimB'), 'infomany': S2R_RING,
+                   'inforig': ('Sun', 'Point'), 'infoenv': ('Sun', 'Point')}
+S2R_LIGHTS['DimA'] = {'kind': 'POINT', 'color': (1.0, 0.9, 0.8), 'energy': 3.0, 'radius': 0.5,
+                      'location': (0.8, -0.4, 1.6)}
+S2R_LIGHTS['DimB'] = {'kind': 'POINT', 'color': (0.7, 0.8, 1.0), 'energy': 3.0, 'radius': 0.5,
+                      'location': (-0.6, 0.5, 1.7)}
+# Light changes per set (the spot set's sun is dim, so that its w is about
+# the spot's and Cast Shadows outside the cone is about 0.5, not 0)
+INFO_LIGHT_CHANGES = {'infospot': {'Sun': {'energy': 0.08}},
+                      'infowindow': {'Point': {'custom_distance': 2.6}}}
+# Shadow-map layouts (S2R_SHADOW_SETS); infowindow, infomany and infoenv have none
+S2R_SHADOW_SETS['info'] = dict(S2R_SHADOW_SETS['shadows'])
+S2R_SHADOW_SETS['infospot'] = dict(S2R_SHADOW_SETS['shadowspot'])
+S2R_SHADOW_SETS['infodim'] = dict(S2R_SHADOW_SETS['shadows'])
+S2R_SET_LIGHTS.update(INFO_SET_LIGHTS)
+S2R_STATES['info'] = S2R_STATES['lights'] + [{'name': 'sun_turned', 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}}]
+S2R_STATES['infospot'] = S2R_STATES['spot']
+# The window's edge (2.6 from the light) at different places on the ground,
+# the light kept clear of the spheres
+S2R_STATES['infowindow'] = [{'name': 'point_moved_a', 'objects': {'Point': {'loc': (-0.6, 0.4, 1.0)}}},
+                            {'name': 'point_moved_b', 'objects': {'Point': {'loc': (0.9, 0.0, 2.2)}}},
+                            {'name': 'point_recoloured', 'lights': {'Point': {'color': [1.0, 0.5, 0.3],
+                                                                             'strength_scale': 0.5}}}]
+S2R_STATES['infodim'] = [{'name': 'dim_moved', 'objects': {'DimA': {'loc': (-0.2, -0.7, 1.2)}}},
+                         {'name': 'dim_recoloured', 'lights': {'DimB': {'color': [1.0, 0.4, 0.3],
+                                                                        'strength_scale': 2.0}}}]
+S2R_STATES['infomany'] = S2R_STATES['many']
+S2R_STATES['inforig'] = S2R_STATES['rig']
+S2R_STATES['infoenv'] = [{'name': 'point_moved', 'objects': {'Point': {'loc': (-0.6, 0.4, 1.0)}}}]
+# The 16-light set: one sphere at the origin (as the 'many' scene), its
+# material Half-lambert factor / 16, the ground all Diffuse Shading
+INFO_MANY = {'ortho_scale': 2.0, 'sphere': {'name': 'Info_ManySphere', 'center': (0.0, 0.0, 0.0), 'radius': 0.6,
+                                            'material': 'S2R_InfoHalfLambert_Mat'},
+             'ground': ({'name': 'Info_GroundDiffuse', 'x': (-3.0, 3.0), 'material': 'S2R_InfoGround_Mat'},)}
 
 
 # --------------------------------------------------------------------------
@@ -2344,12 +2573,163 @@ def s2r_material_record(albedo, spec=None):
             'emission': emission}
 
 
-def uniform_world(scene, color):
+SHADER_INFO_IDNAMES = ('ShaderNodeShaderInfo', 'FuzionTestShaderInfo')
+
+
+def shader_info_node_type():
+    """(bl_idname, kind) of the Shader Info node: Goo Engine's when the build
+    has it. On stock Blender (the local suite) a Python stand-in with its
+    sockets, and stand-ins for Goo's light-group properties (the named
+    groups of goo_engine_light_groups.py and the bits Goo derives from them)
+    on materials, lights and the node and for the material's Shadow ID
+    option, so the exporter path runs as for Twirl (twirl_node_type). The
+    stand-in is routed to the Fuzion parser and counted as a lit node."""
+    if hasattr(bpy.types, 'ShaderNodeShaderInfo'):
+        return 'ShaderNodeShaderInfo', 'goo_engine_node'
+    if not hasattr(bpy.types, 'FuzionTestShaderInfo'):
+        group = type('FuzionTestLightGroup', (bpy.types.PropertyGroup,),
+                     {'__annotations__': {'ignore_shadow': bpy.props.BoolProperty(default=False)}})
+        bpy.utils.register_class(group)
+        groups = type('FuzionTestLightGroups', (bpy.types.PropertyGroup,), {'__annotations__': {
+            'groups': bpy.props.CollectionProperty(type=group),
+            'use_default': bpy.props.BoolProperty(default=True),
+            'ignore_default_shadow': bpy.props.BoolProperty(default=False)}})
+        bpy.utils.register_class(groups)
+        bits = dict(size=4, default=(0, 0, 0, 1))
+        for owner, names in ((bpy.types.Light, ('light_group_bits',)),
+                             (bpy.types.Material, ('light_group_bits', 'light_group_shadow_bits'))):
+            if 'light_groups' not in owner.bl_rna.properties:
+                owner.light_groups = bpy.props.PointerProperty(type=groups)
+            for n in names:
+                if n not in owner.bl_rna.properties:
+                    setattr(owner, n, bpy.props.IntVectorProperty(**bits))
+        if 'check_shadow_id' not in bpy.types.Material.bl_rna.properties:
+            bpy.types.Material.check_shadow_id = bpy.props.BoolProperty(default=False)
+
+        def init(self, context):
+            self.inputs.new('NodeSocketVector', 'WorldPosition')
+            self.inputs.new('NodeSocketVector', 'Normal')
+            self.outputs.new('NodeSocketColor', 'Diffuse Shading')
+            self.outputs.new('NodeSocketFloat', 'Cast Shadows')
+            self.outputs.new('NodeSocketFloat', 'Self Shadows')
+            self.outputs.new('NodeSocketColor', 'Ambient Lighting')
+            self.outputs.new('NodeSocketFloat', 'Half-lambert factor')
+        cls = type('FuzionTestShaderInfo', (bpy.types.Node,), {
+            'bl_idname': 'FuzionTestShaderInfo', 'bl_label': 'Shader Info (Fuzion test stand-in)',
+            'poll': classmethod(lambda cls, ntree: ntree.bl_idname == 'ShaderNodeTree'), 'init': init,
+            '__annotations__': {'use_own_light_groups': bpy.props.BoolProperty(default=False),
+                                'light_groups': bpy.props.PointerProperty(type=groups),
+                                'light_group_bits': bpy.props.IntVectorProperty(**bits),
+                                'light_group_shadow_bits': bpy.props.IntVectorProperty(**bits)}})
+        bpy.utils.register_class(cls)
+    import arm.material.node_meta as nm
+    ext = getattr(nm, 'EXTENSION_NODES', None)
+    if ext is not None and 'SHADERINFO' in ext:
+        ext['FuzionTestShaderInfo'] = ext['SHADERINFO']  # route the stand-in to the real parser
+        import fuzion_armory.litnodes as litnodes  # and count it as a lit node, as SHADERINFO is
+        litnodes.LIT_NODE_TYPES = frozenset(litnodes.LIT_NODE_TYPES | {'FuzionTestShaderInfo'})
+    return 'FuzionTestShaderInfo', 'python_stand_in'
+
+
+def info_spec(name, lights):
+    """INFO_MATERIALS[name] with the set's changes (INFO_SET_MATERIALS) and
+    the 1 / (number of lights) scales filled in."""
+    spec = json.loads(json.dumps(INFO_MATERIALS[name]))
+    change = (INFO_SET_MATERIALS.get(lights) or {}).get(name) or {}
+    n = max(1, len(S2R_SET_LIGHTS[lights]))
+    if 'scale' in change:
+        spec['scale'] = change['scale']
+    if 'albedo' in change:
+        spec['albedo'] = list(change['albedo'])
+    if 'ramp' in spec:
+        if 'ramp_scale' in change:
+            spec['ramp']['scale'] = change['ramp_scale']
+        if spec['ramp']['scale'] is None:
+            spec['ramp']['scale'] = 1.0 / n
+    elif spec.get('scale', 1.0) is None:
+        spec['scale'] = 1.0 / n
+    return spec
+
+
+def _math(nt, op, a, b):
+    m = nt.nodes.new('ShaderNodeMath')
+    m.operation = op
+    m.inputs[1].default_value = b
+    nt.links.new(a, m.inputs[0])
+    return m.outputs[0]
+
+
+def shader_info_material(name, spec, idname):
+    """Shader Info -> (Math, Separate Color, Color Ramp) -> Emission ->
+    output, or a Shader to RGB of a Diffuse BSDF (INFO_MATERIALS)."""
+    if spec.get('plain'):
+        return shader_to_rgb_material(name, spec['albedo'])
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    out = nt.nodes.get('Material Output')
+    info = nt.nodes.new(idname)
+    info.name = 'Shader Info'
+    if spec.get('linked'):
+        geo = nt.nodes.new('ShaderNodeNewGeometry')
+        nt.links.new(geo.outputs['Position'], info.inputs['WorldPosition'])
+        nt.links.new(geo.outputs['Normal'], info.inputs['Normal'])
+    emis = nt.nodes.new('ShaderNodeEmission')
+    if spec['output'] == 'S2R':
+        diff = nt.nodes.new('ShaderNodeBsdfDiffuse')
+        diff.inputs['Color'].default_value = (*spec['albedo'], 1.0)
+        diff.inputs['Roughness'].default_value = 0.0
+        s2r = nt.nodes.new('ShaderNodeShaderToRGB')
+        nt.links.new(diff.outputs['BSDF'], s2r.inputs['Shader'])
+        nt.links.new(s2r.outputs['Color'], emis.inputs['Color'])
+        nt.links.new(_math(nt, 'MULTIPLY', info.outputs[spec['times']], spec['scale']), emis.inputs['Strength'])
+    elif 'ramp' in spec:
+        value = info.outputs[spec['output']]
+        if value.type == 'RGBA':  # a colour output: its red channel (exact in both engines)
+            sep = nt.nodes.new('ShaderNodeSeparateColor')
+            nt.links.new(value, sep.inputs['Color'])
+            value = sep.outputs['Red']
+        ramp = nt.nodes.new('ShaderNodeValToRGB')
+        ramp.color_ramp.interpolation = 'CONSTANT'
+        stops = spec['ramp']['stops']
+        els = ramp.color_ramp.elements
+        for el, (pos, col) in zip(els, stops):
+            el.position = pos
+            el.color = (*col, 1.0)
+        nt.links.new(_math(nt, 'MULTIPLY', value, spec['ramp']['scale']), ramp.inputs['Fac'])
+        nt.links.new(ramp.outputs['Color'], emis.inputs['Color'])
+        emis.inputs['Strength'].default_value = 1.0
+    else:
+        nt.links.new(info.outputs[spec['output']], emis.inputs['Color'])
+        emis.inputs['Strength'].default_value = spec['scale']
+    nt.links.new(emis.outputs['Emission'], out.inputs['Surface'])
+    return mat
+
+
+def info_material_record(spec):
+    """What references.lit_info needs of a Shader Info scene material."""
+    loop = {'Diffuse Shading', 'Cast Shadows', 'Half-lambert factor'}  # fz_shader_info's outputs
+    rec = {'output': spec['output'], 'scale': spec.get('scale', 1.0), 'times': spec.get('times'),
+           'linked': bool(spec.get('linked')), 'plain': bool(spec.get('plain')),
+           'shader_info_nodes': 0 if spec.get('plain') else 1,
+           # light loops the generated shader must call: one per node using a
+           # loop output (Ambient Lighting alone needs none)
+           'loops': int(not spec.get('plain') and bool({spec['output'], spec.get('times')} & loop))}
+    if 'albedo' in spec:
+        rec['albedo'] = list(spec['albedo'])
+    if 'ramp' in spec:
+        rec['ramp'] = {'scale': spec['ramp']['scale'], 'channel': 'R' if spec['output'] == 'Diffuse Shading' else None,
+                       'stops': [[p, list(col)] for p, col in spec['ramp']['stops']]}
+    return rec
+
+
+def uniform_world(scene, color, strength=1.0):
     world = bpy.data.worlds.new('S2R_World')
     world.use_nodes = True
     bg = world.node_tree.nodes.get('Background')
     bg.inputs['Color'].default_value = (*color, 1.0)
-    bg.inputs['Strength'].default_value = 1.0
+    bg.inputs['Strength'].default_value = strength
     scene.world = world
     return world
 
@@ -2418,7 +2798,9 @@ def build_s2r_scene(lights, renderer):
     scene.name = 'LitS2R'
     shadowed = lights in S2R_SHADOW_SETS
     c18 = C18_SCENES.get(lights)
-    if lights == 'rig':
+    info = lights in INFO_SETS
+    rigged = lights in ('rig', 'inforig')
+    if rigged:
         cam = link(bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')), scene)
         cam.location = (0.0, -5.5, 2.4)
         cam.rotation_euler = (1.25, 0.0, 0.0)
@@ -2431,6 +2813,8 @@ def build_s2r_scene(lights, renderer):
         cam = parity_camera(scene)
         if lights == 'cull':
             cam.data.ortho_scale = S2R_CULL_ORTHO_SCALE
+        if info:
+            cam.data.ortho_scale = INFO_MANY['ortho_scale'] if lights == 'infomany' else INFO_ORTHO_SCALE
         if c18:
             cam.location = C18_CAMERA['location']
             cam.data.ortho_scale = C18_CAMERA['ortho_scale']
@@ -2444,15 +2828,34 @@ def build_s2r_scene(lights, renderer):
     world_info = None
     if c18 and c18.get('world') == 'sky':
         world_info = c20_sky_world(scene)
-    elif c18 and c18.get('world') == 'env':
+    elif (c18 and c18.get('world') == 'env') or lights == 'infoenv':
         world_info = c20_env_world(scene)
+    elif lights == 'info':
+        # C21 (lit-node path): colour * strength, as Goo; the analytic
+        # reference uses S2R_WORLD, so a strength left out would show
+        uniform_world(scene, [c / INFO_WORLD_STRENGTH for c in S2R_WORLD], INFO_WORLD_STRENGTH)
+        world_info = {'kind': 'plain', 'colour': [c / INFO_WORLD_STRENGTH for c in S2R_WORLD],
+                      'strength': INFO_WORLD_STRENGTH}
     else:
         uniform_world(scene, S2R_WORLD)
     if c18 and c18.get('transparent'):
         scene.render.film_transparent = True
     shaders = dict(S2R_SHADERS.get(lights, {}))
-    if not c18:
-        ground = plane('S2R_Plane', scene, {'rig': 12.0, 'cull': 6.0}.get(lights, 4.0))
+    info_record = None
+    if info:
+        idname, kind = shader_info_node_type()
+        info_record = {'node': idname, 'kind': kind, 'materials': {}, 'ground': []}
+    if info and not rigged:
+        for g in (INFO_MANY['ground'] if lights == 'infomany' else INFO_GROUND):
+            x0, x1 = g['x']
+            o = mesh_object(g['name'], scene, [(x0, -3.0, 0.0), (x1, -3.0, 0.0), (x1, 3.0, 0.0), (x0, 3.0, 0.0)],
+                            [(0, 1, 2, 3)])
+            spec = info_spec(g['material'], lights)
+            o.data.materials.append(shader_info_material(g['material'], spec, info_record['node']))
+            info_record['ground'].append({'name': g['name'], 'x': [x0, x1], 'material': g['material']})
+            info_record['materials'][g['material']] = info_material_record(spec)
+    elif not c18:
+        ground = plane('S2R_Plane', scene, {'rig': 12.0, 'inforig': 12.0, 'cull': 6.0}.get(lights, 4.0))
         ground.data.materials.append(shader_to_rgb_material('S2R_Plane_Mat', S2R_ALBEDO['S2R_Plane_Mat'],
                                                             shaders.get('S2R_Plane_Mat')))
     rig_info = cull_objects = quads = None
@@ -2480,6 +2883,23 @@ def build_s2r_scene(lights, renderer):
         persp.rotation_euler = (1.1, 0.0, 0.0)
         persp.data.clip_start, persp.data.clip_end = 0.5, 40.0
         persp.data.shift_x, persp.data.shift_y = 0.15, -0.05
+    elif info and not rigged:
+        albedo, cull_objects = {}, []
+        if lights == 'infomany':
+            spheres = [dict(INFO_MANY['sphere'])]
+        else:
+            spheres = [{'name': n, 'center': (x, y, INFO_SPHERE_Z), 'radius': INFO_SPHERE_RADIUS, 'material': m}
+                       for n, (x, y), m in INFO_OBJECTS] + [dict(INFO_PLAIN)]
+        for sp in spheres:
+            o = uv_sphere(sp['name'], scene, sp['radius'], 128, 64, sp['center'])
+            spec = info_spec(sp['material'], lights)
+            mat = bpy.data.materials.get(sp['material']) or shader_info_material(sp['material'], spec,
+                                                                                info_record['node'])
+            o.data.materials.append(mat)
+            info_record['materials'][sp['material']] = info_material_record(spec)
+            cull_objects.append({'name': sp['name'], 'shape': 'sphere', 'center': list(sp['center']),
+                                 'radius': sp['radius'], 'material': sp['material'],
+                                 'backface_culling': bool(mat.use_backface_culling)})
     elif lights == 'cull':
         del albedo['S2R_Sphere_Mat']
         cull_objects = []
@@ -2494,11 +2914,17 @@ def build_s2r_scene(lights, renderer):
             mat.use_backface_culling = spec['backface_culling']
             o.data.materials.append(mat)
             cull_objects.append({k: (list(v) if isinstance(v, tuple) else v) for k, v in spec.items()})
-    elif lights == 'rig':
+    elif rigged:
         rig, body = build_rig(scene)
         rig.location = (-0.9, 0.4, 0.0)
         body.data.materials.clear()
-        body.data.materials.append(shader_to_rgb_material('S2R_Sphere_Mat', S2R_ALBEDO['S2R_Sphere_Mat']))
+        if info:  # a Shader Info toon material on the skinned body (compared with Goo only)
+            del albedo['S2R_Sphere_Mat']
+            spec = info_spec('S2R_InfoRig_Mat', lights)
+            body.data.materials.append(shader_info_material('S2R_InfoRig_Mat', spec, info_record['node']))
+            info_record['materials']['S2R_InfoRig_Mat'] = info_material_record(spec)
+        else:
+            body.data.materials.append(shader_to_rgb_material('S2R_Sphere_Mat', S2R_ALBEDO['S2R_Sphere_Mat']))
         # Armory always skins with dual quaternions (std/skinning.glsl); Blender's
         # matching option is the Armature modifier's Preserve Volume. Without it
         # Blender blends linearly and the joints deform differently.
@@ -2549,6 +2975,12 @@ def build_s2r_scene(lights, renderer):
             o.data.arm_clip_start, o.data.arm_clip_end = S2R_SHADOW_CLIP
         if shadowed and spec['kind'] == 'SPOT':
             o.data.arm_fov = spec['spot_size'] * S2R_SPOT_SHADOW_FOV_MARGIN
+        change = (INFO_LIGHT_CHANGES.get(lights) or {}).get(name) or {}
+        if 'energy' in change:
+            o.data.energy = change['energy']
+        if 'custom_distance' in change:
+            o.data.use_custom_distance = True
+            o.data.cutoff_distance = change['custom_distance']
         objs.append(o)
     shadow_conditions = None
     if shadowed:
@@ -2636,6 +3068,9 @@ def build_s2r_scene(lights, renderer):
     # frame with the setting off); 'runtime: frame captured' then relies on
     # the probe's read-back self-test to show that read-back works
     REPORT['uniform_frame_expected'] = bool(c18 and c18.get('layout') == 'open')
+    if info_record is not None:
+        info_record['world_strength'] = (world_info or {}).get('strength', 1.0)
+        info_record['measured_only'] = lights == 'infoenv'  # Armory's harmonics vs Goo's probe (plan 7)
 
     # What the analytic reference needs, per state, from Blender's own objects
     def record():
@@ -2684,12 +3119,12 @@ def build_s2r_scene(lights, renderer):
                      'tonemap': tonemap, 'world': list(S2R_WORLD), 'sphere': dict(S2R_SPHERE),
                      'albedo': {k: list(v) for k, v in albedo.items()}, 'light_threshold': threshold,
                      'objects': cull_objects,
-                     'camera': {'ortho_scale': cam.data.ortho_scale if lights != 'rig' else None,
+                     'camera': {'ortho_scale': cam.data.ortho_scale if not rigged else None,
                                 'location': list(cam.location),
                                 'resolution': [scene.render.resolution_x, scene.render.resolution_y],
                                 'shift': [cam.data.shift_x, cam.data.shift_y],
                                 'clip': [cam.data.clip_start, cam.data.clip_end]},
-                     'quads': quads, 'c18': c18_record,
+                     'quads': quads, 'c18': c18_record, 'info': info_record,
                      # Materials Armory's own path shades (not the lit-node pass): the GLSL
                      # check leaves them out (C18 panels; the out-of-view Toon cubes)
                      'stock_materials': [q['material'] for q in quads or [] if q['stock']]
@@ -2698,16 +3133,219 @@ def build_s2r_scene(lights, renderer):
                      'closures': {k: s2r_material_record(v, shaders.get(k)) for k, v in albedo.items()},
                      # Known geometry and no specular (plan section 7); shadowed sets with
                      # Goo's hard shadows (references.goo_shadow_visibility, M2)
-                     'analytic': lights != 'rig'
+                     'analytic': not rigged and lights != 'infoenv'
                                  and all(s2r_material_record(v, shaders.get(k))['exact'] for k, v in albedo.items()),
                      'states': per_state, 'camera_states': camera_states, 'camera_axes': camera_axes,
-                     'camera_types': camera_types, 'world_info': world_info, 'materials': sorted(albedo)}
+                     'camera_types': camera_types, 'world_info': world_info,
+                     'materials': sorted(set(albedo) | set((info_record or {}).get('materials') or {}))}
+
+
+# --------------------------------------------------------------------------
+# D25 fallbacks (Shader Info gate 2a; export only): until their gates, a
+# linked Self Shadows output gives 1.0 and non-default light groups are not
+# applied, and the export warns, naming the material and node, each time;
+# Shadow ID (Phase 3 step 4) warns for Cast Shadows. Each material here has a
+# twin without the unsupported setting, whose generated shaders must be the
+# same (the fallback is exactly "as if the setting were not there"). Groups
+# are authored as Goo users author them, by name (goo_engine_light_groups.py;
+# Goo derives the bits from the names); on stock Blender the stand-in
+# properties of shader_info_node_type take the names and the bits are set
+# by hand.
+# --------------------------------------------------------------------------
+INFO_FALLBACK_GROUP = 'Fuzion Rim'
+INFO_FALLBACK_OWN_GROUP = 'Fuzion Own'
+INFO_FALLBACK_BITS = (0, 0, 0, 3)  # the default group and the first named one (stand-in only)
+# material: (what it sets, output linked to the Emission strength, its twin)
+INFO_FALLBACK_MATERIALS = {
+    'S2R_InfoSelfShadows_Mat': ('self_shadows', 'Self Shadows', 'S2R_InfoSelfShadowsTwin_Mat'),
+    'S2R_InfoMatGroups_Mat': ('material_groups', 'Cast Shadows', 'S2R_InfoMatGroupsTwin_Mat'),
+    'S2R_InfoOwnGroups_Mat': ('own_groups', 'Cast Shadows', 'S2R_InfoOwnGroupsTwin_Mat'),
+    'S2R_InfoShadowID_Mat': ('shadow_id', 'Cast Shadows', 'S2R_InfoShadowIDTwin_Mat'),
+}
+
+
+def add_named_group(owner, name):
+    g = owner.light_groups.groups.add()
+    g.name = name
+    return g
+
+
+def fallback_material(name, sets, output, idname):
+    """Shader Info -> Emission (colour Diffuse Shading, strength `output`),
+    with the unsupported setting `sets` (None for a twin)."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes.get('Principled BSDF'))
+    out = nt.nodes.get('Material Output')
+    info = nt.nodes.new(idname)
+    info.name = 'Shader Info'
+    emis = nt.nodes.new('ShaderNodeEmission')
+    # Diffuse Shading in both, so that the twin is a lit-node material too
+    nt.links.new(info.outputs['Diffuse Shading'], emis.inputs['Color'])
+    if output == 'Self Shadows' and not sets:
+        emis.inputs['Strength'].default_value = 1.0  # what D25 gives the output
+    else:
+        nt.links.new(info.outputs[output], emis.inputs['Strength'])
+    nt.links.new(emis.outputs['Emission'], out.inputs['Surface'])
+    stand_in = idname == 'FuzionTestShaderInfo'
+    if sets == 'material_groups':
+        add_named_group(mat, INFO_FALLBACK_GROUP)
+        if stand_in:
+            mat.light_group_bits = INFO_FALLBACK_BITS
+    elif sets == 'own_groups':
+        info.use_own_light_groups = True
+        add_named_group(info, INFO_FALLBACK_OWN_GROUP)
+        if stand_in:
+            info.light_group_bits = INFO_FALLBACK_BITS
+    elif sets == 'shadow_id':
+        mat.check_shadow_id = True
+    return mat
+
+
+def build_info_fallback_scene(renderer):
+    """Export-only scene of the D25 fallbacks (INFO_FALLBACK_MATERIALS): a
+    sun in Goo's default group, a point light 'Key' in a named group, and a
+    cube per material and twin."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'InfoFallback'
+    cam = parity_camera(scene)
+    cam.data.ortho_scale = 6.0
+    uniform_world(scene, S2R_WORLD)
+    idname, kind = shader_info_node_type()
+    sun = link(bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')), scene)
+    sun.rotation_euler = (0.55, 0.0, 0.9)
+    sun.data.use_shadow = True
+    key = link(bpy.data.objects.new('Key', bpy.data.lights.new('Key', 'POINT')), scene)
+    key.location = (0.5, -0.5, 2.0)
+    key.data.energy = 40.0
+    add_named_group(key.data, INFO_FALLBACK_GROUP)
+    if idname == 'FuzionTestShaderInfo':
+        key.data.light_group_bits = INFO_FALLBACK_BITS
+    record = {'node': idname, 'kind': kind, 'materials': {}}
+    i = 0
+    for name, (sets, output, twin) in INFO_FALLBACK_MATERIALS.items():
+        for mname, what in ((name, sets), (twin, None)):
+            o = cube(mname.replace('_Mat', ''), scene, 0.6, ((i % 4) * 1.2 - 1.8, (i // 4) * 1.2 - 0.6, 0.3))
+            o.data.materials.append(fallback_material(mname, what, output, idname))
+            i += 1
+        record['materials'][name] = {'sets': sets, 'output': output, 'twin': twin}
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = renderer == 'deferred'
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    set_parity_render_path(rpdat, renderer.capitalize())
+    rpdat.rp_shadows = True
+    apply_probe_option(rpdat)
+    bpy.context.view_layer.update()
+    record['light_bits'] = {o.name: [int(v) for v in o.data.light_group_bits] for o in (sun, key)
+                            if 'light_group_bits' in o.data.bl_rna.properties}
+    REPORT['info_fallback'] = record
+
+
+INFO_FALLBACK_STEP = 'D25 fallbacks warn and leave the shaders as without the setting'
+# What each D25 warning must say (substrings), by fallback
+INFO_FALLBACK_TEXT = {
+    'self_shadows': ['the Self Shadows output is not implemented yet', 'gate 2c', 'D25', '1.0 (no shadow)'],
+    'groups': ['light groups are not implemented yet', 'gate 2b', 'D25', 'Not applied:'],
+    'shadow_id': ['Shadow ID is not implemented yet', 'D12'],
+}
+
+
+def inline_constant(text: str, word: str):
+    """`text` with the one declaration `float <v> = 1.0;` of a variable whose
+    name contains `word` removed and <v> replaced by 1.0, as if the node
+    graph held the constant; None unless exactly one such declaration."""
+    decl = re.findall(r'^\s*float (\w*' + re.escape(word) + r'\w*) = 1\.0;\n', text, re.M)
+    if len(decl) != 1:
+        return None
+    v = decl[0]
+    text = re.sub(r'^\s*float ' + v + r' = 1\.0;\n', '', text, count=1, flags=re.M)
+    return re.sub(r'\b' + v + r'\b', '1.0', text)
+
+
+def fallback_warnings(name: str) -> dict:
+    """The D25 warnings of material `name`'s Shader Info node, by kind."""
+    where = f'Material "{name}", Shader Info node "Shader Info": '
+    out = {'self_shadows': [], 'groups': [], 'shadow_id': [], 'other': []}
+    for w in REPORT['warnings']:
+        t = w['text']
+        if not t.startswith(where):
+            continue
+        kind = next((k for k, parts in INFO_FALLBACK_TEXT.items() if parts[0] in t), 'other')
+        out[kind].append(t)
+    return out
+
+
+def inspect_info_fallback(build_dir):
+    """Each D25 fallback: its warning, naming the material and the Shader Info
+    node, once; and the material's generated shaders equal to its twin's
+    (for Self Shadows, once its 1.0 is written in place of the output).
+
+    Gate 2a does not evaluate groups, so every Shader Info node whose loop
+    outputs are used warns while any light in the file has non-default
+    groups (here 'Key'), the twins included: their warning lists the light
+    only, the material's also lists the setting it was given."""
+    rec = REPORT['info_fallback']
+    shaders = os.path.join(build_dir, 'compiled', 'Shaders')
+    light_part = 'light "Key" (named groups "' + INFO_FALLBACK_GROUP + '"'
+    problems, notes = [], []
+    for name, m in rec['materials'].items():
+        sets = m['sets']
+        for mname, is_twin in ((name, False), (m['twin'], True)):
+            got = fallback_warnings(mname)
+            m.setdefault('warnings', {})[mname] = got
+            want = {'self_shadows': int(sets == 'self_shadows' and not is_twin), 'groups': 1,
+                    'shadow_id': int(sets == 'shadow_id' and not is_twin), 'other': 0}
+            for kind, n in want.items():
+                if len(got[kind]) != n:
+                    problems.append(f'{mname}: {len(got[kind])} {kind} warnings, want {n}: {got[kind]}')
+            for kind in ('self_shadows', 'groups', 'shadow_id'):
+                for t in got[kind]:
+                    missing = [p for p in INFO_FALLBACK_TEXT[kind] if p not in t]
+                    if missing:
+                        problems.append(f'{mname}: {kind} warning lacks {missing}: {t}')
+            for t in got['groups']:
+                own = sets == 'own_groups' and not is_twin
+                mat = sets == 'material_groups' and not is_twin
+                checks = [(light_part in t, 'the light Key'),
+                          (('Use Own Light Groups on' in t) == own, 'Use Own Light Groups' if own else 'no own groups'),
+                          ((f'"{INFO_FALLBACK_OWN_GROUP}"' in t) == own, 'the own group name' if own else 'no own group'),
+                          (('material groups:' in t) == mat, 'the material groups' if mat else 'no material groups')]
+                for ok, what in checks:
+                    if not ok:
+                        problems.append(f'{mname}: group warning should name {what}: {t}')
+        files = []
+        for f in sorted(os.listdir(shaders)) if os.path.isdir(shaders) else []:
+            if f.startswith(name + '_') and f.endswith('.glsl'):
+                tf = m['twin'] + f[len(name):]
+                files.append(f)
+                a = open(os.path.join(shaders, f), encoding='utf-8', errors='replace').read()
+                b = open(os.path.join(shaders, tf), encoding='utf-8', errors='replace').read() \
+                    if os.path.isfile(os.path.join(shaders, tf)) else None
+                if sets == 'self_shadows' and f.endswith('.frag.glsl') and b is not None and a != b:
+                    a = inline_constant(a, 'SelfShadows')
+                if b is None:
+                    problems.append(f'{tf} missing')
+                elif a != b:
+                    problems.append(f'{f} differs from {tf}')
+        m['shader_files'] = files
+        if not files:
+            problems.append(f'{name}: no generated shader')
+        if not any('fz_shader_info' in open(os.path.join(shaders, f), encoding='utf-8', errors='replace').read()
+                   for f in files):
+            problems.append(f'{name}: not drawn as a lit-node material (no fz_shader_info)')
+        notes.append(f'{name}: warned as expected; {len(files)} shaders equal to {m["twin"]}\'s')
+    step(INFO_FALLBACK_STEP, not problems, '; '.join(problems) if problems else '; '.join(notes))
 
 
 S2R_VIEW_LINE = 'vec3 vVec = fzProj[3][3] == 0.0 ? normalize(eye - wposition) : -fzEyeLook;'
 S2R_FACE_NORMAL_LINE = 'n = normalize(cross(dFdx(wposition), dFdy(wposition)));'
 S2R_VIEW_STEP = 'lit-node shaders compute the view vector per fragment (C15)'
 S2R_NORMAL_STEP = 'flat-shaded skinned lit-node material shaded with deformed face normals'
+S2R_INFO_STEP = 'Shader Info translated to GLSL (fz_shader_info)'
 
 
 def inspect_s2r(build_dir):
@@ -2726,6 +3364,8 @@ def inspect_s2r(build_dir):
                     vtext = fh.read()
             found[f] = {'fz_shade_calls': text.count('fz_shade(') - text.count('vec3 fz_shade('),
                         'fz_direct': 'void fz_direct(' in text,
+                        'fz_shader_info_calls': text.count('fz_shader_info(') - text.count('void fz_shader_info('),
+                        'fz_shader_info_defined': 'void fz_shader_info(' in text,
                         'view_vector_per_fragment': S2R_VIEW_LINE in text and 'eyeDir' not in text,
                         'vertex_outputs_read_before_written': outputs_read_before_written(vtext),
                         'face_normals': S2R_FACE_NORMAL_LINE in text,
@@ -2733,8 +3373,39 @@ def inspect_s2r(build_dir):
     REPORT['s2r']['shaders'] = found
     unsupported = [w['text'] for w in REPORT['warnings'] if 'not supported' in w['text']]
     REPORT['s2r']['unsupported_warnings'] = unsupported
-    ok = len(found) >= 2 and all(v['fz_shade_calls'] > 0 and v['fz_direct'] for v in found.values()) and not unsupported
-    step('Shader to RGB translated to GLSL (fz_shade)', ok, None if ok else f'shaders={found} warnings={unsupported}')
+    info = REPORT['s2r'].get('info')
+    if info:
+        # Shader Info scenes: each shader of a material with a Shader Info node
+        # calls fz_shader_info once (one light loop per node, whichever
+        # outputs it uses); a material without one (Shader
+        # to RGB only), or one that uses Ambient Lighting alone, neither calls
+        # nor defines it. Shader to RGB materials call fz_shade as in M1.
+        def material_of(f):
+            names = [m for m in REPORT['s2r'].get('materials') or [] if f.startswith(m + '_')]
+            return max(names, key=len) if names else None
+        bad, s2r_found = {}, {}
+        for f, v in found.items():
+            m = (info['materials'] or {}).get(material_of(f))
+            want = m['loops'] if m else 0
+            if v['fz_shader_info_calls'] != want or (want == 0 and v['fz_shader_info_defined']):
+                bad[f] = {'calls': v['fz_shader_info_calls'], 'defined': v['fz_shader_info_defined'], 'want': want}
+            if m is None or m['output'] == 'S2R':
+                s2r_found[f] = v
+        n_info = sum(1 for f in found if ((info['materials'] or {}).get(material_of(f)) or {}).get('loops'))
+        ok = n_info >= 1 and not bad and not unsupported
+        step(S2R_INFO_STEP, ok, f'{n_info} shaders with one fz_shader_info call each; {len(found) - n_info} '
+             f'without a Shader Info light loop (no Shader Info, or Ambient Lighting alone), none calling or '
+             f'defining it' if ok
+             else f'wrong fz_shader_info use: {bad}; unsupported: {unsupported}; shaders {sorted(found)}')
+    else:
+        s2r_found = found
+    if info and not any(m['output'] == 'S2R' for m in (info['materials'] or {}).values()):
+        pass  # no Shader to RGB material in this Shader Info scene (infomany): S2R_INFO_STEP only
+    else:
+        ok = len(s2r_found) >= (1 if info else 2) and not unsupported and \
+            all(v['fz_shade_calls'] > 0 and v['fz_direct'] for v in s2r_found.values())
+        step('Shader to RGB translated to GLSL (fz_shade)', ok,
+             None if ok else f'shaders={s2r_found} warnings={unsupported}')
     # Fuzion C15: Armory writes eyeDir = eye - wposition in the vertex shader
     # before it assigns wposition (an output read before it is written). Lit-
     # node materials compute the view vector per fragment instead.
@@ -2770,7 +3441,8 @@ def inspect_s2r(build_dir):
     world_ok = any({'fz_ambient_r', 'fz_ambient_g', 'fz_ambient_b'} <= set(f) for f in worlds.values())
     # Only a uniform world exports its ambient colour (worlds.py); the C20 sky
     # and image worlds keep Armory's harmonics, so must export none
-    world_kind = ((REPORT.get('c18') or {}).get('c20') or {}).get('world', 'plain')
+    world_kind = ((REPORT.get('c18') or {}).get('c20') or {}).get('world') \
+        or (REPORT['s2r'].get('world_info') or {}).get('kind', 'plain')
     uniform = world_kind == 'plain'
     ok = bool(lights) and not missing and world_ok == uniform
     step('Fuzion light and world fields exported', ok,
@@ -3917,12 +4589,17 @@ def main():
         elif ARGS.phase.startswith('perf_world_'):
             view, renderer, mode = ARGS.phase[len('perf_world_'):].rsplit('_', 2)
             build_perf_world_scene(view, renderer, mode)
+        elif ARGS.phase.startswith('perf_info_'):
+            n, renderer, mode = ARGS.phase[len('perf_info_'):].split('_')
+            build_perf_info_scene(int(n), renderer, mode)
         elif ARGS.phase.startswith('identity_'):
             _, lights, renderer = ARGS.phase.split('_')
             build_identity_scene(lights, renderer)
         elif is_s2r_phase():
             _, _, lights, renderer = ARGS.phase.split('_')
             build_s2r_scene(lights, renderer)
+        elif ARGS.phase.startswith('info_fallback_'):
+            build_info_fallback_scene(ARGS.phase.rsplit('_', 1)[1])
         else:
             build_material_scene()
         record_armory_render_settings()
@@ -3931,7 +4608,7 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=blend)
         import arm.utils
         arm.utils.check_default_props()  # project name now taken from the .blend name
-        if ARGS.phase != 'materials' and not ARGS.phase.startswith('identity_'):
+        if ARGS.phase != 'materials' and not ARGS.phase.startswith(('identity_', 'info_fallback_')):
             install_probe_source()
         step('build + save test scene', True, blend)
 
@@ -3973,6 +4650,8 @@ def main():
                 inspect_twirl(build_dir)
             if is_s2r_phase():
                 inspect_s2r(build_dir)
+            if ARGS.phase.startswith('info_fallback_'):
+                inspect_info_fallback(build_dir)
             if REPORT.get('c18') is not None:
                 inspect_c18(build_dir, 'LitS2R' if is_s2r_phase() else 'Identity')
             if REPORT.get('c23') is not None:
@@ -3995,9 +4674,9 @@ def main():
                     os.path.join(build_dir, 'compiled', 'Assets', 'Level2' + e)) for e in ('.json', '.arm'))
                 REPORT['actions'] = inspect_actions(build_dir)
                 check_actions()
-            if ARGS.phase in ('lit_states', 'lit_s2r_rig_forward'):
+            if ARGS.phase in ('lit_states', 'lit_s2r_rig_forward', 'lit_s2r_inforig_forward'):
                 REPORT['state_hold'] = held_frame(build_dir)
-            if (ARGS.compile or ARGS.run or ARGS.headless) and not ARGS.phase.startswith('identity_'):
+            if (ARGS.compile or ARGS.run or ARGS.headless) and not ARGS.phase.startswith(('identity_', 'info_fallback_')):
                 if compile_krom(build_dir):
                     if phase_has_states():
                         write_states_file(build_dir)

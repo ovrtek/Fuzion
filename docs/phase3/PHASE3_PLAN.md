@@ -1116,6 +1116,30 @@ failed, 0 failures on the Fuzion SDK; `M2_STATUS.md` §15.14):
 The GPL provenance review stays a release blocker; no rendering result
 clears it.
 
+### 9.12 Shader Info: D25 and D26 approved, gate 2a built (15 December 2026)
+
+**Decided on 15 December 2026** (`SHADER_INFO_PLAN.md` §13):
+
+- **D25 approved:** until their gates, a linked Self Shadows output gives no
+  shadow and non-default light groups are not applied, each with an export
+  warning naming the material and node; both stay *Not implemented* in the
+  matrix and are never presented as parity. Each fallback and its warning
+  is removed only after its own gate passes validation.
+- **D26 approved, for gate 2b:** light-group bits derived from Goo's named
+  groups in a fixed, documented order, the same mapping for lights,
+  materials and nodes, a warning (mentioning Goo's session-dependent
+  numbering) when stored bits disagree, the `.blend` never changed, and a
+  test of identical exports across source numberings.
+- **Gate 2a authorised and built** as its own commit: the four outputs with
+  Goo's quirks, no SDK patch, every earlier scene byte-identical to
+  `FuzionSDK-c20-0016`. Implemented and tested here; **not validated**
+  until its Windows run is reviewed (`M2_STATUS.md` §16,
+  `WINDOWS_M2P2_SI_2A.md`). Gate 2b waits for that.
+- C21: the Shader Info scenes add a lit-node measurement at Strength 2;
+  stock C21 stays unmeasured. D23 and D24 stay pending; C24 a candidate;
+  AV TEST's checks deferred; C20's perspective cases open; the GPL review a
+  release blocker.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |

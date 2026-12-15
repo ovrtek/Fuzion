@@ -171,16 +171,18 @@ class ExtensionPackage(unittest.TestCase):
         self.pkg.register_material_nodes(node_meta)
         # An SDK without patch 0015 (no EXTENSION_CONDITIONS): the conditional
         # Toon BSDF is left to Armory, which treats it as stock does
-        self.assertEqual(sorted(registered), ['SHADERTORGB', 'TWIRL'])
+        self.assertEqual(sorted(registered), ['SHADERINFO', 'SHADERTORGB', 'TWIRL'])
         self.assertEqual(registered['TWIRL'].dxdy, 'D')
         # Shader to RGB is lit: never re-evaluated for bump derivatives
         self.assertEqual(registered['SHADERTORGB'].dxdy, 'N')
-        self.assertEqual(self.pkg.registered_node_types(), ['TWIRL', 'SHADERTORGB', 'BSDF_TOON'])
+        # Shader Info too (gate 2a)
+        self.assertEqual(registered['SHADERINFO'].dxdy, 'N')
+        self.assertEqual(self.pkg.registered_node_types(), ['TWIRL', 'SHADERTORGB', 'SHADERINFO', 'BSDF_TOON'])
 
     def test_register_conditional_nodes_with_patch_0015(self):
         nm = patched_node_meta()
         self.pkg.register_material_nodes(nm)
-        self.assertEqual(sorted(nm.EXTENSION_NODES), ['BSDF_TOON', 'SHADERTORGB', 'TWIRL'])
+        self.assertEqual(sorted(nm.EXTENSION_NODES), ['BSDF_TOON', 'SHADERINFO', 'SHADERTORGB', 'TWIRL'])
         self.assertEqual(sorted(nm.EXTENSION_CONDITIONS), ['BSDF_TOON'], 'only the Toon BSDF is conditional')
         toon = importlib.import_module('fuzion_armory.nodes.toon')
         self.assertIs(nm.EXTENSION_CONDITIONS['BSDF_TOON'], toon.applies)
@@ -4504,6 +4506,475 @@ class D21CmftMode(unittest.TestCase):
         self.assertEqual(self.run_check(diff, False)[cid][0], 'info', 'Armory default: evidence only')
         none = {'stock': {'p': self.report(False, {})}, 'fuzion': {'p': self.report(False, {})}}
         self.assertEqual(self.run_check(none, True)[cid][0], 'skip')
+
+
+class ShaderInfoParser(unittest.TestCase):
+    """fuzion_armory.nodes.shader_info (gate 2a): one light loop per node,
+    Ambient Lighting on its own, constants outside lit contexts, and the D25
+    fallbacks with a warning naming the material and the node."""
+
+    def setUp(self):
+        _, self.stubs = import_extension()
+        if 'bpy' not in self.stubs:
+            self.skipTest('the real bpy module is loaded; this test uses the stand-in')
+        self.mod = importlib.import_module('fuzion_armory.nodes.shader_info')
+        self.mod._warned.clear()
+        self.bpy = self.stubs['bpy']
+        self.bpy.data.objects = []
+        self.added, self.libs = [], []
+        self.mod.lighting.add_shader_info = self.added.append
+        self.mod.lighting.add_library = self.libs.append
+        self.stubs['arm.material.cycles'].parse_vector_input = lambda inp: f'linked_{inp.name}'
+        self.stubs['arm.material.cycles'].node_name = lambda name: name.replace(' ', '_')
+        self.warnings = self.stubs['arm.log'].warnings
+        self.ms = self.stubs['arm.material.mat_state']
+        self.ms.material = types.SimpleNamespace(name='Mat', light_group_bits=(0, 0, 0, 1),
+                                                 light_group_shadow_bits=(0, 0, 0, 1), check_shadow_id=False)
+        self.frag = types.SimpleNamespace(lines=[])
+        self.frag.write = self.frag.lines.append
+        self.state = types.SimpleNamespace(curshader=self.frag, frag=self.frag, parsed=set(),
+                                           con=types.SimpleNamespace(data={'name': 'mesh'}))
+        self.node = types.SimpleNamespace(name='Shader Info', use_own_light_groups=False,
+                                          light_group_bits=(0, 0, 0, 1), light_group_shadow_bits=(0, 0, 0, 1),
+                                          inputs=[types.SimpleNamespace(name='WorldPosition', is_linked=False),
+                                                  types.SimpleNamespace(name='Normal', is_linked=False)])
+
+    def tearDown(self):
+        if hasattr(self, 'bpy'):
+            del self.bpy.data.objects
+        if hasattr(self, 'ms'):
+            self.ms.material = None
+
+    def out(self, name):
+        return self.mod.parse_shader_info(self.node, types.SimpleNamespace(identifier=name, name=name), self.state)
+
+    @staticmethod
+    def light(name, bits=(0, 0, 0, 1), groups=(), use_default=True):
+        lg = types.SimpleNamespace(groups=[types.SimpleNamespace(name=g, ignore_shadow=False) for g in groups],
+                                   use_default=use_default, ignore_default_shadow=False)
+        return types.SimpleNamespace(name=name, type='LIGHT',
+                                     data=types.SimpleNamespace(light_group_bits=bits, light_groups=lg))
+
+    def test_one_loop_for_the_three_loop_outputs(self):
+        self.assertEqual(self.out('Cast Shadows'), 'fzinfo_Shader_Info_cast')
+        self.assertEqual(self.out('Diffuse Shading'), 'fzinfo_Shader_Info_diff')
+        self.assertEqual(self.out('Half-lambert factor'), 'fzinfo_Shader_Info_hl')
+        self.assertEqual(self.added, [self.frag], 'fz_shader_info is added once')
+        self.assertEqual(self.frag.lines, ['vec3 fzinfo_Shader_Info_n = n;',
+                                           'vec3 fzinfo_Shader_Info_diff; float fzinfo_Shader_Info_cast; '
+                                           'float fzinfo_Shader_Info_hl;',
+                                           'fz_shader_info(wposition, fzinfo_Shader_Info_n, fzinfo_Shader_Info_diff, '
+                                           'fzinfo_Shader_Info_cast, fzinfo_Shader_Info_hl);'],
+                         "Goo's defaults: the world position and the shading normal")
+        self.assertEqual(self.warnings, [], 'default light groups, no Shadow ID: nothing to report')
+
+    def test_ambient_alone_adds_no_light_loop(self):
+        self.assertEqual(self.out('Ambient Lighting'), 'fzinfo_Shader_Info_amb')
+        self.assertEqual(self.out('Ambient Lighting'), 'fzinfo_Shader_Info_amb')
+        self.assertEqual(self.added, [])
+        self.assertEqual(self.libs, [self.frag])
+        self.assertEqual(self.frag.lines, ['vec3 fzinfo_Shader_Info_n = n;',
+                                           'vec3 fzinfo_Shader_Info_amb = fz_ambient(normalize(fzinfo_Shader_Info_n));'])
+
+    def test_linked_inputs(self):
+        self.node.inputs[0].is_linked = self.node.inputs[1].is_linked = True
+        self.out('Ambient Lighting')
+        self.out('Diffuse Shading')
+        self.assertEqual(self.frag.lines[0], 'vec3 fzinfo_Shader_Info_n = linked_Normal;')
+        self.assertTrue(self.frag.lines[-1].startswith('fz_shader_info(linked_WorldPosition, fzinfo_Shader_Info_n,'),
+                        self.frag.lines)
+        self.assertEqual(sum(ln.startswith('vec3 fzinfo_Shader_Info_n') for ln in self.frag.lines), 1,
+                         'the normal is read once for both')
+
+    def test_two_nodes_two_loops(self):
+        self.out('Diffuse Shading')
+        self.node.name = 'Shader Info.001'
+        self.assertEqual(self.out('Diffuse Shading'), 'fzinfo_Shader_Info.001_diff')
+        self.assertEqual(sum(ln.startswith('fz_shader_info(') for ln in self.frag.lines), 2)
+
+    def test_unlit_contexts(self):
+        want = ['vec3(0.0)', '1.0', '1.0', 'vec3(0.0)', '0.0']
+        for ctx in ('shadowmap', 'depth', 'voxel'):
+            self.state.con.data['name'] = ctx
+            self.assertEqual([self.out(n) for n in self.mod.OUTPUTS], want, ctx)
+        self.state.con.data['name'] = 'mesh'
+        self.state.curshader = object()  # the vertex shader
+        self.assertEqual([self.out(n) for n in self.mod.OUTPUTS], want)
+        self.assertEqual((self.added, self.libs, self.frag.lines), ([], [], []))
+
+    def test_self_shadows_fallback_warns_once(self):
+        """D25: Self Shadows is 1.0 (no shadow) in every pass, with a warning."""
+        self.assertEqual(self.out('Self Shadows'), '1.0')
+        self.state.con.data['name'] = 'shadowmap'
+        self.assertEqual(self.out('Self Shadows'), '1.0')
+        self.assertEqual(self.frag.lines, [], 'no light loop for Self Shadows')
+        self.assertEqual(len(self.warnings), 1, self.warnings)
+        w = self.warnings[0]
+        for part in ('Material "Mat"', 'Shader Info node "Shader Info"', 'Self Shadows', 'not implemented',
+                     'gate 2c', 'D25', '1.0 (no shadow)', 'not what Goo renders'):
+            self.assertIn(part, w)
+
+    def test_light_group_fallback_warns_with_what_is_not_applied(self):
+        """D25: non-default groups (material, node, lights) are not applied;
+        the warning names the material, the node and each setting."""
+        self.ms.material.light_group_bits = (0, 0, 0, 3)
+        self.ms.material.light_groups = types.SimpleNamespace(
+            groups=[types.SimpleNamespace(name='Rim', ignore_shadow=False)], use_default=True,
+            ignore_default_shadow=True)
+        self.bpy.data.objects = [self.light('Zed'), self.light('Key', (0, 0, 0, 2), ['Rim'], use_default=False),
+                                 types.SimpleNamespace(name='Cube', type='MESH', data=None)]
+        self.out('Diffuse Shading')
+        self.out('Half-lambert factor')
+        self.assertEqual(len(self.warnings), 1, self.warnings)
+        w = self.warnings[0]
+        for part in ('Material "Mat"', 'Shader Info node "Shader Info"', 'light groups are not implemented',
+                     'gate 2b', 'D25', 'every light counts', 'named groups "Rim"',
+                     'Ignore Default Light Group Shadows on', 'light group bits (0, 0, 0, 3)',
+                     'light "Key" (named groups "Rim"; Use Default Light Group off; light group bits (0, 0, 0, 2))'):
+            self.assertIn(part, w)
+        self.assertNotIn('Zed', w, 'a light in the default group only is not reported')
+        self.assertEqual(sum(ln.startswith('fz_shader_info(') for ln in self.frag.lines), 1,
+                         'the fallback is the default-group loop')
+
+    def test_own_light_groups_reported(self):
+        self.node.use_own_light_groups = True
+        self.node.light_group_shadow_bits = (0, 0, -2147483648, 0)
+        self.out('Cast Shadows')
+        self.assertEqual(len(self.warnings), 1, self.warnings)
+        self.assertIn('Use Own Light Groups on (shadow group bits (0, 0, -2147483648, 0))', self.warnings[0])
+        self.assertNotIn('material groups', self.warnings[0], "the node's own groups replace the material's")
+
+    def test_ambient_has_no_group_warning(self):
+        """Goo's ambient term does not depend on light groups."""
+        self.ms.material.light_group_bits = (0, 0, 0, 3)
+        self.out('Ambient Lighting')
+        self.assertEqual(self.warnings, [])
+
+    def test_shadow_id_warns_for_cast_shadows_only(self):
+        self.ms.material.check_shadow_id = True
+        self.out('Diffuse Shading')
+        self.out('Half-lambert factor')
+        self.assertEqual(self.warnings, [], 'Shadow ID changes only the shadow outputs')
+        self.out('Cast Shadows')
+        self.out('Cast Shadows')
+        self.assertEqual(len(self.warnings), 1, self.warnings)
+        for part in ('Material "Mat"', 'Shader Info node "Shader Info"', 'Shadow ID is not implemented', 'D12'):
+            self.assertIn(part, self.warnings[0])
+
+    def test_warnings_again_in_the_next_export(self):
+        import arm
+        self.ms.material.light_group_bits = (0, 0, 0, 3)
+        try:
+            arm.exporter = types.SimpleNamespace(current_output=object())
+            sys.modules['arm.exporter'] = arm.exporter
+            self.out('Self Shadows')
+            self.out('Diffuse Shading')
+            self.state.parsed.clear()
+            self.out('Self Shadows')
+            self.out('Diffuse Shading')
+            self.assertEqual(len(self.warnings), 2, 'once per export')
+            arm.exporter.current_output = object()
+            self.out('Self Shadows')
+            self.out('Diffuse Shading')
+            self.assertEqual(len(self.warnings), 4, 'and again in the next export')
+        finally:
+            del arm.exporter
+            del sys.modules['arm.exporter']
+
+    def test_unknown_output(self):
+        with self.assertRaises(ValueError):
+            self.out('Specular')
+
+
+class ShaderInfoLibrary(unittest.TestCase):
+    """fuzion_armory.lighting: fz_shader_info for every light mode, and
+    fz_direct unchanged by the helpers the two now share."""
+
+    FLAGS = ('_Sun', '_SinglePoint', '_Spot', '_Clusters', '_ShadowMap', '_ShadowMapAtlas', '_SingleAtlas', '_CSM')
+
+    @classmethod
+    def setUpClass(cls):
+        import_extension()
+        cls.lighting = importlib.import_module('fuzion_armory.lighting')
+
+    @classmethod
+    def modes(cls):
+        import itertools
+        for bits in itertools.product((0, 1), repeat=len(cls.FLAGS)):
+            defs = ''.join(f for f, b in zip(cls.FLAGS, bits) if b)
+            if '_SinglePoint' in defs and '_Clusters' in defs:
+                continue
+            if '_Spot' in defs and not ('_SinglePoint' in defs or '_Clusters' in defs):
+                continue
+            if ('_ShadowMapAtlas' in defs or '_CSM' in defs) and '_ShadowMap' not in defs:
+                continue
+            if '_SingleAtlas' in defs and '_ShadowMapAtlas' not in defs:
+                continue
+            yield defs
+
+    def test_fz_direct_unchanged(self):
+        """The shadow and uniform helpers fz_direct now shares with
+        fz_shader_info leave fz_direct's code, uniforms and includes as in
+        FuzionSDK-c20-0016, in all 110 light modes."""
+        import hashlib
+        import json
+
+        class Frag:
+            def __init__(self):
+                self.uniforms, self.includes = [], []
+
+            def add_uniform(self, s, link=None, included=False, top=False):
+                self.uniforms.append([s, link, included, top])
+
+            def add_include(self, s):
+                self.includes.append(s)
+
+        with open(os.path.join(HERE, 'fixtures', 'fz_direct_c20.json'), encoding='utf-8') as f:
+            want = json.load(f)['modes']
+        got = {}
+        for defs in self.modes():
+            fr = Frag()
+            code = self.lighting._direct_function(fr, defs)
+            got[defs] = hashlib.sha256(json.dumps([code, fr.uniforms, fr.includes], sort_keys=True).encode()).hexdigest()
+        self.assertEqual(len(got), 110)
+        self.assertEqual(sorted(got), sorted(want))
+        self.assertEqual(sorted(k for k in got if got[k] != want[k]), [])
+
+    def test_every_mode(self):
+        for defs in self.modes():
+            frag = _Frag()
+            code = self.lighting._shader_info_function(frag, defs)
+            self.assertEqual(code.count('{'), code.count('}'), defs)
+            self.assertEqual(code.count('('), code.count(')'), defs)
+            self.assertTrue(code.startswith('void fz_shader_info(const vec3 P, const vec3 Nin, out vec3 diffuse, '
+                                            'out float castSh, out float halfLambert) {'), defs)
+            self.assertIn('\tcastSh = 1.0 - castSum / max(wsum, 1.0);\n}', code, "Goo divides by max(sum of w, 1)")
+            self.assertNotIn('vis', code, defs)
+            self.assertNotIn('Groups', code, 'light groups: gate 2b')
+            self.assertNotIn('self', code.lower(), 'Self Shadows: gate 2c')
+            n_lights = ('_Sun' in defs) + ('_SinglePoint' in defs) + ('_Clusters' in defs)
+            self.assertEqual(code.count('halfLambert +='), n_lights, defs)
+            self.assertEqual(code.count('wsum += w;'), n_lights, defs)
+            if '_ShadowMap' not in defs:
+                self.assertNotIn('receiveShadow', code, defs)
+                self.assertNotIn('shadowTest', code, defs)
+            if '_Sun' in defs:
+                self.assertEqual(frag.links.get('vec4 fzSunData'), '_fzSunData', defs)
+
+    def test_goo_terms(self):
+        for defs, start in (('_Sun_SinglePoint_Spot_ShadowMap', 'vec3 ld = pointPos - P;'),
+                            ('_Clusters_Spot_ShadowMap_ShadowMapAtlas', 'for (int i = 0;')):
+            code = self.lighting._shader_info_function(_Frag(), defs)
+            point = code[code.index(start):]
+            diffuse_line = next(ln for ln in point.splitlines() if ln.strip().startswith('diffuse +='))
+            hl_line = next(ln for ln in point.splitlines() if ln.strip().startswith('halfLambert +='))
+            for term in ('atten', 'sh', 'fz_spot_mask'):
+                self.assertNotIn(term, diffuse_line.replace('fz_point_diffuse', ''), 'Diffuse Shading: no visibility')
+                self.assertNotIn(term, hl_line, 'Half-lambert: no visibility')
+            self.assertIn('halfLambert += 0.5 * dot(L, N) + 0.5;', point, 'a sum over the lights, not an average')
+            self.assertIn('castSum += (1.0 - atten * sh) * w;', point, 'Cast Shadows: window, cone and shadow map')
+            self.assertIn('atten *= fz_spot_mask(', point)
+            self.assertIn('fz_distance_window(dist * dist, ', point)
+            self.assertIn('float w = max(c.r, max(c.g, c.b));', point, "the weight: Goo's max(l_color) * l_diff")
+            self.assertLess(point.index('float sh = 1.0;'), point.index('castSum +='))
+        code = self.lighting._shader_info_function(_Frag(), '_Sun_ShadowMap_CSM')
+        sun = code[code.index('vec3 L = sunDir;'):]
+        self.assertIn('castSum += (1.0 - sh) * w;', sun, 'a sun has no window or cone')
+        self.assertIn('halfLambert += 0.5 * dot(L, N) + 0.5;', sun)
+
+    def test_shadow_lookups_match_fz_direct(self):
+        """Cast Shadows samples the shadow maps exactly as fz_direct does
+        (the same helper writes both)."""
+        for defs in ('_Sun_ShadowMap_CSM', '_SinglePoint_Spot_ShadowMap', '_Clusters_ShadowMap_ShadowMapAtlas',
+                     '_Clusters_Spot_ShadowMap_ShadowMapAtlas_SingleAtlas'):
+            fd, fi = _Frag(), _Frag()
+            direct = self.lighting._direct_function(fd, defs)
+            info = self.lighting._shader_info_function(fi, defs)
+            look = [ln.strip().replace('vis', 'sh') for ln in direct.splitlines()
+                    if 'shadowTest' in ln or 'PCF' in ln or 'shadowmap' in ln.lower()]
+            got = [ln.strip() for ln in info.splitlines() if 'shadowTest' in ln or 'PCF' in ln or 'shadowmap' in ln.lower()]
+            self.assertTrue(look, defs)
+            self.assertEqual(got, look, defs)
+            self.assertLessEqual(set(fi.uniforms), set(fd.uniforms) | {'bool receiveShadow'}, defs)
+
+    def test_added_once(self):
+        added = []
+        lighting = self.lighting
+        saved = lighting.add_library
+        lighting.add_library = lambda frag, vert=None: added.append(frag)
+        try:
+            frag = _Frag()
+            lighting.add_shader_info(frag)
+            lighting.add_shader_info(frag)
+        finally:
+            lighting.add_library = saved
+        self.assertEqual(len(added), 2, 'the library is idempotent by itself')
+        self.assertEqual(list(frag.functions), ['void fz_shader_info'])
+
+
+class ShaderInfoChecks(unittest.TestCase):
+    """Gate 2a's harness pieces: the Goo-rule negative controls of
+    tools/parity/references.py, the constant-ramp threshold check, the D25
+    Self Shadows twin comparison, the previous-SDK material allowance, the
+    phase lists and the frame-time report."""
+
+    FIXTURE = os.path.join(HERE, 'fixtures', 'shader_info_scenes.json')
+    SIZE = (96, 54)
+
+    def scenes(self):
+        with open(self.FIXTURE, encoding='utf-8') as f:
+            return json.load(f)['scenes']
+
+    def need_numpy(self):
+        if np is None:
+            self.skipTest('numpy not installed')
+
+    def test_every_goo_rule_changes_a_fixture_state(self):
+        self.need_numpy()
+        import references
+        changed = {m: [] for m in references.INFO_MUTATIONS}
+        for phase, s2r in self.scenes().items():
+            for st in s2r['states']:
+                base = references.lit_info8(s2r, st, *self.SIZE).astype(int)
+                for m in references.INFO_MUTATIONS:
+                    d = np.abs(references.lit_info8(s2r, st, *self.SIZE, mutate=m).astype(int) - base).max(axis=-1)
+                    if (d > 2).mean() > 0.01:
+                        changed[m].append(f'{phase}/{st}')
+        self.assertEqual(sorted(m for m, where in changed.items() if not where), [], changed)
+        # The floor's sum(w) < 1 rule shows only where the lights are dim
+        self.assertTrue(all(w.startswith('lit_s2r_infodim') for w in changed['sum_denominator']))
+        with self.assertRaises(ValueError):
+            references.lit_info(next(iter(self.scenes().values())), 'authored', 8, 8, mutate='no_such_rule')
+
+    def test_reference_is_deterministic_and_bounded(self):
+        self.need_numpy()
+        import references
+        s2r = self.scenes()['lit_s2r_info_forward']
+        a = references.lit_info(s2r, 'authored', *self.SIZE)
+        self.assertTrue(np.array_equal(a, references.lit_info(s2r, 'authored', *self.SIZE)))
+        self.assertTrue(np.isfinite(a).all() and (a >= 0).all())
+        # Scaled below white (Cast Shadows reaches exactly 1.0 where lit)
+        for phase, s2r in self.scenes().items():
+            for st in s2r['states']:
+                lin = references.lit_info(s2r, st, *self.SIZE)
+                self.assertLess((lin.max(axis=-1) > 1.0 + 1e-9).mean(), 0.005, f'{phase}/{st}')
+
+    def test_toon_check_accepts_the_reference_and_catches_swapped_stops(self):
+        self.need_numpy()
+        import parity_lib
+        import references
+        import run_tests
+        s2r = self.scenes()['lit_s2r_info_forward']
+        w, h = 192, 108
+        img = references.lit_info8(s2r, 'authored', w, h)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'ref.png')
+            parity_lib.write_png(path, img)
+            good = run_tests.info_toon_wrong(s2r, 'authored', path)
+            self.assertTrue(good)
+            for name, (wrong, counted) in good.items():
+                self.assertGreater(counted, 50, name)
+                self.assertLess(100.0 * wrong / counted, run_tests.INFO_TOON_MAX_WRONG_PCT, name)
+            # Swap each ramp's two colours where its material is drawn
+            bad = img.copy()
+            for name, (mask, _) in references.info_ramp_margin(s2r, 'authored', w, h).items():
+                stops = s2r['info']['materials'][name]['ramp']['stops']
+                lo, hi = (np.rint(references.srgb_encode(np.asarray(stops[i][1], dtype=np.float64)) * 255.0)
+                          for i in (0, 1))
+                px = bad[mask].astype(np.float64)
+                near_hi = np.linalg.norm(px - hi, axis=-1) < np.linalg.norm(px - lo, axis=-1)
+                px[near_hi], px[~near_hi] = lo, hi
+                bad[mask] = px.astype(np.uint8)
+            parity_lib.write_png(path, bad)
+            for name, (wrong, counted) in run_tests.info_toon_wrong(s2r, 'authored', path).items():
+                self.assertGreater(100.0 * wrong / counted, 95.0, name)
+
+    def baseline_function(self, name):
+        """A function of fuzion_baseline.py (which needs bpy), compiled alone."""
+        import ast
+        with open(os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py'), encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
+        ns = {'re': re}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), 'fuzion_baseline.py', 'exec'), ns)
+        return ns[name]
+
+    def test_self_shadows_twin_comparison_is_narrow(self):
+        inline = self.baseline_function('inline_constant')
+        mine = ('void main() {\n\tvec3 c;\n\tfloat ShaderInfo_SelfShadows_res = 1.0;\n'
+                '\temissionCol = (fzinfo_Shader_Info_diff * ShaderInfo_SelfShadows_res);\n}\n')
+        twin = 'void main() {\n\tvec3 c;\n\temissionCol = (fzinfo_Shader_Info_diff * 1.0);\n}\n'
+        self.assertEqual(inline(mine, 'SelfShadows'), twin)
+        # Anything but the constant 1.0 does not reduce to the twin
+        self.assertNotEqual(inline(mine.replace('= 1.0;', '= 0.5;'), 'SelfShadows'), twin)
+        self.assertIsNone(inline(mine.replace('= 1.0;', '= 0.5;'), 'SelfShadows'))
+        self.assertNotEqual(inline(mine.replace('\tvec3 c;\n', '\tvec3 c = vec3(1.0);\n'), 'SelfShadows'), twin)
+        two = mine.replace('\tvec3 c;\n', '\tfloat Other_SelfShadows_res = 1.0;\n')
+        self.assertIsNone(inline(two, 'SelfShadows'))
+
+    def test_material_entries_only(self):
+        import run_tests
+        with tempfile.TemporaryDirectory() as d:
+            a, b = os.path.join(d, 'a'), os.path.join(d, 'b')
+            rel = 'build_fuzion_baseline/compiled/Assets/LitS2R.json'
+            for root in (a, b):
+                os.makedirs(os.path.dirname(os.path.join(root, rel)))
+            base = {'name': 'LitS2R', 'objects': [{'name': 'Cube'}],
+                    'material_datas': [{'name': 'S2R_A_Mat', 'contexts': [{'bind_constants': [1]}]},
+                                       {'name': 'Stock_Mat', 'contexts': []}]}
+
+            def write(root, doc):
+                with open(os.path.join(root, rel), 'w', encoding='utf-8') as f:
+                    json.dump(doc, f)
+            write(a, base)
+            changed = json.loads(json.dumps(base))
+            changed['material_datas'][0]['contexts'][0]['bind_constants'] = [2]
+            write(b, changed)
+            names = {'S2R_A_Mat'}
+            self.assertEqual(run_tests.material_entries_only(a, b, rel, names), ['S2R_A_Mat'])
+            write(b, base)
+            self.assertIsNone(run_tests.material_entries_only(a, b, rel, names), 'identical files: nothing to allow')
+            other = json.loads(json.dumps(changed))
+            other['material_datas'][1]['contexts'] = [{}]
+            write(b, other)
+            self.assertIsNone(run_tests.material_entries_only(a, b, rel, names), 'a stock material changed too')
+            other = json.loads(json.dumps(changed))
+            other['objects'][0]['name'] = 'Moved'
+            write(b, other)
+            self.assertIsNone(run_tests.material_entries_only(a, b, rel, names), 'the scene changed too')
+
+    def test_phase_lists(self):
+        import ast
+        import run_tests
+        self.assertEqual(len(run_tests.INFO_PHASES), 12)
+        self.assertEqual(len(run_tests.PERF_INFO_PHASES), 12)
+        self.assertEqual(run_tests.GATE_2A_PHASES,
+                         run_tests.INFO_PHASES + run_tests.INFO_FALLBACK_PHASES + run_tests.PERF_INFO_PHASES)
+        self.assertTrue(set(run_tests.GATE_2A_PHASES) <= set(run_tests.ALL_PHASES))
+        self.assertTrue(set(run_tests.GATE_2A_PHASES) <= set(run_tests.LIT_NODE_PHASES))
+        self.assertTrue(set(run_tests.INFO_FALLBACK_PHASES) <= set(run_tests.EXPORT_ONLY_PHASES))
+        self.assertFalse(set(run_tests.GATE_2A_PHASES) & set(run_tests.PREVIOUS_SDK_PHASES),
+                         'gate 2a scenes need gate 2a: the previous SDK cannot export them')
+        self.assertEqual(set(run_tests.PREVIOUS_SDK_PHASES) | set(run_tests.GATE_2A_PHASES), set(run_tests.ALL_PHASES))
+        with open(os.path.join(REPO, 'tools', 'baseline', 'fuzion_baseline.py'), encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+        consts = {t.id: node.value for node in tree.body if isinstance(node, ast.Assign)
+                  for t in node.targets if isinstance(t, ast.Name)}
+        self.assertEqual(ast.literal_eval(consts['INFO_SETS'])[:len(run_tests.INFO_SETS)], run_tests.INFO_SETS)
+
+    def test_perf_info_cost(self):
+        import run_tests
+        perf = {}
+        for n in run_tests.PERF_LIGHT_COUNTS:
+            for r in ('forward', 'deferred'):
+                for m, ms in (('info', 2.0 + n * 0.1), ('s2r', 2.0)):
+                    perf[f'perf_info_{n}_{r}_{m}'] = {'fuzion': {'mean_ms': ms, 'p50_ms': ms, 'gpu_adapter': 'GPU'}}
+        res = run_tests.Results()
+        out = run_tests.check_perf_info(res, perf)
+        self.assertEqual(len(out['info_cost']), 2 * len(run_tests.PERF_LIGHT_COUNTS))
+        self.assertAlmostEqual(out['info_cost']['16_forward']['mean_ms'], 1.6)
+        self.assertEqual([c['status'] for c in res.cases], ['info'])
+        self.assertEqual(run_tests.check_perf_info(run_tests.Results(), {}), {})
 
 
 if __name__ == '__main__':

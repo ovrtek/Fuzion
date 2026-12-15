@@ -16,6 +16,10 @@ the way Goo Engine 4.4.3's legacy real-time engine does
     fz_shade(basecol, roughness, metallic, occlusion, specular, emission, P, N, V)
         Goo's closure radiance: albedo * (direct diffuse + ambient * AO)
         + specular (approximate, D10) + emission; what Shader to RGB returns
+    fz_shader_info(P, N, out diffuse, out castSh, out halfLambert)
+        Goo's Shader Info light loop over the same lights (add_shader_info;
+        only in materials with a Shader Info node): Diffuse Shading, Cast
+        Shadows and the Half-lambert factor (SHADER_INFO_PLAN.md, gate 2a)
 
 The code is generated for the project's light mode and shadow settings
 (Armory's world_defs), as Armory's own make_mesh.make_forward_base does, and
@@ -24,8 +28,9 @@ fuzion.Lights' (_fzSunData, _fzPointData, _fzLightsArray, ...).
 
 What is not reproduced (all documented in the compatibility matrix):
 specular is approximate; contact shadows and Goo's soft shadows; light
-groups (M3); several suns (Armory lights one); area lights are lit as point
-lights; voxel GI/AO, SSRS and micro-shadowing are not applied to lit-node
+groups (Shader Info gate 2b, M3); Shader Info's Self Shadows (gate 2c);
+several suns (Armory lights one); area lights are lit as point lights;
+voxel GI/AO, SSRS and micro-shadowing are not applied to lit-node
 materials.
 
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
@@ -102,10 +107,144 @@ def _ambient_function(frag, defs: str) -> str:
     return '\n'.join(lines)
 
 
-def _direct_function(frag, defs: str) -> str:
+def _sun_shadow(frag, defs: str, var: str) -> list:
+    """Lines (inside the sun's block, after `vec3 L = sunDir;`) that set `var`
+    to the sun's shadow-map term when the material receives shadows."""
+    is_atlas = '_ShadowMapAtlas' in defs
+    is_single_atlas = is_atlas and '_SingleAtlas' in defs
+    shadowmap_sun = 'shadowMap'
+    if is_atlas:
+        shadowmap_sun = 'shadowMapAtlasSun' if not is_single_atlas else 'shadowMapAtlas'
+        frag.add_uniform('vec2 smSizeUniform', '_shadowMapSize', included=True)
+    frag.add_uniform(f'sampler2DShadow {shadowmap_sun}', top=True)
+    # Goo's bias (fzSunData.w, world units): the shadow is compared
+    # that far towards the sun, with no depth or normal offset of
+    # Armory's (its Shadows Bias does not apply to lit-node materials)
+    lines = ['\t\tif (receiveShadow) {',
+             '\t\t\tvec3 Ps = P + L * fzSunData.w;']
+    frag.add_include('std/shadows.glsl')
+    if '_CSM' in defs:
+        frag.add_uniform('vec4 casData[shadowmapCascades * 4 + 4]', '_cascadeData', included=True)
+        frag.add_uniform('vec3 eye', '_cameraPosition')
+        lines.append(f'\t\t\t{var} = shadowTestCascade({shadowmap_sun}, eye, Ps, 0.0);')
+    else:
+        # The sun's own matrix (fuzion.Lights): Armory's
+        # _biasLightViewProjectionMatrix follows the last light drawn
+        frag.add_uniform('mat4 fzSunShadowMatrix', '_fzSunShadowMatrix')
+        lines += ['\t\t\tvec4 lp = fzSunShadowMatrix * vec4(Ps, 1.0);',
+                  '\t\t\tvec3 lPos = lp.xyz / lp.w;',
+                  f'\t\t\t{var} = PCF({shadowmap_sun}, lPos.xy, lPos.z, '
+                  f'{"smSizeUniform" if is_atlas else "shadowmapSize"});']
+    lines.append('\t\t}')
+    return lines
+
+
+def _point_uniforms(frag, is_spot: bool) -> None:
+    frag.add_uniform('vec3 pointPos', link='_pointPosition')
+    frag.add_uniform('vec3 pointCol', link='_pointColor')
+    frag.add_uniform('vec4 fzPointData', link='_fzPointData')
+    frag.add_uniform('vec4 fzPointData2', link='_fzPointData2')
+    if is_spot:
+        frag.add_uniform('vec3 spotDir', link='_spotDirection')
+        frag.add_uniform('vec3 spotRight', link='_spotRight')
+        frag.add_uniform('vec4 spotData', link='_spotData')
+
+
+def _point_shadow(frag, is_spot: bool, var: str, indent: str = '\t\t') -> list:
+    """Lines (after ld, dist and L of the single point or spot light) that
+    multiply `var` by the light's shadow-map term."""
+    # Goo's bias along the light's own axes (fz_cube_shadow_scale);
+    # the light's own depth projection and matrix (fuzion.Lights)
+    frag.add_include('std/shadows.glsl')
+    frag.add_uniform('vec4 fzPointShadow', link='_fzPointShadow')
+    frag.add_uniform('vec4 fzPointRot', link='_fzPointRot')
+    lines = [f'{indent}if (receiveShadow && fzPointShadow.w >= 0.0) {{',
+             f'{indent}\tfloat s = fz_cube_shadow_scale(-ld, fzPointRot, fzPointShadow.x, fzPointData2.z);']
+    if is_spot:
+        frag.add_uniform('mat4 fzSpotShadowMatrix', '_fzSpotShadowMatrix')
+        frag.add_uniform('sampler2DShadow shadowMapSpot[1]', included=True)
+        frag.add_uniform('sampler2D shadowMapSpotTransparent[1]', included=True)
+        lines += [f'{indent}\tvec4 lPos = fzSpotShadowMatrix * vec4(pointPos - ld * s, 1.0);',
+                  f'{indent}\t{var} *= shadowTest(shadowMapSpot[0], lPos.xyz / lPos.w, 0.0);']
+    else:
+        frag.add_uniform('samplerCubeShadow shadowMapPoint[1]', included=True)
+        frag.add_uniform('samplerCube shadowMapPointTransparent[1]', included=True)
+        lines.append(f'{indent}\t{var} *= PCFCube(shadowMapPoint[0], ld * s, -L, 0.0, fzPointShadow.yz, N);')
+    lines.append(f'{indent}}}')
+    return lines
+
+
+def _cluster_uniforms(frag, defs: str) -> None:
     is_shadows = '_ShadowMap' in defs
     is_atlas = '_ShadowMapAtlas' in defs
     is_single_atlas = is_atlas and '_SingleAtlas' in defs
+    is_spot = '_Spot' in defs
+    frag.add_uniform('vec4 lightsArray[maxLights * 3]', link='_lightsArray')
+    frag.add_uniform('vec4 fzLightsArray[maxLights * 4]', link='_fzLightsArray')
+    frag.add_uniform('int fzLightCount', link='_fzLightCount')
+    if is_spot:
+        frag.add_uniform('vec4 lightsArraySpot[maxLights * 2]', link='_lightsArraySpot')
+    if is_shadows:
+        frag.add_include('std/shadows.glsl')
+        if is_atlas:
+            if not is_single_atlas:
+                frag.add_uniform('sampler2DShadow shadowMapAtlasPoint', included=True)
+            else:
+                frag.add_uniform('sampler2DShadow shadowMapAtlas', top=True)
+            frag.add_uniform('vec4 pointLightDataArray[maxLightsCluster]', link='_pointLightsAtlasArray', included=True)
+        else:
+            frag.add_uniform('samplerCubeShadow shadowMapPoint[4]', included=True)
+        if is_spot:
+            if is_atlas:
+                if not is_single_atlas:
+                    frag.add_uniform('sampler2DShadow shadowMapAtlasSpot', included=True)
+                else:
+                    frag.add_uniform('sampler2DShadow shadowMapAtlas', top=True)
+            else:
+                frag.add_uniform('sampler2DShadow shadowMapSpot[4]', included=True)
+            frag.add_uniform('mat4 LWVPSpotArray[maxLightsCluster]',
+                             link='_biasLightWorldViewProjectionMatrixSpotArray', included=True)
+
+
+def _cluster_shadow(defs: str, var: str, indent: str = '\t\t') -> list:
+    """Lines (in the clustered loop, after ld, dist, L, fz0, fz1 and isSpot)
+    that multiply `var` by light i's shadow-map term."""
+    is_atlas = '_ShadowMapAtlas' in defs
+    is_single_atlas = is_atlas and '_SingleAtlas' in defs
+    is_spot = '_Spot' in defs
+    t = indent
+    # fz2 = (Goo bias, lightProj.xy, shadow slot), fz3 = rotation: each
+    # light's own depth projection, and the map Inc.drawShadowMap drew
+    # for it (stock shaders index the maps by cluster index, C16)
+    lines = [f'{t}if (receiveShadow && lightsArray[i * 3 + 2].z != 0.0) {{',
+             f'{t}\tvec4 fz2 = fzLightsArray[i * 4 + 2];',
+             f'{t}\tfloat s = fz_cube_shadow_scale(-ld, fzLightsArray[i * 4 + 3], fz2.x, fz1.z);']
+    if not is_atlas:
+        lines.append(f'{t}\tint slot = int(fz2.w);')
+    if is_spot:
+        lines += [f'{t}\tif (isSpot) {{',
+                  f'{t}\t\tvec4 lPos = LWVPSpotArray[i] * vec4(lightsArray[i * 3].xyz - ld * s, 1.0);']
+        if is_atlas:
+            atlas = 'shadowMapAtlasSpot' if not is_single_atlas else 'shadowMapAtlas'
+            lines.append(f'{t}\t\t{var} *= shadowTest({atlas}, lPos.xyz / lPos.w, 0.0);')
+        else:
+            lines += [f'{t}\t\t{"if" if k == 0 else "else if"} (slot == {k}) {var} *= shadowTest(shadowMapSpot[{k}], lPos.xyz / lPos.w, 0.0);'
+                      for k in range(4)]
+        lines += [f'{t}\t}}', f'{t}\telse {{']
+    if is_atlas:
+        atlas = 'shadowMapAtlasPoint' if not is_single_atlas else 'shadowMapAtlas'
+        lines.append(f'{t}\t\t{var} *= PCFFakeCube({atlas}, ld * s, -L, 0.0, fz2.yz, N, i);')
+    else:
+        lines += [f'{t}\t\t{"if" if k == 0 else "else if"} (slot == {k}) {var} *= PCFCube(shadowMapPoint[{k}], ld * s, -L, 0.0, fz2.yz, N);'
+                  for k in range(4)]
+    if is_spot:
+        lines.append(f'{t}\t}}')
+    lines.append(f'{t}}}')
+    return lines
+
+
+def _direct_function(frag, defs: str) -> str:
+    is_shadows = '_ShadowMap' in defs
     is_spot = '_Spot' in defs
 
     body = ['void fz_direct(const vec3 P, const vec3 N, const vec3 V, const vec3 f0, const float roughness,',
@@ -125,30 +264,7 @@ def _direct_function(frag, defs: str) -> str:
                  '\t\tvec3 L = sunDir;',
                  '\t\tfloat vis = 1.0;']
         if is_shadows:
-            shadowmap_sun = 'shadowMap'
-            if is_atlas:
-                shadowmap_sun = 'shadowMapAtlasSun' if not is_single_atlas else 'shadowMapAtlas'
-                frag.add_uniform('vec2 smSizeUniform', '_shadowMapSize', included=True)
-            frag.add_uniform(f'sampler2DShadow {shadowmap_sun}', top=True)
-            # Goo's bias (fzSunData.w, world units): the shadow is compared
-            # that far towards the sun, with no depth or normal offset of
-            # Armory's (its Shadows Bias does not apply to lit-node materials)
-            body += ['\t\tif (receiveShadow) {',
-                     '\t\t\tvec3 Ps = P + L * fzSunData.w;']
-            frag.add_include('std/shadows.glsl')
-            if '_CSM' in defs:
-                frag.add_uniform('vec4 casData[shadowmapCascades * 4 + 4]', '_cascadeData', included=True)
-                frag.add_uniform('vec3 eye', '_cameraPosition')
-                body.append(f'\t\t\tvis = shadowTestCascade({shadowmap_sun}, eye, Ps, 0.0);')
-            else:
-                # The sun's own matrix (fuzion.Lights): Armory's
-                # _biasLightViewProjectionMatrix follows the last light drawn
-                frag.add_uniform('mat4 fzSunShadowMatrix', '_fzSunShadowMatrix')
-                body += ['\t\t\tvec4 lp = fzSunShadowMatrix * vec4(Ps, 1.0);',
-                         '\t\t\tvec3 lPos = lp.xyz / lp.w;',
-                         f'\t\t\tvis = PCF({shadowmap_sun}, lPos.xy, lPos.z, '
-                         f'{"smSizeUniform" if is_atlas else "shadowmapSize"});']
-            body.append('\t\t}')
+            body += _sun_shadow(frag, defs, 'vis')
         body += ['\t\tdiffuse += sunCol * fzSunData.x * fz_sun_diffuse(N, L, fzSunData.y) * vis;',
                  '\t\tfloat ff = fzSunData.y * fzSunData.y / (1.0 + fzSunData.y * fzSunData.y);',
                  '\t\tspecular += sunCol * fzSunData.z * fz_specular(N, V, L, f0, roughness, ff) * vis;',
@@ -156,14 +272,7 @@ def _direct_function(frag, defs: str) -> str:
 
     # --- One point or spot light --------------------------------------------
     if '_SinglePoint' in defs:
-        frag.add_uniform('vec3 pointPos', link='_pointPosition')
-        frag.add_uniform('vec3 pointCol', link='_pointColor')
-        frag.add_uniform('vec4 fzPointData', link='_fzPointData')
-        frag.add_uniform('vec4 fzPointData2', link='_fzPointData2')
-        if is_spot:
-            frag.add_uniform('vec3 spotDir', link='_spotDirection')
-            frag.add_uniform('vec3 spotRight', link='_spotRight')
-            frag.add_uniform('vec4 spotData', link='_spotData')
+        _point_uniforms(frag, is_spot)
         body += ['\t{',
                  '\t\tvec3 ld = pointPos - P;',
                  '\t\tfloat dist = length(ld);',
@@ -173,24 +282,7 @@ def _direct_function(frag, defs: str) -> str:
             # As Armory: with _Spot, the project's one light is a spot light
             body.append('\t\tvis *= fz_spot_mask(L, spotDir, spotRight, spotData.zw, spotData.x, fzPointData2.x);')
         if is_shadows:
-            # Goo's bias along the light's own axes (fz_cube_shadow_scale);
-            # the light's own depth projection and matrix (fuzion.Lights)
-            frag.add_include('std/shadows.glsl')
-            frag.add_uniform('vec4 fzPointShadow', link='_fzPointShadow')
-            frag.add_uniform('vec4 fzPointRot', link='_fzPointRot')
-            body += ['\t\tif (receiveShadow && fzPointShadow.w >= 0.0) {',
-                     '\t\t\tfloat s = fz_cube_shadow_scale(-ld, fzPointRot, fzPointShadow.x, fzPointData2.z);']
-            if is_spot:
-                frag.add_uniform('mat4 fzSpotShadowMatrix', '_fzSpotShadowMatrix')
-                frag.add_uniform('sampler2DShadow shadowMapSpot[1]', included=True)
-                frag.add_uniform('sampler2D shadowMapSpotTransparent[1]', included=True)
-                body += ['\t\t\tvec4 lPos = fzSpotShadowMatrix * vec4(pointPos - ld * s, 1.0);',
-                         '\t\t\tvis *= shadowTest(shadowMapSpot[0], lPos.xyz / lPos.w, 0.0);']
-            else:
-                frag.add_uniform('samplerCubeShadow shadowMapPoint[1]', included=True)
-                frag.add_uniform('samplerCube shadowMapPointTransparent[1]', included=True)
-                body.append('\t\t\tvis *= PCFCube(shadowMapPoint[0], ld * s, -L, 0.0, fzPointShadow.yz, N);')
-            body.append('\t\t}')
+            body += _point_shadow(frag, is_spot, 'vis')
         body += ['\t\tdiffuse += pointCol * fzPointData.x * fz_point_diffuse(N, L, dist, fzPointData.y, fzPointData.z) * vis;',
                  '\t\tfloat ff = fz_point_form_factor(dist, fzPointData.y, fzPointData.z);',
                  '\t\tspecular += pointCol * fzPointData2.y * fz_specular(N, V, L, f0, roughness, ff) * vis;',
@@ -198,31 +290,7 @@ def _direct_function(frag, defs: str) -> str:
 
     # --- Clustered lights: every light, no cluster culling (D8) ------------
     if '_Clusters' in defs:
-        frag.add_uniform('vec4 lightsArray[maxLights * 3]', link='_lightsArray')
-        frag.add_uniform('vec4 fzLightsArray[maxLights * 4]', link='_fzLightsArray')
-        frag.add_uniform('int fzLightCount', link='_fzLightCount')
-        if is_spot:
-            frag.add_uniform('vec4 lightsArraySpot[maxLights * 2]', link='_lightsArraySpot')
-        if is_shadows:
-            frag.add_include('std/shadows.glsl')
-            if is_atlas:
-                if not is_single_atlas:
-                    frag.add_uniform('sampler2DShadow shadowMapAtlasPoint', included=True)
-                else:
-                    frag.add_uniform('sampler2DShadow shadowMapAtlas', top=True)
-                frag.add_uniform('vec4 pointLightDataArray[maxLightsCluster]', link='_pointLightsAtlasArray', included=True)
-            else:
-                frag.add_uniform('samplerCubeShadow shadowMapPoint[4]', included=True)
-            if is_spot:
-                if is_atlas:
-                    if not is_single_atlas:
-                        frag.add_uniform('sampler2DShadow shadowMapAtlasSpot', included=True)
-                    else:
-                        frag.add_uniform('sampler2DShadow shadowMapAtlas', top=True)
-                else:
-                    frag.add_uniform('sampler2DShadow shadowMapSpot[4]', included=True)
-                frag.add_uniform('mat4 LWVPSpotArray[maxLightsCluster]',
-                                 link='_biasLightWorldViewProjectionMatrixSpotArray', included=True)
+        _cluster_uniforms(frag, defs)
         body += ['\tfor (int i = 0; i < min(fzLightCount, maxLights); i++) {',
                  '\t\tvec3 ld = lightsArray[i * 3].xyz - P;',
                  '\t\tfloat dist = length(ld);',
@@ -235,33 +303,7 @@ def _direct_function(frag, defs: str) -> str:
                      '\t\tif (isSpot) vis *= fz_spot_mask(L, lightsArraySpot[i * 2].xyz, lightsArraySpot[i * 2 + 1].xyz,',
                      '\t\t\tvec2(lightsArray[i * 3].w, lightsArray[i * 3 + 1].w), lightsArray[i * 3 + 2].y, fz1.x);']
         if is_shadows:
-            # fz2 = (Goo bias, lightProj.xy, shadow slot), fz3 = rotation: each
-            # light's own depth projection, and the map Inc.drawShadowMap drew
-            # for it (stock shaders index the maps by cluster index, C16)
-            body += ['\t\tif (receiveShadow && lightsArray[i * 3 + 2].z != 0.0) {',
-                     '\t\t\tvec4 fz2 = fzLightsArray[i * 4 + 2];',
-                     '\t\t\tfloat s = fz_cube_shadow_scale(-ld, fzLightsArray[i * 4 + 3], fz2.x, fz1.z);']
-            if not is_atlas:
-                body.append('\t\t\tint slot = int(fz2.w);')
-            if is_spot:
-                body += ['\t\t\tif (isSpot) {',
-                         '\t\t\t\tvec4 lPos = LWVPSpotArray[i] * vec4(lightsArray[i * 3].xyz - ld * s, 1.0);']
-                if is_atlas:
-                    atlas = 'shadowMapAtlasSpot' if not is_single_atlas else 'shadowMapAtlas'
-                    body.append(f'\t\t\t\tvis *= shadowTest({atlas}, lPos.xyz / lPos.w, 0.0);')
-                else:
-                    body += [f'\t\t\t\t{"if" if k == 0 else "else if"} (slot == {k}) vis *= shadowTest(shadowMapSpot[{k}], lPos.xyz / lPos.w, 0.0);'
-                             for k in range(4)]
-                body += ['\t\t\t}', '\t\t\telse {']
-            if is_atlas:
-                atlas = 'shadowMapAtlasPoint' if not is_single_atlas else 'shadowMapAtlas'
-                body.append(f'\t\t\t\tvis *= PCFFakeCube({atlas}, ld * s, -L, 0.0, fz2.yz, N, i);')
-            else:
-                body += [f'\t\t\t\t{"if" if k == 0 else "else if"} (slot == {k}) vis *= PCFCube(shadowMapPoint[{k}], ld * s, -L, 0.0, fz2.yz, N);'
-                         for k in range(4)]
-            if is_spot:
-                body.append('\t\t\t}')
-            body.append('\t\t}')
+            body += _cluster_shadow(defs, 'vis')
         body += ['\t\tvec3 col = lightsArray[i * 3 + 1].xyz;',
                  '\t\tdiffuse += col * fz0.x * fz_point_diffuse(N, L, dist, fz0.y, fz0.z) * vis;',
                  '\t\tfloat ff = fz_point_form_factor(dist, fz0.y, fz0.z);',
@@ -269,6 +311,110 @@ def _direct_function(frag, defs: str) -> str:
                  '\t}']
 
     body.append('}')
+    return '\n'.join(body)
+
+
+def add_shader_info(frag) -> None:
+    """Adds the Fuzion light library and fz_shader_info (idempotent)."""
+    add_library(frag)
+    if 'void fz_shader_info' in frag.functions:
+        return
+    frag.add_function(_shader_info_function(frag, _defs()))
+
+
+def _shader_info_function(frag, defs: str) -> str:
+    """Goo's Shader Info node (calc_shader_info in Goo 4.4.3's legacy engine,
+    read for its behaviour, not copied; SHADER_INFO_PLAN.md section 1.2), over
+    the same lights as fz_direct:
+
+        diffuse      sum of each light's diffuse radiance with no visibility
+                     (no shadow, spot cone or distance window)
+        castSh       1 - sum((1 - window * cone * shadow) * w) / max(sum(w), 1),
+                     w = the brightest channel of the light's colour in Goo's
+                     units times its diffuse factor; the area outside a
+                     spot's cone and beyond the distance window counts as
+                     shadow, and the floor of 1 dilutes dim lights' shadows
+        halfLambert  sum (not average) of 0.5 * N.L + 0.5 over the lights;
+                     the sun's L is its direction
+
+    Gate 2a (D25): every light counts, as for Goo's default light groups;
+    light groups are gate 2b and Self Shadows gate 2c (the parser warns
+    where a material needs either)."""
+    is_shadows = '_ShadowMap' in defs
+    is_spot = '_Spot' in defs
+    body = ['void fz_shader_info(const vec3 P, const vec3 Nin, out vec3 diffuse, out float castSh, '
+            'out float halfLambert) {',
+            '\tvec3 N = normalize(Nin);',
+            '\tdiffuse = vec3(0.0);',
+            '\thalfLambert = 0.0;',
+            '\tfloat wsum = 0.0;',
+            '\tfloat castSum = 0.0;']
+    if is_shadows:
+        frag.add_uniform('bool receiveShadow')
+
+    if '_Sun' in defs:
+        frag.add_uniform('vec3 sunCol', '_sunColor')
+        frag.add_uniform('vec3 sunDir', '_sunDirection')
+        frag.add_uniform('vec4 fzSunData', link='_fzSunData')
+        body += ['\t{',
+                 '\t\tvec3 L = sunDir;',
+                 '\t\tvec3 c = sunCol * fzSunData.x;',
+                 '\t\tdiffuse += c * fz_sun_diffuse(N, L, fzSunData.y);',
+                 '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;',
+                 '\t\tfloat sh = 1.0;']
+        if is_shadows:
+            body += _sun_shadow(frag, defs, 'sh')
+        body += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
+                 '\t\tcastSum += (1.0 - sh) * w;',
+                 '\t\twsum += w;',
+                 '\t}']
+
+    if '_SinglePoint' in defs:
+        _point_uniforms(frag, is_spot)
+        body += ['\t{',
+                 '\t\tvec3 ld = pointPos - P;',
+                 '\t\tfloat dist = length(ld);',
+                 '\t\tvec3 L = ld / dist;',
+                 '\t\tvec3 c = pointCol * fzPointData.x;',
+                 '\t\tdiffuse += c * fz_point_diffuse(N, L, dist, fzPointData.y, fzPointData.z);',
+                 '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;',
+                 '\t\tfloat atten = fz_distance_window(dist * dist, fzPointData.w);']
+        if is_spot:
+            body.append('\t\tatten *= fz_spot_mask(L, spotDir, spotRight, spotData.zw, spotData.x, fzPointData2.x);')
+        body.append('\t\tfloat sh = 1.0;')
+        if is_shadows:
+            body += _point_shadow(frag, is_spot, 'sh')
+        body += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
+                 '\t\tcastSum += (1.0 - atten * sh) * w;',
+                 '\t\twsum += w;',
+                 '\t}']
+
+    if '_Clusters' in defs:
+        _cluster_uniforms(frag, defs)
+        body += ['\tfor (int i = 0; i < min(fzLightCount, maxLights); i++) {',
+                 '\t\tvec3 ld = lightsArray[i * 3].xyz - P;',
+                 '\t\tfloat dist = length(ld);',
+                 '\t\tvec3 L = ld / dist;',
+                 '\t\tvec4 fz0 = fzLightsArray[i * 4];',
+                 '\t\tvec4 fz1 = fzLightsArray[i * 4 + 1];',
+                 '\t\tvec3 c = lightsArray[i * 3 + 1].xyz * fz0.x;',
+                 '\t\tdiffuse += c * fz_point_diffuse(N, L, dist, fz0.y, fz0.z);',
+                 '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;',
+                 '\t\tfloat atten = fz_distance_window(dist * dist, fz0.w);']
+        if is_spot:
+            body += ['\t\tbool isSpot = lightsArray[i * 3 + 2].y != 0.0;',
+                     '\t\tif (isSpot) atten *= fz_spot_mask(L, lightsArraySpot[i * 2].xyz, lightsArraySpot[i * 2 + 1].xyz,',
+                     '\t\t\tvec2(lightsArray[i * 3].w, lightsArray[i * 3 + 1].w), lightsArray[i * 3 + 2].y, fz1.x);']
+        body.append('\t\tfloat sh = 1.0;')
+        if is_shadows:
+            body += _cluster_shadow(defs, 'sh')
+        body += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
+                 '\t\tcastSum += (1.0 - atten * sh) * w;',
+                 '\t\twsum += w;',
+                 '\t}']
+
+    body += ['\tcastSh = 1.0 - castSum / max(wsum, 1.0);',
+             '}']
     return '\n'.join(body)
 
 
