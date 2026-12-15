@@ -314,15 +314,22 @@ def _direct_function(frag, defs: str) -> str:
     return '\n'.join(body)
 
 
-def add_shader_info(frag) -> None:
-    """Adds the Fuzion light library and fz_shader_info (idempotent)."""
+def add_shader_info(frag, grouped: bool = False) -> None:
+    """Adds the Fuzion light library and fz_shader_info, or with `grouped`
+    its light-group variant fz_shader_info_g and fz_in_groups (idempotent)."""
     add_library(frag)
-    if 'void fz_shader_info' in frag.functions:
+    if ('void fz_shader_info_g' if grouped else 'void fz_shader_info') in frag.functions:
         return
-    frag.add_function(_shader_info_function(frag, _defs()))
+    if grouped:
+        frag.add_function(glsl.load('fz_groups'))
+    frag.add_function(_shader_info_function(frag, _defs(), grouped))
 
 
-def _shader_info_function(frag, defs: str) -> str:
+def _indent(lines):
+    return ['\t' + ln for ln in lines]
+
+
+def _shader_info_function(frag, defs: str, grouped: bool = False) -> str:
     """Goo's Shader Info node (calc_shader_info in Goo 4.4.3's legacy engine,
     read for its behaviour, not copied; SHADER_INFO_PLAN.md section 1.2), over
     the same lights as fz_direct:
@@ -337,12 +344,19 @@ def _shader_info_function(frag, defs: str) -> str:
         halfLambert  sum (not average) of 0.5 * N.L + 0.5 over the lights;
                      the sun's L is its direction
 
-    Gate 2a (D25): every light counts, as for Goo's default light groups;
-    light groups are gate 2b and Self Shadows gate 2c (the parser warns
-    where a material needs either)."""
+    fz_shader_info: every light counts, as for Goo's default light groups
+    (gate 2a). fz_shader_info_g (gate 2b, SHADER_INFO_PLAN.md 14.1 rule 6)
+    takes the node's light set (lg0, lg1) and shadow set (sg0, sg1): a light
+    sharing no light-group bit is skipped entirely; one sharing a light bit
+    but no shadow bit adds to diffuse and halfLambert but to neither sum of
+    castSh. The parser uses it only for a node whose sets leave out one of
+    the project's lights, so every other node keeps gate 2a's function.
+    Self Shadows is gate 2c (the parser warns where a material needs it)."""
     is_shadows = '_ShadowMap' in defs
     is_spot = '_Spot' in defs
-    body = ['void fz_shader_info(const vec3 P, const vec3 Nin, out vec3 diffuse, out float castSh, '
+    name = 'fz_shader_info_g' if grouped else 'fz_shader_info'
+    sets = 'const ivec4 lg0, const ivec4 lg1, const ivec4 sg0, const ivec4 sg1, ' if grouped else ''
+    body = [f'void {name}(const vec3 P, const vec3 Nin, {sets}out vec3 diffuse, out float castSh, '
             'out float halfLambert) {',
             '\tvec3 N = normalize(Nin);',
             '\tdiffuse = vec3(0.0);',
@@ -352,66 +366,81 @@ def _shader_info_function(frag, defs: str) -> str:
     if is_shadows:
         frag.add_uniform('bool receiveShadow')
 
+    def light(head, lit, tail, g0, g1):
+        # head + lit: the light's geometry, Diffuse Shading and Half-lambert;
+        # tail: its Cast Shadows weight. Grouped: the light set decides all of
+        # it, the shadow set the tail
+        if not grouped:
+            return head + lit + tail
+        return ([f'\t\tif (fz_in_groups({g0}, {g1}, lg0, lg1)) {{'] + _indent(head + lit)
+                + [f'\t\t\tif (fz_in_groups({g0}, {g1}, sg0, sg1)) {{'] + _indent(_indent(tail))
+                + ['\t\t\t}', '\t\t}'])
+
     if '_Sun' in defs:
         frag.add_uniform('vec3 sunCol', '_sunColor')
         frag.add_uniform('vec3 sunDir', '_sunDirection')
         frag.add_uniform('vec4 fzSunData', link='_fzSunData')
-        body += ['\t{',
-                 '\t\tvec3 L = sunDir;',
-                 '\t\tvec3 c = sunCol * fzSunData.x;',
-                 '\t\tdiffuse += c * fz_sun_diffuse(N, L, fzSunData.y);',
-                 '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;',
-                 '\t\tfloat sh = 1.0;']
+        if grouped:
+            frag.add_uniform('vec4 fzSunGroups[2]', link='_fzSunGroups')
+        head = ['\t\tvec3 L = sunDir;',
+                '\t\tvec3 c = sunCol * fzSunData.x;']
+        lit = ['\t\tdiffuse += c * fz_sun_diffuse(N, L, fzSunData.y);',
+               '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;']
+        tail = ['\t\tfloat sh = 1.0;']
         if is_shadows:
-            body += _sun_shadow(frag, defs, 'sh')
-        body += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
+            tail += _sun_shadow(frag, defs, 'sh')
+        tail += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
                  '\t\tcastSum += (1.0 - sh) * w;',
-                 '\t\twsum += w;',
-                 '\t}']
+                 '\t\twsum += w;']
+        body += ['\t{'] + light(head, lit, tail, 'fzSunGroups[0]', 'fzSunGroups[1]') + ['\t}']
 
     if '_SinglePoint' in defs:
         _point_uniforms(frag, is_spot)
-        body += ['\t{',
-                 '\t\tvec3 ld = pointPos - P;',
-                 '\t\tfloat dist = length(ld);',
-                 '\t\tvec3 L = ld / dist;',
-                 '\t\tvec3 c = pointCol * fzPointData.x;',
-                 '\t\tdiffuse += c * fz_point_diffuse(N, L, dist, fzPointData.y, fzPointData.z);',
-                 '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;',
-                 '\t\tfloat atten = fz_distance_window(dist * dist, fzPointData.w);']
+        if grouped:
+            frag.add_uniform('vec4 fzPointGroups[2]', link='_fzPointGroups')
+        head = ['\t\tvec3 ld = pointPos - P;',
+                '\t\tfloat dist = length(ld);',
+                '\t\tvec3 L = ld / dist;',
+                '\t\tvec3 c = pointCol * fzPointData.x;']
+        lit = ['\t\tdiffuse += c * fz_point_diffuse(N, L, dist, fzPointData.y, fzPointData.z);',
+               '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;']
+        tail = ['\t\tfloat atten = fz_distance_window(dist * dist, fzPointData.w);']
         if is_spot:
-            body.append('\t\tatten *= fz_spot_mask(L, spotDir, spotRight, spotData.zw, spotData.x, fzPointData2.x);')
-        body.append('\t\tfloat sh = 1.0;')
+            tail.append('\t\tatten *= fz_spot_mask(L, spotDir, spotRight, spotData.zw, spotData.x, fzPointData2.x);')
+        tail.append('\t\tfloat sh = 1.0;')
         if is_shadows:
-            body += _point_shadow(frag, is_spot, 'sh')
-        body += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
+            tail += _point_shadow(frag, is_spot, 'sh')
+        tail += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
                  '\t\tcastSum += (1.0 - atten * sh) * w;',
-                 '\t\twsum += w;',
-                 '\t}']
+                 '\t\twsum += w;']
+        body += ['\t{'] + light(head, lit, tail, 'fzPointGroups[0]', 'fzPointGroups[1]') + ['\t}']
 
     if '_Clusters' in defs:
         _cluster_uniforms(frag, defs)
-        body += ['\tfor (int i = 0; i < min(fzLightCount, maxLights); i++) {',
-                 '\t\tvec3 ld = lightsArray[i * 3].xyz - P;',
-                 '\t\tfloat dist = length(ld);',
-                 '\t\tvec3 L = ld / dist;',
-                 '\t\tvec4 fz0 = fzLightsArray[i * 4];',
-                 '\t\tvec4 fz1 = fzLightsArray[i * 4 + 1];',
-                 '\t\tvec3 c = lightsArray[i * 3 + 1].xyz * fz0.x;',
-                 '\t\tdiffuse += c * fz_point_diffuse(N, L, dist, fz0.y, fz0.z);',
-                 '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;',
-                 '\t\tfloat atten = fz_distance_window(dist * dist, fz0.w);']
+        if grouped:
+            frag.add_uniform('vec4 fzLightGroups[maxLights * 2]', link='_fzLightGroups')
+        head = ['\t\tvec3 ld = lightsArray[i * 3].xyz - P;',
+                '\t\tfloat dist = length(ld);',
+                '\t\tvec3 L = ld / dist;',
+                '\t\tvec4 fz0 = fzLightsArray[i * 4];',
+                '\t\tvec4 fz1 = fzLightsArray[i * 4 + 1];',
+                '\t\tvec3 c = lightsArray[i * 3 + 1].xyz * fz0.x;']
+        lit = ['\t\tdiffuse += c * fz_point_diffuse(N, L, dist, fz0.y, fz0.z);',
+               '\t\thalfLambert += 0.5 * dot(L, N) + 0.5;']
+        tail = ['\t\tfloat atten = fz_distance_window(dist * dist, fz0.w);']
         if is_spot:
-            body += ['\t\tbool isSpot = lightsArray[i * 3 + 2].y != 0.0;',
+            tail += ['\t\tbool isSpot = lightsArray[i * 3 + 2].y != 0.0;',
                      '\t\tif (isSpot) atten *= fz_spot_mask(L, lightsArraySpot[i * 2].xyz, lightsArraySpot[i * 2 + 1].xyz,',
                      '\t\t\tvec2(lightsArray[i * 3].w, lightsArray[i * 3 + 1].w), lightsArray[i * 3 + 2].y, fz1.x);']
-        body.append('\t\tfloat sh = 1.0;')
+        tail.append('\t\tfloat sh = 1.0;')
         if is_shadows:
-            body += _cluster_shadow(defs, 'sh')
-        body += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
+            tail += _cluster_shadow(defs, 'sh')
+        tail += ['\t\tfloat w = max(c.r, max(c.g, c.b));',
                  '\t\tcastSum += (1.0 - atten * sh) * w;',
-                 '\t\twsum += w;',
-                 '\t}']
+                 '\t\twsum += w;']
+        body.append('\tfor (int i = 0; i < min(fzLightCount, maxLights); i++) {')
+        body += light(head, lit, tail, 'fzLightGroups[i * 2]', 'fzLightGroups[i * 2 + 1]')
+        body.append('\t}')
 
     body += ['\tcastSh = 1.0 - castSum / max(wsum, 1.0);',
              '}']

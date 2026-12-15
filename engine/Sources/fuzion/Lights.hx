@@ -63,6 +63,18 @@ import kha.arrays.Float32Array;
 	  _fzSunShadowMatrix  mat4  the sun's view-projection * bias (* atlas tile)
 	  _fzSpotShadowMatrix mat4  the single spot light's view-projection * bias
 
+	Light groups (Shader Info gate 2b, D26; SHADER_INFO_PLAN.md section 14):
+	a light's four 32-bit group words in Fuzion's canonical numbering
+	(exporter: fz_groups_0..3, engine/fuzion_armory/groups.py; absent for the
+	default group only, word 3's bit 31), each word as two exact 16-bit
+	halves (low, high) in floats. Read with Reflect.field, so Iron's
+	TLightData needs no new field. Linked only by shaders that declare them
+	(Shader Info nodes whose groups leave a light out):
+	  _fzSunGroups    vec4[2]  the sun's
+	  _fzPointGroups  vec4[2]  the single point or spot light's
+	  _fzLightGroups  vec4[maxLights * 2], at the same index as
+	                  LightObject.lightsArray (clustered lights)
+
 	Compiled in only with the rp_fuzion_lights define, which the exporter adds
 	when a project has lit-node materials.
 
@@ -75,6 +87,9 @@ class Lights {
 	public static inline var SHADOW_SLOTS = 4;
 
 	public static var lightsArray: Float32Array = null;
+	public static var groupsArray: Float32Array = null;
+	static var sunGroups = new Float32Array(8);
+	static var pointGroups = new Float32Array(8);
 	public static var count = 0;
 
 	static var registered = false;
@@ -114,6 +129,22 @@ class Lights {
 			trace('Fuzion: light data "${d.name}" has no Fuzion light values; using Blender defaults (re-export the project)');
 		}
 		return d;
+	}
+
+	// Word i of the light's canonical group set (exporter: fz_groups_i, a
+	// signed 32-bit scalar; absent: the default group only, bit 31 of word 3)
+	public static function groupWord(d: TLightData, i: Int): Int {
+		var v: Dynamic = Reflect.field(d, "fz_groups_" + i);
+		return v != null ? Std.int(v) : (i == 3 ? (1 << 31) : 0);
+	}
+
+	// The eight 16-bit halves (low, high per word) of the light's set at o
+	public static function writeGroups(a: Float32Array, o: Int, d: TLightData) {
+		for (i in 0...4) {
+			var w = groupWord(d, i);
+			a[o + i * 2] = w & 0xFFFF;
+			a[o + i * 2 + 1] = (w >>> 16) & 0xFFFF;
+		}
 	}
 
 	public static function radius(d: TLightData): Float {
@@ -230,6 +261,8 @@ class Lights {
 		lightsArray[o + 13] = q.y;
 		lightsArray[o + 14] = q.z;
 		lightsArray[o + 15] = q.w;
+		if (groupsArray == null) groupsArray = new Float32Array(LightObject.getMaxLights() * 8);
+		writeGroups(groupsArray, i * 8, d);
 	}
 
 	public static function setClusterCount(n: Int) {
@@ -350,7 +383,24 @@ class Lights {
 			if (lightsArray == null) lightsArray = new Float32Array(LightObject.getMaxLights() * VEC4_PER_LIGHT * 4);
 			return lightsArray;
 		}
+		if (link == "_fzLightGroups") {
+			if (groupsArray == null) groupsArray = new Float32Array(LightObject.getMaxLights() * 8);
+			return groupsArray;
+		}
 		#end
+		if (link == "_fzSunGroups") {
+			var sun = RenderPath.active.sun;
+			// No sun: no group, so a Shader Info node skips it
+			if (sun == null) { for (i in 0...8) sunGroups[i] = 0; return sunGroups; }
+			writeGroups(sunGroups, 0, data(sun));
+			return sunGroups;
+		}
+		if (link == "_fzPointGroups") {
+			var point = RenderPath.active.point;
+			if (point == null) { for (i in 0...8) pointGroups[i] = 0; return pointGroups; }
+			writeGroups(pointGroups, 0, data(point));
+			return pointGroups;
+		}
 		return null;
 	}
 
