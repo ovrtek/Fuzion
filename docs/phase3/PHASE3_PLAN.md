@@ -6,7 +6,11 @@ Fuzion SDK, `docs/phase3/M0_STATUS.md` §5). **M1 is validated** (§9.3).
 **M2 part 1 is validated** (Windows rerun: 0 failures on the Fuzion SDK,
 `docs/phase3/M2_STATUS.md` §11; §9.6 here). **M2 part 2 is authorised and in
 progress**: Shader Info, Toon BSDF, per-node light groups, Self Shadows and
-the C18 correction (§9.5). M3–M5 follow, each only after the previous step's
+the C18 correction (§9.5). Closed so far in part 2, each by its own Windows
+acceptance: the C18 correction (patch 0014), Toon BSDF (D18, patch 0015)
+and the C20 World background for orthographic scene cameras (D19/D20,
+patch 0016, under D21) (§9.11). **Next: Shader Info**, planned for review
+in `SHADER_INFO_PLAN.md`. M3–M5 follow, each only after the previous step's
 Windows run has 0 failures on the Fuzion SDK. Phase 2 is validated
 (`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
 does not block this phase (§8).
@@ -921,14 +925,14 @@ tests and Windows acceptance.
    Fuzion extension, as Shader to RGB and Twirl are, and the lights' group
    bits travel in Fuzion's own light data. If an SDK patch turns out to be
    needed, it is proposed first. Tests: below, and §5 (M2).
-3. **Toon BSDF** (D18, patch 0015): **built** (14 December 2026,
-   `M2_STATUS.md` §14), its own commit; waiting for its Windows acceptance
-   (`WINDOWS_M2P2_TOON.md`, new SDK folder `FuzionSDK-toon`). C20's patch
-   0016 follows as a separate commit.
-   **C20** (D19, D20, patch 0016): **built** (14 December 2026,
-   `M2_STATUS.md` §15), its own commit after Toon's; waiting for its Windows
-   acceptance (`WINDOWS_M2P2_C20.md`, new SDK folder `FuzionSDK-c20`), which
-   follows Toon's.
+3. **Toon BSDF** (D18, patch 0015): **closed**, automated Windows
+   validation accepted (14 December 2026, `M2_STATUS.md` §14.8;
+   `FuzionSDK-toon-0015` from `c310395`). AV TEST's own check is deferred,
+   not waived.
+   **C20** (D19, D20, patch 0016): **closed**, automated Windows validation
+   accepted under D21 (15 December 2026, `M2_STATUS.md` §15.14;
+   `FuzionSDK-c20-0016` from `35a7a07`, test code `2d70756`). Orthographic
+   scene cameras only; C20's perspective-camera cases stay open.
 4. **Shadow ID** (D12): Self Shadows for materials with Goo's per-material
    Shadow ID option, and the matching change to their cast shadows. Last.
 
@@ -1077,6 +1081,36 @@ a proposal, as for C18 and C20, nothing built. It would compare at least:
   in every project);
 - no fix: the documented workaround, Radiance off, which changes nothing
   drawn in such a world.
+
+### 9.11 Toon and C20 closed, D21 accepted, Shader Info next (15 December 2026)
+
+**Decided on 15 December 2026**, after the C20 retest (3,943 passed, 0
+failed, 0 failures on the Fuzion SDK; `M2_STATUS.md` §15.14):
+
+- **Toon D18: closed** (automated Windows validation accepted). AV TEST's
+  own check stays deferred, not waived, until AV TEST exists.
+- **C20 D19/D20: closed** (automated Windows validation accepted under
+  D21). This is not a resolution of every C20 issue: the perspective-camera
+  cases outside patch 0016's scope stay open, and stock C20 remains
+  wherever the setting is off or the project has no Goo nodes.
+- **D21: accepted** for the deterministic CPU acceptance configuration.
+  OpenCL was off in all 227 exports, 1,298 of 1,298 radiance maps were
+  byte-identical in 122 export pairs, and both six-run CPU repeats were
+  identical. This does not establish reproducibility under Armory's
+  default OpenCL path. Later acceptance runs keep `--cmft-opencl-off`.
+- **Baselines kept unchanged:** the original ArmorySDK, Goo Engine,
+  `FuzionSDK-m2`, `FuzionSDK-c18`, `FuzionSDK-toon-0015` and
+  `FuzionSDK-c20-0016`.
+- **Still pending:** D23 and D24 (the C23 fix and its warning; not
+  approved). C24 stays a candidate, with no fix authorised.
+- **Next: Shader Info** (step 2 of §9.8), as its own implementation and
+  commit, with its own tests and Windows procedure. Before any SDK change,
+  its scope, acceptance criteria, compatibility requirements and relation to
+  the lit-node pipeline are set out for review in `SHADER_INFO_PLAN.md`.
+  Per-node light groups and Self Shadows follow, each through its own gate.
+
+The GPL provenance review stays a release blocker; no rendering result
+clears it.
 
 ## 10. Risks
 
