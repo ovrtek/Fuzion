@@ -1,0 +1,11 @@
+file: %USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py
+sha256: 6FC320FB0B804D81B1A429F37511AEC6A45387E25343293F298575F39319F532
+
+%USERPROFILE%\Desktop\Blender\Fuzion 
+Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py:16:SIZEOF_INT = 32
+%USERPROFILE%\Desktop\Blender\Fuzion 
+Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py:17:MAX_LIGHT_GROUP_BIT = 127
+%USERPROFILE%\Desktop\Blender\Fuzion 
+Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py:22:    mask = 1 << (bit % SIZEOF_INT)
+
+
