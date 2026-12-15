@@ -345,7 +345,12 @@ warning are removed (D28); Self Shadows and Shadow ID keep theirs. **No SDK
 patch** (still 16): new SDK folder `FuzionSDK-si-2b`, with
 `FuzionSDK-si-2a-r2` (the accepted baseline until gate 2b is accepted) as the
 previous SDK. **Light groups stay *Not implemented* in the rows below until
-gate 2b's Windows acceptance.** Rows changed: C.1 (Shader Info), C.2
+gate 2b's Windows acceptance.** **Windows run 1 (15 December 2026): 3
+failures, all in the test code; not accepted.** A state check expected the
+light in no group to change Krom's picture (unchanged is Goo's rule 1), and
+the session comparison compared the world's env map JPEG byte for byte
+although Blender stamps it per session; fixed in `f3c9c1c` (tools only),
+retest R2 with the same SDK (`M2_STATUS.md` §17.9). Rows changed: C.1 (Shader Info), C.2
 (per-node light groups, the light-group rows, Half-Lambert, custom toon
 lighting; new row: more than 127 named groups), B (C7). Details:
 `M2_STATUS.md` §17; Windows steps: `docs/phase3/WINDOWS_M2P2_SI_2B.md`.
