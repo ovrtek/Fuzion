@@ -2187,7 +2187,39 @@ no SDK patch: `sdk/` is unchanged since `35a7a07`. The previous SDK is still
 
 ### 16.10 Results here after the fixes
 
-(Filled in when the full local suites finish.)
+Full local suites with the fixed exporter (an SDK built from `7094a92`)
+and the test code at `6d0a772`, D21 on, headless Krom stand-in, world
+probes off, the sources of `FuzionSDK-c20-0016` as the previous SDK:
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Info | Fuzion failures |
+|---|---:|---:|---:|---:|---:|---:|
+| 4.4.0 | 3,577 | 0 | 146 | 72 | 7 | **0** |
+| 4.5.17 | 3,574 | 0 | 149 | 72 | 7 | **0** |
+
+Compared with the gate 2a runs of §16.4, check by check:
+
+- **New:** the seven unit tests of §16.9 (six in `ShaderInfoParser`, one in
+  `ShaderText`), all PASS.
+- **One more skip:** `unit.C18Blender.test_against_blender` was skipped
+  inside the suites because they were started with a Python that has no
+  Blender module (an invocation detail here, not a code change). It was run
+  separately under both Blender versions: PASS, and all 236 unit tests
+  pass under each (9 and 12 skips, the documented ones).
+- **Every other check has the same result as before**, including
+  `no_fallback_warnings` (12 PASS), `d25_fallbacks` (2 PASS; now with the
+  Windows bits stored in the stand-in scene, and requiring that the warning
+  names neither the light `Sun` nor bits), every
+  `regression.previous_fuzion_identical.*` (105 PASS) and `sdk.cmft_mode`.
+- **No exported file changed:** every Fuzion export, all 131 scenes on each
+  Blender version, is byte for byte the same before and after the fix
+  (`output_hashes` of each scene's report). The fix changes the warnings
+  only, never a shader or a scene file, so the Shader Info rendering
+  results of Windows run 1 are expected to repeat.
+
+What still only Windows can show: the corrected warning with Goo's own
+node and named groups (here a stand-in), the `materials` comparison with
+the real Shader Info node (here the stand-in is untranslated by both SDKs,
+so H10 is exercised by its unit test only), and everything of §16.5.
 
 ### 16.11 The retest
 
