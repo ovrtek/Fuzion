@@ -57,8 +57,15 @@ OUTPUTS = {
 }
 # Outputs computed by fz_shader_info's light loop (light groups apply to them)
 LOOP_OUTPUTS = ('Diffuse Shading', 'Cast Shadows', 'Half-lambert factor')
-# Goo's default light groups (bit 0 of the last word), for lights, materials
-# and Shader Info nodes alike
+# Goo's DNA default of the four light-group integers (DNA_light_defaults.h,
+# DNA_material_defaults.h, the Shader Info node's init), for lights,
+# materials and Shader Info nodes alike. Read only when an owner has no named
+# groups (group_settings): Goo's light-group script rewrites the stored bits
+# from the named groups on load, render and edit, and the bit it writes for
+# the default group depends on the build. The v4.4 release branch's script
+# (745be868) writes (0, 0, 0, 1); the Goo Engine 4.4.3 build of the Windows
+# acceptance runs wrote (0, 0, 0, -2147483648), bit 31 of the last integer
+# read as a signed 32-bit value (docs/phase3/M2_STATUS.md 16.9).
 DEFAULT_GROUPS = (0, 0, 0, 1)
 
 # D25 warnings already given in this export (scene), so that a material
@@ -78,10 +85,17 @@ def _bits(owner, attr: str):
 
 def group_settings(owner, shadow: bool = True) -> list:
     """Descriptions of `owner`'s light-group settings that differ from Goo's
-    default group; empty when it is in the default group only. Reads both
-    Goo's named groups (goo_engine_light_groups.py's light_groups) and the
-    stored bits, which Goo derives from the names. `shadow`: also the shadow
-    groups (materials and Shader Info nodes; lights have none)."""
+    default group; empty when it is in the default group only. `shadow`:
+    also the shadow groups (materials and Shader Info nodes; lights have
+    none).
+
+    Goo's named groups (goo_engine_light_groups.py's light_groups) decide
+    when the owner has them: Goo derives the stored bits from them, in an
+    encoding that differs between builds (DEFAULT_GROUPS), so the bits are
+    not read then. Default membership is: no named group, Use Default Light
+    Group on and, for shadows, Ignore Default Light Group Shadows off. Only
+    an owner without named groups (no light-group script) is judged by its
+    bits, against Goo's DNA default; any other value is reported."""
     out = []
     lg = getattr(owner, 'light_groups', None)
     if lg is not None:
@@ -92,6 +106,7 @@ def group_settings(owner, shadow: bool = True) -> list:
             out.append('Use Default Light Group off')
         if shadow and getattr(lg, 'ignore_default_shadow', False):
             out.append('Ignore Default Light Group Shadows on')
+        return out
     attrs = (('light_group_bits', 'light group bits'),)
     if shadow:
         attrs += (('light_group_shadow_bits', 'shadow group bits'),)
@@ -105,11 +120,15 @@ def group_settings(owner, shadow: bool = True) -> list:
 def light_group_report(node, material) -> list:
     """What gate 2a does not apply for this node: its own groups (Use Own
     Light Groups), else its material's, and every light object in the file
-    whose groups are not Goo's default. Empty when nothing differs."""
+    whose groups are not Goo's default (group_settings). Empty when nothing
+    differs."""
     parts = []
     if getattr(node, 'use_own_light_groups', False):
+        # The node's own groups replace the material's; in the default group
+        # only, they light it as Goo's default does
         own = group_settings(node)
-        parts.append('Use Own Light Groups on' + (f' ({"; ".join(own)})' if own else ''))
+        if own:
+            parts.append(f'Use Own Light Groups on ({"; ".join(own)})')
     elif material is not None:
         mine = group_settings(material)
         if mine:

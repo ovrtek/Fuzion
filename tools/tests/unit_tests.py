@@ -4628,13 +4628,105 @@ class ShaderInfoParser(unittest.TestCase):
         self.assertEqual(len(self.warnings), 1, self.warnings)
         w = self.warnings[0]
         for part in ('Material "Mat"', 'Shader Info node "Shader Info"', 'light groups are not implemented',
-                     'gate 2b', 'D25', 'every light counts', 'named groups "Rim"',
-                     'Ignore Default Light Group Shadows on', 'light group bits (0, 0, 0, 3)',
-                     'light "Key" (named groups "Rim"; Use Default Light Group off; light group bits (0, 0, 0, 2))'):
+                     'gate 2b', 'D25', 'every light counts', 'material groups: named groups "Rim"',
+                     'Ignore Default Light Group Shadows on',
+                     'light "Key" (named groups "Rim"; Use Default Light Group off)'):
             self.assertIn(part, w)
         self.assertNotIn('Zed', w, 'a light in the default group only is not reported')
+        self.assertNotIn('bits', w, 'with named groups the stored bits (build-dependent) are not read')
         self.assertEqual(sum(ln.startswith('fz_shader_info(') for ln in self.frag.lines), 1,
                          'the fallback is the default-group loop')
+
+    # Goo's default group as the v4.4 release branch's script writes it, and as
+    # the Goo Engine 4.4.3 build of the Windows run wrote it (bit 31 of the last
+    # integer, signed); the first named group likewise (M2_STATUS.md 16.9)
+    DEFAULT_SOURCE, DEFAULT_WINDOWS = (0, 0, 0, 1), (0, 0, 0, -2147483648)
+    FIRST_GROUP_WINDOWS = (1, 0, 0, -2147483648)
+
+    @staticmethod
+    def groups(names=(), use_default=True, ignore_default_shadow=False):
+        return types.SimpleNamespace(groups=[types.SimpleNamespace(name=g, ignore_shadow=False) for g in names],
+                                     use_default=use_default, ignore_default_shadow=ignore_default_shadow)
+
+    def owner(self, bits, names=(), **kw):
+        return types.SimpleNamespace(light_group_bits=bits, light_group_shadow_bits=bits,
+                                     light_groups=self.groups(names, **kw))
+
+    def test_default_group_in_any_encoding_is_not_reported(self):
+        """Windows gate 2a run 1: every owner in Goo's default group only, stored
+        as (0, 0, 0, -2147483648), gave a D25 warning. With named groups, the
+        names decide, whatever the bits."""
+        for bits in (self.DEFAULT_SOURCE, self.DEFAULT_WINDOWS, (0, 0, 0, 2147483648), (2, 0, 0, 1)):
+            self.assertEqual(self.mod.group_settings(self.owner(bits)), [], bits)
+            self.assertEqual(self.mod.group_settings(self.owner(bits), shadow=False), [], bits)
+
+    def test_windows_run_scene_gives_no_warning(self):
+        """The ordinary Shader Info scenes as Goo 4.4.3 exported them: material,
+        node and every light in the default group, bits (0, 0, 0, -2147483648)."""
+        self.ms.material = types.SimpleNamespace(name='S2R_InfoCast_Mat', check_shadow_id=False,
+                                                 **vars(self.owner(self.DEFAULT_WINDOWS)))
+        self.node.light_groups = self.groups()
+        self.node.light_group_bits = self.node.light_group_shadow_bits = self.DEFAULT_WINDOWS
+        self.bpy.data.objects = [self.light(n, self.DEFAULT_WINDOWS) for n in ('Point', 'Point2', 'Spot', 'Sun')]
+        for name in ('Diffuse Shading', 'Cast Shadows', 'Half-lambert factor'):
+            self.out(name)
+        self.assertEqual(self.warnings, [])
+
+    def test_named_group_light_still_reported(self):
+        """The fallback scene as Goo 4.4.3 exported it: a light "Key" in the
+        named group "Fuzion Rim" (bits (1, 0, 0, -2147483648)), the material
+        and the other light in the default group only."""
+        self.ms.material = types.SimpleNamespace(name='S2R_InfoSelfShadows_Mat', check_shadow_id=False,
+                                                 **vars(self.owner(self.DEFAULT_WINDOWS)))
+        self.bpy.data.objects = [self.light('Sun', self.DEFAULT_WINDOWS),
+                                 self.light('Key', self.FIRST_GROUP_WINDOWS, ['Fuzion Rim'])]
+        self.out('Cast Shadows')
+        self.assertEqual(len(self.warnings), 1, self.warnings)
+        w = self.warnings[0]
+        for part in ('Material "S2R_InfoSelfShadows_Mat"', 'Shader Info node "Shader Info"', 'gate 2b', 'D25',
+                     'Not applied: light "Key" (named groups "Fuzion Rim")'):
+            self.assertIn(part, w)
+        for part in ('material groups', 'Sun', 'bits'):
+            self.assertNotIn(part, w)
+
+    def test_group_settings_each_non_default_setting(self):
+        self.assertEqual(self.mod.group_settings(self.owner(self.DEFAULT_WINDOWS, use_default=False)),
+                         ['Use Default Light Group off'])
+        ignore = self.owner(self.DEFAULT_WINDOWS, ignore_default_shadow=True)
+        self.assertEqual(self.mod.group_settings(ignore), ['Ignore Default Light Group Shadows on'])
+        self.assertEqual(self.mod.group_settings(ignore, shadow=False), [], 'lights have no shadow groups')
+        mixed = self.owner(self.FIRST_GROUP_WINDOWS, ['Fuzion Rim', 'Back'])  # named and default together
+        self.assertEqual(self.mod.group_settings(mixed), ['named groups "Back", "Fuzion Rim"'])
+
+    def test_group_settings_without_named_groups_read_the_bits(self):
+        """No light-group script: the bits against Goo's DNA default. Without
+        names, (0, 0, 0, -2147483648) is not known to be the default (it is
+        bit 126 under the v4.4 branch's script), so it is reported."""
+        bare = types.SimpleNamespace(light_group_bits=self.DEFAULT_SOURCE,
+                                     light_group_shadow_bits=self.DEFAULT_SOURCE)
+        self.assertEqual(self.mod.group_settings(bare), [])
+        bare.light_group_bits = self.DEFAULT_WINDOWS
+        self.assertEqual(self.mod.group_settings(bare), ['light group bits (0, 0, 0, -2147483648)'])
+        bare.light_group_bits = (0, 0, 0, 2147483648)
+        self.assertEqual(self.mod.group_settings(bare), ['light group bits (0, 0, 0, -2147483648)'])
+        self.assertEqual(self.mod.group_settings(types.SimpleNamespace(name='stock')), [])
+
+    def test_own_light_groups_in_the_default_group_not_reported(self):
+        """Use Own Light Groups with the node in the default group only: Goo
+        lights it with the default group, as gate 2a does, whatever the
+        material's groups."""
+        self.ms.material.light_groups = self.groups(['Rim'])
+        self.node.use_own_light_groups = True
+        self.node.light_groups = self.groups()
+        self.node.light_group_bits = self.node.light_group_shadow_bits = self.DEFAULT_WINDOWS
+        self.out('Cast Shadows')
+        self.assertEqual(self.warnings, [])
+        self.node.light_groups = self.groups(['Own'])
+        self.mod._warned.clear()
+        self.out('Cast Shadows')
+        self.assertEqual(len(self.warnings), 1, self.warnings)
+        self.assertIn('Use Own Light Groups on (named groups "Own")', self.warnings[0])
+        self.assertNotIn('Rim', self.warnings[0])
 
     def test_own_light_groups_reported(self):
         self.node.use_own_light_groups = True
