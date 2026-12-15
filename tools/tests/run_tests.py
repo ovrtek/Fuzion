@@ -1391,11 +1391,30 @@ def check_previous_fuzion(res, reports, generator, require_identity=False):
             entries = {k: e for k in unexpected if names and SCENE_FILE.search(k) and k in hp and k in hf
                        for e in [material_entries_only(os.path.dirname(pr['build_dir']),
                                                        os.path.dirname(fz['build_dir']), k, names)] if e}
-            explained = set(files) | set(shared) | set(entries)
+            # H10: Armory writes one file per identical shader text and names it
+            # after the first material that writes it (assets.shader_equal links
+            # the later ones, make_shader.write_shader skips linked shaders). A
+            # newly translated coverage material that sorts first can produce a
+            # shader identical to an existing material's, which then refers to
+            # the new file and no longer writes its own. Only that absent old file
+            # is explained: its material's data differs only in the name
+            # (shared_shader_names compared both texts), the new file is a newly
+            # translated material's, and the old file is gone, not changed.
+            merged = {}
+            for k, ren in shared.items():
+                prefix = k.rsplit('/', 1)[0] + '/'
+                for old_name, new_name in ren.values():
+                    old, new = prefix + old_name, prefix + new_name
+                    if (old in unexpected and old in hp and old not in hf and new in hf
+                            and any(p.search(new) for p in pats)):
+                        merged[old] = new
+            explained = set(files) | set(shared) | set(entries) | set(merged)
             unexpected = [k for k in unexpected if k not in explained]
             if explained:
                 improved_note = (f'; newly translated nodes {improved}: their materials\' files {files}'
                                  + (f', shared shader names {sorted(shared)}' if shared else '')
+                                 + (', shader files no longer written because Armory reuses the identical '
+                                    f'file of a newly translated material {merged}' if merged else '')
                                  + (f', scene entries of {sorted({m for v in entries.values() for m in v})}'
                                     if entries else ''))
         note = improved_note

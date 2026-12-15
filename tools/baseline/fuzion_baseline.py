@@ -2595,7 +2595,11 @@ def shader_info_node_type():
             'use_default': bpy.props.BoolProperty(default=True),
             'ignore_default_shadow': bpy.props.BoolProperty(default=False)}})
         bpy.utils.register_class(groups)
-        bits = dict(size=4, default=(0, 0, 0, 1))
+        # The bits as the Goo Engine 4.4.3 build of the Windows runs stores the
+        # default group (bit 31 of the last integer, signed), not Goo's DNA
+        # default (0, 0, 0, 1): the exporter must judge membership by the named
+        # groups, not by one encoding (M2_STATUS.md 16.9)
+        bits = dict(size=4, default=INFO_DEFAULT_BITS)
         for owner, names in ((bpy.types.Light, ('light_group_bits',)),
                              (bpy.types.Material, ('light_group_bits', 'light_group_shadow_bits'))):
             if 'light_groups' not in owner.bl_rna.properties:
@@ -3154,7 +3158,12 @@ def build_s2r_scene(lights, renderer):
 # --------------------------------------------------------------------------
 INFO_FALLBACK_GROUP = 'Fuzion Rim'
 INFO_FALLBACK_OWN_GROUP = 'Fuzion Own'
-INFO_FALLBACK_BITS = (0, 0, 0, 3)  # the default group and the first named one (stand-in only)
+# Stand-in only: Goo's stored bits as the Goo Engine 4.4.3 build of the
+# Windows runs wrote them (gate 2a run 1): the default group, and the default
+# group with the first named one. The v4.4 release branch's script writes
+# (0, 0, 0, 1) and (2, 0, 0, 1) instead; the exporter reads the names.
+INFO_DEFAULT_BITS = (0, 0, 0, -2147483648)
+INFO_FALLBACK_BITS = (1, 0, 0, -2147483648)
 # material: (what it sets, output linked to the Emission strength, its twin)
 INFO_FALLBACK_MATERIALS = {
     'S2R_InfoSelfShadows_Mat': ('self_shadows', 'Self Shadows', 'S2R_InfoSelfShadowsTwin_Mat'),
@@ -3311,6 +3320,8 @@ def inspect_info_fallback(build_dir):
                 own = sets == 'own_groups' and not is_twin
                 mat = sets == 'material_groups' and not is_twin
                 checks = [(light_part in t, 'the light Key'),
+                          ('light "Sun"' not in t, 'not the default-group light Sun'),
+                          ('bits' not in t, 'Goo\'s named groups, not the stored bits'),
                           (('Use Own Light Groups on' in t) == own, 'Use Own Light Groups' if own else 'no own groups'),
                           ((f'"{INFO_FALLBACK_OWN_GROUP}"' in t) == own, 'the own group name' if own else 'no own group'),
                           (('material groups:' in t) == mat, 'the material groups' if mat else 'no material groups')]
@@ -3338,6 +3349,11 @@ def inspect_info_fallback(build_dir):
                    for f in files):
             problems.append(f'{name}: not drawn as a lit-node material (no fz_shader_info)')
         notes.append(f'{name}: warned as expected; {len(files)} shaders equal to {m["twin"]}\'s')
+    # Information: the bits this build stored (Goo derives them from the
+    # names, in a build-dependent encoding; M2_STATUS.md 16.9)
+    if rec.get('light_bits'):
+        notes.append('stored light-group bits (information): '
+                     + ', '.join(f'{k} {tuple(v)}' for k, v in sorted(rec['light_bits'].items())))
     step(INFO_FALLBACK_STEP, not problems, '; '.join(problems) if problems else '; '.join(notes))
 
 

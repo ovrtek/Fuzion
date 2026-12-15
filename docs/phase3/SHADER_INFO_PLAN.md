@@ -1,9 +1,11 @@
 # Fuzion Engine — Shader Info implementation plan (M2 part 2, step 2)
 
 Status: **reviewed; D25 and D26 approved, 15 December 2026. Gate 2a is
-implemented and tested here, not validated** (as built: §5.5; results:
-`M2_STATUS.md` §16; Windows steps: `WINDOWS_M2P2_SI_2A.md`). Gates 2b and
-2c wait for gate 2a's Windows acceptance. No SDK patch has been needed. Authorised on 15 December 2026 as the next Phase
+implemented, not validated:** its Windows run 1 was not accepted (15
+failures: the D25 light-group warning and H10, both fixed; `M2_STATUS.md`
+§16.9); retest `WINDOWS_M2P2_SI_2A_R2.md` (as built: §5.5; results:
+`M2_STATUS.md` §16). Gates 2b and 2c wait for gate 2a's Windows
+acceptance. No SDK patch has been needed. Authorised on 15 December 2026 as the next Phase
 3 task, after Toon BSDF (D18) and the C20 World background (D19/D20) were
 closed (`PHASE3_PLAN.md` §9.11). Each step below is its own implementation
 commit with its own tests and its own Windows acceptance run.
@@ -97,7 +99,20 @@ Group; Ignore Default Group Shadows) and **recomputes every owner's bits
 from the names** on file load, on render start and on every depsgraph edit
 of a material or light (`load_post`, `render_init`,
 `depsgraph_update_post`). The default group is bit 0 of the last word,
-hence `(0, 0, 0, 1)`.
+hence `(0, 0, 0, 1)`, in the script of the four Goo branches checked
+(`goo-engine-v4.4-release`, `goo-engine-v4.3-release`, `goo-engine-main`,
+`light_groups_fix_mac`: `mask = 1 << ((bit + 1) % 32)`, default group 127).
+
+*Added after gate 2a's Windows run 1 (15 December 2026):* your Goo Engine
+4.4.3 build stored the default group as `(0, 0, 0, -2147483648)` (bit 31 of
+the last integer, read back signed) and the first named group as bit 0 of
+the first integer, which is what `mask = 1 << (bit % 32)` gives. Its script
+evidently numbers bits one place lower (to be confirmed from the script
+your build loads; retest step 3). Inside Goo either form works, because its
+shader only tests whether two owners share a bit. So **the stored bits
+depend on the build** as well as on the session (§1.5), and only the named
+groups and the two default-group settings are reliable. Gate 2a's D25
+warning was corrected to read them (`M2_STATUS.md` §16.9).
 
 Consequence for tests: bits written directly by a script (as the local
 work-in-progress scenes do, §5.4) are overwritten in Goo as soon as Goo
@@ -261,10 +276,12 @@ first, as its own decision.
   compile-time constants; `fz_in_groups` tests a light against them, and
   the shadow sums use the shadow groups, exactly as in §1.2.
 - **Deterministic bits (D26).** In Goo, the exporter derives the bits from
-  the named groups in a fixed order (sorted by name; the default group kept
-  at Goo's bit), not from the stored bits, whose numbering changes per
-  session (§1.5). Only *which owners share a group* matters at run time,
-  and that is unchanged. It then checks the result against the stored
+  the named groups in a fixed order (sorted by name; the default group at a
+  fixed bit of Fuzion's own choosing, not Goo's, whose position differs
+  between builds, §1.4), not from the stored bits, whose numbering changes
+  per session (§1.5). Only *which owners share a group* matters at run
+  time, and that is unchanged. The check against the stored bits compares
+  which owners share a bit, never bit positions. It then checks the result against the stored
   bits: if they share bits differently (bits not yet re-synced by Goo), it
   warns and uses the named groups, which is what Goo renders after its next
   sync. Where no named groups exist (stock Blender, or bits set by a
