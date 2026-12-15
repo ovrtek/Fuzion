@@ -36,6 +36,13 @@ first frame plus the index, as Armory's exporter numbers baked frames), and a
 camera made perspective with a given field of view and clip range (the
 probe's 'cameras' key, C20).
 
+OUT.json also records Goo's stored light-group bits after the first render
+(light_group_bits): Goo's own script recomputes them from the named light
+groups when the file loads and before every render, numbering the names in
+this session's order, so they show which lights Goo lets light and shadow
+each material and Shader Info node in this session (gate 2b, D26: the
+harness compares which sets meet, not the numbers).
+
 If the .blend was produced on a build without Goo nodes (the harness then
 uses a Python stand-in node called "Twirl"), the stand-in is replaced by Goo
 Engine's ShaderNodeTwirl with the same inputs and links before rendering.
@@ -257,6 +264,35 @@ def png_to_ppm(png, ppm):
     bpy.data.images.remove(img)
 
 
+def _signed32(v):
+    v = int(v) & 0xFFFFFFFF
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def light_group_bits():
+    """{'lights': {light object: [4 signed words]}, 'owners': {label: [light
+    words, shadow words]}} of Goo's stored light-group bits as they are now;
+    None in a build without them. Labels as the harness writes them:
+    material "M", and Shader Info node "N" of material "M" for a node with
+    Use Own Light Groups on."""
+    if 'light_group_bits' not in bpy.types.Light.bl_rna.properties:
+        return None
+    out = {'lights': {}, 'owners': {}}
+    for o in sorted((o for o in bpy.data.objects if o.type == 'LIGHT' and o.data is not None), key=lambda o: o.name):
+        out['lights'][o.name] = [_signed32(v) for v in o.data.light_group_bits]
+
+    def owner(label, x):
+        if 'light_group_bits' in x.bl_rna.properties and 'light_group_shadow_bits' in x.bl_rna.properties:
+            out['owners'][label] = [[_signed32(v) for v in x.light_group_bits],
+                                    [_signed32(v) for v in x.light_group_shadow_bits]]
+    for mat in sorted(bpy.data.materials, key=lambda m: m.name):
+        owner(f'material "{mat.name}"', mat)
+        for node in sorted(mat.node_tree.nodes if mat.node_tree else (), key=lambda n: n.name):
+            if node.bl_idname == 'ShaderNodeShaderInfo' and getattr(node, 'use_own_light_groups', False):
+                owner(f'Shader Info node "{node.name}" of material "{mat.name}"', node)
+    return out
+
+
 def render(scene, out, report):
     scene.render.filepath = out
     t = time.time()
@@ -400,6 +436,7 @@ def main():
     replace_stand_in_nodes(report)
     pin_settings(scene, args.engine, args.samples, report)
     render(scene, out, report)
+    report['light_group_bits'] = light_group_bits()
     if args.states:
         report['states'] = render_states(scene, args.states, out)
     with open(out + '.json', 'w', encoding='utf-8') as f:

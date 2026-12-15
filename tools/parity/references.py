@@ -741,21 +741,152 @@ INFO_MUTATIONS = {
     # ignored) in the lit-node world term, so that the Strength-2 worlds of
     # the Shader Info scenes are shown to be measured
     'world_strength_ignored': 'the world term (Ambient Lighting, Shader to RGB) without the Background Strength',
+    # Gate 2b (D26; SHADER_INFO_PLAN.md 14.4): Goo's light-group rules broken
+    'groups_ignored': 'light groups ignored: every light lights every Shader Info node, with its shadows',
+    'light_set_for_shadows': 'the light set used as the shadow set (Ignore Shadows of every kind lost)',
+    'unshadowed_in_sums': 'lights outside the shadow set kept in Cast Shadows\' sums, as unshadowed',
+    'material_set_for_own': 'the material\'s groups used for a node with Use Own Light Groups',
+    'ignore_shadow_ignored': 'Ignore Shadows of named groups ignored',
+    'ignore_default_shadow_ignored': 'Ignore Default Group Shadows ignored',
+    'sign_bit_dropped': 'the group test without bit 31 of each word (signed 32-bit words read unsigned and cut)',
+    'upper_words_dropped': 'the group test on words 0 and 1 only (the second ivec4 lost)',
 }
+GROUP_MUTATIONS = ('groups_ignored', 'light_set_for_shadows', 'unshadowed_in_sums', 'material_set_for_own',
+                   'ignore_shadow_ignored', 'ignore_default_shadow_ignored', 'sign_bit_dropped',
+                   'upper_words_dropped')
 
 
-def shader_info_terms(lights, pos, nrm, objects=None, threshold=0.01, mutate=None):
+# --------------------------------------------------------------------------
+# Light groups, gate 2b (D26). The report's s2r.info.groups records, from
+# the scene, each light's named groups and Use Default Group ('lights'), and
+# each material's groups and those of its Shader Info node ('materials':
+# {name: {'material': owner, 'own': owner or None}}, an owner being
+# {'groups': [[name, ignore_shadow]], 'use_default', 'ignore_default_shadow'};
+# 'own' is set when the node has Use Own Light Groups on). The sets are
+# derived here from Goo's rules, independently of the exporter
+# (engine/fuzion_armory/groups.py): the names on the scene's lights, sorted
+# by code point, get bits 0..126 in that order (the 128th name shares the
+# default group's bit, later names get none), the default group bit 127; bit
+# b is bit b % 32 of word b // 32. A light reaches a node's light loop when
+# their sets share a bit, and counts in Cast Shadows' sums only when it also
+# shares one with the node's shadow set (Goo's calc_shader_info, read for
+# its behaviour). Without a groups record every light and owner is in the
+# default group only (gate 2a).
+# --------------------------------------------------------------------------
+GROUP_WORD_BITS, GROUP_DEFAULT_BIT, GROUP_MAX_NAMED = 32, 127, 127
+
+
+def group_numbering(groups):
+    names = sorted({n for li in groups['lights'].values() for n in li.get('names') or ()})
+    out = {}
+    for i, n in enumerate(names):
+        if i <= GROUP_MAX_NAMED:
+            out[n] = i if i < GROUP_MAX_NAMED else GROUP_DEFAULT_BIT
+    return out
+
+
+def group_words(bits):
+    w = [0, 0, 0, 0]
+    for b in bits:
+        w[b // GROUP_WORD_BITS] |= 1 << (b % GROUP_WORD_BITS)
+    return w
+
+
+def group_light_words(numbering, rec):
+    bits = {numbering[n] for n in rec.get('names') or () if n in numbering}
+    if rec.get('use_default', True):
+        bits.add(GROUP_DEFAULT_BIT)
+    return group_words(bits)
+
+
+def group_owner_words(numbering, rec, mutate=None):
+    """(light words, shadow words) of a material or node record."""
+    light, shadow = set(), set()
+    for name, ignore in rec.get('groups') or ():
+        b = numbering.get(name)
+        if b is None:
+            continue
+        light.add(b)
+        if not ignore or mutate == 'ignore_shadow_ignored':
+            shadow.add(b)
+    if rec.get('use_default', True):
+        light.add(GROUP_DEFAULT_BIT)
+        if not rec.get('ignore_default_shadow') or mutate == 'ignore_default_shadow_ignored':
+            shadow.add(GROUP_DEFAULT_BIT)
+    if mutate == 'light_set_for_shadows':
+        shadow = set(light)
+    return group_words(light), group_words(shadow)
+
+
+def groups_meet(a, b, mutate=None):
+    words = range(2) if mutate == 'upper_words_dropped' else range(4)
+    mask = 0x7FFFFFFF if mutate == 'sign_bit_dropped' else 0xFFFFFFFF
+    return any(a[i] & b[i] & mask for i in words)
+
+
+def default_groups(light_names, materials):
+    owner = {'groups': [], 'use_default': True, 'ignore_default_shadow': False}
+    return {'lights': {n: {'names': [], 'use_default': True} for n in light_names},
+            'materials': {m: {'material': owner, 'own': None} for m in materials}}
+
+
+def node_light_roles(info, material, light_names, mutate=None):
+    """{light name: 'shadow' (in the node's light and shadow sets), 'lit'
+    (light set only: Diffuse Shading and Half-lambert factor, not Cast
+    Shadows' sums) or None (neither: no output)} for the Shader Info node of
+    `material`."""
+    if mutate == 'groups_ignored':
+        return {n: 'shadow' for n in light_names}
+    groups = info.get('groups') or default_groups(light_names, [material])
+    numbering = group_numbering(groups)
+    m = groups['materials'][material]
+    owner = m['own'] if m.get('own') and mutate != 'material_set_for_own' else m['material']
+    ls, ss = group_owner_words(numbering, owner, mutate)
+    out = {}
+    for n in light_names:
+        lw = group_light_words(numbering, groups['lights'][n])
+        out[n] = None if not groups_meet(lw, ls, mutate) else ('shadow' if groups_meet(lw, ss, mutate) else 'lit')
+    return out
+
+
+def group_excluded_lights(s2r):
+    """Names of the lights no Shader Info node of a light-group scene meets
+    (node_light_roles None for every material): Goo lights nothing with them,
+    so leaving one out cannot change the reference. [] without light groups."""
+    info = s2r.get('info') or {}
+    groups = info.get('groups')
+    if not groups:
+        return []
+    names = sorted(groups['lights'])
+    roles = [node_light_roles(info, m, names) for m in sorted(groups['materials'])]
+    return [n for n in names if all(r[n] is None for r in roles)]
+
+
+def with_light_in_default_group(s2r, name):
+    """A copy of a light-group scene record with light `name` also in Goo's
+    default group: what the reference would show if the game lit the
+    default-group materials with a light its groups exclude."""
+    import copy
+    out = copy.deepcopy(s2r)
+    out['info']['groups']['lights'][name]['use_default'] = True
+    return out
+
+
+def shader_info_terms(lights, pos, nrm, objects=None, threshold=0.01, mutate=None, roles=None):
     """Goo's Shader Info outputs (but Ambient Lighting) at each point: a dict
     of arrays over pos's leading shape (Diffuse Shading with a last axis of
     3). Shadows are Goo's hard shadows of `objects` (cull_shadow_visibility)
-    for lights that cast them. `mutate`: one of INFO_MUTATIONS (negative
-    controls)."""
+    for lights that cast them. `roles`: node_light_roles (None: every light
+    in both sets). `mutate`: one of INFO_MUTATIONS (negative controls)."""
     import light_model as lm
     shape = pos.shape[:-1]
     diffuse = np.zeros(pos.shape, dtype=np.float64)
     hl = np.zeros(shape)
     cast_sum, wsum = np.zeros(shape), 0.0
     for li in lights:
+        role = 'shadow' if roles is None else roles.get(li['name'])
+        if role is None:  # shares no light group with the node: Goo skips it
+            continue
         kind = li['kind']
         r = lm.light_radius(kind, li.get('radius', 0.1), li.get('sun_angle'))
         l_col = lm.light_color(kind, li['color'], li['energy'], r) * li.get('diffuse_factor', 1.0)
@@ -783,6 +914,10 @@ def shader_info_terms(lights, pos, nrm, objects=None, threshold=0.01, mutate=Non
         diffuse += d
         hl += 0.5 * nl + 0.5
         w = float(np.max(l_col))
+        if role == 'lit':  # a light group but no shadow group: not in Cast Shadows' sums
+            if mutate == 'unshadowed_in_sums':
+                wsum += w
+            continue
         vis = sh if mutate == 'cone_ignored' else atten * sh
         cast_sum += (1.0 - vis) * w
         wsum += w
@@ -844,14 +979,19 @@ def lit_info(s2r, state='authored', width=512, height=512, mutate=None):
     if mutate == 'world_strength_ignored':
         world = world / float(info.get('world_strength') or 1.0)
     out = np.zeros(pos.shape, dtype=np.float64)
+    names = [li['name'] for li in lights]
     for mask, name in info_surfaces(s2r, which, pos):
         if not mask.any():
             continue
         m = info['materials'][name]
         p, n = pos[mask], nrm[mask]
-        t = shader_info_terms(lights, p, n, s2r['objects'], threshold, mutate)
+        roles = node_light_roles(info, name, names, mutate)
+        t = shader_info_terms(lights, p, n, s2r['objects'], threshold, mutate, roles)
         t['Ambient Lighting'] = np.broadcast_to(world, p.shape)
         rad = None
+        if m['output'] == 'S2R' and info.get('groups'):
+            raise ValueError('Goo masks a material\'s own BSDF lighting by its light groups (Phase 3 M3, not '
+                             'modelled): a light-group scene must not have Shader to RGB materials')
         if m['output'] == 'S2R':
             light = np.zeros(p.shape)
             for li in lights:
@@ -875,8 +1015,9 @@ def info_ramp_margin(s2r, state='authored', width=512, height=512):
         m = info['materials'][name]
         if not m.get('ramp') or not mask.any():
             continue
-        t = shader_info_terms(s2r['states'][state], pos[mask], nrm[mask], s2r['objects'],
-                              s2r.get('light_threshold', 0.01))
+        lights = s2r['states'][state]
+        t = shader_info_terms(lights, pos[mask], nrm[mask], s2r['objects'], s2r.get('light_threshold', 0.01),
+                              roles=node_light_roles(info, name, [li['name'] for li in lights]))
         fac = np.asarray(t[m['output']], dtype=np.float64)
         fac = (fac if fac.ndim == 1 else fac[:, 0]) * m['ramp']['scale']
         signed = np.full(mask.shape, np.inf)

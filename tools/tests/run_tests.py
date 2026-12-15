@@ -97,7 +97,12 @@ PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS fo
 # 1, 4 and 16 lights. Lit-node materials: Fuzion only, as the D15 scenes.
 PERF_INFO_PHASES = tuple(f'perf_info_{n}_{r}_{m}' for n in PERF_LIGHT_COUNTS for r in ('forward', 'deferred')
                          for m in ('info', 's2r'))
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent')
+# Gate 2b (D26): the 'info' frame-time scene with every other light in a named
+# group the materials share without its shadows, so each Shader Info node
+# takes the grouped light loop (fz_shader_info_g); compared with 'info'
+PERF_INFO_GROUP_PHASES = tuple(f'perf_info_{n}_{r}_groups' for n in PERF_LIGHT_COUNTS
+                               for r in ('forward', 'deferred'))
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent', 'groups')
 IDENTITY_PHASES = tuple(f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred'))
 # Phase 3 M1: Shader to RGB scenes (fuzion_baseline.build_s2r_scene). The four
 # unshadowed light sets, the Diffuse/Emission mixes and (from M2) the shadowed
@@ -175,27 +180,49 @@ TOON_DIRECT_MATERIAL = 'Toon_Direct_Mat'
 # (binary scene data); the skinned rig and an environment-image world
 # (Ambient Lighting from Armory's harmonics) are compared with Goo only. The
 # export-only info_fallback_* scenes hold the D25 fallbacks and warnings.
-INFO_SETS = ('info', 'infospot', 'infowindow', 'infodim', 'infomany')
+INFO_SETS = ('info', 'infospot', 'infowindow', 'infodim', 'infomany', 'infogroups')
 INFO_PHASES = (tuple(f'lit_s2r_{n}_{r}' for n in INFO_SETS for r in ('forward', 'deferred'))
                + ('lit_s2r_inforig_forward', 'lit_s2r_infoenv_forward'))
 INFO_FALLBACK_PHASES = ('info_fallback_forward', 'info_fallback_deferred')
+# Gate 2b (D26, SHADER_INFO_PLAN.md 14; check_info_groups): light groups in
+# Shader Info. 'infogroups' holds each group case in its own column (material
+# groups, the node's own, Ignore Shadow, the default group's options, a name
+# no light has) under four grouped lights and a default one. The two session
+# scenes are its forward scene exported again with other stored group
+# numberings (a shuffled one, and one with stale bits on a material): they
+# must export byte for byte as lit_s2r_infogroups_forward (export only).
+INFO_GROUP_PHASES = tuple(f'lit_s2r_infogroups_{r}' for r in ('forward', 'deferred'))
+INFO_SESSION_PHASES = ('info_session_b', 'info_session_c')
+INFO_SESSION_TWIN = 'lit_s2r_infogroups_forward'
+# D27: Goo-node projects where light groups mask a material's own lighting
+# (Phase 3 M3): the export warns, naming material and lights, and nothing
+# exported changes (export only; stock exports them for the comparison)
+GROUPS_S2R_PHASES = ('groups_s2r_forward', 'groups_s2r_deferred')
+GROUPS_IDENTITY_PHASES = tuple(f'identity_groups_{r}' for r in ('forward', 'deferred'))
 S2R_EXTRA_PHASES += (C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES + TOON_S2R_PHASES + C20_FILL_PHASES
                      + C20_OPEN_PHASES + C20_POST_PHASES + C20_SHADOW_PHASES + INFO_PHASES)
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
               + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + IDENTITY_PHASES + S2R_PHASES
-              + PERF_INFO_PHASES + INFO_FALLBACK_PHASES)
-# The scenes gate 2a adds; every other scene must export byte for byte as
-# --previous-fuzion-sdk (FuzionSDK-c20-0016) exports it (PREVIOUS_SDK_PHASES)
-GATE_2A_PHASES = INFO_PHASES + INFO_FALLBACK_PHASES + PERF_INFO_PHASES
+              + PERF_INFO_PHASES + INFO_FALLBACK_PHASES + PERF_INFO_GROUP_PHASES + INFO_SESSION_PHASES
+              + GROUPS_S2R_PHASES)
+# The scenes gate 2b adds whose light groups the previous SDK
+# (FuzionSDK-si-2a-r2) cannot export as this one does: every other scene must
+# export byte for byte as --previous-fuzion-sdk exports it
+# (PREVIOUS_SDK_PHASES), identity_groups_* and groups_s2r_* included (Goo-free
+# and D27 informational: nothing exported changes). info_fallback_* may
+# differ in its lights' fz_groups fields only (check_previous_fuzion).
+GATE_2B_PHASES = INFO_GROUP_PHASES + INFO_SESSION_PHASES + PERF_INFO_GROUP_PHASES
 # Scenes whose materials are lit-node (Shader to RGB, Shader Info)
-LIT_NODE_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES + INFO_FALLBACK_PHASES
+LIT_NODE_PHASES = (S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES + INFO_FALLBACK_PHASES
+                   + PERF_INFO_GROUP_PHASES + INFO_SESSION_PHASES + GROUPS_S2R_PHASES)
 # Export-only phases: no khamake build, no Krom or headless run.
-EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES + INFO_FALLBACK_PHASES
+EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES + INFO_FALLBACK_PHASES + INFO_SESSION_PHASES + GROUPS_S2R_PHASES
 # Stock Armory rejects the lit-node materials of these scenes ("node type
 # SHADERTORGB not supported"), so its builds are export-only: the rejection
 # and the byte comparison of everything else.
-STOCK_EXPORT_ONLY_PHASES = S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES
+STOCK_EXPORT_ONLY_PHASES = (S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES
+                            + PERF_INFO_GROUP_PHASES)
 # C18: exported and recorded camera values match the expected ones within this
 # (relative; binary scene data and Krom hold 32-bit floats)
 C18_TOL = 1e-5
@@ -1351,14 +1378,46 @@ def check_toon(res, reports):
                       f'stock reference unexpected: {ts}', data=ts)
 
 
-# Exported with --previous-fuzion-sdk too (Shader Info gate 2a, requirement 5:
-# FuzionSDK-c20-0016): every scene but the ones gate 2a adds must export
-# byte for byte as the previous validated Fuzion SDK exports it - gameplay,
-# identity, every lit-node, Toon, C18 and C20 scene and the frame-time scenes
-# (export only). The one allowed difference is in the materials phase on Goo
-# Engine: the coverage material of Goo's Shader Info node, which the previous
-# SDK rejected and this one translates (check_previous_fuzion).
-PREVIOUS_SDK_PHASES = tuple(p for p in ALL_PHASES if p not in GATE_2A_PHASES)
+# Exported with --previous-fuzion-sdk too (gate 2b: FuzionSDK-si-2a-r2, the
+# accepted gate 2a SDK): every scene but the ones gate 2b adds with light
+# groups must export byte for byte as the previous validated Fuzion SDK
+# exports it - gameplay, identity, every lit-node, Toon, C18, C20 and gate 2a
+# Shader Info scene and the frame-time scenes (export only). Allowed
+# differences (check_previous_fuzion): the materials phase's coverage
+# materials of nodes the previous SDK rejected (none expected against
+# si-2a-r2; kept for an older --previous-fuzion-sdk), and in info_fallback_*
+# the fz_groups fields of its grouped light (D26, D28), nothing else.
+PREVIOUS_SDK_PHASES = tuple(p for p in ALL_PHASES if p not in GATE_2B_PHASES)
+
+
+GROUP_FIELD = re.compile(r'^fz_groups_[0-3]$')
+
+
+def group_fields_only(prev_project, fz_project, rel):
+    """Gate 2b (D26, D28) in info_fallback_*: a scene file that differs from
+    the previous SDK's only in the fz_groups_0..3 fields this SDK adds to
+    light data entries (the canonical light-group words of a light in a
+    named group). Returns ['<light>.fz_groups_<i>', ...], or None when
+    anything else differs, when the previous export already has such a field
+    or when a value is not a 32-bit integer."""
+    try:
+        a = load_exported(os.path.join(prev_project, rel))
+        b = load_exported(os.path.join(fz_project, rel))
+    except Exception:
+        return None
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return None
+    a, b = json.loads(json.dumps(a, default=list)), json.loads(json.dumps(b, default=list))
+    if any(GROUP_FIELD.match(k) for ld in a.get('light_datas') or [] for k in ld):
+        return None
+    found = []
+    for ld in b.get('light_datas') or []:
+        for k in sorted(k for k in ld if GROUP_FIELD.match(k)):
+            v = ld.pop(k)
+            if not isinstance(v, int) or isinstance(v, bool) or not -2 ** 31 <= v < 2 ** 31:
+                return None
+            found.append(f"{ld.get('name')}.{k}")
+    return found if found and a == b else None
 
 
 def check_previous_fuzion(res, reports, generator, require_identity=False):
@@ -1417,6 +1476,17 @@ def check_previous_fuzion(res, reports, generator, require_identity=False):
                                     f'file of a newly translated material {merged}' if merged else '')
                                  + (f', scene entries of {sorted({m for v in entries.values() for m in v})}'
                                     if entries else ''))
+        groups = {}
+        if phase in INFO_FALLBACK_PHASES:
+            # D26/D28: the grouped light's canonical group words, nothing else
+            for k in [k for k in unexpected if SCENE_FILE.search(k) and k in hp and k in hf]:
+                found = group_fields_only(os.path.dirname(pr['build_dir']), os.path.dirname(fz['build_dir']), k)
+                if found:
+                    groups[k] = found
+            unexpected = [k for k in unexpected if k not in groups]
+            if groups:
+                improved_note += ('; scene files identical except the light-group fields gate 2b adds (D26): '
+                                  + ', '.join(f"{k.rsplit('/', 1)[-1]}: {v}" for k, v in groups.items()))
         note = improved_note
         if metadata_only:
             note += f'; env maps differing in JPEG comment metadata only: {sorted(metadata_only)}'
@@ -1425,7 +1495,7 @@ def check_previous_fuzion(res, reports, generator, require_identity=False):
         res.check(cid, not unexpected, f'{len(hf)} files identical to the previous Fuzion SDK\'s export{note}',
                   f'differs from the previous Fuzion SDK\'s export: {unexpected[:20]}{note}',
                   data={'differences': diff, 'envmap_metadata_only': metadata_only, 'envmap_cmft_jitter': cmft,
-                        'envmap_not_explained': rejected})
+                        'envmap_not_explained': rejected, 'group_fields_only': groups})
 
 
 # Every radiance map Armory writes for a world probe: cmft's mips and the
@@ -1723,19 +1793,30 @@ S2R_LIGHT_VISIBLE_MIN_PCT = 2.0
 
 def s2r_light_visibility(s2r, states):
     """{state: {light: % of pixels over dE_OK 2 without that light}} of an
-    analytic scene's reference."""
+    analytic scene's reference. A light the scene's light groups exclude
+    from every Shader Info node (gate 2b: GrpLost in infogroups) cannot be
+    seen missing; for it the share is that of the reference with the light
+    also in Goo's default group, so a game that lights with it anyway fails
+    the comparisons (the key gets ' (if lit anyway)')."""
     import parity_lib
     import references
     w, h = (s2r.get('camera') or {}).get('resolution') or (512, 512)
+    excluded = set(references.group_excluded_lights(s2r))
     out = {}
     for state in states:
         lights = s2r['states'][state]
         full = references.lit_s2r8(s2r, state, w, h)
         out[state] = {}
         for li in lights:
-            without = dict(s2r, states={state: [x for x in lights if x is not li]})
-            m, _ = parity_lib.compare(full, references.lit_s2r8(without, state, w, h), 2.0)
-            out[state][li['name']] = m['pixels_over_threshold_pct']
+            if li['name'] in excluded:
+                other = references.lit_s2r8(references.with_light_in_default_group(s2r, li['name']), state, w, h)
+                key = f"{li['name']} (if lit anyway)"
+            else:
+                other = references.lit_s2r8(dict(s2r, states={state: [x for x in lights if x is not li]}),
+                                            state, w, h)
+                key = li['name']
+            m, _ = parity_lib.compare(full, other, 2.0)
+            out[state][key] = m['pixels_over_threshold_pct']
     return out
 
 
@@ -1855,9 +1936,14 @@ def check_s2r(args, res, reports, work, blender_info):
                       least[0] is not None and least[0] > S2R_LIGHT_VISIBLE_MIN_PCT,
                       f'{n_lights} lights; without any one of them at least {least[0]}% of pixels change by more '
                       f'than dE_OK 2 (least: {least[1]}; must exceed {S2R_LIGHT_VISIBLE_MIN_PCT}%), so a light '
-                      f'the game leaves out fails the comparisons',
+                      f'the game leaves out fails the comparisons'
+                      + ('; lights the light groups exclude from every node, compared lit anyway: a game that '
+                         'lights with them fails the comparisons' if any('(if lit anyway)' in k for by in vis.values()
+                                                                          for k in by) else ''),
                       f'without {least[1]} only {least[0]}% of pixels change by more than dE_OK 2 '
-                      f'(must exceed {S2R_LIGHT_VISIBLE_MIN_PCT}%): the comparisons would not see it missing',
+                      f'(must exceed {S2R_LIGHT_VISIBLE_MIN_PCT}%): the comparisons would not see it missing'
+                      + (' (or, for a light the groups exclude, lit anyway)' if '(if lit anyway)' in str(least[1])
+                         else ''),
                       data=vis)
         if kind == 'shadowed':
             w, h = (s2r.get('camera') or {}).get('resolution') or (512, 512)
@@ -1939,6 +2025,7 @@ def check_s2r(args, res, reports, work, blender_info):
         bad = [f"{n}: {'; '.join(d['problems'])}" for n, d in done.items() if d.get('problems')]
         goo = {n: d['ppm'] for n, d in done.items() if os.path.isfile(d.get('ppm') or '') and not d.get('problems')}
         found.setdefault('images', {})['goo'] = dict(goo)
+        found['goo_light_group_bits'] = info.get('light_group_bits')  # gate 2b (check_info_groups)
         res.check(f'parity.s2r.{phase}.goo_renders', not bad and set(goo) >= set(states),
                   f'{len(goo)} states rendered by Goo Engine',
                   f'rendered {sorted(goo)} of {states}; problems: {bad or "none"}')
@@ -1999,6 +2086,18 @@ def info_toon_wrong(s2r, state, img_path):
     return out
 
 
+# The D25 fallback warnings (engine/fuzion_armory/nodes/shader_info.py): each
+# names a material and its Shader Info node. Gate 2a's light-group fallback
+# ("light groups are not implemented yet") is removed by gate 2b (D28), so
+# it must never appear again; it still counts here so that it would fail.
+D25_WARNING_TEXTS = ('the Self Shadows output is not implemented yet', 'Shadow ID is not implemented yet',
+                     'light groups are not implemented yet')
+
+
+def is_d25_warning(text: str) -> bool:
+    return 'Shader Info node "' in text and any(t in text for t in D25_WARNING_TEXTS)
+
+
 def check_shader_info(res, reports, work, s2r_out):
     """Shader Info, gate 2a, beyond check_s2r's image comparisons (which
     cover every Shader Info scene with the analytic reference and Goo):
@@ -2008,8 +2107,10 @@ def check_shader_info(res, reports, work, s2r_out):
           without one (the plain Shader to RGB control, Ambient Lighting alone)
       shaderinfo.<phase>.stock_rejects       stock Armory reports the node as
           not supported
-      shaderinfo.<phase>.no_fallback_warnings  no D25 warning where every light
-          and material is in Goo's default group and Self Shadows is unused
+      shaderinfo.<phase>.no_fallback_warnings  no D25 warning (Self Shadows,
+          Shadow ID; gate 2a's light-group fallback, which gate 2b removes,
+          D28) where none of them is used. D27's M3 warning is not a D25
+          warning and is checked by check_groups_m3
       shaderinfo.<phase>.toon_threshold      fewer than 0.5 % of constant-ramp
           pixels on the wrong side of the threshold, per image source (plan 7.3)
       shaderinfo.<phase>.negative_controls   the reference with one of Goo's
@@ -2035,9 +2136,10 @@ def check_shader_info(res, reports, work, s2r_out):
             res.check(f'shaderinfo.{phase}.stock_rejects', rejected,
                       f'stock Armory reports the Shader Info node ({token}) as not supported',
                       f'stock SDK did not reject Shader Info (is --stock-sdk really unpatched?): {warn}')
-        d25 = [w['text'] for w in fz.get('warnings') or [] if 'not implemented yet' in w['text']]
+        d25 = [w['text'] for w in fz.get('warnings') or [] if is_d25_warning(w['text'])]
         res.check(f'shaderinfo.{phase}.no_fallback_warnings', 'warnings' in fz and not d25,
-                  'no D25 warning: every light and material in Goo\'s default group, Self Shadows unused',
+                  'no D25 warning: Self Shadows and Shadow ID unused, and no light-group fallback (removed in '
+                  'gate 2b, D28)',
                   f'D25 warnings where nothing unsupported is set: {d25[:3]}')
     for phase in [p for p in INFO_FALLBACK_PHASES if p in fz_all]:
         fz = fz_all[phase] or {}
@@ -2132,6 +2234,441 @@ def check_shader_info(res, reports, work, s2r_out):
         res.check('shaderinfo.negative_controls_cover_every_rule', not none,
                   '; '.join(f'{m}: {len(where)} states' for m, where in sorted(applied.items())),
                   f'no scene state tells these rules apart: {none}', data=applied)
+
+
+# Shader Info gate 2b: light groups (D26; SHADER_INFO_PLAN.md 14.4)
+INFO_GROUP_CHANGED_LEVELS = 3     # a pixel changed: a channel moved by more than this many 8-bit levels
+INFO_GROUP_STILL_MAX_PCT = 1.0    # a surface the light must not reach: at most this share of its pixels changed
+INFO_GROUP_MOVED_MIN_PCT = 20.0   # a Diffuse Shading sphere the light reaches: at least this share changed
+INFO_GROUP_ERODE_PX = 2           # silhouettes left out (rasterisation, not shading)
+INFO_STALE_TEXT = ('do not match the named groups', 're-synced', 'numbers the groups differently in each Blender session')
+STORED_BITS_NOTE = 'Fuzion: stored light-group bits read (D26; compared only, never used for shading): '
+M3_TEXT = ('Light groups on a material\'s own lighting are not implemented yet (Phase 3 M3)', 'D27',
+           'nothing exported changes')
+
+
+def _bits_meet(a, b):
+    return any((int(x) & int(y)) & 0xFFFFFFFF for x, y in zip(a, b))
+
+
+def _signed32(word):
+    """A 32-bit word as the signed integer the exporter writes (JSON numbers,
+    ArmPack int32)."""
+    word = int(word) & 0xFFFFFFFF
+    return word - (1 << 32) if word & 0x80000000 else word
+
+
+def _halves(words):
+    """The eight 16-bit halves (low, high of each word) of a set: the layout
+    of fz_in_groups' ivec4 constants (engine/fuzion_armory/glsl/fz_groups.glsl)."""
+    out = []
+    for w in words:
+        w = int(w) & 0xFFFFFFFF
+        out += [w & 0xFFFF, w >> 16]
+    return [out[0:4], out[4:8]]
+
+
+def stored_group_bits(rep):
+    """The stored light-group bits the Fuzion exporter logged (D26), or None."""
+    for t in (rep or {}).get('fuzion_notes') or []:
+        if t.startswith(STORED_BITS_NOTE):
+            try:
+                return json.loads(t[len(STORED_BITS_NOTE):])
+            except ValueError:
+                return None
+    return None
+
+
+def group_owner_labels(groups):
+    """{stored-bits label: (material, owner record)} of a light-group scene
+    record: each material, and each Shader Info node with its own groups."""
+    out = {}
+    for mat, m in groups['materials'].items():
+        out[f'material "{mat}"'] = (mat, m['material'])
+        if m.get('own'):
+            out[f'Shader Info node "Shader Info" of material "{mat}"'] = (mat, m['own'])
+    return out
+
+
+def stale_owners(groups, stored):
+    """{material: [reason]} where stored bits (Goo's, or the stand-in's) do
+    not give the light and shadow tests the named groups give, computed from
+    the scene record (independently of the exporter's own comparison)."""
+    import references
+    numbering = references.group_numbering(groups)
+    out = {}
+    for label, (mat, owner) in group_owner_labels(groups).items():
+        if label not in (stored.get('owners') or {}):
+            continue
+        s_light, s_shadow = stored['owners'][label]
+        c_light, c_shadow = references.group_owner_words(numbering, owner)
+        for name, rec in groups['lights'].items():
+            if name not in (stored.get('lights') or {}):
+                continue
+            lw = references.group_light_words(numbering, rec)
+            for test, sw, cw in (('light', s_light, c_light), ('shadow', s_shadow, c_shadow)):
+                if _bits_meet(stored['lights'][name], sw) != references.groups_meet(lw, cw):
+                    out.setdefault(mat, []).append(f'{label}: {name} ({test} set)')
+    return out
+
+
+def info_group_masks(s2r, w, h):
+    """{material: pixel mask, silhouettes eroded} of a light-group scene's
+    surfaces (a Cast Shadows material: its sphere and its ground strip)."""
+    import numpy as np
+    import references
+    pos, _nrm, which = references.cull_geometry(s2r, w, h)
+    raw = {}
+    for mask, name in references.info_surfaces(s2r, which, pos):
+        raw[name] = raw.get(name, np.zeros(mask.shape, dtype=bool)) | _erode(mask, INFO_GROUP_ERODE_PX)
+    return raw
+
+
+def _quoted_after(text, lead, stops):
+    """Names in double quotes after `lead` in text, up to the first of `stops`."""
+    if lead not in text:
+        return []
+    seg = text.split(lead, 1)[1]
+    for stop in stops:
+        seg = seg.split(stop, 1)[0]
+    return sorted(re.findall(r'"([^"]+)"', seg))
+
+
+def info_group_contribution(s2r, images):
+    """Per image source, what each solo state (one light recoloured and
+    doubled) changes against 'authored', surface by surface: problems where
+    a surface whose node leaves the light out changes, where a Diffuse
+    Shading sphere the light reaches does not, or where a Cast Shadows
+    surface whose node takes the light without its shadows changes
+    (Goo: such a light is in neither Cast Shadows sum). Returns
+    ({source: {state/material: pct}}, [problems])."""
+    import numpy as np
+    import parity_lib
+    import references
+    info = s2r['info']
+    groups = info['groups']
+    names = sorted(groups['lights'])
+    by_lower = {n.lower(): n for n in names}
+    roles = {m: references.node_light_roles(info, m, names) for m in groups['materials']}
+    stats, problems = {}, []
+    for src, by_state in sorted(images.items()):
+        if 'authored' not in by_state:
+            continue
+        base = parity_lib.read_image(by_state['authored']).astype(np.int32)
+        h, w = base.shape[:2]
+        masks = info_group_masks(s2r, w, h)
+        for state in sorted(st for st in by_state if st.startswith('solo_')):
+            light = by_lower.get(state[len('solo_'):])
+            if light is None:
+                problems.append(f'{src}/{state}: no light of that name')
+                continue
+            img = parity_lib.read_image(by_state[state]).astype(np.int32)
+            changed = np.abs(img - base).max(axis=-1) > INFO_GROUP_CHANGED_LEVELS
+            for mat, role in sorted((m, r[light]) for m, r in roles.items()):
+                mask = masks.get(mat)
+                if mask is None or not mask.any():
+                    continue
+                pct = round(float(changed[mask].mean() * 100.0), 3)
+                stats.setdefault(src, {})[f'{state}/{mat}'] = pct
+                out = info['materials'][mat]['output']
+                if role is None and pct > INFO_GROUP_STILL_MAX_PCT:
+                    problems.append(f'{src}/{state}: {mat} shares no light group with {light}, yet {pct}% of '
+                                    f'its pixels change (limit {INFO_GROUP_STILL_MAX_PCT}%)')
+                elif role == 'lit' and out == 'Cast Shadows' and pct > INFO_GROUP_STILL_MAX_PCT:
+                    problems.append(f'{src}/{state}: {mat} takes {light} without its shadows (in neither Cast '
+                                    f'Shadows sum), yet {pct}% of its pixels change')
+                elif role is not None and out == 'Diffuse Shading' and pct < INFO_GROUP_MOVED_MIN_PCT:
+                    problems.append(f'{src}/{state}: {mat} shares a light group with {light}, yet only {pct}% '
+                                    f'of its pixels change (at least {INFO_GROUP_MOVED_MIN_PCT}%)')
+    return stats, problems
+
+
+def goo_group_numbering(stored, groups):
+    """The stored bit positions (word * 32 + bit) of each group name held by
+    exactly one light alone (the session's numbering of those names, in the
+    build's own encoding), from a stored-bits record; None without one."""
+    if not stored or not stored.get('lights'):
+        return None
+    out = {}
+    for name, rec in sorted(groups['lights'].items()):
+        if len(rec['names']) != 1 or name not in stored['lights']:
+            continue
+        words = stored['lights'][name]
+        # the default group's bit is shared with every default-group light;
+        # leave out bits the Sun (default group too) also has
+        others = [stored['lights'][n] for n, r in groups['lights'].items() if n != name and n in stored['lights']]
+        bits = [wi * 32 + b for wi, wv in enumerate(words) for b in range(32)
+                if (int(wv) >> b) & 1 and not any((int(o[wi]) >> b) & 1 for o in others)]
+        out[rec['names'][0]] = bits
+    return out
+
+
+def check_info_groups(res, reports, s2r_out):
+    """Shader Info gate 2b (D26, SHADER_INFO_PLAN.md 14.4):
+
+      infogroups.<phase>.reference_sets_match_expected  the reference's light
+          and shadow sets per case (references.node_light_roles, from the
+          recorded names) equal the scene's hand-written expectation
+      infogroups.<phase>.exported_bits  each light's fz_groups words equal
+          the canonical words of its names (sorted by code point, bit i in
+          word i // 32 as 1 << (i % 32), default bit 127; no fields for a
+          light in the default group only), crossing a word boundary and
+          using the sign bit
+      infogroups.<phase>.generated_sets  every node that leaves a light out
+          calls fz_shader_info_g with its light and shadow sets as the
+          canonical halves, and the export notes name the lights it leaves out
+      infogroups.<phase>.contribution  per solo state and image source, a
+          light changes the Diffuse Shading spheres it reaches, nothing whose
+          node leaves it out, and no Cast Shadows surface that takes it
+          without its shadows (Goo's rules 1 and 2)
+      infogroups.<phase>.goo_session_sets  Goo Engine's own stored bits in its
+          render session meet exactly where the canonical sets meet; the
+          session's numbering is recorded
+      infogroups.<phase>.properties_unchanged  the export leaves the
+          light-group properties and the .blend as they were (D26 req. 6)
+      infogroups.<phase>.stale_bits_warning  a warning naming exactly the
+          materials whose stored bits disagree with the names (computed here
+          from the record), worded as Goo's session numbering, and none
+          otherwise
+      infogroups.sessions.identical_exports  the session scenes (other stored
+          numberings; one with stale bits) export byte for byte as
+          lit_s2r_infogroups_forward
+      infogroups.sessions.numberings_differ  the export sessions' stored
+          numberings differ (else INCONCLUSIVE: a failure, never a pass)"""
+    import references
+    fz_all = reports.get('fuzion', {})
+    numberings = {}
+    for phase in [p for p in INFO_GROUP_PHASES + INFO_SESSION_PHASES if p in fz_all]:
+        fz = fz_all[phase] or {}
+        info = (fz.get('s2r') or {}).get('info') or {}
+        groups = info.get('groups')
+        pre = f'infogroups.{phase}'
+        if not groups:
+            res.add(f'{pre}.reference_sets_match_expected', 'fail', 'the export did not record the light groups')
+            continue
+        names = sorted(groups['lights'])
+        roles = {m: references.node_light_roles(info, m, names) for m in groups['materials']}
+        # 1. The reference's sets against the scene's expectation
+        wrong = []
+        for case, mats in sorted(groups['cases'].items()):
+            want_lit, want_shadow = (sorted(x) for x in groups['expected'][case])
+            for mat in mats:
+                got_lit = sorted(n for n, r in roles[mat].items() if r is not None)
+                got_shadow = sorted(n for n, r in roles[mat].items() if r == 'shadow')
+                if (got_lit, got_shadow) != (want_lit, want_shadow):
+                    wrong.append(f'{mat}: light set {got_lit}, shadow set {got_shadow}; expected {want_lit}, '
+                                 f'{want_shadow}')
+        res.check(f'{pre}.reference_sets_match_expected', not wrong,
+                  f'{len(groups["cases"])} cases, {len(roles)} materials: the reference\'s light and shadow sets '
+                  'equal the expected ones', '; '.join(wrong[:6]),
+                  data={c: groups['expected'][c] for c in groups['cases']})
+        stored = stored_group_bits(fz)
+        numberings[phase] = {'stored_numbering': goo_group_numbering(stored, groups),
+                             'stand_in_order': (groups.get('stand_in_sync') or {}).get('order')}
+        numbering = references.group_numbering(groups)
+        # 2. Exported light words, as signed 32-bit integers (absent for the default set)
+        exported = groups.get('exported') or {}
+        bad, seen = [], {}
+        for name in names:
+            want = [_signed32(w) for w in references.group_light_words(numbering, groups['lights'][name])]
+            want = [None] * 4 if tuple(want) == (0, 0, 0, -2 ** 31) else want
+            got = exported.get(name)
+            seen[name] = got
+            if got != want:
+                bad.append(f'{name}: exported {got}, canonical {want}')
+        crossing = sorted({wi for v in seen.values() if v and None not in v for wi, x in enumerate(v) if x})
+        sign = sorted(n for n, v in seen.items() if v and None not in v and any(int(x) < 0 for x in v[:3]))
+        res.check(f'{pre}.exported_bits', not bad and len(crossing) >= 3 and bool(sign),
+                  f'{len(names)} lights carry their canonical words ({len(numbering)} names; words used {crossing}; '
+                  f'sign bit of a named group in {sign}): {seen}',
+                  '; '.join(bad[:6]) or f'the scene does not exercise word boundaries {crossing} or a named '
+                  f'group\'s sign bit {sign}', data={'exported': seen, 'numbering': numbering})
+        # 3. Generated shaders: each node's sets as constants, and the notes.
+        # Not for the export-only sessions: step 8 requires their compiled
+        # files to equal the twin's byte for byte, so the twin's check covers them.
+        if phase not in INFO_SESSION_PHASES:
+            shaders = (fz.get('s2r') or {}).get('shaders') or {}
+            notes = [t for t in fz.get('fuzion_notes') or [] if '(light groups, Shader Info gate 2b)' in t]
+            bad, grouped = [], 0
+            for mat in sorted(groups['materials']):
+                key = next((k for k in (f'{mat}_mesh.frag.glsl', f'{mat}_fz_forward.frag.glsl') if k in shaders), None)
+                if key is None:
+                    bad.append(f'{mat}: no fragment shader recorded')
+                    continue
+                sh = shaders[key]
+                m = groups['materials'][mat]
+                owner = m['own'] or m['material']
+                lw, sw = references.group_owner_words(numbering, owner)
+                want = _halves(lw) + _halves(sw)
+                excluded = any(r != 'shadow' for r in roles[mat].values())
+                calls = sh.get('grouped_calls') or []
+                if excluded:
+                    if calls != [want]:
+                        bad.append(f'{mat}: fz_shader_info_g sets {calls}, canonical {[want]}')
+                    else:
+                        grouped += 1
+                    left = sorted(n for n, r in roles[mat].items() if r is None)
+                    unshadowed = sorted(n for n, r in roles[mat].items() if r == 'lit')
+                    mine = [t for t in notes if f'Material "{mat}"' in t]
+                    said = (_quoted_after(mine[0], 'no light from', (' and no shadow', '(light groups')),
+                            _quoted_after(mine[0], 'no shadow weight from', ('(light groups',))) if len(mine) == 1 \
+                        else None
+                    if said != (left, unshadowed):
+                        bad.append(f'{mat}: notes {mine} should name {left} (no light) and {unshadowed} (no shadow '
+                                   f'weight)')
+                elif calls or sh.get('fz_shader_info_calls') != 1:
+                    bad.append(f'{mat}: every light passes, so gate 2a\'s call expected; got {sh}')
+            res.check(f'{pre}.generated_sets', not bad and grouped > 0,
+                      f'{grouped} of {len(groups["materials"])} nodes call fz_shader_info_g with their canonical light '
+                      'and shadow sets; the export notes name the lights each leaves out',
+                      '; '.join(bad[:6]) or 'no grouped node', data={'notes': notes})
+        # 4. Light-group properties and the .blend unchanged by the export
+        ok = step_ok(fz, 'export leaves the light-group properties and the .blend unchanged (D26)')
+        res.check(f'{pre}.properties_unchanged', ok is True,
+                  step_detail(fz, 'export leaves the light-group properties and the .blend unchanged (D26)'),
+                  step_detail(fz, 'export leaves the light-group properties and the .blend unchanged (D26)')
+                  or 'the export did not reach this check')
+        # 5. Stale stored bits: a warning exactly when they are stale
+        if stored is None:
+            res.add(f'{pre}.stale_bits_warning', 'fail', 'the exporter logged no stored light-group bits')
+        else:
+            stale = stale_owners(groups, stored)
+            warned = [w['text'] for w in fz.get('warnings') or [] if INFO_STALE_TEXT[0] in w['text']]
+            named = sorted({m for m in groups['materials'] for t in warned if f'material "{m}"' in t})
+            lacking = [t for t in warned if not all(x in t for x in INFO_STALE_TEXT)]
+            ok = named == sorted(stale) and len(warned) == len(stale) and not lacking
+            res.check(f'{pre}.stale_bits_warning', ok,
+                      (f'stored bits stale for {sorted(stale)}, warned for exactly those, worded as Goo\'s session '
+                       f'numbering' if stale else 'stored bits agree with the names; no stale-bits warning'),
+                      f'stale (computed from the record): {stale}; warned for {named}; warnings lacking '
+                      f'{list(INFO_STALE_TEXT)}: {lacking[:2]}', data={'stale': stale, 'warnings': warned})
+        if phase in INFO_SESSION_PHASES:
+            continue
+        # 6. Per-light contribution in every image source
+        found = (s2r_out or {}).get(phase) or {}
+        images = {k: v for k, v in (found.get('images') or {}).items() if k in ('analytic', 'glsl', 'goo')}
+        caps = state_captures(fz)
+        if caps:
+            images['krom'] = caps
+        cid = f'{pre}.contribution'
+        if not images:
+            res.add(cid, 'skip', 'no image of this scene')
+        else:
+            try:
+                stats, problems = info_group_contribution(fz['s2r'], images)
+            except ImportError:
+                res.add(cid, 'skip', 'numpy not installed for the test runner')
+            else:
+                srcs = sorted(stats)
+                res.check(cid, not problems and bool(stats),
+                          f'sources {srcs}: each solo light changes the Diffuse Shading spheres it reaches (at '
+                          f'least {INFO_GROUP_MOVED_MIN_PCT}% of pixels), nothing whose node leaves it out and no '
+                          f'Cast Shadows surface that takes it without its shadows (at most '
+                          f'{INFO_GROUP_STILL_MAX_PCT}%)', '; '.join(problems[:6]) or 'no solo state', data=stats)
+        # 7. Goo's own sets in its render session
+        goo_bits = found.get('goo_light_group_bits')
+        cid = f'{pre}.goo_session_sets'
+        if 'goo' not in (found.get('images') or {}):
+            res.add(cid, 'skip', 'no Goo Engine render (--goo-render with Goo Engine)')
+        elif not goo_bits:
+            res.add(cid, 'fail', 'the Goo Engine render recorded no light-group bits')
+        else:
+            bad = []
+            for label, (mat, owner) in group_owner_labels(groups).items():
+                if label not in goo_bits.get('owners', {}):
+                    bad.append(f'{label}: not in Goo\'s record')
+                    continue
+                gl, gs = goo_bits['owners'][label]
+                cl, cs = references.group_owner_words(numbering, owner)
+                for name in names:
+                    if name not in goo_bits.get('lights', {}):
+                        bad.append(f'light {name}: not in Goo\'s record')
+                        continue
+                    lw = references.group_light_words(numbering, groups['lights'][name])
+                    want = (references.groups_meet(lw, cl), references.groups_meet(lw, cs))
+                    got = (_bits_meet(goo_bits['lights'][name], gl), _bits_meet(goo_bits['lights'][name], gs))
+                    if got != want:
+                        bad.append(f'{label} / {name}: Goo\'s bits meet (light set, shadow set) {got}, the '
+                                   f'canonical sets {want}')
+            numberings[f'goo render {phase}'] = {'stored_numbering': goo_group_numbering(goo_bits, groups)}
+            res.check(cid, not bad and bool(goo_bits.get('owners')),
+                      f"Goo Engine's stored bits meet as the canonical sets do for {len(goo_bits.get('owners', {}))} "
+                      f"owners and {len(names)} lights; its session numbering of the single-name groups: "
+                      f"{numberings[f'goo render {phase}']['stored_numbering']}",
+                      '; '.join(bad[:6]) or 'no owner recorded', data=goo_bits)
+    # 8. Cross-session: the same file under other stored numberings
+    twin = fz_all.get(INFO_SESSION_TWIN) or {}
+    sessions = [p for p in INFO_SESSION_PHASES if p in fz_all]
+    if sessions:
+        th = {k: v for k, v in (twin.get('output_hashes') or {}).items() if '/compiled/' in k}
+        bad = []
+        for p in sessions:
+            sh = {k: v for k, v in ((fz_all[p] or {}).get('output_hashes') or {}).items() if '/compiled/' in k}
+            if not th or not sh:
+                bad.append(f'{p}: no export to compare (needs {INFO_SESSION_TWIN} in the same run)')
+                continue
+            diff = sorted(k for k in set(th) | set(sh) if th.get(k) != sh.get(k))
+            if diff:
+                bad.append(f'{p}: differs from {INFO_SESSION_TWIN} in {diff[:8]}')
+        res.check('infogroups.sessions.identical_exports', not bad,
+                  f'{sessions} export every compiled file byte for byte as {INFO_SESSION_TWIN} ({len(th)} files)',
+                  '; '.join(bad))
+        export_sessions = {p: v for p, v in numberings.items() if p in (INFO_SESSION_TWIN,) + tuple(sessions)}
+        prints = {p: json.dumps(v['stored_numbering'], sort_keys=True) for p, v in export_sessions.items()}
+        if len(prints) < 2 or any(v['stored_numbering'] is None for v in export_sessions.values()):
+            res.add('infogroups.sessions.numberings_differ', 'fail',
+                    f'INCONCLUSIVE: the stored numbering of every export session is needed: {export_sessions}',
+                    data=numberings)
+        elif len(set(prints.values())) < 2:
+            res.add('infogroups.sessions.numberings_differ', 'fail',
+                    'INCONCLUSIVE: every export session stored the same numbering, so identical exports do not '
+                    f'show independence of it (SHADER_INFO_PLAN.md 14.4): {prints}', data=numberings)
+        else:
+            res.add('infogroups.sessions.numberings_differ', 'pass',
+                    f'{len(set(prints.values()))} different stored numberings among {len(prints)} export sessions '
+                    f'(bit positions of the single-name groups: {prints}); every session recorded: {numberings}',
+                    data=numberings)
+
+
+def check_groups_m3(res, reports):
+    """D27: in every project where light groups would make Goo light a
+    material's own BSDF differently (Phase 3 M3), one informational warning
+    per such material, naming the lights it excludes from lighting and from
+    shadows separately; none for a material that meets every light; none
+    in any other phase. Nothing exported changes (the identity checks).
+
+      groups.<phase>.m3_warnings"""
+    fz_all = reports.get('fuzion', {})
+    for phase, fz in sorted(fz_all.items()):
+        fz = fz or {}
+        warns = [w['text'] for w in fz.get('warnings') or [] if M3_TEXT[0] in w['text']]
+        exp = fz.get('groups_m3')
+        if not exp:
+            if warns:
+                res.add(f'groups.{phase}.m3_warnings', 'fail', f'D27 warnings where none is expected: {warns[:3]}')
+            continue
+        bad = []
+        for mat, want in sorted(exp['expected'].items()):
+            mine = [t for t in warns if f'material "{mat}" in scene "{exp["scene"]}"' in t]
+            if len(mine) != 1:
+                bad.append(f'{mat}: {len(mine)} warnings, want 1')
+                continue
+            t = mine[0]
+            if not all(x in t for x in M3_TEXT):
+                bad.append(f'{mat}: warning lacks {list(M3_TEXT)}')
+            for part, key in (('excluded lighting', 'unlit'), ('excluded shadows', 'unshadowed')):
+                named = _quoted_after(t, part + ':', ('; excluded', '. Light groups'))
+                if named != sorted(want[key]):
+                    bad.append(f'{mat}: {part} names {named}, want {sorted(want[key])}')
+        for mat in exp.get('no_warning') or []:
+            if any(f'material "{mat}"' in t for t in warns):
+                bad.append(f'{mat} meets every light but is named')
+        if len(warns) != len(exp['expected']):
+            bad.append(f'{len(warns)} D27 warnings, want {len(exp["expected"])} (one per material)')
+        res.check(f'groups.{phase}.m3_warnings', not bad,
+                  f'{len(warns)} D27 warnings, one per material Goo would light differently, naming excluded '
+                  f'lighting and excluded shadows apart; {exp.get("no_warning")} not named',
+                  '; '.join(bad[:6]), data={'warnings': warns, 'expected': exp})
 
 
 # C18 coverage scenes: what counts as an empty pixel (nothing drawn: the
@@ -3365,7 +3902,7 @@ def check_runtime(res, reports):
                         res.check(cid, s['ok'], s.get('detail'), s.get('detail'))
             run = (rep or {}).get('run') or {}
             if phase in PERF_PHASES or phase in PERF_CULL_PHASES or phase in PERF_WORLD_PHASES \
-                    or phase in PERF_INFO_PHASES:
+                    or phase in PERF_INFO_PHASES + PERF_INFO_GROUP_PHASES:
                 continue  # reported below, with VSync off
             timings = run.get('frame_timings') or (run.get('probe') or {}).get('frame_timings')
             if timings:
@@ -3389,7 +3926,7 @@ def check_perf_lights(res, reports):
     simulated. Informational: no pass mark is set for frame times in M0."""
     import gpu_info
     out = {}
-    for phase in PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES:
+    for phase in PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES + PERF_INFO_GROUP_PHASES:
         sides = {}
         for side, by_phase in reports.items():
             rep = by_phase.get(phase) or {}
@@ -3480,7 +4017,33 @@ def check_perf_info(res, perf):
         res.add('perf.info_cost', 'info', 'Shader Info toon vs Shader to RGB toon (the second light loop): '
                 + '; '.join(texts) + f"; GPU: {', '.join(sorted({g for v in cost.values() for g in v['gpu']}))}",
                 data=cost)
-    return {'info_cost': cost} if cost else {}
+    # Gate 2b: the grouped light loop (fz_shader_info_g, every other light in a
+    # named group the materials take without its shadows) against 'info'
+    gcost, gtexts = {}, []
+    for n in PERF_LIGHT_COUNTS:
+        for r in ('forward', 'deferred'):
+            t = {m: (perf.get(f'perf_info_{n}_{r}_{m}') or {}).get('fuzion') for m in ('groups', 'info')}
+            if not all(t.values()) or None in [t[m].get('mean_ms') for m in t] + [t[m].get('p50_ms') for m in t]:
+                continue
+            k = f'{n}_{r}'
+            gcost[k] = {'mean_ms': round(t['groups']['mean_ms'] - t['info']['mean_ms'], 4),
+                        'p50_ms': round(t['groups']['p50_ms'] - t['info']['p50_ms'], 4),
+                        'info_mean_ms': t['info']['mean_ms'], 'groups_mean_ms': t['groups']['mean_ms'],
+                        'gpu': sorted({t[m].get('gpu_adapter') or '?' for m in t})}
+            gtexts.append(f"{n} light{'s' if n > 1 else ''} {r}: {gcost[k]['mean_ms']:+.3f} ms mean, "
+                          f"{gcost[k]['p50_ms']:+.3f} ms median ({t['info']['mean_ms']:.3f} -> "
+                          f"{t['groups']['mean_ms']:.3f} ms)")
+    if gcost:
+        res.add('perf.info_groups_cost', 'info',
+                'Shader Info with light groups (fz_shader_info_g, half the lights in a named group without their '
+                'shadows) vs without: ' + '; '.join(gtexts)
+                + f"; GPU: {', '.join(sorted({g for v in gcost.values() for g in v['gpu']}))}", data=gcost)
+    out = {}
+    if cost:
+        out['info_cost'] = cost
+    if gcost:
+        out['info_groups_cost'] = gcost
+    return out
 
 
 def check_perf_cull(res, perf):
@@ -4073,6 +4636,8 @@ def main(argv=None):
     check_goo_states(args, res, reports, out_root, blender)
     s2r = check_s2r(args, res, reports, out_root, blender)
     check_shader_info(res, reports, out_root, s2r)
+    check_info_groups(res, reports, s2r)
+    check_groups_m3(res, reports)
     if s2r:
         parity['s2r'] = s2r
     c18 = check_c18(args, res, reports, out_root, blender)

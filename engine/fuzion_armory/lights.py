@@ -24,6 +24,11 @@ the right brightness:
                    own axes) minus this, as Goo does
     fz_shadow_near the axis distance's lower clamp: Goo's shadow clip start
                    (shadow_buffer_clip_start, 0.05 by default)
+    fz_groups_0..3 Goo's light groups as Fuzion's canonical set (groups.py,
+                   D26: four signed 32-bit words), only in projects with a
+                   Shader Info node and only when the light is not in the
+                   default group only (group_values); scalars, so JSON and
+                   ArmPack both keep every bit
 
 Shape power (Goo, light_shape_radiance_get): point and spot 1 / (4 pi r^2 pi),
 sun (1 + 1 / r^2) / pi. Armory's strength scale (exporter.py, export_light):
@@ -88,6 +93,17 @@ def light_values(light, light_threshold: float) -> dict:
                                                                           GOO_DEFAULT_SHADOW_BIAS)))
     out['fz_shadow_near'] = float(getattr(light, 'shadow_buffer_clip_start', GOO_DEFAULT_SHADOW_CLIP_START))
     return out
+
+
+def group_values(light, mapping) -> dict:
+    """The fz_groups_* fields of a light (its data block) under the export's
+    canonical mapping (groups.py); none for the default set, which
+    fuzion.Lights assumes for a light without them (Shader Info gate 2b)."""
+    from . import groups
+    bits = mapping.light_set(light)
+    if bits == groups.DEFAULT_SET:
+        return {}
+    return {f'fz_groups_{i}': int(b) for i, b in enumerate(bits)}
 
 
 def light_cap(rpdat, world_defs: str, lit_nodes: bool = False) -> int:

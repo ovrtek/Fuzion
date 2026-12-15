@@ -2,7 +2,11 @@
 (SDK patches 0007 and 0008).
 
     export_light      adds Goo light values to lights (projects with lit-node
-                      materials only) and reports lights Armory will not light
+                      materials only) and their light groups (projects with a
+                      Shader Info node, gate 2b, D26), and reports lights
+                      Armory will not light, material light groups Goo would
+                      apply to BSDF lighting (every project, D27, M3) and
+                      stale stored group bits (D26)
     export_world      adds a uniform world's colour * strength (same condition)
     forward_context   a lit-node material in a deferred project is drawn in
                       the 'fz_forward' pass (RenderPathDeferred, patch 0009)
@@ -25,13 +29,15 @@
 
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
 """
+import json
+
 import bpy
 
 import arm.assets as assets
 import arm.log as log
 import arm.utils
 
-from . import cameras, lighting, lights, litnodes, orthoworld, worlds
+from . import cameras, groups, lighting, lights, litnodes, orthoworld, worlds
 
 DEFINE_FORWARD = 'rp_fuzion_forward'
 
@@ -48,11 +54,26 @@ def export_light(exporter, light, out_light) -> None:
     st = _state(exporter)
     if not st['reported']:
         st['reported'] = True
-        for msg in lights.scene_light_warnings(exporter.scene, arm.utils.get_rp(),
-                                               bpy.data.worlds['Arm'].world_defs, st['lit']):
+        rpdat = arm.utils.get_rp()
+        for msg in lights.scene_light_warnings(exporter.scene, rpdat, bpy.data.worlds['Arm'].world_defs, st['lit']):
             log.warn(msg)
+        # D27: every project, informational only (nothing exported changes)
+        for msg in groups.m3_warnings(exporter.scene, bool(getattr(rpdat, 'rp_shadows', False))):
+            log.warn(msg)
+        # D26: once per project (its first exported scene with lights)
+        if exporter.scene == groups.first_scene_with_lights():
+            msgs, stored = groups.project_warnings()
+            if stored and (stored['lights'] or stored['owners']):
+                log.info('Fuzion: stored light-group bits read (D26; compared only, never used for shading): '
+                         + json.dumps(stored, sort_keys=True))
+            for msg in msgs:
+                log.warn(msg)
     if st['lit']:
         out_light.update(lights.light_values(light, exporter.scene.eevee.light_threshold))
+        if 'info' not in st:
+            st['info'] = groups.project_has_shader_info()
+        if st['info']:
+            out_light.update(lights.group_values(light, groups.current()[0]))
 
 
 def export_world(exporter, world, out_world) -> None:

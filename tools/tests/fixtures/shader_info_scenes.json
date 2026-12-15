@@ -1,5 +1,5 @@
 {
-"_about": "The s2r sections of two Shader Info scene reports (fuzion_baseline.build_s2r_scene, bpy 4.4.0, local run), for the unit tests of tools/parity/references.py lit_info and run_tests.info_toon_wrong. Regenerate from a report.json when the scenes change.",
+"_about": "The s2r sections of three Shader Info scene reports (fuzion_baseline.build_s2r_scene, bpy 4.4.0, local run; lit_s2r_infogroups_forward with the light groups of gate 2b), for the unit tests of tools/parity/references.py lit_info and run_tests.info_toon_wrong. Regenerate from a report.json when the scenes change.",
 "scenes": {
 "lit_s2r_info_forward": {
 "albedo": {},
@@ -1993,6 +1993,3673 @@
 1.7000000476837158
 ],
 "radius": 0.5,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+]
+},
+"stock_materials": [],
+"tonemap": "Standard",
+"world": [
+0.04,
+0.05,
+0.07
+],
+"world_info": null
+},
+"lit_s2r_infogroups_forward": {
+"albedo": {},
+"analytic": true,
+"binary_scene_data": false,
+"c18": null,
+"camera": {
+"clip": [
+0.10000000149011612,
+7.0
+],
+"location": [
+0.0,
+0.0,
+5.0
+],
+"ortho_scale": 5.199999809265137,
+"resolution": [
+512,
+512
+],
+"shift": [
+0.0,
+0.0
+]
+},
+"camera_axes": {
+"authored": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"point_moved": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"solo_grplost": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"solo_grppoint": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"solo_grppoint2": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"solo_grpspot": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"solo_sun": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+"sun_turned": {
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"right": [
+1.0,
+0.0,
+0.0
+],
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+},
+"camera_states": {
+"authored": [
+0.0,
+0.0,
+5.0
+],
+"point_moved": [
+0.0,
+0.0,
+5.0
+],
+"solo_grplost": [
+0.0,
+0.0,
+5.0
+],
+"solo_grppoint": [
+0.0,
+0.0,
+5.0
+],
+"solo_grppoint2": [
+0.0,
+0.0,
+5.0
+],
+"solo_grpspot": [
+0.0,
+0.0,
+5.0
+],
+"solo_sun": [
+0.0,
+0.0,
+5.0
+],
+"sun_turned": [
+0.0,
+0.0,
+5.0
+]
+},
+"camera_types": {
+"authored": null,
+"point_moved": null,
+"solo_grplost": null,
+"solo_grppoint": null,
+"solo_grppoint2": null,
+"solo_grpspot": null,
+"solo_sun": null,
+"sun_turned": null
+},
+"closures": {},
+"info": {
+"ground": [
+{
+"material": "S2R_GrpDefaultCast_Mat",
+"name": "Grp_Default_Ground",
+"x": [
+-3.0,
+-1.75
+]
+},
+{
+"material": "S2R_GrpNamedCast_Mat",
+"name": "Grp_Named_Ground",
+"x": [
+-1.75,
+-1.05
+]
+},
+{
+"material": "S2R_GrpNoDefaultCast_Mat",
+"name": "Grp_NoDefault_Ground",
+"x": [
+-1.05,
+-0.35
+]
+},
+{
+"material": "S2R_GrpIgnoreShadowCast_Mat",
+"name": "Grp_IgnoreShadow_Ground",
+"x": [
+-0.35,
+0.35
+]
+},
+{
+"material": "S2R_GrpIgnoreDefaultShadowCast_Mat",
+"name": "Grp_IgnoreDefaultShadow_Ground",
+"x": [
+0.35,
+1.05
+]
+},
+{
+"material": "S2R_GrpOwnCast_Mat",
+"name": "Grp_Own_Ground",
+"x": [
+1.05,
+1.75
+]
+},
+{
+"material": "S2R_GrpUnknownCast_Mat",
+"name": "Grp_Unknown_Ground",
+"x": [
+1.75,
+3.0
+]
+}
+],
+"groups": {
+"cases": {
+"Default": [
+"S2R_GrpDefaultDiffuse_Mat",
+"S2R_GrpDefaultHL_Mat",
+"S2R_GrpDefaultCast_Mat"
+],
+"IgnoreDefaultShadow": [
+"S2R_GrpIgnoreDefaultShadowDiffuse_Mat",
+"S2R_GrpIgnoreDefaultShadowHL_Mat",
+"S2R_GrpIgnoreDefaultShadowCast_Mat"
+],
+"IgnoreShadow": [
+"S2R_GrpIgnoreShadowDiffuse_Mat",
+"S2R_GrpIgnoreShadowHL_Mat",
+"S2R_GrpIgnoreShadowCast_Mat"
+],
+"Named": [
+"S2R_GrpNamedDiffuse_Mat",
+"S2R_GrpNamedHL_Mat",
+"S2R_GrpNamedCast_Mat"
+],
+"NoDefault": [
+"S2R_GrpNoDefaultDiffuse_Mat",
+"S2R_GrpNoDefaultHL_Mat",
+"S2R_GrpNoDefaultCast_Mat"
+],
+"Own": [
+"S2R_GrpOwnDiffuse_Mat",
+"S2R_GrpOwnHL_Mat",
+"S2R_GrpOwnCast_Mat"
+],
+"Unknown": [
+"S2R_GrpUnknownDiffuse_Mat",
+"S2R_GrpUnknownHL_Mat",
+"S2R_GrpUnknownCast_Mat"
+]
+},
+"expected": {
+"Default": [
+[
+"Sun",
+"GrpPoint2"
+],
+[
+"Sun",
+"GrpPoint2"
+]
+],
+"IgnoreDefaultShadow": [
+[
+"Sun",
+"GrpPoint2"
+],
+[
+"GrpPoint2"
+]
+],
+"IgnoreShadow": [
+[
+"Sun",
+"GrpPoint",
+"GrpPoint2",
+"GrpSpot"
+],
+[
+"Sun",
+"GrpPoint2",
+"GrpSpot"
+]
+],
+"Named": [
+[
+"GrpPoint"
+],
+[
+"GrpPoint"
+]
+],
+"NoDefault": [
+[
+"GrpPoint2",
+"GrpSpot"
+],
+[
+"GrpPoint2",
+"GrpSpot"
+]
+],
+"Own": [
+[
+"GrpPoint2",
+"GrpSpot"
+],
+[
+"GrpSpot"
+]
+],
+"Unknown": [
+[
+"GrpPoint"
+],
+[
+"GrpPoint"
+]
+]
+},
+"exported": {
+"GrpLost": [
+0,
+0,
+0,
+0
+],
+"GrpPoint": [
+-2147483648,
+0,
+0,
+0
+],
+"GrpPoint2": [
+0,
+256,
+0,
+-2147483648
+],
+"GrpSpot": [
+0,
+0,
+65536,
+0
+],
+"Sun": [
+2147483647,
+-257,
+65535,
+-2147483648
+]
+},
+"lights": {
+"GrpLost": {
+"names": [],
+"use_default": false
+},
+"GrpPoint": {
+"names": [
+"g031"
+],
+"use_default": false
+},
+"GrpPoint2": {
+"names": [
+"g040"
+],
+"use_default": true
+},
+"GrpSpot": {
+"names": [
+"g080"
+],
+"use_default": false
+},
+"Sun": {
+"names": [
+"g000",
+"g001",
+"g002",
+"g003",
+"g004",
+"g005",
+"g006",
+"g007",
+"g008",
+"g009",
+"g010",
+"g011",
+"g012",
+"g013",
+"g014",
+"g015",
+"g016",
+"g017",
+"g018",
+"g019",
+"g020",
+"g021",
+"g022",
+"g023",
+"g024",
+"g025",
+"g026",
+"g027",
+"g028",
+"g029",
+"g030",
+"g032",
+"g033",
+"g034",
+"g035",
+"g036",
+"g037",
+"g038",
+"g039",
+"g041",
+"g042",
+"g043",
+"g044",
+"g045",
+"g046",
+"g047",
+"g048",
+"g049",
+"g050",
+"g051",
+"g052",
+"g053",
+"g054",
+"g055",
+"g056",
+"g057",
+"g058",
+"g059",
+"g060",
+"g061",
+"g062",
+"g063",
+"g064",
+"g065",
+"g066",
+"g067",
+"g068",
+"g069",
+"g070",
+"g071",
+"g072",
+"g073",
+"g074",
+"g075",
+"g076",
+"g077",
+"g078",
+"g079"
+],
+"use_default": true
+}
+},
+"materials": {
+"S2R_GrpDefaultCast_Mat": {
+"case": "Default",
+"material": {
+"groups": [],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpDefaultDiffuse_Mat": {
+"case": "Default",
+"material": {
+"groups": [],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpDefaultHL_Mat": {
+"case": "Default",
+"material": {
+"groups": [],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpIgnoreDefaultShadowCast_Mat": {
+"case": "IgnoreDefaultShadow",
+"material": {
+"groups": [
+[
+"g040",
+false
+]
+],
+"ignore_default_shadow": true,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpIgnoreDefaultShadowDiffuse_Mat": {
+"case": "IgnoreDefaultShadow",
+"material": {
+"groups": [
+[
+"g040",
+false
+]
+],
+"ignore_default_shadow": true,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpIgnoreDefaultShadowHL_Mat": {
+"case": "IgnoreDefaultShadow",
+"material": {
+"groups": [
+[
+"g040",
+false
+]
+],
+"ignore_default_shadow": true,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpIgnoreShadowCast_Mat": {
+"case": "IgnoreShadow",
+"material": {
+"groups": [
+[
+"g031",
+true
+],
+[
+"g080",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpIgnoreShadowDiffuse_Mat": {
+"case": "IgnoreShadow",
+"material": {
+"groups": [
+[
+"g031",
+true
+],
+[
+"g080",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpIgnoreShadowHL_Mat": {
+"case": "IgnoreShadow",
+"material": {
+"groups": [
+[
+"g031",
+true
+],
+[
+"g080",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": null
+},
+"S2R_GrpNamedCast_Mat": {
+"case": "Named",
+"material": {
+"groups": [
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpNamedDiffuse_Mat": {
+"case": "Named",
+"material": {
+"groups": [
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpNamedHL_Mat": {
+"case": "Named",
+"material": {
+"groups": [
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpNoDefaultCast_Mat": {
+"case": "NoDefault",
+"material": {
+"groups": [
+[
+"g040",
+false
+],
+[
+"g080",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpNoDefaultDiffuse_Mat": {
+"case": "NoDefault",
+"material": {
+"groups": [
+[
+"g040",
+false
+],
+[
+"g080",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpNoDefaultHL_Mat": {
+"case": "NoDefault",
+"material": {
+"groups": [
+[
+"g040",
+false
+],
+[
+"g080",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpOwnCast_Mat": {
+"case": "Own",
+"material": {
+"groups": [
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": {
+"groups": [
+[
+"g080",
+false
+],
+[
+"g040",
+true
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+}
+},
+"S2R_GrpOwnDiffuse_Mat": {
+"case": "Own",
+"material": {
+"groups": [
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": {
+"groups": [
+[
+"g080",
+false
+],
+[
+"g040",
+true
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+}
+},
+"S2R_GrpOwnHL_Mat": {
+"case": "Own",
+"material": {
+"groups": [
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": true
+},
+"own": {
+"groups": [
+[
+"g080",
+false
+],
+[
+"g040",
+true
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+}
+},
+"S2R_GrpUnknownCast_Mat": {
+"case": "Unknown",
+"material": {
+"groups": [
+[
+"Nobody",
+false
+],
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpUnknownDiffuse_Mat": {
+"case": "Unknown",
+"material": {
+"groups": [
+[
+"Nobody",
+false
+],
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+},
+"S2R_GrpUnknownHL_Mat": {
+"case": "Unknown",
+"material": {
+"groups": [
+[
+"Nobody",
+false
+],
+[
+"g031",
+false
+]
+],
+"ignore_default_shadow": false,
+"use_default": false
+},
+"own": null
+}
+},
+"stand_in_sync": {
+"encoding": "windows",
+"numbering": {
+"g000": 80,
+"g001": 79,
+"g002": 78,
+"g003": 77,
+"g004": 76,
+"g005": 75,
+"g006": 74,
+"g007": 73,
+"g008": 72,
+"g009": 71,
+"g010": 70,
+"g011": 69,
+"g012": 68,
+"g013": 67,
+"g014": 66,
+"g015": 65,
+"g016": 64,
+"g017": 63,
+"g018": 62,
+"g019": 61,
+"g020": 60,
+"g021": 59,
+"g022": 58,
+"g023": 57,
+"g024": 56,
+"g025": 55,
+"g026": 54,
+"g027": 53,
+"g028": 52,
+"g029": 51,
+"g030": 50,
+"g031": 49,
+"g032": 48,
+"g033": 47,
+"g034": 46,
+"g035": 45,
+"g036": 44,
+"g037": 43,
+"g038": 42,
+"g039": 41,
+"g040": 40,
+"g041": 39,
+"g042": 38,
+"g043": 37,
+"g044": 36,
+"g045": 35,
+"g046": 34,
+"g047": 33,
+"g048": 32,
+"g049": 31,
+"g050": 30,
+"g051": 29,
+"g052": 28,
+"g053": 27,
+"g054": 26,
+"g055": 25,
+"g056": 24,
+"g057": 23,
+"g058": 22,
+"g059": 21,
+"g060": 20,
+"g061": 19,
+"g062": 18,
+"g063": 17,
+"g064": 16,
+"g065": 15,
+"g066": 14,
+"g067": 13,
+"g068": 12,
+"g069": 11,
+"g070": 10,
+"g071": 9,
+"g072": 8,
+"g073": 7,
+"g074": 6,
+"g075": 5,
+"g076": 4,
+"g077": 3,
+"g078": 2,
+"g079": 1,
+"g080": 0
+},
+"order": "reversed"
+},
+"stored_at_build": {
+"lights": {
+"GrpLost": [
+0,
+0,
+0,
+0
+],
+"GrpPoint": [
+0,
+131072,
+0,
+0
+],
+"GrpPoint2": [
+0,
+256,
+0,
+-2147483648
+],
+"GrpSpot": [
+1,
+0,
+0,
+0
+],
+"Sun": [
+-2,
+-131329,
+131071,
+-2147483648
+]
+},
+"owners": {
+"Shader Info node \"Shader Info\" of material \"S2R_GrpOwnCast_Mat\"": [
+[
+1,
+256,
+0,
+0
+],
+[
+1,
+0,
+0,
+0
+]
+],
+"Shader Info node \"Shader Info\" of material \"S2R_GrpOwnDiffuse_Mat\"": [
+[
+1,
+256,
+0,
+0
+],
+[
+1,
+0,
+0,
+0
+]
+],
+"Shader Info node \"Shader Info\" of material \"S2R_GrpOwnHL_Mat\"": [
+[
+1,
+256,
+0,
+0
+],
+[
+1,
+0,
+0,
+0
+]
+],
+"material \"Dots Stroke\"": [
+[
+0,
+0,
+0,
+-2147483648
+],
+[
+0,
+0,
+0,
+-2147483648
+]
+],
+"material \"Material\"": [
+[
+0,
+0,
+0,
+-2147483648
+],
+[
+0,
+0,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpDefaultCast_Mat\"": [
+[
+0,
+0,
+0,
+-2147483648
+],
+[
+0,
+0,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpDefaultDiffuse_Mat\"": [
+[
+0,
+0,
+0,
+-2147483648
+],
+[
+0,
+0,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpDefaultHL_Mat\"": [
+[
+0,
+0,
+0,
+-2147483648
+],
+[
+0,
+0,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpIgnoreDefaultShadowCast_Mat\"": [
+[
+0,
+256,
+0,
+-2147483648
+],
+[
+0,
+256,
+0,
+0
+]
+],
+"material \"S2R_GrpIgnoreDefaultShadowDiffuse_Mat\"": [
+[
+0,
+256,
+0,
+-2147483648
+],
+[
+0,
+256,
+0,
+0
+]
+],
+"material \"S2R_GrpIgnoreDefaultShadowHL_Mat\"": [
+[
+0,
+256,
+0,
+-2147483648
+],
+[
+0,
+256,
+0,
+0
+]
+],
+"material \"S2R_GrpIgnoreShadowCast_Mat\"": [
+[
+1,
+131072,
+0,
+-2147483648
+],
+[
+1,
+0,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpIgnoreShadowDiffuse_Mat\"": [
+[
+1,
+131072,
+0,
+-2147483648
+],
+[
+1,
+0,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpIgnoreShadowHL_Mat\"": [
+[
+1,
+131072,
+0,
+-2147483648
+],
+[
+1,
+0,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpNamedCast_Mat\"": [
+[
+0,
+131072,
+0,
+0
+],
+[
+0,
+131072,
+0,
+0
+]
+],
+"material \"S2R_GrpNamedDiffuse_Mat\"": [
+[
+0,
+131072,
+0,
+0
+],
+[
+0,
+131072,
+0,
+0
+]
+],
+"material \"S2R_GrpNamedHL_Mat\"": [
+[
+0,
+131072,
+0,
+0
+],
+[
+0,
+131072,
+0,
+0
+]
+],
+"material \"S2R_GrpNoDefaultCast_Mat\"": [
+[
+1,
+256,
+0,
+0
+],
+[
+1,
+256,
+0,
+0
+]
+],
+"material \"S2R_GrpNoDefaultDiffuse_Mat\"": [
+[
+1,
+256,
+0,
+0
+],
+[
+1,
+256,
+0,
+0
+]
+],
+"material \"S2R_GrpNoDefaultHL_Mat\"": [
+[
+1,
+256,
+0,
+0
+],
+[
+1,
+256,
+0,
+0
+]
+],
+"material \"S2R_GrpOwnCast_Mat\"": [
+[
+0,
+131072,
+0,
+-2147483648
+],
+[
+0,
+131072,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpOwnDiffuse_Mat\"": [
+[
+0,
+131072,
+0,
+-2147483648
+],
+[
+0,
+131072,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpOwnHL_Mat\"": [
+[
+0,
+131072,
+0,
+-2147483648
+],
+[
+0,
+131072,
+0,
+-2147483648
+]
+],
+"material \"S2R_GrpUnknownCast_Mat\"": [
+[
+0,
+131072,
+0,
+0
+],
+[
+0,
+131072,
+0,
+0
+]
+],
+"material \"S2R_GrpUnknownDiffuse_Mat\"": [
+[
+0,
+131072,
+0,
+0
+],
+[
+0,
+131072,
+0,
+0
+]
+],
+"material \"S2R_GrpUnknownHL_Mat\"": [
+[
+0,
+131072,
+0,
+0
+],
+[
+0,
+131072,
+0,
+0
+]
+]
+}
+}
+},
+"kind": "python_stand_in",
+"materials": {
+"S2R_GrpDefaultCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 0.8,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpDefaultDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.36,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpDefaultHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.2,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpIgnoreDefaultShadowCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 0.8,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpIgnoreDefaultShadowDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.48,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpIgnoreDefaultShadowHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.2,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpIgnoreShadowCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 0.8,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpIgnoreShadowDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.15,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpIgnoreShadowHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.2,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpNamedCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 0.8,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpNamedDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.44,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpNamedHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.2,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpNoDefaultCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 0.8,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpNoDefaultDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.27,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpNoDefaultHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.2,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpOwnCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 0.8,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpOwnDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.33,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpOwnHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.2,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpUnknownCast_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Cast Shadows",
+"plain": false,
+"scale": 0.8,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpUnknownDiffuse_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Diffuse Shading",
+"plain": false,
+"scale": 0.36,
+"shader_info_nodes": 1,
+"times": null
+},
+"S2R_GrpUnknownHL_Mat": {
+"linked": false,
+"loops": 1,
+"output": "Half-lambert factor",
+"plain": false,
+"scale": 0.2,
+"shader_info_nodes": 1,
+"times": null
+}
+},
+"measured_only": false,
+"node": "FuzionTestShaderInfo",
+"world_strength": 1.0
+},
+"light_threshold": 0.009999999776482582,
+"lights": "infogroups",
+"materials": [
+"S2R_GrpDefaultCast_Mat",
+"S2R_GrpDefaultDiffuse_Mat",
+"S2R_GrpDefaultHL_Mat",
+"S2R_GrpIgnoreDefaultShadowCast_Mat",
+"S2R_GrpIgnoreDefaultShadowDiffuse_Mat",
+"S2R_GrpIgnoreDefaultShadowHL_Mat",
+"S2R_GrpIgnoreShadowCast_Mat",
+"S2R_GrpIgnoreShadowDiffuse_Mat",
+"S2R_GrpIgnoreShadowHL_Mat",
+"S2R_GrpNamedCast_Mat",
+"S2R_GrpNamedDiffuse_Mat",
+"S2R_GrpNamedHL_Mat",
+"S2R_GrpNoDefaultCast_Mat",
+"S2R_GrpNoDefaultDiffuse_Mat",
+"S2R_GrpNoDefaultHL_Mat",
+"S2R_GrpOwnCast_Mat",
+"S2R_GrpOwnDiffuse_Mat",
+"S2R_GrpOwnHL_Mat",
+"S2R_GrpUnknownCast_Mat",
+"S2R_GrpUnknownDiffuse_Mat",
+"S2R_GrpUnknownHL_Mat"
+],
+"objects": [
+{
+"backface_culling": false,
+"center": [
+-2.1,
+1.45,
+0.42
+],
+"material": "S2R_GrpDefaultDiffuse_Mat",
+"name": "Grp_Default_Diffuse",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-2.1,
+0.55,
+0.42
+],
+"material": "S2R_GrpDefaultHL_Mat",
+"name": "Grp_Default_HL",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-2.1,
+-0.45,
+0.42
+],
+"material": "S2R_GrpDefaultCast_Mat",
+"name": "Grp_Default_Cast",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-1.4,
+1.45,
+0.42
+],
+"material": "S2R_GrpNamedDiffuse_Mat",
+"name": "Grp_Named_Diffuse",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-1.4,
+0.55,
+0.42
+],
+"material": "S2R_GrpNamedHL_Mat",
+"name": "Grp_Named_HL",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-1.4,
+-0.45,
+0.42
+],
+"material": "S2R_GrpNamedCast_Mat",
+"name": "Grp_Named_Cast",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-0.7,
+1.45,
+0.42
+],
+"material": "S2R_GrpNoDefaultDiffuse_Mat",
+"name": "Grp_NoDefault_Diffuse",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-0.7,
+0.55,
+0.42
+],
+"material": "S2R_GrpNoDefaultHL_Mat",
+"name": "Grp_NoDefault_HL",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-0.7,
+-0.45,
+0.42
+],
+"material": "S2R_GrpNoDefaultCast_Mat",
+"name": "Grp_NoDefault_Cast",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-0.0,
+1.45,
+0.42
+],
+"material": "S2R_GrpIgnoreShadowDiffuse_Mat",
+"name": "Grp_IgnoreShadow_Diffuse",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-0.0,
+0.55,
+0.42
+],
+"material": "S2R_GrpIgnoreShadowHL_Mat",
+"name": "Grp_IgnoreShadow_HL",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+-0.0,
+-0.45,
+0.42
+],
+"material": "S2R_GrpIgnoreShadowCast_Mat",
+"name": "Grp_IgnoreShadow_Cast",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.7,
+1.45,
+0.42
+],
+"material": "S2R_GrpIgnoreDefaultShadowDiffuse_Mat",
+"name": "Grp_IgnoreDefaultShadow_Diffuse",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.7,
+0.55,
+0.42
+],
+"material": "S2R_GrpIgnoreDefaultShadowHL_Mat",
+"name": "Grp_IgnoreDefaultShadow_HL",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+0.7,
+-0.45,
+0.42
+],
+"material": "S2R_GrpIgnoreDefaultShadowCast_Mat",
+"name": "Grp_IgnoreDefaultShadow_Cast",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+1.4,
+1.45,
+0.42
+],
+"material": "S2R_GrpOwnDiffuse_Mat",
+"name": "Grp_Own_Diffuse",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+1.4,
+0.55,
+0.42
+],
+"material": "S2R_GrpOwnHL_Mat",
+"name": "Grp_Own_HL",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+1.4,
+-0.45,
+0.42
+],
+"material": "S2R_GrpOwnCast_Mat",
+"name": "Grp_Own_Cast",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+2.1,
+1.45,
+0.42
+],
+"material": "S2R_GrpUnknownDiffuse_Mat",
+"name": "Grp_Unknown_Diffuse",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+2.1,
+0.55,
+0.42
+],
+"material": "S2R_GrpUnknownHL_Mat",
+"name": "Grp_Unknown_HL",
+"radius": 0.26,
+"shape": "sphere"
+},
+{
+"backface_culling": false,
+"center": [
+2.1,
+-0.45,
+0.42
+],
+"material": "S2R_GrpUnknownCast_Mat",
+"name": "Grp_Unknown_Cast",
+"radius": 0.26,
+"shape": "sphere"
+}
+],
+"quads": null,
+"renderer": "Forward",
+"rig": null,
+"shadow_conditions": {
+"camera_clip": [
+0.1,
+7.0
+],
+"spot_arm_fov": {
+"GrpSpot": 1.5399999618530273
+},
+"sun_arm_clip": [
+3.0,
+5.5
+]
+},
+"shadows": {
+"atlas": false,
+"cascade": "1024",
+"cascades": "4",
+"cube": "512"
+},
+"sphere": {
+"center": [
+0.0,
+0.0,
+0.0
+],
+"radius": 0.6,
+"rings": 64,
+"segments": 128
+},
+"states": {
+"authored": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8500000238418579,
+0.699999988079071
+],
+"diffuse_factor": 1.0,
+"energy": 600.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+0.8999999761581421,
+-1.399999976158142,
+3.0
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.699999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 900.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+1.0,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 150.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"point_moved": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8500000238418579,
+0.699999988079071
+],
+"diffuse_factor": 1.0,
+"energy": 600.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+-0.6000000238418579,
+-1.0,
+2.4000000953674316
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.699999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 900.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+1.0,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 150.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"solo_grplost": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8500000238418579,
+0.699999988079071
+],
+"diffuse_factor": 1.0,
+"energy": 600.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+0.8999999761581421,
+-1.399999976158142,
+3.0
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.699999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 900.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.20000000298023224,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 300.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"solo_grppoint": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.6000000238418579,
+1.0,
+0.800000011920929
+],
+"diffuse_factor": 1.0,
+"energy": 1200.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+0.8999999761581421,
+-1.399999976158142,
+3.0
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.699999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 900.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+1.0,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 150.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"solo_grppoint2": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8500000238418579,
+0.699999988079071
+],
+"diffuse_factor": 1.0,
+"energy": 600.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+0.8999999761581421,
+-1.399999976158142,
+3.0
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.5,
+0.20000000298023224
+],
+"diffuse_factor": 1.0,
+"energy": 240.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.699999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 900.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+1.0,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 150.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"solo_grpspot": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 2.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8500000238418579,
+0.699999988079071
+],
+"diffuse_factor": 1.0,
+"energy": 600.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+0.8999999761581421,
+-1.399999976158142,
+3.0
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.5,
+0.8999999761581421,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 1800.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+1.0,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 150.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"solo_sun": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.699999988079071,
+0.800000011920929,
+1.0
+],
+"diffuse_factor": 1.0,
+"direction": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"energy": 4.0,
+"forward": [
+-0.409434974193573,
+0.3249076008796692,
+-0.8525245189666748
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.6216099858283997,
+0.7833269238471985,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+-0.6678053736686707,
+0.529937744140625,
+0.5226872563362122
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8500000238418579,
+0.699999988079071
+],
+"diffuse_factor": 1.0,
+"energy": 600.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+0.8999999761581421,
+-1.399999976158142,
+3.0
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.699999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 900.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+1.0,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 150.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+}
+],
+"sun_turned": [
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.949999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"direction": [
+0.2671700119972229,
+0.7466406226158142,
+-0.6092191934585571
+],
+"energy": 2.0,
+"forward": [
+0.2671700119972229,
+0.7466406226158142,
+-0.6092191934585571
+],
+"kind": "SUN",
+"name": "Sun",
+"position": [
+0.0,
+0.0,
+0.0
+],
+"right": [
+0.8600893616676331,
+-0.4698689579963684,
+-0.19866932928562164
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"specular_factor": 1.0,
+"sun_angle": 0.009180000051856041,
+"up": [
+0.4345877766609192,
+0.4709044396877289,
+0.7677125334739685
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.8500000238418579,
+0.699999988079071
+],
+"diffuse_factor": 1.0,
+"energy": 600.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint",
+"position": [
+0.8999999761581421,
+-1.399999976158142,
+3.0
+],
+"radius": 0.10000000149011612,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+0.6000000238418579,
+1.0
+],
+"diffuse_factor": 1.0,
+"energy": 120.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpPoint2",
+"position": [
+-1.0,
+1.0,
+2.5999999046325684
+],
+"radius": 0.20000000298023224,
+"right": [
+1.0,
+0.0,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"up": [
+0.0,
+1.0,
+0.0
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+1.0,
+0.699999988079071,
+0.8999999761581421
+],
+"diffuse_factor": 1.0,
+"energy": 900.0,
+"forward": [
+-0.07872848957777023,
+0.6316497325897217,
+-0.7712460160255432
+],
+"kind": "SPOT",
+"name": "GrpSpot",
+"position": [
+0.30000001192092896,
+-2.4000000953674316,
+3.200000047683716
+],
+"radius": 0.05000000074505806,
+"right": [
+0.9923218488693237,
+0.12368246912956238,
+0.0
+],
+"scale": [
+1.0,
+1.0,
+1.0
+],
+"shadow": true,
+"shadow_bias": 1.0,
+"shadow_bias_property": false,
+"soft_falloff": true,
+"specular_factor": 1.0,
+"spot_blend": 0.30000001192092896,
+"spot_size": 1.399999976158142,
+"up": [
+-0.09538961201906204,
+0.7653242945671082,
+0.6365371942520142
+]
+},
+{
+"clip_start": 0.05000000074505806,
+"color": [
+0.30000001192092896,
+1.0,
+0.30000001192092896
+],
+"diffuse_factor": 1.0,
+"energy": 150.0,
+"forward": [
+-0.0,
+-0.0,
+-1.0
+],
+"kind": "POINT",
+"name": "GrpLost",
+"position": [
+-0.4000000059604645,
+2.200000047683716,
+2.799999952316284
+],
+"radius": 0.10000000149011612,
 "right": [
 1.0,
 0.0,

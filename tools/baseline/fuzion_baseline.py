@@ -90,7 +90,7 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('--sdk', required=True, help='Armory SDK root (contains armory.py, armory/, Kha/)')
 ap.add_argument('--out', required=True, help='Results directory (created)')
-IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent')
+IDENTITY_LIGHTS = ('sun', 'point', 'spot', 'points', 'atlas', 'many', 'ortho', 'toon', 'transparent', 'groups')
 PERF_LIGHT_COUNTS = (1, 4, 16)
 PERF_CULL_MODES = ('off', 'on', 'stockshadow')  # D15 frame times (build_perf_cull_scene)
 PERF_WORLD_VIEWS = ('ortho_plain', 'ortho_sky', 'persp_sky')  # C20 frame times (build_perf_world_scene)
@@ -99,7 +99,7 @@ PERF_WORLD_PHASES = tuple(f'perf_world_{v}_{r}_{m}' for v in PERF_WORLD_VIEWS fo
 # Shader Info frame times (build_perf_info_scene, gate 2a): a Shader Info toon
 # material against a Shader to RGB one, at 1, 4 and 16 lights
 PERF_INFO_PHASES = tuple(f'perf_info_{n}_{r}_{m}' for n in PERF_LIGHT_COUNTS for r in ('forward', 'deferred')
-                         for m in ('info', 's2r'))
+                         for m in ('info', 's2r', 'groups'))
 S2R_PHASE_LIGHTS = ('sun', 'point', 'spot', 'lights')
 # Shadowed and skinned Shader to RGB variants, one renderer each
 S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2r_shadowspot_forward',
@@ -150,11 +150,16 @@ S2R_EXTRA_PHASES = ('lit_s2r_shadows_forward', 'lit_s2r_atlas_deferred', 'lit_s2
                     'lit_s2r_infowindow_forward', 'lit_s2r_infowindow_deferred',
                     'lit_s2r_infodim_forward', 'lit_s2r_infodim_deferred',
                     'lit_s2r_infomany_forward', 'lit_s2r_infomany_deferred',
+                    # Shader Info, gate 2b (D26): light groups, each case in its own column
+                    'lit_s2r_infogroups_forward', 'lit_s2r_infogroups_deferred',
                     'lit_s2r_inforig_forward', 'lit_s2r_infoenv_forward')
 PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl',
            'lit_transfer', 'lit_states'] + [f'perf_lights_{n}' for n in PERF_LIGHT_COUNTS]
           + [f'perf_cull_{m}' for m in PERF_CULL_MODES] + list(PERF_WORLD_PHASES) + list(PERF_INFO_PHASES)
           + ['info_fallback_forward', 'info_fallback_deferred']
+          # gate 2b: infogroups' forward scene with other stored numberings (export only),
+          # and D27's Goo-node scene whose material lighting light groups mask (export only)
+          + ['info_session_b', 'info_session_c', 'groups_s2r_forward', 'groups_s2r_deferred']
           + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')]
           + [f'lit_s2r_{lights}_{r}' for lights in S2R_PHASE_LIGHTS for r in ('forward', 'deferred')]
           + list(S2R_EXTRA_PHASES))
@@ -327,7 +332,9 @@ def hook_armory():
     orig_info = arm.log.info
 
     def info(text):
-        if str(text).startswith('Fuzion:'):  # the extension's export notes (C18, D15)
+        # the extension's export notes (C18, D15, D26), and which lights a
+        # Shader Info node's groups leave out (gate 2b)
+        if str(text).startswith('Fuzion:') or '(light groups, Shader Info gate 2b)' in str(text):
             REPORT.setdefault('fuzion_notes', []).append(str(text))
         return orig_info(text)
 
@@ -1268,6 +1275,9 @@ def toon_s2r_material(name, albedo, ramp):
 PERF_INFO_RAMP = {'scale': 0.5, 'stops': ((0.0, (0.1, 0.08, 0.15)), (0.4, (0.9, 0.8, 0.6)))}
 
 
+PERF_GROUP = 'Fuzion Perf'
+
+
 def build_perf_info_scene(n_lights, renderer, mode):
     """Frame-time scene for Shader Info (gate 2a, SHADER_INFO_PLAN.md 8): 9
     spheres (64 x 32 segments) on a ground, a shadowed sun (4 cascades) and
@@ -1276,7 +1286,10 @@ def build_perf_info_scene(n_lights, renderer, mode):
     every material is a Shader Info toon (Diffuse Shading's red channel
     through a constant Color Ramp: one Shader Info light loop); 's2r': the
     same toon from a Shader to RGB of a Diffuse BSDF (M1's loop). 'info'
-    minus 's2r' is what the second loop costs."""
+    minus 's2r' is what the second loop costs. 'groups' (gate 2b): as
+    'info', with every other light in a named group the materials take
+    without its shadows, so the nodes use the group-aware loop
+    (fz_shader_info_g); 'groups' minus 'info' is what the group tests cost."""
     clear_startup_objects()
     scene = bpy.context.scene
     scene.name = 'PerfInfo'
@@ -1291,21 +1304,37 @@ def build_perf_info_scene(n_lights, renderer, mode):
     sun.rotation_euler = (0.6, 0.2, 0.5)
     sun.data.energy = 2.0
     sun.data.use_shadow = True
+    lamps = [sun]
     for i in range(n_lights - 1):
         a = 2.0 * math.pi * i / max(1, n_lights - 1)
         lamp = link(bpy.data.objects.new(f'Point_{i:02d}', bpy.data.lights.new(f'Point_{i:02d}', 'POINT')), scene)
         lamp.location = (5.0 * math.cos(a), 5.0 * math.sin(a), 2.0)
         lamp.data.energy = 200.0
         lamp.data.use_shadow = False
+        lamps.append(lamp)
     uniform_world(scene, S2R_WORLD)
     mats = {}
     for key, albedo in (('ground', (0.5, 0.5, 0.5)), ('ball', (0.6, 0.7, 0.8))):
         name = f'S2R_PerfInfo{key.capitalize()}_Mat'
-        if mode == 'info':
+        if mode in ('info', 'groups'):
             idname, _kind = shader_info_node_type()
             mats[key] = shader_info_material(name, {'output': 'Diffuse Shading', 'ramp': PERF_INFO_RAMP}, idname)
         else:
             mats[key] = toon_s2r_material(name, albedo, PERF_INFO_RAMP)
+    grouped = []
+    if mode == 'groups':
+        # Gate 2b: every other light (the sun alone with one light) only in a
+        # named group the materials have with Ignore Shadows: each light still
+        # lights Diffuse Shading, so the loop does the same lighting work as
+        # 'info' plus the group tests (the grouped variant, fz_shader_info_g)
+        for i, lamp in enumerate(lamps):
+            if i % 2 == (1 if n_lights > 1 else 0):
+                apply_owner_groups(lamp.data, [PERF_GROUP], False)
+                grouped.append(lamp.name)
+        for mat in mats.values():
+            apply_owner_groups(mat, [(PERF_GROUP, True)], True)
+        if _kind == 'python_stand_in':
+            info_group_stand_in_sync('sorted', 'windows')
     ground = plane('Ground', scene, 12)
     ground.data.materials.append(mats['ground'])
     for i in range(9):
@@ -1325,6 +1354,7 @@ def build_perf_info_scene(n_lights, renderer, mode):
     rpdat.rp_shadowmap_atlas = False
     apply_probe_option(rpdat)
     REPORT['perf_scene'] = {'kind': 'info', 'mode': mode, 'lights': n_lights, 'point_lights': n_lights - 1,
+                            'grouped_lights': grouped,
                             'point_light_shadows': False, 'sun_shadows': True,
                             'cascades': rpdat.rp_shadowmap_cascades, 'renderer': renderer.capitalize(),
                             'spheres': 9, 'segments': [64, 32], 'resolution': [1920, 1080], 'vsync': False,
@@ -1366,6 +1396,58 @@ def override_cull_hook_for_measurement():
         return modes
     node_meta.register_extension_hook('cull_modes', stock_shadow)
     return "cull_modes wrapped: shadowmap 'clockwise' where the camera culls"
+
+
+IDENTITY_GROUP = 'Fuzion Key'
+
+
+def build_groups_s2r_scene(renderer):
+    """Export-only (gate 2b, D27): a Shader to RGB project (lit-node
+    materials, no Shader Info node) whose materials have light groups. Goo
+    masks a material's own BSDF lighting by them (Phase 3 M3, not
+    implemented), so Fuzion must export it exactly as the previous SDK does
+    (no group field on any light) and warn: S2R_GrpsSphere_Mat (the default
+    group only) shares no group with Key (excluded lighting),
+    S2R_GrpsGround_Mat (default and Key's group, marked Ignore Shadows) gets
+    Key's light but not its shadow (excluded shadows); S2R_GrpsLamp_Mat
+    meets every light and must not be named."""
+    clear_startup_objects()
+    scene = bpy.context.scene
+    scene.name = 'GroupsS2R'
+    cam = parity_camera(scene)
+    cam.data.ortho_scale = 4.0
+    uniform_world(scene, S2R_WORLD)
+    shader_info_node_type()  # the stand-in group properties on stock Blender (no node is used)
+    sun = link(bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')), scene)
+    sun.rotation_euler = (0.55, 0.0, 0.9)
+    sun.data.use_shadow = True
+    key = link(bpy.data.objects.new('Key', bpy.data.lights.new('Key', 'POINT')), scene)
+    key.location = (0.5, -0.5, 2.0)
+    key.data.energy = 40.0
+    key.data.use_shadow = True
+    apply_owner_groups(key.data, [IDENTITY_GROUP], False)
+    specs = (('S2R_GrpsSphere_Mat', (0.6, 0.5, 0.4), [], True),
+             ('S2R_GrpsGround_Mat', (0.4, 0.4, 0.45), [(IDENTITY_GROUP, True)], True),
+             ('S2R_GrpsLamp_Mat', (0.7, 0.7, 0.5), [IDENTITY_GROUP], True))
+    mats = {}
+    for name, albedo, names, use_default in specs:
+        mats[name] = shader_to_rgb_material(name, albedo)
+        apply_owner_groups(mats[name], names, use_default)
+    plane('Grps_Ground', scene, 4.0).data.materials.append(mats['S2R_GrpsGround_Mat'])
+    uv_sphere('Grps_Sphere', scene, 0.5, 64, 32, (-0.6, 0.0, 0.5)).data.materials.append(mats['S2R_GrpsSphere_Mat'])
+    cube('Grps_Lamp', scene, 0.5, (0.8, 0.3, 0.25)).data.materials.append(mats['S2R_GrpsLamp_Mat'])
+    import arm.utils
+    arm.utils.check_default_props()
+    wrd = bpy.data.worlds['Arm']
+    wrd.arm_minimize = renderer == 'deferred'
+    rpdat = wrd.arm_rplist[wrd.arm_rplist_index]
+    set_parity_render_path(rpdat, renderer.capitalize())
+    rpdat.rp_shadows = True
+    apply_probe_option(rpdat)
+    REPORT['groups_m3'] = {'scene': scene.name, 'shadows': True,
+                           'expected': {'S2R_GrpsSphere_Mat': {'unlit': ['Key'], 'unshadowed': []},
+                                        'S2R_GrpsGround_Mat': {'unlit': [], 'unshadowed': ['Key']}},
+                           'no_warning': ['S2R_GrpsLamp_Mat']}
 
 
 def build_identity_scene(lights, renderer):
@@ -1423,6 +1505,21 @@ def build_identity_scene(lights, renderer):
         # radiance map in the scene; Iron waits for that file for ever
         add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
         scene.render.film_transparent = True
+    if lights == 'groups':
+        # Gate 2b, D27: named light groups on lights and BSDF materials, no
+        # Goo-specific node. Goo would light Ground_Mat without Key (no shared
+        # group) and Crate_Mat with Key but without Key's shadow (its group
+        # marked Ignore Shadows); Fuzion leaves BSDF lighting to Armory until
+        # Phase 3 M3, so the export must equal stock's and the log warn.
+        shader_info_node_type()  # the stand-in group properties on stock Blender (no node is used)
+        add('Sun', 'SUN', rot=(0.7, 0.2, 0.4))
+        key = add('Key', 'POINT', loc=(2, -2, 3), energy=500)
+        key.data.use_shadow = True
+        apply_owner_groups(key.data, [IDENTITY_GROUP], False)
+        apply_owner_groups(bpy.data.materials['Crate_Mat'], [(IDENTITY_GROUP, True)], True)
+        lamp = cube('Lamp', scene, 0.5, (2.5, 1.0, 0.25))
+        lamp.data.materials.append(principled_material('Lamp_Mat', (0.9, 0.9, 0.6, 1)))
+        apply_owner_groups(bpy.data.materials['Lamp_Mat'], [IDENTITY_GROUP], True)
     if lights == 'ortho':
         # C18: an orthographic camera with a clip range and a lens shift whose
         # stock export is wrong, and both C18 settings on. The project has no
@@ -1445,6 +1542,11 @@ def build_identity_scene(lights, renderer):
     if lights == 'transparent':
         REPORT['c23'] = {'scene': 'identity_transparent', 'film_transparent': True, 'workaround': False,
                          'irradiance': bool(rpdat.arm_irradiance), 'radiance': bool(rpdat.arm_radiance)}
+    if lights == 'groups':
+        REPORT['groups_m3'] = {'scene': scene.name, 'shadows': bool(rpdat.rp_shadows),
+                               'expected': {'Ground_Mat': {'unlit': ['Key'], 'unshadowed': []},
+                                            'Crate_Mat': {'unlit': [], 'unshadowed': ['Key'] if rpdat.rp_shadows else []}},
+                               'no_warning': ['Lamp_Mat']}
     REPORT['identity'] = {'lights': lights, 'renderer': rpdat.rp_renderer,
                           'shadowmap_atlas': getattr(rpdat, 'rp_shadowmap_atlas', None),
                           'light_objects': [o.name for o in scene.objects if o.type == 'LIGHT']}
@@ -1653,7 +1755,7 @@ S2R_STATES['rig'] = [
 #   infoenv     an environment-image world: Ambient Lighting from Armory's
 #               harmonics, measured (not gating, plan 7)
 # --------------------------------------------------------------------------
-INFO_SETS = ('info', 'infospot', 'infowindow', 'infodim', 'infomany', 'inforig', 'infoenv')
+INFO_SETS = ('info', 'infospot', 'infowindow', 'infodim', 'infomany', 'inforig', 'infoenv', 'infogroups')
 INFO_ORTHO_SCALE = 4.0
 INFO_WORLD_STRENGTH = 2.0  # the info set's world: S2R_WORLD / 2 at Strength 2 (C21)
 # (name, (x, y), material); spheres of INFO_SPHERE_RADIUS at INFO_SPHERE_Z,
@@ -1741,6 +1843,113 @@ S2R_STATES['infoenv'] = [{'name': 'point_moved', 'objects': {'Point': {'loc': (-
 INFO_MANY = {'ortho_scale': 2.0, 'sphere': {'name': 'Info_ManySphere', 'center': (0.0, 0.0, 0.0), 'radius': 0.6,
                                             'material': 'S2R_InfoHalfLambert_Mat'},
              'ground': ({'name': 'Info_GroundDiffuse', 'x': (-3.0, 3.0), 'material': 'S2R_InfoGround_Mat'},)}
+
+
+# --------------------------------------------------------------------------
+# Shader Info, gate 2b (D26; docs/phase3/SHADER_INFO_PLAN.md 14.4): Goo's
+# light groups. The 'infogroups' set has five shadowed lights, each in its
+# own groups, and seven columns of group cases (INFO_GROUP_CASES); each
+# column has a Diffuse Shading sphere, a Half-lambert factor sphere and a
+# Cast Shadows sphere over a Cast Shadows ground strip, all four with the
+# case's groups (on the material, or on its Shader Info node with Use Own
+# Light Groups). The Sun also carries filler names, so that the tested names
+# fall where they test the bit layout: g031 on bit 31 (the sign bit of word
+# 0), g040 in word 1, g080 in the high half of word 2, and the default group
+# on bit 127 (the sign bit of word 3). GrpLost has no group at all (Use
+# Default Group off, no names): it lights no Shader Info output. No material
+# here has a BSDF (Goo masks BSDF lighting by groups too: Phase 3 M3, D27).
+# Groups are authored by name, as Goo users author them. Goo Engine derives
+# its stored bits from the names itself (its light-group script); on stock
+# Blender the stand-in properties of shader_info_node_type take the names
+# and info_group_stand_in_sync writes the bits a Goo session would, in a
+# controlled numbering per phase (INFO_GROUP_NUMBERINGS), so that the
+# exports of different numberings can be compared.
+# --------------------------------------------------------------------------
+INFO_GROUP_FILLERS = tuple(f'g{i:03d}' for i in range(80) if i not in (31, 40))
+INFO_GROUP_LIGHTS = {  # light: (named groups, Use Default Group)
+    'Sun': (INFO_GROUP_FILLERS, True),
+    'GrpPoint': (('g031',), False),
+    'GrpPoint2': (('g040',), True),
+    'GrpSpot': (('g080',), False),
+    'GrpLost': ((), False),
+}
+S2R_LIGHTS['GrpPoint'] = {'kind': 'POINT', 'color': (1.0, 0.85, 0.7), 'energy': 600.0, 'radius': 0.1,
+                          'location': (0.9, -1.4, 3.0)}
+S2R_LIGHTS['GrpPoint2'] = {'kind': 'POINT', 'color': (0.3, 0.6, 1.0), 'energy': 120.0, 'radius': 0.2,
+                           'location': (-1.0, 1.0, 2.6)}
+S2R_LIGHTS['GrpSpot'] = {'kind': 'SPOT', 'color': (1.0, 0.7, 0.9), 'energy': 900.0, 'radius': 0.05,
+                         'location': (0.3, -2.4, 3.2), 'rotation': (0.69, 0.0, 0.124),
+                         'spot_size': 1.4, 'spot_blend': 0.3}
+S2R_LIGHTS['GrpLost'] = {'kind': 'POINT', 'color': (0.3, 1.0, 0.3), 'energy': 150.0, 'radius': 0.1,
+                         'location': (-0.4, 2.2, 2.8)}
+S2R_SET_LIGHTS['infogroups'] = tuple(INFO_GROUP_LIGHTS)
+S2R_SHADOW_SETS['infogroups'] = dict(S2R_SHADOW_SETS['shadows'])
+# (case, material groups, the node's own groups or None, Diffuse Shading
+# scale). A groups entry: ((name, Ignore Shadows), ...), Use Default Group,
+# Ignore Default Group Shadows.
+INFO_GROUP_CASES = (
+    ('Default', ((), True, False), None, 0.36),
+    ('Named', ((('g031', False),), False, False), None, 0.44),
+    ('NoDefault', ((('g040', False), ('g080', False)), False, False), None, 0.27),
+    ('IgnoreShadow', ((('g031', True), ('g080', False)), True, False), None, 0.15),
+    ('IgnoreDefaultShadow', ((('g040', False),), True, True), None, 0.48),
+    ('Own', ((('g031', False),), True, False), ((('g080', False), ('g040', True)), False, False), 0.33),
+    ('Unknown', ((('Nobody', False), ('g031', False)), False, False), None, 0.36),
+)
+# What each case's Shader Info node must see, by Goo's rules (written out by
+# hand; run_tests checks that the reference derives the same from the
+# recorded groups): the lights in its light set, and those of them also in
+# its shadow set (the others light Diffuse Shading and Half-lambert factor
+# but are left out of Cast Shadows' sums)
+INFO_GROUP_EXPECTED = {
+    'Default': (('Sun', 'GrpPoint2'), ('Sun', 'GrpPoint2')),
+    'Named': (('GrpPoint',), ('GrpPoint',)),
+    'NoDefault': (('GrpPoint2', 'GrpSpot'), ('GrpPoint2', 'GrpSpot')),
+    'IgnoreShadow': (('Sun', 'GrpPoint', 'GrpPoint2', 'GrpSpot'), ('Sun', 'GrpPoint2', 'GrpSpot')),
+    'IgnoreDefaultShadow': (('Sun', 'GrpPoint2'), ('GrpPoint2',)),
+    'Own': (('GrpPoint2', 'GrpSpot'), ('GrpSpot',)),
+    'Unknown': (('GrpPoint',), ('GrpPoint',)),
+}
+INFO_GROUP_ORTHO_SCALE = 5.2
+INFO_GROUP_RADIUS, INFO_GROUP_Z = 0.26, 0.42
+INFO_GROUP_X = tuple(round(-2.1 + 0.7 * k, 6) for k in range(len(INFO_GROUP_CASES)))
+INFO_GROUP_ROWS = (('Diffuse', 1.45, 'Diffuse Shading'), ('HL', 0.55, 'Half-lambert factor'),
+                   ('Cast', -0.45, 'Cast Shadows'))
+INFO_GROUP_EDGES = (-3.0,) + tuple(round(x + 0.35, 6) for x in INFO_GROUP_X[:-1]) + (3.0,)
+
+
+def info_group_material(case, row):
+    return f'S2R_Grp{case}{row}_Mat'
+
+
+for _case, _mat, _own, _scale in INFO_GROUP_CASES:
+    INFO_MATERIALS[info_group_material(_case, 'Diffuse')] = {'output': 'Diffuse Shading', 'scale': _scale}
+    INFO_MATERIALS[info_group_material(_case, 'HL')] = {'output': 'Half-lambert factor', 'scale': None}
+    INFO_MATERIALS[info_group_material(_case, 'Cast')] = {'output': 'Cast Shadows', 'scale': 0.8}
+# Probe states: a light moved and the sun turned (Half-lambert factor and the
+# shadows move), then each light recoloured at twice its strength on its own
+# (infogroups.contribution: only the columns that share a group with it may
+# change; Cast Shadows only where it is also in the shadow set)
+INFO_GROUP_SOLO = {'Sun': [0.7, 0.8, 1.0], 'GrpPoint': [0.6, 1.0, 0.8], 'GrpPoint2': [1.0, 0.5, 0.2],
+                   'GrpSpot': [0.5, 0.9, 1.0], 'GrpLost': [1.0, 0.2, 0.9]}
+S2R_STATES['infogroups'] = (
+    [{'name': 'point_moved', 'objects': {'GrpPoint': {'loc': (-0.6, -1.0, 2.4)}}},
+     {'name': 'sun_turned', 'objects': {'Sun': {'rot': (0.9, 0.2, -0.5)}}}]
+    + [{'name': f'solo_{name.lower()}', 'lights': {name: {'color': col, 'strength_scale': 2.0}}}
+       for name, col in INFO_GROUP_SOLO.items()])
+# Stand-in stored bits (stock Blender only; Goo writes its own): per phase,
+# the order the stand-in sync numbers the light names in and the encoding of
+# bit i (the Windows runs' Goo build: 1 << (i % 32) in word i // 32; Goo's
+# v4.4 release branch: 1 << ((i + 1) % 32)). 'stale' copies the Default
+# case's stored bits onto the Named case's material after the sync (the
+# stale-bits warning must name it).
+INFO_GROUP_NUMBERINGS = {
+    'lit_s2r_infogroups_forward': ('reversed', 'windows', False),
+    'lit_s2r_infogroups_deferred': ('sorted', 'release', False),
+    'info_session_b': ('shuffle:2', 'release', False),
+    'info_session_c': ('shuffle:3', 'windows', True),
+}
+INFO_GROUP_SESSION_PHASES = ('info_session_b', 'info_session_c')
 
 
 # --------------------------------------------------------------------------
@@ -2635,6 +2844,129 @@ def shader_info_node_type():
     return 'FuzionTestShaderInfo', 'python_stand_in'
 
 
+# --------------------------------------------------------------------------
+# Light groups (gate 2b): authoring, the stand-in sync, the record
+# --------------------------------------------------------------------------
+def apply_owner_groups(owner, names, use_default, ignore_default=False):
+    """Goo's light-group properties (or the stand-in's) on a light, material
+    or Shader Info node: named groups ([name] or [(name, Ignore Shadows)]),
+    Use Default Group, Ignore Default Group Shadows."""
+    lg = owner.light_groups
+    for item in names:
+        name, ignore = item if isinstance(item, tuple) else (item, False)
+        g = lg.groups.add()
+        g.name = name
+        if ignore:
+            g.ignore_shadow = True
+    lg.use_default = use_default
+    if ignore_default:
+        lg.ignore_default_shadow = True
+
+
+def owner_group_record(owner):
+    lg = owner.light_groups
+    return {'groups': [[str(g.name), bool(getattr(g, 'ignore_shadow', False))] for g in lg.groups],
+            'use_default': bool(lg.use_default), 'ignore_default_shadow': bool(getattr(lg, 'ignore_default_shadow', False))}
+
+
+def info_group_owners():
+    """(label, owner) of every material and every Shader Info node with Use
+    Own Light Groups on (Goo's group owners besides lights), by name."""
+    out = []
+    for mat in sorted(bpy.data.materials, key=lambda m: m.name):
+        out.append((f'material "{mat.name}"', mat))
+        for node in sorted(mat.node_tree.nodes if mat.node_tree else (), key=lambda n: n.name):
+            if node.bl_idname in SHADER_INFO_IDNAMES and getattr(node, 'use_own_light_groups', False):
+                out.append((f'Shader Info node "{node.name}" of material "{mat.name}"', node))
+    return out
+
+
+def _signed32(v):
+    v &= 0xFFFFFFFF
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def info_group_stand_in_sync(order, encoding):
+    """Stock Blender only (the stand-in properties): writes the stored bits a
+    Goo session writes, by Goo's rules re-derived for the tests (SHADER_INFO_
+    PLAN.md 1.4; not Goo's code): every name on any light numbered in
+    `order` ('sorted', 'reversed' or 'shuffle:<seed>', standing in for the
+    session's Python set order), index i -> bit i (index 127 shares the
+    default bit, later ones none), the default group bit 127, bit i encoded
+    as 1 << (i % 32) ('windows') or 1 << ((i + 1) % 32) ('release') in word
+    i // 32; on materials and nodes also the shadow bits."""
+    import random
+    names = sorted({str(g.name) for light in bpy.data.lights for g in light.light_groups.groups})
+    if order == 'reversed':
+        names = names[::-1]
+    elif order.startswith('shuffle:'):
+        random.Random(int(order.split(':', 1)[1])).shuffle(names)
+    index = {n: i for i, n in enumerate(names)}
+
+    def setbit(words, i):
+        if i // 32 > 3:
+            return
+        words[i // 32] = _signed32(words[i // 32] | (1 << (((i + 1) if encoding == 'release' else i) % 32)))
+
+    def bits(owner, shadow):
+        words = [0, 0, 0, 0]
+        lg = owner.light_groups
+        for g in lg.groups:
+            i = index.get(str(g.name))
+            if i is not None and not (shadow and getattr(g, 'ignore_shadow', False)):
+                setbit(words, i)
+        if lg.use_default and not (shadow and getattr(lg, 'ignore_default_shadow', False)):
+            setbit(words, 127)
+        return words
+    for light in bpy.data.lights:
+        light.light_group_bits = bits(light, False)
+    for _label, owner in info_group_owners():
+        owner.light_group_bits = bits(owner, False)
+        owner.light_group_shadow_bits = bits(owner, True)
+    return {'order': order, 'encoding': encoding, 'numbering': index}
+
+
+def info_group_stored():
+    """The stored bits of every light and group owner, as signed integers."""
+    out = {'lights': {}, 'owners': {}}
+    for o in sorted((o for o in bpy.data.objects if o.type == 'LIGHT'), key=lambda o: o.name):
+        if 'light_group_bits' in o.data.bl_rna.properties:
+            out['lights'][o.name] = [_signed32(int(v)) for v in o.data.light_group_bits]
+    for label, owner in info_group_owners():
+        if 'light_group_bits' in owner.bl_rna.properties:
+            out['owners'][label] = [[_signed32(int(v)) for v in owner.light_group_bits],
+                                    [_signed32(int(v)) for v in owner.light_group_shadow_bits]]
+    return out
+
+
+def info_group_properties():
+    """Every light-group property (names, flags, stored bits) of the file:
+    what an export must leave as it found it (D26 requirement 6)."""
+    rec = {'lights': {}, 'owners': {}}
+    for light in sorted(bpy.data.lights, key=lambda d: d.name):
+        if getattr(light, 'light_groups', None) is not None:
+            rec['lights'][light.name] = owner_group_record(light)
+    for label, owner in info_group_owners():
+        if getattr(owner, 'light_groups', None) is not None:
+            r = owner_group_record(owner)
+            r['use_own'] = bool(getattr(owner, 'use_own_light_groups', False))
+            rec['owners'][label] = r
+    rec['stored'] = info_group_stored()
+    return rec
+
+
+GROUP_SCENE = [False]  # a light-group scene: main() snapshots the properties and the .blend around the export
+
+
+def file_sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def info_spec(name, lights):
     """INFO_MATERIALS[name] with the set's changes (INFO_SET_MATERIALS) and
     the 1 / (number of lights) scales filled in."""
@@ -2781,6 +3113,62 @@ def set_parity_render_path(rpdat, renderer):
     return tonemap
 
 
+def info_ground(lights):
+    """The ground strips of a Shader Info set: {name, x, material}."""
+    if lights == 'infomany':
+        return INFO_MANY['ground']
+    if lights == 'infogroups':
+        return tuple({'name': f'Grp_{case}_Ground', 'x': (INFO_GROUP_EDGES[k], INFO_GROUP_EDGES[k + 1]),
+                      'material': info_group_material(case, 'Cast')}
+                     for k, (case, _m, _o, _s) in enumerate(INFO_GROUP_CASES))
+    return INFO_GROUND
+
+
+def build_info_groups(objs, kind):
+    """The infogroups set's groups (INFO_GROUP_LIGHTS, INFO_GROUP_CASES) on
+    its lights, materials and Shader Info nodes, the stand-in's stored bits
+    (stock Blender), and the record the reference and the checks use: what
+    the scene holds, read back from Blender."""
+    for o in objs:
+        names, use_default = INFO_GROUP_LIGHTS[o.name]
+        apply_owner_groups(o.data, names, use_default)
+    for case, (mnames, mdef, mign), own, _scale in INFO_GROUP_CASES:
+        for row, _y, _output in INFO_GROUP_ROWS:
+            mat = bpy.data.materials[info_group_material(case, row)]
+            apply_owner_groups(mat, mnames, mdef, mign)
+            if own is not None:
+                node = mat.node_tree.nodes['Shader Info']
+                node.use_own_light_groups = True
+                apply_owner_groups(node, own[0], own[1], own[2])
+    sync = None
+    if kind == 'python_stand_in':
+        order, encoding, stale = INFO_GROUP_NUMBERINGS.get(ARGS.phase, ('sorted', 'windows', False))
+        sync = info_group_stand_in_sync(order, encoding)
+        if stale:  # stale stored bits: the Default case's, on one material of the Named case
+            src = bpy.data.materials[info_group_material('Default', 'Diffuse')]
+            dst = bpy.data.materials[info_group_material('Named', 'Diffuse')]
+            dst.light_group_bits = list(src.light_group_bits)
+            dst.light_group_shadow_bits = list(src.light_group_shadow_bits)
+            sync['stale'] = {'material': dst.name, 'copied_from': src.name}
+    else:
+        bpy.context.view_layer.update()  # Goo's own handlers sync the stored bits
+    GROUP_SCENE[0] = True
+    rec = {'lights': {o.name: {'names': [str(g.name) for g in o.data.light_groups.groups],
+                               'use_default': bool(o.data.light_groups.use_default)} for o in objs},
+           'materials': {}, 'expected': {c: [list(a), list(b)] for c, (a, b) in INFO_GROUP_EXPECTED.items()},
+           'cases': {case: [info_group_material(case, row) for row, _y, _o in INFO_GROUP_ROWS]
+                     for case, _m, _o, _s in INFO_GROUP_CASES},
+           'stand_in_sync': sync, 'stored_at_build': info_group_stored()}
+    for case, _m, own, _scale in INFO_GROUP_CASES:
+        for row, _y, _output in INFO_GROUP_ROWS:
+            mat = bpy.data.materials[info_group_material(case, row)]
+            node = mat.node_tree.nodes['Shader Info']
+            use_own = bool(getattr(node, 'use_own_light_groups', False))
+            rec['materials'][mat.name] = {'case': case, 'material': owner_group_record(mat),
+                                          'own': owner_group_record(node) if use_own else None}
+    return rec
+
+
 def build_s2r_scene(lights, renderer):
     """Shader to RGB parity scene (Phase 3 M1): an orthographic camera looks
     straight down at a smooth sphere on a plane, both lit-node materials
@@ -2818,7 +3206,8 @@ def build_s2r_scene(lights, renderer):
         if lights == 'cull':
             cam.data.ortho_scale = S2R_CULL_ORTHO_SCALE
         if info:
-            cam.data.ortho_scale = INFO_MANY['ortho_scale'] if lights == 'infomany' else INFO_ORTHO_SCALE
+            cam.data.ortho_scale = {'infomany': INFO_MANY['ortho_scale'],
+                                    'infogroups': INFO_GROUP_ORTHO_SCALE}.get(lights, INFO_ORTHO_SCALE)
         if c18:
             cam.location = C18_CAMERA['location']
             cam.data.ortho_scale = C18_CAMERA['ortho_scale']
@@ -2850,7 +3239,7 @@ def build_s2r_scene(lights, renderer):
         idname, kind = shader_info_node_type()
         info_record = {'node': idname, 'kind': kind, 'materials': {}, 'ground': []}
     if info and not rigged:
-        for g in (INFO_MANY['ground'] if lights == 'infomany' else INFO_GROUND):
+        for g in info_ground(lights):
             x0, x1 = g['x']
             o = mesh_object(g['name'], scene, [(x0, -3.0, 0.0), (x1, -3.0, 0.0), (x1, 3.0, 0.0), (x0, 3.0, 0.0)],
                             [(0, 1, 2, 3)])
@@ -2891,6 +3280,11 @@ def build_s2r_scene(lights, renderer):
         albedo, cull_objects = {}, []
         if lights == 'infomany':
             spheres = [dict(INFO_MANY['sphere'])]
+        elif lights == 'infogroups':
+            spheres = [{'name': f'Grp_{case}_{row}', 'center': (x, y, INFO_GROUP_Z), 'radius': INFO_GROUP_RADIUS,
+                        'material': info_group_material(case, row)}
+                       for (case, _m, _o, _s), x in zip(INFO_GROUP_CASES, INFO_GROUP_X)
+                       for row, y, _output in INFO_GROUP_ROWS]
         else:
             spheres = [{'name': n, 'center': (x, y, INFO_SPHERE_Z), 'radius': INFO_SPHERE_RADIUS, 'material': m}
                        for n, (x, y), m in INFO_OBJECTS] + [dict(INFO_PLAIN)]
@@ -2986,6 +3380,8 @@ def build_s2r_scene(lights, renderer):
             o.data.use_custom_distance = True
             o.data.cutoff_distance = change['custom_distance']
         objs.append(o)
+    if lights == 'infogroups':
+        info_record['groups'] = build_info_groups(objs, info_record['kind'])
     shadow_conditions = None
     if shadowed:
         camera_clip = C18_SHADOW_CAMERA_CLIP if lights in C18_SHADOW_SCENES else S2R_SHADOW_CAMERA_CLIP
@@ -3255,10 +3651,12 @@ def build_info_fallback_scene(renderer):
 
 
 INFO_FALLBACK_STEP = 'D25 fallbacks warn and leave the shaders as without the setting'
-# What each D25 warning must say (substrings), by fallback
+# What each D25 warning must say (substrings), by fallback. 'groups' is the
+# light-group fallback warning gate 2a gave; gate 2b applies light groups and
+# removes it (D28), so none may appear.
 INFO_FALLBACK_TEXT = {
     'self_shadows': ['the Self Shadows output is not implemented yet', 'gate 2c', 'D25', '1.0 (no shadow)'],
-    'groups': ['light groups are not implemented yet', 'gate 2b', 'D25', 'Not applied:'],
+    'groups': ['light groups are not implemented yet'],
     'shadow_id': ['Shadow ID is not implemented yet', 'D12'],
 }
 
@@ -3289,45 +3687,43 @@ def fallback_warnings(name: str) -> dict:
 
 
 def inspect_info_fallback(build_dir):
-    """Each D25 fallback: its warning, naming the material and the Shader Info
-    node, once; and the material's generated shaders equal to its twin's
-    (for Self Shadows, once its 1.0 is written in place of the output).
+    """Each D25 fallback still in force (Self Shadows, Shadow ID): its
+    warning, naming the material and the Shader Info node, once; and the
+    material's generated shaders equal to its twin's (for Self Shadows, once
+    its 1.0 is written in place of the output).
 
-    Gate 2a does not evaluate groups, so every Shader Info node whose loop
-    outputs are used warns while any light in the file has non-default
-    groups (here 'Key'), the twins included: their warning lists the light
-    only, the material's also lists the setting it was given."""
+    The group cases (material groups, Use Own Light Groups) are applied since
+    gate 2b (D26) and their fallback warning is gone (D28): no warning of
+    that kind anywhere. Key keeps Use Default Group, so every node here still
+    shares a group with every light and every twin's shaders stay equal; the
+    exported Key carries its canonical set (default group and 'Fuzion Rim',
+    the one name on a light: bit 0), the Sun, in the default group only,
+    none."""
     rec = REPORT['info_fallback']
     shaders = os.path.join(build_dir, 'compiled', 'Shaders')
-    light_part = 'light "Key" (named groups "' + INFO_FALLBACK_GROUP + '"'
     problems, notes = [], []
+    stale_group_warnings = [w['text'] for w in REPORT['warnings'] if INFO_FALLBACK_TEXT['groups'][0] in w['text']]
+    if stale_group_warnings:
+        problems.append(f'light-group fallback warning still given (D28 removes it): {stale_group_warnings[:2]}')
+    excluded = [t for t in REPORT.get('fuzion_notes') or [] if '(light groups, Shader Info gate 2b)' in t]
+    if excluded:
+        problems.append(f'a node here leaves a light out, but every node shares the default group with every light: '
+                        f'{excluded[:2]}')
     for name, m in rec['materials'].items():
         sets = m['sets']
         for mname, is_twin in ((name, False), (m['twin'], True)):
             got = fallback_warnings(mname)
             m.setdefault('warnings', {})[mname] = got
-            want = {'self_shadows': int(sets == 'self_shadows' and not is_twin), 'groups': 1,
+            want = {'self_shadows': int(sets == 'self_shadows' and not is_twin), 'groups': 0,
                     'shadow_id': int(sets == 'shadow_id' and not is_twin), 'other': 0}
             for kind, n in want.items():
                 if len(got[kind]) != n:
                     problems.append(f'{mname}: {len(got[kind])} {kind} warnings, want {n}: {got[kind]}')
-            for kind in ('self_shadows', 'groups', 'shadow_id'):
+            for kind in ('self_shadows', 'shadow_id'):
                 for t in got[kind]:
                     missing = [p for p in INFO_FALLBACK_TEXT[kind] if p not in t]
                     if missing:
                         problems.append(f'{mname}: {kind} warning lacks {missing}: {t}')
-            for t in got['groups']:
-                own = sets == 'own_groups' and not is_twin
-                mat = sets == 'material_groups' and not is_twin
-                checks = [(light_part in t, 'the light Key'),
-                          ('light "Sun"' not in t, 'not the default-group light Sun'),
-                          ('bits' not in t, 'Goo\'s named groups, not the stored bits'),
-                          (('Use Own Light Groups on' in t) == own, 'Use Own Light Groups' if own else 'no own groups'),
-                          ((f'"{INFO_FALLBACK_OWN_GROUP}"' in t) == own, 'the own group name' if own else 'no own group'),
-                          (('material groups:' in t) == mat, 'the material groups' if mat else 'no material groups')]
-                for ok, what in checks:
-                    if not ok:
-                        problems.append(f'{mname}: group warning should name {what}: {t}')
         files = []
         for f in sorted(os.listdir(shaders)) if os.path.isdir(shaders) else []:
             if f.startswith(name + '_') and f.endswith('.glsl'):
@@ -3348,7 +3744,20 @@ def inspect_info_fallback(build_dir):
         if not any('fz_shader_info' in open(os.path.join(shaders, f), encoding='utf-8', errors='replace').read()
                    for f in files):
             problems.append(f'{name}: not drawn as a lit-node material (no fz_shader_info)')
-        notes.append(f'{name}: warned as expected; {len(files)} shaders equal to {m["twin"]}\'s')
+        said = ('warned as expected' if sets in ('self_shadows', 'shadow_id')
+                else 'no fallback warning (light groups implemented, gate 2b, D28)')
+        notes.append(f'{name}: {said}; {len(files)} shaders equal to {m["twin"]}\'s')
+    lights = {}
+    scene_file = next((os.path.join(build_dir, 'compiled', 'Assets', 'InfoFallback' + e) for e in ('.json', '.arm')
+                       if os.path.isfile(os.path.join(build_dir, 'compiled', 'Assets', 'InfoFallback' + e))), None)
+    for ld in (load_scene_data(scene_file).get('light_datas') or []) if scene_file else []:
+        lights[ld.get('name')] = [ld.get(f'fz_groups_{i}') for i in range(4)]
+    want_lights = {'Key': [1, 0, 0, -2147483648], 'Sun': [None, None, None, None]}
+    for lname, want in want_lights.items():
+        got = lights.get(lname)
+        if got != want:
+            problems.append(f'light "{lname}" exported with fz_groups {got}, want {want}')
+    notes.append(f'light group fields as exported: {lights}')
     # Information: the bits this build stored (Goo derives them from the
     # names, in a build-dependent encoding; M2_STATUS.md 16.9)
     if rec.get('light_bits'):
@@ -3362,6 +3771,29 @@ S2R_FACE_NORMAL_LINE = 'n = normalize(cross(dFdx(wposition), dFdy(wposition)));'
 S2R_VIEW_STEP = 'lit-node shaders compute the view vector per fragment (C15)'
 S2R_NORMAL_STEP = 'flat-shaded skinned lit-node material shaded with deformed face normals'
 S2R_INFO_STEP = 'Shader Info translated to GLSL (fz_shader_info)'
+
+
+def inspect_info_groups(build_dir):
+    """Records the group words each light was exported with (fz_groups_0..3;
+    none for a light in the default group only); run_tests compares them
+    with the sets the reference derives from the recorded names."""
+    assets = os.path.join(build_dir, 'compiled', 'Assets')
+    path = next((os.path.join(assets, 'LitS2R' + e) for e in ('.json', '.arm')
+                 if os.path.isfile(os.path.join(assets, 'LitS2R' + e))), None)
+    data = load_scene_data(path) if path else {}
+    REPORT['s2r']['info']['groups']['exported'] = {
+        ld.get('name'): [ld.get(f'fz_groups_{i}') for i in range(4)] for ld in data.get('light_datas') or []}
+
+
+def info_group_calls(text):
+    """The group sets of each fz_shader_info_g call in a shader: [[light set
+    words 0-1 halves, words 2-3 halves, shadow set ..., ...]] as integer
+    lists (the four ivec4 constants), in call order."""
+    out = []
+    for args in re.findall(r'(?<!void )\bfz_shader_info_g\(([^;]*)\);', text):
+        vecs = re.findall(r'ivec4\(([-\d, ]+)\)', args)
+        out.append([[int(v) for v in vec.split(',')] for vec in vecs])
+    return out
 
 
 def inspect_s2r(build_dir):
@@ -3380,8 +3812,11 @@ def inspect_s2r(build_dir):
                     vtext = fh.read()
             found[f] = {'fz_shade_calls': text.count('fz_shade(') - text.count('vec3 fz_shade('),
                         'fz_direct': 'void fz_direct(' in text,
-                        'fz_shader_info_calls': text.count('fz_shader_info(') - text.count('void fz_shader_info('),
-                        'fz_shader_info_defined': 'void fz_shader_info(' in text,
+                        # gate 2a's loop and its light-group variant (gate 2b)
+                        'fz_shader_info_calls': len(re.findall(r'\bfz_shader_info(?:_g)?\(', text))
+                                                - len(re.findall(r'\bvoid fz_shader_info(?:_g)?\(', text)),
+                        'fz_shader_info_defined': bool(re.search(r'\bvoid fz_shader_info(?:_g)?\(', text)),
+                        'grouped_calls': info_group_calls(text),
                         'view_vector_per_fragment': S2R_VIEW_LINE in text and 'eyeDir' not in text,
                         'vertex_outputs_read_before_written': outputs_read_before_written(vtext),
                         'face_normals': S2R_FACE_NORMAL_LINE in text,
@@ -3392,7 +3827,8 @@ def inspect_s2r(build_dir):
     info = REPORT['s2r'].get('info')
     if info:
         # Shader Info scenes: each shader of a material with a Shader Info node
-        # calls fz_shader_info once (one light loop per node, whichever
+        # calls fz_shader_info once, or fz_shader_info_g where its light
+        # groups leave a light out (one light loop per node, whichever
         # outputs it uses); a material without one (Shader
         # to RGB only), or one that uses Ambient Lighting alone, neither calls
         # nor defines it. Shader to RGB materials call fz_shade as in M1.
@@ -3409,7 +3845,7 @@ def inspect_s2r(build_dir):
                 s2r_found[f] = v
         n_info = sum(1 for f in found if ((info['materials'] or {}).get(material_of(f)) or {}).get('loops'))
         ok = n_info >= 1 and not bad and not unsupported
-        step(S2R_INFO_STEP, ok, f'{n_info} shaders with one fz_shader_info call each; {len(found) - n_info} '
+        step(S2R_INFO_STEP, ok, f'{n_info} shaders with one fz_shader_info or fz_shader_info_g call each; {len(found) - n_info} '
              f'without a Shader Info light loop (no Shader Info, or Ambient Lighting alone), none calling or '
              f'defining it' if ok
              else f'wrong fz_shader_info use: {bad}; unsupported: {unsupported}; shaders {sorted(found)}')
@@ -4583,6 +5019,36 @@ def run_headless():
     return started
 
 
+# Phases exported only (no probe, no khamake build, no run)
+EXPORT_ONLY_PREFIXES = ('identity_', 'info_fallback_', 'info_session_', 'groups_s2r_')
+
+
+def record_group_properties(before, blend):
+    """D26 requirement 6: the export writes no light-group property and
+    leaves the .blend file as saved. On stock Blender (the stand-in
+    properties nothing else writes) any change fails the step; Goo Engine's
+    own handlers may resync its stored bits while Armory exports, so there
+    the stored bits are recorded, and the names, flags and file must still
+    not change."""
+    props_before, hash_before = before
+    props_after, hash_after = info_group_properties(), file_sha256(blend)
+    goo = hasattr(bpy.types, 'ShaderNodeShaderInfo')
+    same_names = {k: v for k, v in props_before.items() if k != 'stored'} == \
+        {k: v for k, v in props_after.items() if k != 'stored'}
+    same_bits = props_before['stored'] == props_after['stored']
+    ok = hash_before == hash_after and same_names and (same_bits or goo)
+    REPORT['group_properties'] = {'before': props_before, 'after': props_after, 'blend_sha256': [hash_before, hash_after],
+                                  'names_and_flags_unchanged': same_names, 'stored_bits_unchanged': same_bits,
+                                  'goo_engine': goo}
+    detail = (f'.blend {"unchanged" if hash_before == hash_after else "CHANGED"} ({hash_before[:12]}); names and flags '
+              f'{"unchanged" if same_names else "CHANGED"}; stored bits {"unchanged" if same_bits else "changed"}'
+              + (' (recorded only: Goo Engine resyncs them itself)' if goo and not same_bits else ''))
+    step(GROUP_UNCHANGED_STEP, ok, detail)
+
+
+GROUP_UNCHANGED_STEP = 'export leaves the light-group properties and the .blend unchanged (D26)'
+
+
 def main():
     try:
         check_icons()
@@ -4616,6 +5082,10 @@ def main():
             build_s2r_scene(lights, renderer)
         elif ARGS.phase.startswith('info_fallback_'):
             build_info_fallback_scene(ARGS.phase.rsplit('_', 1)[1])
+        elif ARGS.phase in INFO_GROUP_SESSION_PHASES:
+            build_s2r_scene('infogroups', 'forward')  # the same scene, another Blender session (D26)
+        elif ARGS.phase.startswith('groups_s2r_'):
+            build_groups_s2r_scene(ARGS.phase.rsplit('_', 1)[1])
         else:
             build_material_scene()
         record_armory_render_settings()
@@ -4624,9 +5094,10 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=blend)
         import arm.utils
         arm.utils.check_default_props()  # project name now taken from the .blend name
-        if ARGS.phase != 'materials' and not ARGS.phase.startswith(('identity_', 'info_fallback_')):
+        if ARGS.phase != 'materials' and not ARGS.phase.startswith(EXPORT_ONLY_PREFIXES):
             install_probe_source()
         step('build + save test scene', True, blend)
+        group_before = (info_group_properties(), file_sha256(blend)) if GROUP_SCENE[0] else None
 
         attempts = 0
         while True:
@@ -4654,6 +5125,8 @@ def main():
                 build_dir = None
                 break
 
+        if group_before is not None:
+            record_group_properties(group_before, blend)
         if build_dir:
             summarize_build(build_dir)
             hash_outputs(build_dir)
@@ -4666,6 +5139,8 @@ def main():
                 inspect_twirl(build_dir)
             if is_s2r_phase():
                 inspect_s2r(build_dir)
+            if (((REPORT.get('s2r') or {}).get('info') or {}).get('groups')):
+                inspect_info_groups(build_dir)
             if ARGS.phase.startswith('info_fallback_'):
                 inspect_info_fallback(build_dir)
             if REPORT.get('c18') is not None:
@@ -4692,7 +5167,7 @@ def main():
                 check_actions()
             if ARGS.phase in ('lit_states', 'lit_s2r_rig_forward', 'lit_s2r_inforig_forward'):
                 REPORT['state_hold'] = held_frame(build_dir)
-            if (ARGS.compile or ARGS.run or ARGS.headless) and not ARGS.phase.startswith(('identity_', 'info_fallback_')):
+            if (ARGS.compile or ARGS.run or ARGS.headless) and not ARGS.phase.startswith(EXPORT_ONLY_PREFIXES):
                 if compile_krom(build_dir):
                     if phase_has_states():
                         write_states_file(build_dir)
