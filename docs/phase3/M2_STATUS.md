@@ -20,8 +20,11 @@ closes patch 0016's scope only: **C20's perspective-camera cases stay
 open**, and so does stock C20 wherever the setting is off. Under D21 the
 radiance maps were byte-identical; that does not validate Armory's default
 OpenCL path. D22 was a design proposal only (`C23_PROPOSAL.md`); D23 and
-D24 are not approved, so nothing is built for C23. **Next: Shader Info**,
-planned in `SHADER_INFO_PLAN.md` for your review before any SDK change.
+D24 are not approved, so nothing is built for C23. **Shader Info gate 2a
+(four outputs, D25): implemented and tested here, NOT validated** (15
+December 2026, §16): D25 and D26 are approved (D26 for gate 2b); gate 2a
+needs no SDK patch; its Windows run (`WINDOWS_M2P2_SI_2A.md`) decides
+acceptance, and gate 2b waits for it.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -1823,3 +1826,195 @@ C24; C13, C15, C16, C17, the candidate C19, H6; AV TEST's own checks
 (deferred, not waived); and the GPL provenance review, which stays a
 release blocker (the World pass is an independent rewrite, not
 clean-room; `docs/PROVENANCE.md`).
+
+## 16. Part 2, step 4: Shader Info gate 2a (four outputs; D25)
+
+Built on 15 December 2026 under your gate 2a authorisation, as one
+separate commit (`SHADER_INFO_PLAN.md` §2.2, §5.1). D25 is approved and
+built in; D26 is approved for gate 2b and **not** part of this commit.
+**Status: implemented and tested here; not validated** until its Windows
+run has been reviewed. Windows steps: `WINDOWS_M2P2_SI_2A.md`.
+
+**No SDK patch.** The 16 patches are those of `FuzionSDK-c20-0016`
+(`git diff 35a7a07 -- sdk` is empty). Only the Fuzion extension changed
+(`engine/fuzion_armory`), so the Windows run builds a new SDK folder,
+`C:\Fuzion\FuzionSDK-si-2a`, and reads `FuzionSDK-c20-0016` as its previous
+SDK. The validated SDK folders stay unchanged.
+
+### 16.1 What changes for a project
+
+- **Only projects with Goo-specific nodes change.** Shader Info is a Goo
+  node, so a material with one is a lit-node material, exactly as one with
+  Shader to RGB: drawn in a forward pass (D1, also in deferred projects),
+  with D13 and D15 as for every lit-node material. Projects without Goo
+  nodes, AV TEST included, export byte for byte as before (the identity
+  corpus checks this on every run).
+- **The four outputs follow Goo's rules, quirks kept** (plan §1.2):
+  - *Diffuse Shading*: the sum of every light's diffuse light in Goo's
+    units, with **no** shadow, spot cone or distance window;
+  - *Cast Shadows*: `1 − Σ(1 − window·cone·shadow)·w / max(Σw, 1)`, with
+    `w` the brightest channel of the light's colour in Goo's units. The
+    area outside a spot's cone and beyond a light's Custom Distance counts
+    as shadow, a bright sun dominates, and dim lights (Σw < 1) never darken
+    it fully;
+  - *Half-lambert factor*: a **sum** of `0.5·N·L + 0.5` over the lights,
+    not an average;
+  - *Ambient Lighting*: the world's light, `fz_ambient` (a uniform world's
+    colour × Strength, exact; other worlds Armory's irradiance, measured).
+- The WorldPosition and Normal inputs default to the shaded point and
+  normal; a linked normal is normalised, as in Goo. Outside a material's lit
+  passes (shadow maps, depth, vertex shaders) the outputs are constants: no
+  light, no shadow (1.0), no world light.
+- **D25 fallbacks, each with an export warning** naming the material and
+  the Shader Info node, once per export, and listed as *Not implemented* in
+  the compatibility matrix (never as parity):
+  - a linked **Self Shadows** output gives 1.0 (no shadow), until gate 2c;
+  - **light groups are not applied** (every light counts, as in Goo's
+    default group), until gate 2b. The warning lists what is not applied:
+    the node's own groups (Use Own Light Groups), the material's groups,
+    and every light with non-default groups. Gate 2a does not evaluate
+    groups, so it cannot tell whether they would change a given node's
+    result: the warning appears for every Shader Info node that uses a
+    light-loop output while any of these exist, even where Goo would light
+    the node the same way. It says "can differ from Goo";
+  - **Shadow ID** on a material is ignored by Cast Shadows (Goo leaves the
+    object's shadow on itself out of it), until step 4 (D12).
+- Materials without Shader Info are unchanged: `fz_direct`, the light loop
+  of every Shader to RGB material, is generated exactly as before for all
+  110 light modes the unit tests build (fixture `fz_direct_c20.json`), and
+  every earlier scene must export as on `FuzionSDK-c20-0016` (§16.3).
+- Stock Armory still rejects the node ("material node type SHADERINFO not
+  supported"), as before.
+
+### 16.2 How it is built
+
+- `lighting.py`: `add_shader_info` adds `fz_shader_info(P, N, out diffuse,
+  out castSh, out halfLambert)`, generated for the project's light mode
+  (one sun, one point, or clustered lights) and shadow layout from the same
+  pieces as `fz_direct` (the sphere and disk form factors, `fz_spot_mask`,
+  `fz_distance_window`, the M2 shadow lookups). The helpers `fz_direct`
+  uses were factored out; its output is unchanged.
+- `nodes/shader_info.py`: the node parser. The first light-loop output a
+  node uses writes one `fz_shader_info` call; the others read its results,
+  so the loop runs once per node and pixel. Ambient Lighting alone needs no
+  loop and writes none. The D25 warnings are given here.
+- `nodes/__init__.py` registers the node; `litnodes.LIT_NODE_TYPES` gains
+  `SHADERINFO`.
+
+### 16.3 Tests
+
+Scenes (the plan's §6.1 names in brackets), each forward and deferred
+unless stated; the deferred scenes are exported as binary ArmPack, so they
+cover the plan's binary variant:
+
+| Scene | Contents |
+|---|---|
+| `lit_s2r_info_*` (`lit_info`, `lit_info_toon`, `lit_info_ambient`) | Six spheres and a ground split in two (Cast Shadows ×1 and Diffuse Shading), one material per output: Diffuse Shading, Half-lambert factor, Ambient Lighting, two toon materials (Half-lambert and Diffuse Shading's red channel through two-stop constant ramps), and Shader to RGB × Cast Shadows in one material; a plain Shader to RGB sphere as control (no Shader Info). Sun, two points and a spot, shadowed; states authored, point moved, spot moved, point recoloured, sun turned. A uniform world of **Strength 2** |
+| `lit_s2r_infospot_*` (`lit_info_spot`) | A sun dimmed so that its weight is about the spot's, and a spot whose cone covers part of the ground: outside the cone Diffuse Shading is lit and Cast Shadows about 0.5 |
+| `lit_s2r_infowindow_*` (`lit_info_window`, `lit_info_noshadow`) | One point light with a Custom Distance and no shadows: Cast Shadows from the distance window alone |
+| `lit_s2r_infodim_*` (`lit_info_dim`) | Two dim points, Σw < 1: the `max(Σw, 1)` floor |
+| `lit_s2r_infomany_*` (`lit_info_many`) | 16 points: each contributes to Diffuse Shading and Half-lambert (`every_light_visible`) |
+| `lit_s2r_inforig_forward` (`lit_info_rig_forward`) | The skinned rig with a Shader Info toon material, pose held, lights moved (Krom vs Goo gates) |
+| `lit_s2r_infoenv_forward` | An environment-image world: Ambient Lighting from Armory's irradiance, measured (INFO), as the plan states |
+| `info_fallback_*` (export only) | The four D25 fallbacks, each next to a twin without the setting |
+| `perf_info_*` (12) | A Shader Info toon material against the same scene with a Shader to RGB toon material, at 1, 4 and 16 lights, forward and deferred |
+
+The material scales keep every material's 99.5th percentile below about
+0.85 (linear) in every state, so that no comparison runs on clipped white;
+the first draft clipped 19–55 % of three materials' pixels, which would
+have hidden errors there. A unit test holds this.
+
+Checks:
+
+- `parity.s2r.<scene>.glsl_vs_analytic`, `krom_vs_analytic`,
+  `goo_vs_analytic`, `krom_vs_goo`, `every_light_visible`: as for every
+  Shader to RGB scene (the shadow-edge band in shadowed scenes); a new
+  analytic reference, `references.lit_info`, restates the rules in NumPy.
+- `shaderinfo.<scene>.fuzion_translates` (one `fz_shader_info` call per
+  node using a light-loop output, none in the other materials, including
+  the plain Shader to RGB control and Ambient alone), `stock_rejects`,
+  `no_fallback_warnings`.
+- `shaderinfo.<scene>.toon_threshold`: under 0.5 % of each constant ramp's
+  pixels on the wrong side of its threshold, per image source (glsl, krom,
+  goo), silhouettes and inputs within 0.001 of the threshold left out.
+- **Negative controls** (`shaderinfo.<scene>.negative_controls`): the
+  reference with one rule broken must fail the same comparison wherever it
+  changes the image (more than 1 % of pixels by more than ΔE_OK 2): Diffuse
+  Shading shadowed, the spot cone and window ignored in Cast Shadows,
+  Half-lambert averaged, Σw in place of `max(Σw, 1)`, and the World's
+  Strength ignored (C21's stock behaviour, §16.6).
+  `shaderinfo.negative_controls_cover_every_rule` requires each to change
+  at least one state of the gating scenes.
+- `shaderinfo.info_fallback_<r>.d25_fallbacks`: each fallback's warning,
+  once, naming material and node and what is not applied; each material's
+  generated shaders identical to its twin's (for Self Shadows, once its 1.0
+  is written in place of the output).
+- `perf.info_cost` (information): Shader Info's second light loop,
+  per light count.
+- **Previous SDK: every earlier scene.** `regression.previous_fuzion_identical.*`
+  now covers every scene that existed before gate 2a, 105 of them (17
+  before), as requirement 5 asks. The only allowance is in `materials`
+  (the node-coverage scene): a node the previous SDK rejected and this SDK
+  translates (Shader Info, on Goo) may change its own coverage material's
+  shader files and scene entry, nothing else.
+- Unit tests (`ShaderInfoParser`, `ShaderInfoLibrary`, `ShaderInfoChecks`):
+  the parser, the generated GLSL per light mode, `fz_direct` unchanged, the
+  D25 warnings, each broken rule changing a state of the committed fixture
+  scenes, the toon check accepting the reference and catching swapped
+  ramp colours, the Self Shadows twin comparison being exact (anything but
+  1.0 fails), the material-entry allowance, the phase lists and the
+  frame-time report.
+
+### 16.4 Results here (Linux, no GPU)
+
+*Pending.* The full local suites (Blender 4.4.0 and 4.5.17, D21 on, with
+`FuzionSDK-c20-0016`'s sources as the previous SDK) were running when this
+commit was made; their counts are added in a follow-up documentation
+commit. Before them, a run of the twelve Shader Info scenes and both
+fallback scenes on Blender 4.4.0 passed every check that can run here
+(583 passed; every `glsl_vs_analytic`, `toon_threshold`,
+`negative_controls`, `negative_controls_cover_every_rule` and
+`d25_fallbacks` passed), as did the four- and sixteen-light frame-time
+scenes (302 passed, 0 failed) and the unit tests.
+
+### 16.5 What only the Windows run can verify
+
+- Krom vs Goo and Goo vs analytic for every Shader Info scene, and the toon
+  check on Krom's and Goo's images. Here the scenes use a stand-in Python
+  node with the Goo node's sockets (WorldPosition, Normal; Diffuse Shading,
+  Cast Shadows, Self Shadows, Ambient Lighting, Half-lambert factor, as in
+  Goo's `node_shader_shader_info.cc`); in Goo they use Goo's own node.
+- The D25 fallback scene with Goo's named light groups (here, the stand-in
+  properties).
+- Radiance maps and the previous-SDK identity with world probes on (they
+  are off here), under D21.
+- Frame times on the RTX 5070 Laptop GPU.
+
+### 16.6 C21 and the World's Strength
+
+The Shader Info scenes use a uniform world of Strength 2 (colour halved,
+so the product is the earlier scenes' world). Their Krom and Goo
+comparisons are the first runtime measurement of the lit-node world term
+with a Strength other than 1 (Ambient Lighting, and the world term of the
+Shader to RGB materials); the negative control above shows the comparisons
+would catch a lost Strength. The ground fills the view, so no background is
+drawn. **Stock C21 stays an unmeasured candidate**: stock materials' world
+lighting and the background are not in these scenes, and no fix is
+proposed.
+
+### 16.7 Licensing
+
+`fz_shader_info` and its parser are independent rewrites, not clean-room
+work: their author read Goo's GPL `calc_shader_info` to learn the rules. No
+code is copied. The function ships in games whose materials use a Shader
+Info light-loop output and is flagged for the legal review
+(`docs/PROVENANCE.md`). **The GPL provenance review stays a release
+blocker.**
+
+### 16.8 Still tracked separately
+
+Gate 2b (light groups, D26) and gate 2c (Self Shadows) wait for gate 2a's
+Windows acceptance; Shadow ID (step 4, D12) after them. C13, C15, C16,
+C17, the candidate C19, C20's perspective-camera cases, the candidates C21,
+C22 and C24, C23 (D23 and D24 not approved), H6; AV TEST's checks
+(deferred, not waived); the GPL provenance review (release blocker).

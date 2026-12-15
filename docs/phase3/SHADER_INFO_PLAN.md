@@ -1,8 +1,9 @@
 # Fuzion Engine — Shader Info implementation plan (M2 part 2, step 2)
 
-Status: **proposed for review, 15 December 2026. Nothing is built.** No SDK
-patch, no change to any SDK copy and no change to the main branch's engine
-code comes with this plan. Authorised on 15 December 2026 as the next Phase
+Status: **reviewed; D25 and D26 approved, 15 December 2026. Gate 2a is
+implemented and tested here, not validated** (as built: §5.5; results:
+`M2_STATUS.md` §16; Windows steps: `WINDOWS_M2P2_SI_2A.md`). Gates 2b and
+2c wait for gate 2a's Windows acceptance. No SDK patch has been needed. Authorised on 15 December 2026 as the next Phase
 3 task, after Toon BSDF (D18) and the C20 World background (D19/D20) were
 closed (`PHASE3_PLAN.md` §9.11). Each step below is its own implementation
 commit with its own tests and its own Windows acceptance run.
@@ -290,6 +291,41 @@ gate commits. Nothing from it is on `main` or in any SDK. Two things in it
 change: its scenes write group bits directly, which Goo would overwrite
 (§1.4), and it reads stored bits, which are not reproducible (§1.5).
 
+### 5.5 As built (gate 2a, 15 December 2026)
+
+Gate 2a was written fresh on `main` (after Toon and C20), using the local
+prototype only as a reference; the prototype's light-group data and
+runtime uniforms are **not** in this commit (gate 2b).
+
+- **As planned:** the four outputs and their rules (§1.2, §5.1), one
+  `fz_shader_info` call per node, generated per light mode from `fz_direct`'s
+  pieces, `fz_direct`'s own output unchanged (a unit test compares all 110
+  light modes with the C20 version), no SDK patch.
+- **D25 as approved:** each fallback gives an export warning naming the
+  material and the Shader Info node, once per export. The light-group
+  warning is **conservative**: gate 2a does not evaluate groups, so it
+  appears for every Shader Info node that uses a light-loop output while
+  the node, its material or any light has non-default group settings, and
+  says the result "can differ from Goo", not that it does. It lists what is
+  not applied (the node's own groups, the material's groups, each light
+  with its named groups).
+- **Scenes:** the plan's §6.1 scenes map to `lit_s2r_info`,
+  `lit_s2r_infospot`, `lit_s2r_infowindow` (also the no-shadow case),
+  `lit_s2r_infodim`, `lit_s2r_infomany` (forward and deferred; the deferred
+  scenes are binary, the plan's binary variant), `lit_s2r_inforig_forward`,
+  `lit_s2r_infoenv_forward` (measured only), four `info_fallback_*` export
+  scenes and twelve `perf_info_*` scenes. Toon and ambient materials are
+  inside `lit_s2r_info` rather than separate scenes; its world has Strength
+  2 (C21 coverage, `M2_STATUS.md` §16.6).
+- **Material scales** were lowered so that no material clips to white in
+  any state (§6.1's comparisons would otherwise run partly on clipped
+  pixels).
+- **Negative controls:** the four rules of §6.1 plus a fifth, the World's
+  Strength ignored.
+- **Previous SDK:** every scene that existed before gate 2a is compared
+  with `FuzionSDK-c20-0016` (105 scenes), with one narrow allowance in the
+  node-coverage scene (`M2_STATUS.md` §16.3).
+
 ---
 
 ## 6. Tests and negative controls
@@ -460,7 +496,11 @@ counts as done. The limitations in §2.3 stay listed with their phases.
 
 ---
 
-## 13. Decisions needed
+## 13. Decisions
+
+**D25 and D26 approved on 15 December 2026**, as recommended below. D25 is
+built in gate 2a (each fallback is removed only after its own gate passes
+validation); D26 is built and validated in gate 2b, not before.
 
 - **D25: interim behaviour between gates.** In 2a, a linked Self Shadows
   output gives 1.0 (no shadow) and non-default light groups are not applied

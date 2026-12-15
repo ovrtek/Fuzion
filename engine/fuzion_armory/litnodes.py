@@ -1,7 +1,7 @@
 """Which materials are lit-node materials (docs/phase3/PHASE3_PLAN.md, 3.1).
 
 A material is lit-node when a node that needs lighting inside the graph
-(Shader to RGB; Shader Info, Light Groups and Light Info from M2/M3) can be
+(Shader to RGB, Shader Info; Light Groups and Light Info from M3) can be
 reached from its active Material Output, directly or inside a node group.
 Every other material is exported exactly as stock Armory exports it.
 
@@ -12,7 +12,7 @@ materials (C18: D16, D17) use project_has_goo_nodes.
 
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
 """
-LIT_NODE_TYPES = frozenset({'SHADERTORGB'})
+LIT_NODE_TYPES = frozenset({'SHADERTORGB', 'SHADERINFO'})
 
 
 def _output_node(tree):
