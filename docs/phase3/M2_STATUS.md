@@ -2416,6 +2416,8 @@ validated SDK folders stay as they are: `FuzionSDK-si-2a-r2` (gate 2a),
 
 **Next: gate 2b (D26, light groups in Shader Info), authorised.** Its plan
 and acceptance criteria are written for your review before any code or SDK
-change (`SHADER_INFO_PLAN.md` §14). Gate 2c, D23 and D24 stay on hold; C24
+change (`SHADER_INFO_PLAN.md` §14); it needs your approval and two decisions,
+D27 (scope of the M3 material-groups warning) and D28 (when the D25
+light-group fallback is removed), §14.8. Gate 2c, D23 and D24 stay on hold; C24
 a candidate; C20's perspective-camera cases open; AV TEST's checks
 deferred; the GPL provenance review a release blocker.
