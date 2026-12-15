@@ -23,8 +23,13 @@ built, and write down what you see.
 Shader Info window applies its light states a few frames apart and closes
 after about 1.5 seconds. My R2 procedure wrongly said the lights change
 "every few seconds". Here, each copy gets an extra states file that holds
-every state for 300 frames, about 5 seconds at 60 frames per second (less on
-a faster display). That file exists only in the copy. Nothing else about the
+every state for a number of **frames** (`$HoldFrames`, 300 by default). The
+hold counts frames, not seconds, so how long you see each state depends on
+the frame rate Krom runs at: 300 frames are 5 seconds at 60 frames per
+second, and less on a faster display. If the states pass too quickly, set
+`$HoldFrames` higher and `$View` to a new folder name (for example
+`C:\Fuzion\KromView-si-2a-r2-b`), then repeat from step 2.
+That file exists only in the copy. Nothing else about the
 game changes; the test probe still applies exactly the states the automated
 run checked.
 
@@ -46,8 +51,12 @@ Time: about 10 minutes. Disk: about 0.5 GB for the copies.
   seconds of game time).
 - Not tested: real Krom on Windows, and Windows PowerShell 5.1.
 
-Use Windows PowerShell 5.1 or PowerShell 7. A line that ends in a backtick
-(`` ` ``) continues on the next line; copy each block whole.
+**Which PowerShell.** The blocks were tested with PowerShell 7.4 (here, on
+Linux). Use PowerShell 7 (`pwsh`) if you have it. **Windows PowerShell 5.1
+is untested**: if you use it and a block fails or prints something other
+than what the step expects, stop and send me the message; do not work
+around it. A line that ends in a backtick (`` ` ``) continues on the next
+line; copy each block whole.
 
 ## 0. Set the variables
 
@@ -61,6 +70,7 @@ $View  = "C:\Fuzion\KromView-si-2a-r2"           # NEW: copies of the games, and
 $Notes = "C:\Fuzion\krom-notes-si-2a-r2.txt"     # NEW: your notes
 $Results = (Get-ChildItem $Work -Directory -Filter "goo-*" | Select-Object -First 1).FullName
 $Krom  = Join-Path $Sdk "Krom\Krom.exe"
+$HoldFrames = 300                                # frames each light state is held
 $Results
 ```
 
@@ -111,10 +121,10 @@ foreach ($s in $Scenes) {
     Copy-Item "$src\krom" "$dst\krom" -Recurse
     Copy-Item "$src\krom-resources" "$dst\krom-resources" -Recurse
     $text = [IO.File]::ReadAllText("$dst\krom\fuzion_states.json")
-    $text = $text -replace '"settle_frames":\s*\d+', '"settle_frames": 300'
+    $text = $text -replace '"settle_frames":\s*\d+', "`"settle_frames`": $HoldFrames"
     [IO.File]::WriteAllText("$dst\krom\fuzion_states_view.json", $text)
 }
-(Select-String -Path "$View\*\krom\fuzion_states_view.json" -Pattern '"settle_frames": 300').Count
+(Select-String -Path "$View\*\krom\fuzion_states_view.json" -SimpleMatch -Pattern "`"settle_frames`": $HoldFrames,").Count
 ```
 
 The last line must print `8`. If a `Copy-Item` reports a missing folder,
@@ -123,7 +133,9 @@ stop and send me the message.
 Create the notes file with one heading per scene, and open it:
 
 ```powershell
-$Header = @("Krom viewing notes, Shader Info gate 2a R2 (FuzionSDK-si-2a-r2)", "Date:", "Display refresh rate, if known:", "")
+$Header = @("Krom viewing notes, Shader Info gate 2a R2 (FuzionSDK-si-2a-r2)",
+    "Only what was seen in the live Krom windows.", "Date:", "PowerShell version: $($PSVersionTable.PSVersion)",
+    "Display refresh rate, if known:", "Hold: $HoldFrames frames; roughly how many seconds each state stayed on screen:", "")
 $Header + ($Scenes | ForEach-Object { "$($_):"; "" }) + @("Anything else (error dialogs, stderr.txt, windows that closed early):", "") |
     Set-Content -Path $Notes -Encoding UTF8
 notepad $Notes
@@ -133,7 +145,8 @@ notepad $Notes
 
 Every scene is seen from straight above. Each window starts with the scene
 as authored, then applies the listed states one after another, holding each
-for about 5 seconds, and then **closes by itself**. A state always starts
+for `$HoldFrames` frames (about 5 seconds at 60 frames per second), and then
+**closes by itself**. A state always starts
 again from the authored scene.
 
 | Scene | Layout | States after `authored` |

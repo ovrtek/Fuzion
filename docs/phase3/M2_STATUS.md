@@ -2334,6 +2334,26 @@ PowerShell 5.1 were not available.
 Gate 2a is formally closed when you have sent and accepted the notes. No
 new SDK build and no full regression run are needed for this.
 
+**Approved on 15 December 2026,** with the R2 records merged into `main` as
+`5566599` (`55665998a49a6a18a6b43e464b6a6f9ab95c2eea`). Your conditions for
+the viewing:
+
+1. No compiled game inside the R2 results folder is modified.
+2. Every modified copy stays inside the viewing folder.
+3. No shader, lighting calculation or SDK code changes.
+4. Any Krom runtime error or unexpected rendering is recorded.
+5. Observed behaviour is kept apart from what the automated captures show.
+6. The SDK and results preservation checks (procedure step 5) must pass.
+7. Windows PowerShell 5.1 compatibility is not claimed until it is tested.
+
+The hold is a number of frames (`$HoldFrames`, 300 by default); how long a
+state stays on screen depends on Krom's frame rate. The notes template asks
+for the PowerShell version and the rough seconds per state, so the record
+shows both.
+
+Status: automated Windows validation **accepted**; manual Krom visual
+inspection **pending**; formal gate 2a closure **pending**.
+
 **SDK folders.** `FuzionSDK-si-2a` and run 1's results stay as the failure
 baseline; `FuzionSDK-si-2a-r2` is the tested candidate. `FuzionSDK-c20-0016`,
 `FuzionSDK-toon-0015`, `FuzionSDK-c18` and `FuzionSDK-m2` stay as validated
