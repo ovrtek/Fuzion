@@ -1231,6 +1231,13 @@ reviewed. Gate 2c, Shadow ID, D23 and D24 stay on hold; C24 a candidate;
 C20's perspective cases open; AV TEST's checks deferred; the GPL review a
 release blocker.
 
+**Windows run 1 (15 December 2026): 3 failures, all in the test code; not
+accepted** (`M2_STATUS.md` §17.9): GrpLost's solo state was expected to
+change Krom's picture although Goo's rule 1 leaves it unchanged, and the
+session comparison failed on Blender's per-session stamp in the world's
+env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
+`FuzionSDK-si-2b` (`WINDOWS_M2P2_SI_2B_R2.md`). Gate 2b stays open.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |

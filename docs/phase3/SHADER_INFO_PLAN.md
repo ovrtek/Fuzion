@@ -560,7 +560,10 @@ they differ, this section applies.
 and D28 (§14.8), and built** as its own commits, with no SDK patch; what
 differs from the plan is in §14.9. **Not validated** until its Windows run
 (`WINDOWS_M2P2_SI_2B.md`) has been reviewed; light groups stay *Not
-implemented* in the compatibility matrix until then.
+implemented* in the compatibility matrix until then. Windows run 1 (15
+December 2026) had 3 failures, all in the test code (`M2_STATUS.md`
+§17.9); they are fixed in `f3c9c1c`, and the retest R2
+(`WINDOWS_M2P2_SI_2B_R2.md`) reuses the same SDK.
 
 ### 14.1 What Goo does (rechecked in its source for this plan)
 

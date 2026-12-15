@@ -2680,3 +2680,104 @@ Gate 2c (Self Shadows) and Shadow ID (step 4, D12) are not authorised; M3
 candidate C19, C20's perspective-camera cases, the candidates C21, C22 and
 C24, C23 (D23 and D24 pending), H6; AV TEST's checks (deferred, not
 waived); the GPL provenance review (release blocker).
+
+### 17.9 Windows run 1 (15 December 2026): 3 failures, all in the test code; not accepted
+
+Your first Windows run (`C:\Fuzion\TestResults-si-2b`, `FuzionSDK-si-2b`
+built from `main` at `c341804`, previous SDK `FuzionSDK-si-2a-r2`, D21 on):
+**5,354 passed, 3 failed, 1 skipped, 110 expected stock failures, 136
+informational**, exit code 1. The summary and your diagnosis are recorded in
+`test-results/goo-4.4.3-windows-si-2b/README.md`; the run's files stay on
+your machine as the diagnostic evidence (not sent here).
+
+- **`runtime.fuzion.lit_s2r_infogroups_{forward,deferred}.state_solo_grplost`.**
+  The state that recolours `GrpLost` left Krom's picture unchanged (0.000 %
+  of pixels), and the state check required every state to change it.
+  `GrpLost` shares a light group with no Shader Info node (it is in no
+  group), so by Goo's rule 1 it lights no output and its shadow counts in
+  none, and nothing else in the scene is lit: unchanged is correct. The
+  per-pixel `infogroups.<scene>.contribution` checks passed in both paths
+  with all four sources (analytic, GLSL, Goo, Krom). Cause: a wrong
+  expectation in the test scene.
+- **`infogroups.sessions.identical_exports`.** Sessions B and C differed
+  from the forward scene only in the world's env map
+  `env_S2R_World.jpg`, and only in Blender's comment fields (B:
+  `Blender:Date`, `Blender:File`; C: also `Blender:RenderTime` and the two
+  Cycles render-time fields), with the image data equal, as your own
+  `envmap_metadata_only()` run showed. Blender stamps that JPEG with the
+  `.blend` it rendered from and the time; every session exports its own
+  `.blend`, so with world probes on this byte comparison could never pass
+  (local runs switch probes off). Reproduced here: with probes on, the
+  three sessions' JPEGs had equal image data and differed in the same kind
+  of fields. Cause: the check compared a stamped file byte for byte.
+
+**Fix: `f3c9c1c`, test code only** (`tools/`; nothing under `engine/` or
+`sdk/` changed since `c341804`):
+
+- The infogroups scene declares the solo state of every light that no
+  case's light set contains as "same image as authored", with its reason;
+  the set is derived from `INFO_GROUP_EXPECTED` (today exactly
+  `GrpLost`). The check then **fails if the picture changes**, so it is a
+  Krom-side negative control for Goo's rule 1; every other state keeps the
+  default "must change". The existing `same_as_authored` mechanism (C20's
+  open views) takes the scene's reason text.
+- `infogroups.sessions.identical_exports` applies the existing
+  `envmap_metadata_only()` rule to the world's env map JPEG only: the
+  image data (all but its comment segments) byte for byte, and only
+  Blender's per-run stamp fields (`VOLATILE_STAMP`: file name, date, host
+  name, render times and memory figures) may differ. Radiance maps, including JPEG mips, get
+  no allowance (D21), and every other compiled file stays byte for byte.
+  The pass text names the allowed fields per session.
+- Unit tests: `EnvmapMetadata.test_session_exports_allow_only_stamp_fields`
+  (session B's and C's fields accepted; rejected: other image data,
+  another comment field, a radiance map differing in comments only, a
+  shader, a file on one side only, a missing file);
+  `ShaderInfoChecks.test_infogroups_solo_states_and_the_unseen_light` (only
+  `GrpLost` declared, every other solo state must change, and the set is
+  derived: dropping the Sun from every case would declare it too);
+  `test_state_image_verdict` (a scene's own reason; a changed picture
+  still fails).
+
+**SDK:** `FuzionSDK-si-2b` is reused for the retest, not rebuilt. Its
+patches, extension and run-time library are those of `c341804`, which is
+what the fix's tree still holds (`git diff c341804 -- engine sdk` is
+empty), and the run checks it again (`sdk.fuzion_extension_current`,
+`sdk.fuzion_built_from_these_patches`). Retest steps:
+`WINDOWS_M2P2_SI_2B_R2.md` (new results folder
+`C:\Fuzion\TestResults-si-2b-r2`, viewing folder
+`C:\Fuzion\KromView-si-2b-r2`, package `C:\Fuzion\si-2b-r2-validation.zip`;
+run 1's folders untouched).
+
+### 17.10 Results here after the fix
+
+Full suites on `f3c9c1c`'s test code with the local gate 2b SDK (built
+from `c341804`'s `engine/` and `sdk/`, which the fix does not change), D21
+on, world probes off (kraffiti does not run here), stand-ins for Krom's
+tools:
+
+| Blender | Passed | Failed | Skipped | Expected stock failures | Informational | Fuzion failures |
+|---|---:|---:|---:|---:|---:|---:|
+| 4.4.0 | 3,898 | 0 | 152 | 73 | 7 | **0** |
+| 4.5.17 | 3,895 | 0 | 155 | 73 | 7 | **0** |
+
+- Against the suites before the fix (§17.5), on both versions: 4 checks
+  added, none removed, **none changed status**. The 4 added are unit tests:
+  the two ported in `ed6c722` (which the §17.5 runs predate) and the two
+  new ones above.
+- `regression.previous_fuzion_identical.*` 135/135, identity corpus
+  145/145, `sdk.cmft_mode` passes; `regression.radiance_maps_reproducible`
+  skips here as before (no radiance maps with world probes off).
+- `infogroups.sessions.identical_exports` passes (109 files byte for
+  byte); with world probes off there is no env map JPEG here, so the new
+  allowance is exercised by its unit test and by the probes-on
+  reproduction above, and on Windows by R2.
+  `infogroups.sessions.numberings_differ` passes with the 3 numberings
+  the test sets up.
+- The `state_solo_grplost` image comparison needs Krom captures, so it runs
+  only on Windows; here the headless state checks pass as before.
+- `unit.C18Blender` (skipped in the suites' Python) passes with Blender 4.4
+  and 4.5.
+
+Gate 2b stays open until a Windows run reports 0 Fuzion failures and you
+have reviewed it with your manual Krom record. Gate 2c, D23 and D24 stay on
+hold; no SDK patch was needed or made.
