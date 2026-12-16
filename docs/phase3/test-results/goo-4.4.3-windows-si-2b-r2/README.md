@@ -129,29 +129,39 @@ Goo Engine's own startup script `goo_engine_light_groups.py` fails in its
 depth exceeded` (in `sync_light_groups` → `map_bits`). It is followed by
 `MemoryError("couldn't create BPy_rna object")` and `lost sys.stderr`.
 
-- **When:** while the harness builds the group scenes, before the
-  export. It happens when the harness updates the depsgraph after setting
-  the groups, because Goo's handler then resyncs the stored bits.
-- **Where:** all ten logs. There are 9 errors in each infogroups and
-  session log, 4 in each `identity_groups` log, and 2 in each
-  `groups_s2r` and `info_fallback` log.
+- **When:** not established. *(Corrected 16 December 2026: this said
+  "while the harness builds the group scenes, before the export".)* The
+  log's line order is not the order of events: the harness's own prints
+  are buffered and appear in one block, after errors and export output.
+- **Which handlers:** mostly Goo's handler (`depsgraph_update_post[0]`).
+  In each `identity_groups` log, Armory's own handler
+  (`depsgraph_update_post[1]`) also fails 4 times, with no traceback.
+- **Where:** all ten logs. There are 16 handler errors in each infogroups
+  and session log, 10 in each `identity_groups` log, and 2 in each
+  `groups_s2r` and `info_fallback` log. *(Corrected 16 December 2026:
+  this gave 9, 4 and 2, which counted only `RecursionError`s.)*
 - **Effect on the results: none found.** After it, the stored bits in
   every session agree with the names (`stale_bits_warning`), and the bits
   Goo used for its renders give the canonical sets (`goo_session_sets`).
   The exporter reads Goo's named groups, not the stored bits (D26), and
   every comparison passes.
-- **Possible effect:** after `lost sys.stderr`, a later Python error in
-  the same Blender process might not be printed. The harness's checks do
-  not depend on stderr.
+- **Lost messages.** *(Corrected 16 December 2026: this said only that
+  later errors "might not be printed".)* `lost sys.stderr` is not
+  permanent: full tracebacks are printed after it in the infogroups logs.
+  But some messages are lost entirely: in each `identity_groups` log, 4
+  error headers have nothing after them. So the log gives a lower bound,
+  and a clean log is not proof that no Python error occurred.
 - **Never seen here:** the Linux suites use stand-in properties without
   Goo's script. The `info_fallback` scenes existed in gate 2a too, so the
   same errors probably occurred there unnoticed. Gate 2a's packages held
   no export logs, so this cannot be checked.
 
-Recorded as **H11, open, not investigated further**: an error inside Goo
-Engine's own script, triggered by the harness's scene building. No fix
-and no investigation was authorised as part of this closure. Whether
-interactive use of Goo Engine also hits it is not known.
+Recorded as **H11, open**. The leading hypothesis, from source reading
+only, is that Goo's handler and Armory's handler re-enter each other:
+Goo's handler rewrites the bits on every update, and Armory's handler
+then re-evaluates the depsgraph inside the same callbacks. If that is
+right, it is not specific to the harness. The diagnostic proposal is
+`docs/phase3/H11_DIAGNOSTIC_PLAN.md`; no fix is authorised.
 
 ## Files
 
