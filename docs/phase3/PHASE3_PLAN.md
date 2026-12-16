@@ -1281,10 +1281,28 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   every accepted result, are unaffected; the workaround is Clean.
   Design only: `D29_DESIGN.md`. See `H11_RESULTS.md` §10–§12 and
   `M2_STATUS.md` §17.15.
-- **Not authorised:** gate 2c and any new implementation.
+- **Your decisions (16 December 2026)** (`M2_STATUS.md` §17.16):
+  - **C25:** approved as a stock defect, and open.
+  - **H11:** open until the log check is accepted.
+  - **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
+    correction is approved and validated.
+  - **S2b and S0b:** authorised, as diagnostics only.
+- **S2b on Linux** (`H11_RESULTS.md` §13), with the stand-in:
+  - **Both remedies, on the stand-in:** G4, i.e. (b1), and G5 behave as
+    S1 predicted under real group edits.
+  - **Armory's own export clears every material's cache flag before
+    writing.** On stock Blender, this kept F3 and C25's stale material
+    flags out of every build.
+  - **New stock candidate C26:** an exported object's size lags one
+    export behind its mesh edits.
+  - **Next:** the Windows steps are ready (`WINDOWS_H11_DIAG.md` §3b).
+- **Not authorised:**
+  - gate 2c and any new implementation;
+  - D29's implementation, the production log check and SDK patch 0017;
+  - any F3 fix.
 - **Still pending:** D23 and D24.
 - **Tracked separately:**
-  - C24 is a candidate;
+  - C24 and C26 are candidates;
   - C20's perspective cases are open;
   - AV TEST's checks are deferred, not waived;
   - the GPL review is a release blocker, including gate 2b's light-group

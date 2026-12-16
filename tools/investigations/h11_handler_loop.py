@@ -47,7 +47,33 @@ nesting depth and the exceptions that pass through it; --raw installs them
 unwrapped, to see Blender's own output without the wrapper's frame.
 
 Triggers (one per worker): material, light, mesh, mesh_material, evaluate,
-groups (Goo Engine only: add a named light group to a material).
+groups (adds a named light group to a material by assignment; this tags
+nothing, so no handler runs: kept to reproduce S2), and for S2b, light-group
+edits that do start an update:
+  groups_op      Goo's "New Light Group" operator on H11_Obj_A's material
+                 (bpy.ops.light_groups.new; on stock Blender the stand-in's
+                 operator, which takes the same steps: add, name, set the
+                 active index, whose callback resyncs, then resync)
+  groups_light   the same operator on the light H11_LightObj_Key
+  groups_rename  renames H11_Mat_A's first group through the name field the
+                 UI shows (viz_name), which renames it everywhere and resyncs
+                 nothing ("groups" scene only). From Python this tags
+                 nothing; a rename typed in the UI may also tag the edited
+                 owner (S3).
+
+S2b additions (D29_DESIGN.md section 5):
+  --sync         one full owner sync before the change, with no handler of
+                 ours installed (Goo: its sync_light_groups(); stand-in: its
+                 own), so stored values start from what a sync gives (S2
+                 lacked it: gap 2)
+  --owners N     N materials, meshes and objects instead of 3 (scaling)
+  headroom       Python's remaining recursion depth at the change and, for
+                 wrapped handlers, at nesting levels 1 to 3: relates where
+                 the deepest failure lands to the limit (gap 5, in part)
+  case sets      s2b (34 cases), s2b-sweep (3, for --recursion-limits),
+                 s2b-scale (9); --standin-for-goo runs them on stock Blender
+                 with the stand-in in place of Goo's handler (Linux check of
+                 the tool only)
 
 After the trigger the worker records:
   - the deepest nesting and calls per handler, and exceptions per handler;
@@ -123,6 +149,62 @@ S2_CASES = [
 ]
 
 
+def _c(name, handlers, trigger, scene='nogroups', raw=False, sync=True, owners=3):
+    return {'name': name, 'handlers': handlers, 'trigger': trigger, 'scene': scene, 'raw': raw,
+            'sync': sync, 'owners': owners}
+
+
+# S2b (D29_DESIGN.md section 5): every case starts from a synced scene. Names
+# keep S2's G numbers; a trailing _g means the scene with named groups.
+_S2B_CHANGES = [('material', 'nogroups'), ('light', 'nogroups'), ('evaluate', 'nogroups'), ('mesh', 'nogroups'),
+                ('mesh_material', 'nogroups'), ('groups_op', 'nogroups'), ('material', 'groups'),
+                ('groups_op', 'groups'), ('groups_light', 'groups'), ('groups_rename', 'groups')]
+
+
+def _name(prefix, trigger, scene):
+    return f"{prefix}_{trigger}{'_g' if scene == 'groups' else ''}"
+
+
+S2B_CASES = (
+    [_c(_name('G0_armory_alone', t, sc), 'armory', t, sc) for t, sc in (('material', 'nogroups'),
+                                                                        ('groups_op', 'groups'))]
+    + [_c(_name('G1_goo_alone', t, sc), 'goo', t, sc) for t, sc in (
+        ('material', 'nogroups'), ('light', 'nogroups'), ('groups_op', 'nogroups'), ('groups_op', 'groups'),
+        ('groups_light', 'groups'), ('groups_rename', 'groups'))]
+    + [_c(_name('G2_goo_armory', t, sc), 'goo,armory', t, sc) for t, sc in _S2B_CHANGES]
+    + [_c(_name('G3_armory_then_goo', t, sc), 'armory,goo', t, sc) for t, sc in (('material', 'nogroups'),
+                                                                                 ('groups_op', 'groups'))]
+    + [_c(_name('G4_goo_armory_dg', t, sc), 'goo,armory_dg', t, sc) for t, sc in _S2B_CHANGES]
+    + [_c(_name('G5_goo_armory_guard', t, sc), 'goo,armory_guard', t, sc) for t, sc in (
+        ('material', 'nogroups'), ('mesh_material', 'nogroups'), ('groups_op', 'groups'))]
+    + [_c('G6_goo_armory_dg_observe_mesh_material', 'goo,armory_dg,observe', 'mesh_material')]
+)
+
+# Unwrapped, for --recursion-limits: the groups half S2's sweep never ran,
+# and the passed-depsgraph variant (D29 b1) on a material and a group edit.
+S2B_SWEEP_CASES = [
+    _c('G2_goo_armory_groups_op_g_raw', 'goo,armory', 'groups_op', 'groups', raw=True),
+    _c('G4_goo_armory_dg_material_raw', 'goo,armory_dg', 'material', raw=True),
+    _c('G4_goo_armory_dg_groups_op_g_raw', 'goo,armory_dg', 'groups_op', 'groups', raw=True),
+]
+
+S2B_SCALE_CASES = [_c(f'{p}_material_n{n}', h, 'material', owners=n)
+                   for p, h in (('G1_goo_alone', 'goo'), ('G2_goo_armory', 'goo,armory'),
+                                ('G4_goo_armory_dg', 'goo,armory_dg'))
+                   for n in (5, 50, 500)]
+
+CASE_SETS = {'s1': S1_CASES, 's2': S2_CASES, 's2b': S2B_CASES, 's2b-sweep': S2B_SWEEP_CASES,
+             's2b-scale': S2B_SCALE_CASES}
+
+
+def case_dict(c):
+    """A case as a dict (S1 and S2 cases are tuples)."""
+    if isinstance(c, dict):
+        return dict(c)
+    return {'name': c[0], 'handlers': c[1], 'trigger': c[2], 'raw': c[3] if len(c) > 3 else False,
+            'scene': c[4] if len(c) > 4 else 'nogroups', 'sync': False, 'owners': 3}
+
+
 # ==========================================================================
 # Worker (runs inside Blender or the bpy module)
 # ==========================================================================
@@ -134,11 +216,14 @@ def worker(argv):
     ap.add_argument('--scene', default='nogroups')
     ap.add_argument('--raw', action='store_true')
     ap.add_argument('--recursion-limit', type=int, default=0)
+    ap.add_argument('--sync', action='store_true')
+    ap.add_argument('--owners', type=int, default=3)
     ap.add_argument('--sdk', required=True)
     ap.add_argument('--addons', required=True)
     ap.add_argument('--json', required=True)
     a = ap.parse_args(argv)
-    out = {'handlers': a.handlers, 'trigger': a.trigger, 'scene': a.scene, 'raw': a.raw, 'notes': []}
+    out = {'handlers': a.handlers, 'trigger': a.trigger, 'scene': a.scene, 'raw': a.raw, 'notes': [],
+           'initial_sync': a.sync, 'owners': a.owners}
     if a.recursion_limit:
         sys.setrecursionlimit(a.recursion_limit)  # moves where the deepest failure lands (P6 sweep)
     try:
@@ -174,8 +259,10 @@ def run_worker(a, out):
     # The disposable scene, built before any handler of ours is installed.
     for h in list(post):
         post.remove(h)
-    scene_objects = build_scene(a.scene, is_goo)
-    out['scene_objects'] = scene_objects
+    if not is_goo and (a.scene == 'groups' or a.trigger.startswith('groups')):
+        register_standin_groups()
+    scene_objects = build_scene(a.scene, is_goo, a.owners)
+    out['scene_objects'] = {k: (v if len(v) <= 8 else v[:3] + [f'... {len(v)} in all']) for k, v in scene_objects.items()}
 
     armory_handler = None
     if any(n.startswith('armory') for n in names):
@@ -184,8 +271,14 @@ def run_worker(a, out):
         post.remove(h)
 
     intended = standin_intended()
-    if any(n.startswith('standin') for n in names):
+    STANDIN['intended'] = intended
+    goo_mod = sys.modules.get('goo_engine_light_groups') if is_goo else None
+    if any(n.startswith('standin') for n in names) or (a.sync and not is_goo):
         standin_sync(intended, False)  # start from the values a full sync gives
+    if a.sync and is_goo:
+        if goo_mod is None:
+            raise RuntimeError('--sync on Goo Engine needs its module goo_engine_light_groups')
+        goo_mod.sync_light_groups()  # with no depsgraph handler installed (gap 2)
     settle(bpy)
     set_arm_cached(True)  # Armory clears arm_cached on the datablocks an update names
     settle(bpy)
@@ -201,7 +294,6 @@ def run_worker(a, out):
         installed.append(n)
     out['installed'] = installed
 
-    goo_mod = sys.modules.get('goo_engine_light_groups') if is_goo else None
     if is_goo and goo_mod is None:
         out['notes'].append("module goo_engine_light_groups not found; stored bits not checked")
     sys.stderr.write(f'{BEGIN} {a.trigger}\n')
@@ -213,15 +305,16 @@ def run_worker(a, out):
     sys.stderr.flush()
     out['stats'] = stats
     out['max_nesting'] = gstate['max_depth']
+    out['headroom_at_trigger'] = gstate.get('headroom_at_trigger')
     out['observed_updates'] = OBSERVED  # [nesting depth, update names] (first levels and the last)
 
     # Everything below runs with our handlers removed.
     for h in list(post):
         post.remove(h)
     out['arm_cached_after'] = arm_cached_state()
-    if 'goo' in names and goo_mod is not None:
+    if is_goo and goo_mod is not None and ('goo' in names or a.sync):
         out['stored'] = goo_stored_check(bpy, goo_mod)
-    elif any(n.startswith('standin') for n in names):
+    elif any(n.startswith('standin') for n in names) or a.sync:
         out['stored'] = standin_stored_check(intended)
     else:
         out['stored'] = None  # nothing installed that writes them
@@ -241,14 +334,19 @@ def handler_name(h):
     return f"{getattr(h, '__module__', '?')}.{getattr(h, '__name__', '?')}"
 
 
-def build_scene(kind, is_goo):
+def owner_tag(k):
+    return 'ABC'[k] if k < 3 else f'{k:03d}'
+
+
+def build_scene(kind, is_goo, owners=3):
     import bpy
     for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras):
         for idb in list(coll):
             coll.remove(idb)
     scene = bpy.context.scene
     made = {'materials': [], 'lights': [], 'meshes': []}
-    for k, tag in enumerate('ABC'):
+    for k in range(owners):
+        tag = owner_tag(k)
         me = bpy.data.meshes.new(f'H11_Mesh_{tag}')
         me.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
         mat = bpy.data.materials.new(f'H11_Mat_{tag}')
@@ -265,8 +363,8 @@ def build_scene(kind, is_goo):
         scene.collection.objects.link(ob)
         made['lights'].append(ld.name)
     if kind == 'groups':
-        if not is_goo:
-            raise RuntimeError('scene "groups" needs Goo Engine\'s light-group properties')
+        if not is_goo and not hasattr(bpy.types.Material, 'light_groups'):
+            raise RuntimeError('scene "groups" needs Goo Engine\'s light-group properties or the stand-in\'s')
         for ld in bpy.data.lights:
             g = ld.light_groups.groups.add()
             g.name = 'Fuzion ' + ld.name.rsplit('_', 1)[1]
@@ -338,7 +436,7 @@ def standin_intended():
     import bpy
     vals = {}
     for k, mat in enumerate(sorted(bpy.data.materials, key=lambda m: m.name)):
-        vals[('material', mat.name)] = (0.2 + 0.1 * k, 0.3, 0.4, 1.0)
+        vals[('material', mat.name)] = (0.2 + 0.1 * (k % 8), 0.3, 0.4, 1.0)  # stays below 1 (colours clamp)
     for k, ld in enumerate(sorted(bpy.data.lights, key=lambda m: m.name)):
         vals[('light', ld.name)] = (1.0, 0.9 - 0.1 * k, 0.8)
     return vals
@@ -370,6 +468,82 @@ def standin_set(idb, prop, value):
     # recursion limit inside the write path, where Goo's tracebacks end.
     from ctypes import c_float
     setattr(idb, prop, [c_float(x).value for x in value])
+
+
+# The stand-in's light groups (stock Blender only). Written from how Goo's
+# groups behave as seen from Python, not from its code: named groups on
+# materials and lights; an active-index property whose update callback
+# resyncs; a displayed name whose setter renames the group on every owner and
+# resyncs nothing; and an operator that adds a uniquely named group, makes it
+# active and resyncs. Group names do not change the stand-in's values: its
+# sync writes the same intended values whatever the groups, which is enough
+# to see whether an edit starts an update.
+STANDIN = {'intended': {}}
+
+
+def register_standin_groups():
+    import bpy
+    if hasattr(bpy.types.Material, 'light_groups'):
+        return
+
+    def get_viz(self):
+        return self.name
+
+    def set_viz(self, value):
+        old = self.name
+        for coll in (bpy.data.materials, bpy.data.lights):
+            for idb in coll:
+                for g in idb.light_groups.groups:
+                    if g.name == old:
+                        g.name = value
+
+    def on_index(self, context):
+        standin_sync(STANDIN['intended'], False)
+
+    group = type('H11StandinLightGroup', (bpy.types.PropertyGroup,), {'__annotations__': {
+        'name': bpy.props.StringProperty(),
+        'viz_name': bpy.props.StringProperty(get=get_viz, set=set_viz)}})
+    groups = type('H11StandinLightGroups', (bpy.types.PropertyGroup,), {'__annotations__': {
+        'groups': bpy.props.CollectionProperty(type=group),
+        'group_index': bpy.props.IntProperty(update=on_index)}})
+
+    def execute(self, context):
+        ob = context.object
+        lgs = ob.data.light_groups if ob.type == 'LIGHT' else ob.active_material.light_groups
+        taken = {g.name for coll in (bpy.data.materials, bpy.data.lights) for idb in coll
+                 for g in idb.light_groups.groups}
+        name, i = 'LightGroup', 0
+        while name in taken:
+            i += 1
+            name = f'LightGroup.{i:03}'
+        new = lgs.groups.add()
+        new.name = name
+        lgs.group_index = lgs.groups.find(name)
+        standin_sync(STANDIN['intended'], False)
+        return {'FINISHED'}
+    op = type('H11_OT_standin_new_group', (bpy.types.Operator,), {
+        'bl_idname': 'h11_standin.new_group', 'bl_label': 'New light group (H11 stand-in)',
+        'bl_options': {'UNDO'}, 'execute': execute})
+    for cls in (group, groups, op):
+        bpy.utils.register_class(cls)
+    bpy.types.Material.light_groups = bpy.props.PointerProperty(type=groups)
+    bpy.types.Light.light_groups = bpy.props.PointerProperty(type=groups)
+
+
+def headroom():
+    """How many more nested Python calls fit under the recursion limit here
+    (one frame each). Used only at the change and at nesting levels 1 to 3,
+    far from the limit."""
+    n = [0]
+
+    def down():
+        n[0] += 1
+        down()
+    try:
+        down()
+    except RecursionError:
+        pass
+    return n[0]
 
 
 def standin_stored_check(intended):
@@ -526,11 +700,15 @@ def wrap(label, fn, nargs, stats, gstate):
     """Count calls, nesting and exceptions. One extra Python frame per call;
     the bookkeeping makes no function calls, so it keeps working near the
     recursion limit."""
-    st = stats.setdefault(label, {'calls': 0, 'max_depth': 0, 'exceptions': {}, 'first_exception_depth': 0})
+    st = stats.setdefault(label, {'calls': 0, 'max_depth': 0, 'exceptions': {}, 'first_exception_depth': 0,
+                                  'headroom_by_level': {}})
+    hr = st['headroom_by_level']
     if nargs == 1:
         def w(a):
             gstate['depth'] += 1
             d = gstate['depth']
+            if d <= 3 and d not in hr:
+                hr[d] = headroom()
             st['calls'] += 1
             if d > st['max_depth']:
                 st['max_depth'] = d
@@ -551,6 +729,8 @@ def wrap(label, fn, nargs, stats, gstate):
         def w(a, b):
             gstate['depth'] += 1
             d = gstate['depth']
+            if d <= 3 and d not in hr:
+                hr[d] = headroom()
             st['calls'] += 1
             if d > st['max_depth']:
                 st['max_depth'] = d
@@ -573,6 +753,23 @@ def wrap(label, fn, nargs, stats, gstate):
 
 def trigger(bpy, kind, is_goo):
     mat = bpy.data.materials['H11_Mat_A']
+    GSTATE['headroom_at_trigger'] = headroom()
+    if kind in ('groups_op', 'groups_light'):
+        ob = bpy.data.objects['H11_Obj_A' if kind == 'groups_op' else 'H11_LightObj_Key']
+        op = bpy.ops.light_groups.new if is_goo else bpy.ops.h11_standin.new_group
+        with bpy.context.temp_override(object=ob):
+            ret = op()  # bpy.ops updates the view layer before and after
+        if 'FINISHED' not in ret:
+            raise RuntimeError(f'the light-group operator returned {ret}')
+        bpy.context.view_layer.update()
+        return
+    if kind == 'groups_rename':
+        g = mat.light_groups.groups
+        if not len(g):
+            raise RuntimeError('trigger "groups_rename" needs the "groups" scene')
+        g[0].viz_name = g[0].name + ' Renamed'
+        bpy.context.view_layer.update()
+        return
     if kind == 'material':
         mat.roughness = 0.37
         bpy.context.view_layer.update()
@@ -591,9 +788,9 @@ def trigger(bpy, kind, is_goo):
     elif kind == 'evaluate':  # as Armory's exporter does at top level (exporter.py:131)
         mat.roughness = 0.37
         bpy.context.evaluated_depsgraph_get()
-    elif kind == 'groups':  # as the test harness does: add groups, then update
-        if not is_goo:
-            raise RuntimeError('trigger "groups" needs Goo Engine')
+    elif kind == 'groups':  # as the test harness does: add groups, then update (tags nothing)
+        if not hasattr(mat, 'light_groups'):
+            raise RuntimeError('trigger "groups" needs Goo Engine or the stand-in\'s groups')
         g = mat.light_groups.groups.add()
         g.name = 'Fuzion Rim'
         bpy.context.view_layer.update()
@@ -655,9 +852,10 @@ def parse_stderr(text):
 
 
 def run_case(args, case, workdir, limit=0):
-    name, handlers, trig = case[0], case[1], case[2]
-    raw = case[3] if len(case) > 3 else False
-    scene = case[4] if len(case) > 4 else 'nogroups'
+    c = case_dict(case)
+    name, handlers, trig, raw, scene = c['name'], c['handlers'], c['trigger'], c['raw'], c['scene']
+    if getattr(args, 'standin_for_goo', False):
+        handlers = ','.join('standin' if h == 'goo' else h for h in handlers.split(','))
     if limit:
         name = f'{name}@{limit}'
     cdir = os.path.join(workdir, name)
@@ -665,7 +863,8 @@ def run_case(args, case, workdir, limit=0):
     js = os.path.join(cdir, 'result.json')
     wargs = ['--worker', '--handlers', handlers, '--trigger', trig, '--scene', scene,
              '--sdk', args.sdk, '--addons', os.path.join(cdir, 'addons'), '--json', js] + (['--raw'] if raw else []) + \
-        (['--recursion-limit', str(limit)] if limit else [])
+        (['--recursion-limit', str(limit)] if limit else []) + (['--sync'] if c['sync'] else []) + \
+        (['--owners', str(c['owners'])] if c['owners'] != 3 else [])
     if args.blender:
         cmd = [args.blender, '-b', '--factory-startup', '--python', os.path.abspath(__file__), '--'] + wargs
     else:
@@ -690,7 +889,7 @@ def run_case(args, case, workdir, limit=0):
     for f in crash:
         shutil.copy(os.path.join(tmp, f), os.path.join(cdir, 'crash_' + f))
     res = {'case': name, 'handlers': handlers, 'trigger': trig, 'raw': raw, 'scene': scene,
-           'returncode': rc, 'wall_s': round(time.time() - t, 1), 'memory': mem, 'crash_logs': crash}
+           'sync': c['sync'], 'owners': c['owners'], 'returncode': rc, 'wall_s': round(time.time() - t, 1), 'memory': mem, 'crash_logs': crash}
     if os.path.isfile(js):
         with open(js, encoding='utf-8') as f:
             res['worker'] = json.load(f)
@@ -852,6 +1051,53 @@ def stop_reason(r, sdk_ok):
     return None
 
 
+GROUP_TRIGGERS = ('groups', 'groups_op', 'groups_light', 'groups_rename')
+
+
+def summarise_s2b(results):
+    """The S2b table: as summarise(), plus the scene, the cache flags reset
+    over all materials and meshes, and the recursion headroom at the change."""
+    rows = ['| Case | Handlers | Trigger | Scene | Owners | Max nesting | Calls per handler | '
+            'Exceptions seen by wrappers | Handler errors in stderr (no detail) | lost sys.stderr | '
+            'Stored values wrong | Edited data flagged | Flags reset (materials, meshes) | '
+            'Headroom at change | Later error printed | Time (s) | Peak memory (MB) | Exit |',
+            '|' + '---|' * 18]
+    for r in results:
+        w = r.get('worker', {})
+        st = w.get('stats', {})
+        calls = ', '.join(f"{k} {v['calls']}" for k, v in st.items()) or ('raw' if r['raw'] else '-')
+        exc = ', '.join(f"{k}: " + ' '.join(f'{n} {c}' for n, c in v['exceptions'].items())
+                        for k, v in st.items() if v['exceptions']) or 'none'
+        s = r['stderr']
+        stored = w.get('stored')
+        wrong = f"{len(stored.get('wrong', []))}/{stored.get('checked', '?')}" if stored else 'n/a'
+        if stored and 'render' in stored:
+            wr = stored.get('wrong_after_render')
+            wrong += f" (after render: {len(wr)})" if wr is not None else " (render failed)"
+        before, after = w.get('arm_cached_before', {}), w.get('arm_cached_after', {})
+        mats = [k for k in after if k.startswith('H11_Mat_')]
+        meshes = [k for k in after if k.startswith('H11_Mesh_')]
+        edited = {'material': ['H11_Mat_A'], 'evaluate': ['H11_Mat_A'], 'mesh': ['H11_Mesh_A'],
+                  'mesh_material': ['H11_Mat_A', 'H11_Mesh_A'], 'groups_op': ['H11_Mat_A'],
+                  'groups_rename': ['H11_Mat_A']}.get(r['trigger'], [])
+        flagged = ', '.join(f"{k.split('_')[1]} {'yes' if not after.get(k, True) else 'NO'}"
+                            for k in edited if before.get(k)) or '-'
+        reset = (f"{sum(1 for k in mats if before.get(k) and not after[k])}/{len(mats)}, "
+                 f"{sum(1 for k in meshes if before.get(k) and not after[k])}/{len(meshes)}") if after else '-'
+        later = ('yes' if s['later_handler_error_printed'] else 'NO') + ' / ' + \
+                ('yes' if s['later_stderr_write_printed'] else 'NO')
+        err = w.get('worker_error')
+        peak = r.get('memory', {}).get('peak_bytes')
+        peak = f'{peak / 1024 ** 2:.0f}' if peak else '-'
+        rows.append(f"| {r['case']} | {r['handlers']} | {r['trigger']} | {r.get('scene', '-')} | "
+                    f"{r.get('owners', 3)} | {w.get('max_nesting', '-')} | {calls} | {exc} | "
+                    f"{s['handler_errors']} ({s['headers_without_detail']}) | {s['lost_sys_stderr']} | {wrong} | "
+                    f"{flagged} | {reset} | {w.get('headroom_at_trigger', '-')} | {later} | "
+                    f"{w.get('elapsed_s', '-')} | {peak} | "
+                    f"{r['returncode']}{' worker error' if err else ''}{' crash log' if r.get('crash_logs') else ''} |")
+    return '\n'.join(rows)
+
+
 def summarise(results):
     rows = ['| Case | Handlers | Trigger | Max nesting | Calls per handler | Exceptions seen by wrappers | '
             'Handler errors in stderr (no detail) | lost sys.stderr | Stored values wrong | arm_cached reset | '
@@ -894,7 +1140,10 @@ def driver(argv):
     g.add_argument('--blender', help='a Blender executable, e.g. Goo Engine 4.4.3 (step S2)')
     ap.add_argument('--sdk', required=True, help='Armory SDK copy (read only; fingerprinted before and after)')
     ap.add_argument('--out', required=True, help='a new, empty folder for the results')
-    ap.add_argument('--set', choices=('s1', 's2'), default=None, help='case set (default: s1 with --python, s2 with --blender)')
+    ap.add_argument('--set', choices=tuple(CASE_SETS), default=None,
+                    help='case set (default: s1 with --python, s2 with --blender)')
+    ap.add_argument('--standin-for-goo', action='store_true', help="run the cases that name Goo's handler with "
+                    "the stand-in instead (stock Blender: checks the tool, says nothing about Goo)")
     ap.add_argument('--cases', nargs='*', help='only these case names')
     ap.add_argument('--timeout', type=float, default=300, help='seconds per case')
     ap.add_argument('--recursion-limits', default='', help='run each selected case at these Python recursion '
@@ -911,9 +1160,10 @@ def driver(argv):
     if os.path.commonpath([out, args.sdk]) == args.sdk:
         raise SystemExit('--out must not be inside --sdk')
     os.makedirs(out, exist_ok=True)
-    cases = S1_CASES if (args.set or ('s2' if args.blender else 's1')) == 's1' else S2_CASES
+    args.set = args.set or ('s2' if args.blender else 's1')
+    cases = CASE_SETS[args.set]
     if args.cases:
-        cases = [c for c in cases if c[0] in args.cases]
+        cases = [c for c in cases if case_dict(c)['name'] in args.cases]
     limits = [0]
     if args.recursion_limits:
         lo, hi = (int(x) for x in args.recursion_limits.split(':'))
@@ -921,11 +1171,12 @@ def driver(argv):
     fp0 = fingerprint(args.sdk)
     results, stopped = [], None
     for c, lim in ((c, lim) for c in cases for lim in limits):
-        print(f'[h11] {c[0]}{"@" + str(lim) if lim else ""} ...', flush=True)
+        cname = case_dict(c)['name']
+        print(f'[h11] {cname}{"@" + str(lim) if lim else ""} ...', flush=True)
         try:
             r = run_case(args, c, out, lim)
         except OSError as e:  # e.g. the memory cap could not be applied
-            stopped = f'{c[0]}: the case could not be started: {e}'
+            stopped = f'{cname}: the case could not be started: {e}'
             break
         sdk_ok = fingerprint(args.sdk) == fp0
         peak = r['memory'].get('peak_bytes')
@@ -945,8 +1196,10 @@ def driver(argv):
                'stopped_early': stopped, 'results': results}
     with open(os.path.join(out, 'summary.json'), 'w', encoding='utf-8') as f:
         json.dump(summary, f, indent=1, sort_keys=True)
-    table = summarise(results)
+    table = summarise_s2b(results) if args.set.startswith('s2b') else summarise(results)
     tail = 'SDK unchanged: ' + ('yes' if fp0 == fp1 else 'NO')
+    if args.standin_for_goo:
+        tail += "\nStand-in in place of Goo's handler (--standin-for-goo): a check of the tool, not of Goo"
     if stopped:
         tail += '\nSTOPPED after ' + stopped
     with open(os.path.join(out, 'summary.md'), 'w', encoding='utf-8') as f:

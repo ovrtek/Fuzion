@@ -46,9 +46,16 @@ baseline. A material's own BSDF light-group masking (M3), Self Shadows
 its warning. New open defect H11 (Goo's own light-group script overflows
 Python's recursion limit in the export processes; no result affected).
 Its diagnostics (S0–S4, no fix) are approved: S1 reproduced the loop with
-a stand-in for Goo's handler and Armory's real one; S2 on your Goo Engine
-waits for your review (§17.13, `H11_RESULTS.md`). D23 and D24
-stay pending. Still no SDK patch beyond the 16.
+a stand-in for Goo's handler and Armory's real one, and S2 confirmed it on
+your Goo Engine under both SDKs (§17.13–§17.15, `H11_RESULTS.md`). On 16
+December 2026 you approved its cause as stock defect **C25** (open), kept
+H11 open until the Python-error log check is accepted, recorded **F3** as
+an open Fuzion defect with **gate 2c blocked** until an F3 correction is
+approved and validated, and authorised S2b and S0b as diagnostics only.
+S2b's Linux part is done; its Windows steps wait for your run (§17.16).
+D29, the log check, SDK patch 0017 and any F3 fix are not authorised.
+New candidate stock defect C26 (§17.16). D23 and D24 stay pending. Still
+no SDK patch beyond the 16.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -3154,6 +3161,9 @@ Its tree equals `88f1b7e`'s.
   group name that sorts first, an incremental export keeps stale
   constants in 18 of 21 grouped materials. Clearing the flags rewrites
   all 21.
+- **Corrected in §17.16:** the flags were forced at the exporter's
+  entry. Armory's own export clears them, so F3 was not reproduced
+  through Play or Build on stock Blender.
 - **Scope:** every acceptance run was a fresh export, so no accepted
   result changes.
 - **Workaround:** Armory's Clean. The fix is to be proposed separately.
@@ -3166,6 +3176,95 @@ Its tree equals `88f1b7e`'s.
 - the recommendation: (a), then (b1) as SDK patch 0017 after S2b
   confirms it on Goo, and a report to Goo's maintainers;
 - a validation plan V1–V10.
+
+**Nothing implemented:** no fix, SDK patch or harness check. Nothing
+under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/` changed.
+
+### 17.16 C25 approved; S2b authorised and run on Linux (16 December 2026)
+
+**Merge:** you merged `e579811` through PR #24, so `main` is `be38f71`.
+
+- **Its tree equals `e579811`'s.**
+- **What changed:** documentation and diagnostics only. Nothing changed
+  under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/`.
+- **No archive was touched:** no accepted test result was changed or
+  removed.
+
+**Your decisions:**
+
+- **C25:** approved as a stock compatibility defect. It stays open.
+- **H11:** open until the Python-error log check is implemented,
+  validated and accepted.
+- **S2b:** authorised as diagnostics only (`D29_DESIGN.md` §5), with
+  S2's safeguards. S0b falls under S0's scope.
+- **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
+  correction is separately approved and validated.
+- **Not authorised:**
+  - D29's implementation;
+  - the production log check;
+  - SDK patch 0017;
+  - any F3 fix;
+  - gate 2c;
+  - any change to accepted SDKs or results.
+
+**S2b, Linux part** (`H11_RESULTS.md` §13). Stock Blender 4.4.0 and
+4.5.17, with the stand-in for Goo's handler: a check of the tools, not
+of Goo.
+
+- **Tools:**
+  - `h11_handler_loop.py` gains steps 1, 2, 3, 5 and 6: the sync
+    baseline, real group edits, G4 and G5 with them, scene size, and
+    stack headroom.
+  - The new `h11_incremental_export.py` adds step 4: real incremental
+    builds.
+- **Real group edits:** Goo's operator path starts updates. A rename
+  through Goo's name field starts none.
+- **G4 (b1) and G5 (guard):** as S1 predicted, under real edits and at
+  every limit. G4 flags the edited data, and also every other material
+  (over-invalidation).
+- **Finding, stock Armory:**
+  - Every export clears every material's cache flag before writing. It
+    links a temporary collection, and its own handler sees every
+    material.
+  - So on stock Blender neither F3 nor C25's stale material flags reached
+    a build, in any arrangement or parity: 21 of 21 grouped shaders were
+    right after every mapping shift.
+  - The F3 reproduction of §17.15 set the flags at the exporter's entry,
+    a state this path does not leave. The record is corrected.
+  - F3 stays open and gate 2c blocked. On Goo it waits for Windows.
+- **New candidate stock defect C26:**
+  - After a mesh edit, the next export writes the object's old size:
+    culling bounds and rigid-body shapes. The export after that is
+    right.
+  - It does not depend on Goo or the cache, and Clean does not help.
+  - Fresh exports are not affected.
+  - It is measured in the exported data only. No fix is proposed.
+- **Scene size:** the C25 loop with the stand-in grows linearly with the number of owners (5.2–5.4 s per edit with 500 materials, against 0.04 s for G4).
+- **Versions:** both Blender versions agree in every recorded outcome,
+  apart from times, memory and the type of one lost exception.
+- **SDKs:** the two SDK copies agree, and both were unchanged after
+  every case.
+
+**Windows:**
+
+- **The steps:** `WINDOWS_H11_DIAG.md` §3b, packaged by §5.1 into
+  `C:\Fuzion\h11-s2b.zip`.
+- **Mock test:** every block of §3b and §5.1 was run here with
+  PowerShell 7.4 against a mock folder layout. A stand-in was launched in
+  place of Goo Engine, with no Goo script. It checks the commands and the
+  package step, not Goo.
+  - **The handler-tool blocks:** each stopped at its first Goo case,
+    with the tool's message that this Blender has no Goo handler.
+  - **The incremental-tool blocks** (with the stand-in added): they ran
+    through, 107 cases, with the same outcomes as the Linux runs.
+  - **The checks:** the SDK verify printed `SDK copy intact: YES` before
+    and after.
+  - **The package:** it built, with its manifest and the kept files.
+- **Untested on Windows:** the incremental tool's file handling.
+  §3b.2 runs one case of it first.
+
+**Archived:** the Linux S2b summaries, in
+`docs/phase3/test-results/h11-s2b-linux/`.
 
 **Nothing implemented:** no fix, SDK patch or harness check. Nothing
 under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/` changed.

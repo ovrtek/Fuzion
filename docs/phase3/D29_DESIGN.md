@@ -1,11 +1,30 @@
 # D29: correcting C25 (Goo and Armory handler recursion), design only
 
-**Status (16 December 2026):** a proposal for review.
+**Status (16 December 2026):** a proposal for review. **Your decisions
+(16 December 2026):**
 
-- **Not done:** no fix, no SDK patch, no harness check and no SDK build.
-  Nothing under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/`
-  changed.
-- **Decisions requested:** §8.
+- **C25:** approved as a stock compatibility defect, and open.
+- **H11:** open until the Python-error log check is implemented,
+  validated and accepted.
+- **S2b and S0b:** authorised, as diagnostics only (§5). The Linux part
+  is done (`H11_RESULTS.md` §13). The Windows steps are
+  `WINDOWS_H11_DIAG.md` §3b.
+- **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
+  correction is separately approved and validated.
+- **Not authorised:**
+  - D29's implementation, including option (a), the production
+    log check;
+  - SDK patch 0017;
+  - any F3 fix;
+  - gate 2c;
+  - any change to accepted SDKs or results.
+
+**Not done:** no fix, no SDK patch, no harness check and no SDK build.
+Nothing under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/`
+changed.
+
+- **Decisions requested:** §8 (C25, S2b and F3 decided; D29 itself
+  later).
 - **Background:** `H11_RESULTS.md`. §10 reviews your Windows S0 and S2;
   §11 describes F3.
 
@@ -122,7 +141,20 @@
 - **Gate 2c (Self Shadows)** would use the same shadow sets, so F3
   should be fixed first.
 
-## 5. S2b: closing the gaps before D29 is decided (proposed)
+## 5. S2b: closing the gaps before D29 is decided (authorised 16 December 2026)
+
+**Status:**
+
+- **Linux:** all six steps are built and were run on Linux with the
+  stand-in (`H11_RESULTS.md` §13). That checks the tools, not Goo.
+- **Two findings about stock Armory** (Armory alone, not about Goo):
+  - **Every export clears all material flags.** Armory's export clears
+    every material's cache flag before writing (§13.6). On stock
+    Blender, this kept F3 and C25's stale material flags out of every
+    build.
+  - **Object sizes lag** one export behind mesh edits (candidate C26,
+    §13.7).
+- **Windows:** the steps are ready (`WINDOWS_H11_DIAG.md` §3b).
 
 These are diagnostics only. They need your authorisation. Each step is
 verified on Linux with the stand-in first (Blender 4.4.0 and 4.5.17),
@@ -164,6 +196,12 @@ then written into `WINDOWS_H11_DIAG.md` §3b. They keep S2's safeguards:
    3. **Then (c)** as a report to Goo Engine's maintainers. I would draft
       it from behaviour and numbers, with no Goo code and no personal
       data; you decide whether to send it.
+   *S2b on Linux (§5) changes the weight of the arguments, not the
+   order. Armory's export already rewrites every material's shaders at
+   each export. So on stock Blender (b1)'s benefit is the errors, the
+   briefly wrong stored values and the cost, more than build
+   correctness, and its over-invalidation costs nothing for materials.
+   The recommendation is reviewed with the Windows S2b results.*
 4. **Not recommended:**
    - (b2): refuted;
    - (d): a fragile run-time workaround that worsens F3;
@@ -191,7 +229,7 @@ then written into `WINDOWS_H11_DIAG.md` §3b. They keep S2's safeguards:
 | V1 | Unit tests | Handler: takes `(scene, depsgraph)`; never calls `evaluated_depsgraph_get()`; returns early during a build (`state.proc_build`); clears the flags of each listed type; live patching untouched. Log check: the self-tests, plus the H6 entry and the S0b classifications |
 | V2 | Linux, stand-in matrix (S1 A–G and the 40-limit sweeps) on the patched SDK, Blender 4.4.0 and 4.5.17 | Every A case: nesting 1, 0 errors, 0 wrong values, edited data flagged. The sweep's outcome is the same at every limit |
 | V3 | Windows, real Goo (S2 and S2b cases), patched candidate SDK, with the stock SDK as negative control | Patched: as V2 for every change, both scenes. Stock: still loops, which shows the test still detects C25 |
-| V4 | Incremental builds (S2b step 4), Linux and Windows | For each edit, export-edit-export equals a fresh export of the edited state, byte for byte (except documented nondeterminism). Stock: stale in some parities (negative control) |
+| V4 | Incremental builds (S2b step 4), Linux and Windows | For each edit, export-edit-export equals a fresh export of the edited state, byte for byte (except documented nondeterminism and C26's object sizes, a stock difference every arrangement shows). Stock: stale in some parities (negative control). *S2b on Linux found no such parity with the stand-in (`H11_RESULTS.md` §13.6), so this negative control may not exist; the Windows S2b run decides whether V4 keeps one* |
 | V5 | Full suites, Linux 4.4/4.5 and Windows | 0 Fuzion failures. 145 stock-identity and 135 previous-SDK comparisons identical. D21 reproducible. Gate 2a/2b parity with unchanged thresholds (the 0.8358 % margin stays the reference) |
 | V6 | Logs, with (a) | Fuzion-SDK export logs: 0 C25 handler errors (fail otherwise). Stock-SDK logs: C25 counted as expected (a live negative control). Goo renders: 0 |
 | V7 | Performance | Handler time per edit (expected below 1 ms, against 36–68 ms now). Incremental export time after a material edit with 5, 50 and 500 materials, patched against stock (the cost of over-invalidation) |

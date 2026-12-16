@@ -7,8 +7,11 @@ authorised), 16 December 2026.
 - **S2:** authorised after your review of S1 (accepted for the stand-in
   only). Procedure: `WINDOWS_H11_DIAG.md`. Run on Windows and reviewed
   16 December 2026 (`H11_RESULTS.md` §10): confirmed on Goo Engine
-  4.4.3. Gaps remain; S2b is proposed (`D29_DESIGN.md` §5) and not yet
-  authorised.
+  4.4.3. Its cause is approved as stock defect C25 (16 December 2026).
+- **S2b:** authorised 16 December 2026, as diagnostics only
+  (`D29_DESIGN.md` §5). The Linux part is done (`H11_RESULTS.md` §13).
+  The Windows steps are `WINDOWS_H11_DIAG.md` §3b. H11 stays open until
+  the Python-error log check is implemented, validated and accepted.
 - **S0:** the Windows scan is done (`H11_RESULTS.md` §10.6). S0b, a
   read-only follow-up for the tracebacks outside handlers, is in
   `WINDOWS_H11_DIAG.md` §2.1.
