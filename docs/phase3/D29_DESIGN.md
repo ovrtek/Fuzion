@@ -17,6 +17,10 @@
     end-of-file traceback headers, cause unknown. Log-check rows for
     them: §7.2, approved as text (D-9, and option (3) of D-10, a
     reviewed set; 16 December 2026). (a) itself stays not authorised.
+    Their cause is tracked under H11 as a separately counted item
+    (D-11, approved 16 December 2026). A diagnostic for it is proposed
+    in `H11_D12_DIAGNOSTIC_PLAN.md` (D-12, not authorised). Its exit-code
+    recording would also give V6b's expected values for these phases.
 - **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
   correction is separately approved and validated.
 - **Not authorised:**

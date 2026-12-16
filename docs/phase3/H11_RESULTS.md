@@ -40,6 +40,13 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
   - The log check would record them as their own category, judged
     against a reviewed set (§6.8; design approved as D-9 and D-10,
     not built).
+  - **D-11 (approved 16 December 2026):** they are tracked under H11
+    as a separately counted item, not as a defect (§15.6).
+  - **D-12:** a diagnostic to tell T-1 to T-3 apart is proposed in
+    `H11_D12_DIAGNOSTIC_PLAN.md`. Its execution is not authorised.
+  - **Corrected (16 December 2026):** the Linux suites that T-O6 cites
+    ran with World probes off, so they cannot rule out a World-probe
+    cause (§15.2).
 - **Next:** `D29_DESIGN.md` gives the fix options and the validation
   plan (V4 and V7 revisions proposed in its §7.1, the log-check rows
   in its §7.2). All of them are proposals. No fix is authorised.
@@ -506,6 +513,8 @@ profile, and with every SDK read only and fingerprinted.
   package, unchanged (§14).
 - `docs/phase3/test-results/h11-s0b-windows/`: your S0b excerpts,
   unchanged (§15).
+- `docs/phase3/H11_D12_DIAGNOSTIC_PLAN.md`: the D-12 proposal (§15.7).
+  Nothing in it has run.
 - **Not committed:** the S1 run folders (236 runs) and the S2b case
   folders. They stay in this session's scratch space and can be
   regenerated with the commands in `WINDOWS_H11_DIAG.md` §6.
@@ -1322,7 +1331,7 @@ them, the archived S0 scan data and the code.
 | T-O3 | Exactly one per log, in nine phases only: `identity_transparent` (forward, deferred), `lit_s2r_orthoenv` and `lit_s2r_orthoenvoff` (forward, deferred), `lit_s2r_orthofilltransparent` (forward, deferred) and `lit_s2r_infoenv_forward` | S0 data | **Confirmed** by the scan |
 | T-O4 | Those nine phases ran 149 times across 7 results folders, under all three SDK copies. All 149 runs have one. No other phase has one, in 1,305 stock, 1,305 Fuzion and 545 previous-SDK export logs. No Goo-render log has one (0 of 656) | S0 data: `si-2b-r2` 27, `si-2b` 27, `si-2a-r2` 26, `si-2a` 26, `c20-0016b` 17, `c20-0016` 13, `toon` 13 | **Confirmed** by the scan. Text read for the 27 only. For the other 122, the scan found no exception line, but whether each is at the end of its log has not been checked |
 | T-O5 | The nine phases have an environment-image World (`orthoenv`, `orthoenvoff`, `infoenv`), or Film > Transparent with Armory's probes (`identity_transparent`, `orthofilltransparent`). The phases with a Nishita sky World (`lit_s2r_orthosky`, `perf_world_*_sky`) and every plain-colour World have none | Phase settings; S0 data | **Confirmed** as a pattern. Which setting matters is not established |
-| T-O6 | On Linux, with stock Blender 4.4.0 and 4.5.17 and the same harness, the same nine phases end with the `report:` line and have no such header. Their only traceback is H6's complete one, at line 2 | The last Linux suite logs, read here (54 logs) | **Confirmed** for those runs. Windows and Goo Engine cannot be separated with this evidence |
+| T-O6 | On Linux, with stock Blender 4.4.0 and 4.5.17 and the same harness, the same nine phases end with the `report:` line and have no such header. Their only traceback is H6's complete one, at line 2. *(Corrected 16 December 2026: both suites ran with World probes off, `--skip-world-probes`, so Armory's World-probe export did not run there at all. One local Linux run with World probes on, made on 14 December 2026 for C23 and not archived, covered the four transparent phases under the stock and Fuzion SDKs: all eight logs end with the `report:` line, without a header. The environment-image phases have not run on Linux with World probes on.)* | The last Linux suite logs, read here (54 logs); their reports; the unarchived C23 run | **Confirmed** for those runs. They cannot separate Windows, Goo Engine and World probes on (`H11_D12_DIAGNOSTIC_PLAN.md` §2, R-8) |
 | T-O7 | C25's handler errors are in every export log, these nine phases and all others alike. So the presence of C25 does not set these nine apart. That is neither an attribution nor an exclusion | S0 data (§10.6) | **Confirmed** |
 | T-O8 | C23's missing radiance file shows in 2 of the 9 phases (`identity_transparent`), as a harness check line (`FAIL exported data complete`), not as a Python exception. The other seven do not have it | Excerpts | **Confirmed** |
 | T-O9 | In all 27, the checks before the header ran and reported: OK, or the expected stock and C23 failures. The seven Fuzion phases among them that start Krom report `Krom quit by itself (exit code 0)` | Excerpts | **Confirmed** |
@@ -1348,7 +1357,7 @@ them, the archived S0 scan data and the code.
 |---|---|---|
 | T-1 | An exception raised outside the script's main flow (another thread, or a callback Blender runs) was being printed when the harness's `os._exit` ended the process, so only its first line reached the log | Record Blender's exit code, and run one of the nine phases with a separate error log written as each line is printed. Both need tool changes, which are not authorised |
 | T-2 | The traceback's own printing failed after its first line, and that second failure was lost. The shape is like the header-only errors in C25's episodes, but these lines are outside any handler block | The same separate error log |
-| T-3 | Something in Armory's export of these Worlds (an environment image, or Film > Transparent with probes) leaves work that raises at the end, on Windows or under Goo Engine. The absence in the sky-World phases and on Linux narrows this; it identifies nothing | One of the nine phases with a plain-colour World, on Windows, as a control |
+| T-3 | Something in Armory's export of these Worlds (an environment image, or Film > Transparent with probes) leaves work that raises at the end, on Windows or under Goo Engine. The absence in the sky-World phases narrows this; it identifies nothing. *(Corrected 16 December 2026: this row also cited the absence on Linux, where the suites ran with World probes off; see T-O6.)* | One of the nine phases with a plain-colour World, on Windows, as a control. D-12 proposes matched pairs from existing phases (`H11_D12_DIAGNOSTIC_PLAN.md` §4) |
 
 - These hypotheses can overlap, and none is confirmed.
 - Any test needs your authorisation, and so does any change to the
@@ -1369,3 +1378,77 @@ them, the archived S0 scan data and the code.
   attributed "until their text is read". The text has been read, and the
   header is all there is.
 - **§12, gap 7:** classified. Its cause is still open.
+
+### 15.6 Tracking (D-11, approved 16 December 2026)
+
+**Your decision:** the headers are tracked under H11 as a separately
+counted investigation item, not as a new defect.
+
+**What this record keeps:**
+
+- **Classification:** incomplete end-of-file traceback headers, cause
+  unknown. Not 27 confirmed defects, not attributed to C25 or C23, and
+  not dismissed as harmless.
+- **The verified entries:** 27, one per log, each checked by you against
+  its original log (§15.1). They come from nine phases:
+  - `identity_transparent` (forward, deferred);
+  - `lit_s2r_orthoenv` and `lit_s2r_orthoenvoff` (forward, deferred);
+  - `lit_s2r_orthofilltransparent` (forward, deferred);
+  - `lit_s2r_infoenv_forward`.
+- **Scope:**
+  - **Platform:** Windows, with Goo Engine 4.4.3.
+  - **Verified results:** `C:\Fuzion\TestResults-si-2b-r2`.
+  - **SDK configurations:** the Fuzion SDK (`FuzionSDK-si-2b`), the
+    previous SDK (`FuzionSDK-si-2a-r2`) and the stock SDK copy.
+  - **Counted but not read:** the S0 scan counts the same pattern in
+    122 further runs, in six earlier results folders with their own
+    SDKs (T-O4). Those were counted only; their text was not read.
+- **Distinct from C25:** C25's handler errors are in every export log,
+  these nine phases and all others alike (T-O7). The headers are
+  counted apart from them.
+- **Distinct from C23:** C23 shows in 2 of the 9 phases
+  (`identity_transparent`), as a harness check line, not as a Python
+  exception (T-O8).
+- **Hypotheses (§15.4), none tested:**
+  - **T-1:** an exception is cut off by the harness's `os._exit`.
+  - **T-2:** printing the traceback fails after its first line.
+  - **T-3:** Armory's export of certain World configurations raises an
+    exception near the end of the process.
+- **The log check:** the approved D-10 reviewed set is unchanged
+  (§6.8). Every report lists them as "incomplete, cause unknown, tracked
+  under H11".
+- **Counted separately:** H11 records them as their own count, next to
+  its C25 handler errors.
+- **If H11 closes before their cause is known:** they move to a tracked
+  item of their own then, by your decision.
+
+### 15.7 D-12: the diagnostic proposal
+
+`H11_D12_DIAGNOSTIC_PLAN.md` proposes how to tell T-1, T-2 and T-3
+apart. **Its execution is not authorised.**
+
+**What reading already shows, before any run** (its §2):
+
+- **R-1:** matched pairs exist among the archived phases. For example,
+  `identity_transparent_forward` has the header in 14 of 14 runs, and
+  `identity_sun_forward`, which differs only in Film > Transparent, in
+  0 of 38.
+- **R-2:** in Armory 26.02's code, the affected phases are those whose
+  World export skips the Cycles World render.
+- **R-3, R-4:** the header reached the log in the process's last steps,
+  after the harness's final flush. Some unaffected logs also have
+  handler lines there.
+- **R-5 to R-7:** the logs show no `lost sys.stderr` fallback, no thread
+  preamble and no `Error: script failed` line after the header.
+- **R-8:** the T-O6 correction above.
+
+**What it proposes:**
+
+- **Stage 0:** a read-only scan of your existing results.
+- **Stage A:** four phases through the unmodified harness, recording
+  exit codes and separate streams.
+- **Stage B:** the same phases through an isolated wrapper in
+  `tools/investigations/` that records exceptions, threads and the exit.
+- **Stage C:** optional.
+
+**Decisions:** D-12a to D-12d, in its §11.
