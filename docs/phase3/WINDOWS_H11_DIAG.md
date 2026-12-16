@@ -12,6 +12,12 @@ fixes nothing and builds nothing.
   that has the S2 safeguards (§1 says how to check).
 - **S3:** interactive, and optional. Its steps will follow only if S2
   leaves a question open (§4).
+- **Status, 16 December 2026:**
+  - S0 and S2 are done; `H11_RESULTS.md` §10 reviews them.
+  - **S0b (§2.1)** is new and read only: excerpts of the tracebacks S0
+    found outside handlers.
+  - S2b, which closes S2's gaps, is proposed in `D29_DESIGN.md` §5. It is
+    not authorised, and its steps are not in this file yet.
 
 **What it writes:** only `C:\Fuzion\H11Diag` and the package
 `C:\Fuzion\h11-diag.zip`. In particular:
@@ -188,6 +194,51 @@ It prints one table per folder. Each row is a kind of log:
 
 Send the results as in §5. You can do S0 now and S2 later; the package
 step takes whatever exists.
+
+### 2.1 S0b: the tracebacks outside handlers (read only)
+
+Your S0 found tracebacks outside handler blocks in 9 phases, under all
+three SDKs (`H11_RESULTS.md` §10.6). Their exception lines were cut off,
+so they are not classified yet. This block prints the 46 lines around
+each of them from your gate 2b R2 results (27 logs). It uses the line
+numbers that S0 recorded in `$Diag\s0\TestResults-si-2b-r2.json`.
+
+- **Read only:** it only reads files, and it fingerprints the results
+  folder before and after.
+- **When:** run it whenever convenient; it does not depend on S2b.
+- **Tested:** with PowerShell 7.4 on a mock folder here, not on Windows.
+
+```powershell
+function Get-Fingerprint($Path) {
+    $f = Get-ChildItem $Path -Recurse -File -Force
+    $newest = ($f | Sort-Object LastWriteTimeUtc | Select-Object -Last 1).LastWriteTimeUtc
+    "{0} files, {1} bytes, newest {2:o}" -f $f.Count, ($f | Measure-Object Length -Sum).Sum, $newest
+}
+New-Item -ItemType Directory -Force "$Diag\s0b" | Out-Null
+$Source = "C:\Fuzion\TestResults-si-2b-r2"
+$Report = Get-Content -Raw "$Diag\s0\TestResults-si-2b-r2.json" | ConvertFrom-Json
+$Hits = @($Report.logs | Where-Object { $_.tracebacks_outside_handlers })
+$Before = Get-Fingerprint $Source
+$Out = foreach ($h in $Hits) {
+    $text = @(Get-Content -LiteralPath $h.path)
+    foreach ($t in $h.tracebacks_outside_handlers) {
+        $first = [Math]::Max(1, $t.line - 5)
+        $last = [Math]::Min($text.Count, $t.line + 40)
+        "== $($h.path.Substring($Source.Length + 1)), lines $first-$last"
+        for ($i = $first; $i -le $last; $i++) { '{0,6}: {1}' -f $i, $text[$i - 1] }
+    }
+}
+$Out | ForEach-Object { ([string]$_).Replace($env:USERPROFILE, '%USERPROFILE%').Replace($env:USERNAME, '%USERNAME%') } |
+    Out-File -Encoding utf8 "$Diag\s0b\excerpts.txt"
+$After = Get-Fingerprint $Source
+"Logs with tracebacks outside handlers: $($Hits.Count)   Results folder unchanged: $($Before -eq $After)"
+```
+
+- **Expected output:** `Logs with tracebacks outside handlers: 27   Results folder unchanged: True`.
+  If the folder is not unchanged, stop and tell me.
+- **Before you send it:** open `$Diag\s0b\excerpts.txt` and check it
+  for anything private. Your user name and profile folder are already
+  replaced. Then attach the file as it is; it does not need a package.
 
 ## 3. S2: your Goo Engine with Armory's handler
 

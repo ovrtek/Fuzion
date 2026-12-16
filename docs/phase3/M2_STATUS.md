@@ -3104,3 +3104,68 @@ still identical to `c341804`, from which `FuzionSDK-si-2b` was built.
 - **Mock run:** the procedure's PowerShell blocks ran with PowerShell 7.4
   against the mock layout. Without Goo, every Goo case stopped there
   with its message, as intended.
+
+### 17.15 H11: Windows S0 and S2 reviewed; C25 proposed; new F3 (16 December 2026)
+
+**Merge:** you merged `88f1b7e` through PR #23, so `main` is `a2bd28f`.
+Its tree equals `88f1b7e`'s.
+
+**Your package:**
+
+- `h11-diag-sanitized.zip` and your own review. The package is archived
+  unchanged in `test-results/h11-s2-windows/`.
+- The manifest's tool hashes equal the committed tools with CRLF line
+  ends, so the run used them unmodified.
+
+**My review** (`H11_RESULTS.md` §10):
+
+- **Confirmed with Goo Engine 4.4.3's real handler, under both SDKs:**
+  - the loop (332 levels);
+  - neither handler alone loops;
+  - Armory's first, no loop;
+  - it happens outside the harness, in a scene without light groups, in
+    the natural order;
+  - one owner's stored bits zeroed until a render;
+  - Armory's cache flags left set, or all reset, by stack-depth parity;
+  - later errors still print;
+  - 0.036–0.068 s per edit.
+- **S0:** every export log since Phase 2 has it, under all three SDK
+  kinds; none of the 656 Goo-only render logs does.
+- **Tracebacks outside handlers** in 9 environment and transparent
+  phases are not H11. They are still unclassified; S0b extracts them,
+  read only (`WINDOWS_H11_DIAG.md` §2.1).
+- **Two defects in my S2 tool** (§10.4):
+  - Its light-group change starts no update, so G4 and G5, and half of
+    the sweep, ran no handler.
+  - The Goo cases had no initial sync.
+
+  The remedy in which Armory reads the depsgraph it is passed is
+  therefore still untested on Goo.
+- **Recommended:** classify the cause as stock defect **C25**. H11 stays
+  open as the harness item until the log check exists.
+
+**New Fuzion defect F3** (`H11_RESULTS.md` §11):
+
+- **What it is:** Shader Info's grouped light and shadow sets are baked
+  into shaders. Armory's build cache does not see the mapping they come
+  from.
+- **Reproduced** on Blender 4.4.0 and 4.5.17 with the gate 2b SDK copy
+  (`tools/investigations/f3_group_cache.py`). After one light gains a
+  group name that sorts first, an incremental export keeps stale
+  constants in 18 of 21 grouped materials. Clearing the flags rewrites
+  all 21.
+- **Scope:** every acceptance run was a fresh export, so no accepted
+  result changes.
+- **Workaround:** Armory's Clean. The fix is to be proposed separately.
+
+**D29:** `D29_DESIGN.md` is design only:
+
+- requirements;
+- options (a), (b1), (b2), (c), (d), (e), (f);
+- S2b, which closes the gaps;
+- the recommendation: (a), then (b1) as SDK patch 0017 after S2b
+  confirms it on Goo, and a report to Goo's maintainers;
+- a validation plan V1–V10.
+
+**Nothing implemented:** no fix, SDK patch or harness check. Nothing
+under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/` changed.
