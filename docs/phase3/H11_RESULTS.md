@@ -37,8 +37,9 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
   - They are classified as incomplete end-of-file traceback headers,
     cause unknown.
   - They are not attributed to C25, and not dismissed.
-  - The log check would record them as their own category (§6.8,
-    proposed).
+  - The log check would record them as their own category, judged
+    against a reviewed set (§6.8; design approved as D-9 and D-10,
+    not built).
 - **Next:** `D29_DESIGN.md` gives the fix options and the validation
   plan (V4 and V7 revisions proposed in its §7.1, the log-check rows
   in its §7.2). All of them are proposals. No fix is authorised.
@@ -353,12 +354,17 @@ Windows S0 runs the same scan over your full results folders.
 Flushing the harness's prints, so that a log's line order becomes the
 order of events.
 
-### 6.8 Proposed revision after S0b (not approved)
+### 6.8 Revision after S0b (approved as design, 16 December 2026; not built)
 
 S0b (§15) shows a kind of line that §6.2 does not separate: a traceback
 header outside any handler block with nothing after it. §6.2 would class
 it as **unknown** and fail it. As you instructed, the revision keeps it
-apart. Until you approve this text, §6.2 and §6.3 stand.
+apart.
+
+- **Approved:** this text (D-9), with option (3) of D-10, the reviewed
+  set, on 16 December 2026. Where it differs from §6.2 and §6.3, it
+  replaces them.
+- **Not built:** the log check (a) is still not authorised.
 
 **Terms:**
 
@@ -376,7 +382,25 @@ apart. Until you approve this text, §6.2 and §6.3 stand.
 |---|---|---|---|
 | Complete exceptions | A traceback, inside or outside a handler block, with at least one frame and an exception line, and not in the C25 category | Each one: log, line, exception type and message, innermost frame, phase and SDK kind | Always, unless it matches an allowed signature (§6.4) that names a tracked defect. Today that is only H6 on Linux |
 | Known C25 handler exceptions | §6.2's "H11" blocks, renamed C25 now that the cause is classified. Header-only, dump-only and `lost sys.stderr` blocks count as C25 only in a log that also has a C25 block with Goo's frames | Counts per log and per handler index: errors, `RecursionError`s, `MemoryError`s, lost and header-only messages | Never before (b1). After (b1), on the patched SDK: any (V6). Unattributed blocks fail, as in §6.3 |
-| Incomplete traceback headers | As defined above | Their own count and list: log, line, the line before, whether it is the last line, phase, SDK kind, and Blender's exit code once recorded. Never merged into the other two counts | Your decision (`H11_S2B_DECISION_MEMO.md` §7, D-10) |
+| Incomplete traceback headers | As defined above | Their own count and list: log, line, the line before, whether it is the last line, phase, SDK kind, and Blender's exit code once recorded. Never merged into the other two counts | Any header outside the reviewed set (below): in another phase, a second one in a log, or one that is not its log's last line. Once exit codes are recorded, also one whose exit code the report does not imply. A reviewed header that disappears is reported as a change, not failed |
+
+**The reviewed set** (D-10, option (3)):
+
+- **Phases:** `identity_transparent_forward` and `_deferred`,
+  `lit_s2r_orthoenv_forward` and `_deferred`,
+  `lit_s2r_orthoenvoff_forward` and `_deferred`,
+  `lit_s2r_orthofilltransparent_forward` and `_deferred`, and
+  `lit_s2r_infoenv_forward`.
+- **SDK kinds:** Fuzion, previous and stock.
+- **Shape:** one header per log, as the log's last line, directly after
+  the harness's `report:` line.
+- **Wording in every report:** "incomplete, cause unknown, tracked under
+  H11". The set records what was reviewed. It does not explain the
+  headers and does not make them harmless.
+- **Open detail for when (a) is built:** the set was reviewed on Windows
+  with Goo Engine 4.4.3 only. My recommendation is that it applies
+  there only, so a header in these phases on another platform or Goo
+  build fails until you review it.
 
 **Rules that stay:**
 
@@ -1339,7 +1363,8 @@ them, the archived S0 scan data and the code.
   - A missing traceback is not evidence that no error occurred (E3).
 - **The log check (a):** it must record these headers as their own
   category, apart from complete exceptions and from C25. That design is
-  proposed in §6.8 and `D29_DESIGN.md` §7.2.
+  in §6.8 and `D29_DESIGN.md` §7.2, approved as text with the reviewed
+  set (D-9, D-10 option (3), 16 December 2026). It is not built.
 - **§10.6:** this supersedes its note that the headers were not
   attributed "until their text is read". The text has been read, and the
   header is all there is.

@@ -9,7 +9,9 @@
 - **D-2, done:** you approved it, and this memo was pushed and merged
   into `main` as `7a79f3405ea89ecda5a7fc39dd467f1b03ccfdbc`.
 - **D-6, answered:** you sent the S0b excerpts and set their
-  classification. §7 records it and the decisions it raises. That
+  classification. §7 records it and the decisions it raises. You
+  approved D-9 and chose option (3) for D-10 (16 December 2026).
+  D-11 and D-12 are open. That
   section is committed on the working branch only; it is not pushed.
 
 **Evidence:**
@@ -208,12 +210,13 @@ authorised):
 - **T-3:** something in Armory's export of these Worlds raises at the
   end, on Windows or under Goo.
 
-**(iii) Decisions for you:**
+**(iii) Decisions for you:** D-9 approved, and option (3) chosen for
+D-10, on 16 December 2026. D-11 and D-12 are open.
 
 | # | Decision | My recommendation |
 |---|---|---|
-| D-9 | Approve the classification record and the design text that keeps three categories apart: complete exceptions, known C25 handler exceptions, and incomplete traceback headers (`H11_RESULTS.md` §6.8, `D29_DESIGN.md` §7.2) | **Approve, as text.** Nothing is built |
-| D-10 | How the log check (a) treats incomplete headers: **(1)** fail on every one, **(2)** report only, or **(3)** a reviewed set | **(3).** Details below |
+| D-9 | Approve the classification record and the design text that keeps three categories apart: complete exceptions, known C25 handler exceptions, and incomplete traceback headers (`H11_RESULTS.md` §6.8, `D29_DESIGN.md` §7.2) | **Approved** (16 December 2026), as text. Nothing is built |
+| D-10 | How the log check (a) treats incomplete headers: **(1)** fail on every one, **(2)** report only, or **(3)** a reviewed set | **(3), approved** (16 December 2026). Details below |
 | D-11 | Where their cause is tracked | **Under H11, as a separately counted item, not as a defect.** If H11 closes while the cause is still unknown, they move to their own tracked item at that time, by your decision |
 | D-12 | Whether to authorise a diagnostic for T-1 to T-3: recording Blender's exit code, a separate error log written as each line is printed, and one control phase with a plain-colour World on Windows | **Optional, later.** The exit-code recording is part of (a)'s design anyway (V6b). The rest needs a harness change and a Windows run, which only you can authorise |
 
@@ -224,7 +227,7 @@ authorised):
   meanwhile.
 - **(2) Report only:** nothing about them ever fails. A new incomplete
   header in another phase would pass with an INFO line.
-- **(3) A reviewed set (recommended):**
+- **(3) A reviewed set (approved):**
   - **Passes** only if every incomplete header is in the set you
     approve: the nine phases of §15, one per log, each the last line of
     its log, after the `report:` line.
