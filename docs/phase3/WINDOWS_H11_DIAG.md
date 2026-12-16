@@ -30,9 +30,10 @@ fixes nothing and builds nothing.
     `H11_RESULTS.md` §14 reviews it; the package is archived unchanged
     in `test-results/h11-s2b-windows/`; `H11_S2B_DECISION_MEMO.md` lists
     the decisions it raises.
-  - **S0b has run**, but its `$Diag\s0b\excerpts.txt` has not been
-    received, so the 27 tracebacks outside handlers are still
-    unclassified.
+  - **S0b has run**, and you sent its excerpts, checked against the
+    original logs. The 27 tracebacks outside handlers are classified as
+    incomplete end-of-file traceback headers, cause unknown
+    (`H11_RESULTS.md` §15; archived in `test-results/h11-s0b-windows/`).
   - **Not covered by any step here:** Armory's live patching (a running
     Krom game updated while you edit). A diagnostic for it would need a
     new authorisation (`H11_RESULTS.md` §14.7).

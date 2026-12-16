@@ -15,8 +15,10 @@ authorised), 16 December 2026.
   decisions in `H11_S2B_DECISION_MEMO.md`. H11 stays open until
   the Python-error log check is implemented, validated and accepted.
 - **S0:** the Windows scan is done (`H11_RESULTS.md` §10.6). S0b, a
-  read-only follow-up for the tracebacks outside handlers, is in
-  `WINDOWS_H11_DIAG.md` §2.1.
+  read-only follow-up for the tracebacks outside handlers
+  (`WINDOWS_H11_DIAG.md` §2.1), is done too. Its 27 entries are
+  classified as incomplete end-of-file traceback headers, cause unknown
+  (`H11_RESULTS.md` §15).
 - **D29:** the design is in `D29_DESIGN.md`. Nothing is implemented.
 - **S4:** designed and tried on logs (`H11_RESULTS.md` §6), not built
   into the test suite.

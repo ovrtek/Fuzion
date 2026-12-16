@@ -1,0 +1,189 @@
+== goo-4.4.3-Goo-Engine\fuzion\identity_transparent_deferred.log, lines 51-56
+    51: [37mReloaded: //..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+    52: [37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+    53: [fuzion-baseline] OK   Armory export_data
+    54: [fuzion-baseline] FAIL exported data complete (every referenced file exists) :: 1 of 40 missing: compiled\Assets\Identity.json: compiled\Assets\envmaps\World_radiance.hdr
+    55: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\identity_transparent_deferred\report.json
+    56: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\identity_transparent_forward.log, lines 51-56
+    51: [37mReloaded: //..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+    52: [37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+    53: [fuzion-baseline] OK   Armory export_data
+    54: [fuzion-baseline] FAIL exported data complete (every referenced file exists) :: 1 of 36 missing: compiled\Assets\Identity.json: compiled\Assets\envmaps\World_radiance.hdr
+    55: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\identity_transparent_forward\report.json
+    56: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\lit_s2r_infoenv_forward.log, lines 81-86
+    81: [fuzion-baseline] OK   runtime: probe states recorded
+    82: [fuzion-baseline] OK   runtime: state authored
+    83: [fuzion-baseline] OK   runtime: state point_moved
+    84: [fuzion-baseline] OK   runtime: Krom quit by itself (exit code 0)
+    85: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\lit_s2r_infoenv_forward\report.json
+    86: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenv_deferred.log, lines 146-151
+   146: [fuzion-baseline] OK   runtime: state camera_moved
+   147: [fuzion-baseline] OK   runtime: state camera_turned
+   148: [fuzion-baseline] OK   runtime: state camera_perspective
+   149: [fuzion-baseline] OK   runtime: Krom quit by itself (exit code 0)
+   150: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenv_deferred\report.json
+   151: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenv_forward.log, lines 146-151
+   146: [fuzion-baseline] OK   runtime: state camera_moved
+   147: [fuzion-baseline] OK   runtime: state camera_turned
+   148: [fuzion-baseline] OK   runtime: state camera_perspective
+   149: [fuzion-baseline] OK   runtime: Krom quit by itself (exit code 0)
+   150: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenv_forward\report.json
+   151: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenvoff_deferred.log, lines 145-150
+   145: [fuzion-baseline] OK   runtime: state camera_moved
+   146: [fuzion-baseline] OK   runtime: state camera_turned
+   147: [fuzion-baseline] OK   runtime: state camera_perspective
+   148: [fuzion-baseline] OK   runtime: Krom quit by itself (exit code 0)
+   149: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenvoff_deferred\report.json
+   150: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenvoff_forward.log, lines 145-150
+   145: [fuzion-baseline] OK   runtime: state camera_moved
+   146: [fuzion-baseline] OK   runtime: state camera_turned
+   147: [fuzion-baseline] OK   runtime: state camera_perspective
+   148: [fuzion-baseline] OK   runtime: Krom quit by itself (exit code 0)
+   149: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthoenvoff_forward\report.json
+   150: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthofilltransparent_deferred.log, lines 118-123
+   118: [fuzion-baseline] OK   runtime: state authored
+   119: [fuzion-baseline] OK   runtime: state sun_turned
+   120: [fuzion-baseline] OK   runtime: state camera_forward
+   121: [fuzion-baseline] OK   runtime: Krom quit by itself (exit code 0)
+   122: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthofilltransparent_deferred\report.json
+   123: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthofilltransparent_forward.log, lines 118-123
+   118: [fuzion-baseline] OK   runtime: state authored
+   119: [fuzion-baseline] OK   runtime: state sun_turned
+   120: [fuzion-baseline] OK   runtime: state camera_forward
+   121: [fuzion-baseline] OK   runtime: Krom quit by itself (exit code 0)
+   122: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\lit_s2r_orthofilltransparent_forward\report.json
+   123: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\identity_transparent_deferred.log, lines 51-56
+    51: [37mReloaded: //..\..\..\..\..\FuzionSDK-si-2a-r2\armory\blender\data\arm_data.blend[0m
+    52: [37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+    53: [fuzion-baseline] OK   Armory export_data
+    54: [fuzion-baseline] FAIL exported data complete (every referenced file exists) :: 1 of 40 missing: compiled\Assets\Identity.json: compiled\Assets\envmaps\World_radiance.hdr
+    55: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\identity_transparent_deferred\report.json
+    56: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\identity_transparent_forward.log, lines 51-56
+    51: [37mReloaded: //..\..\..\..\..\FuzionSDK-si-2a-r2\armory\blender\data\arm_data.blend[0m
+    52: [37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+    53: [fuzion-baseline] OK   Armory export_data
+    54: [fuzion-baseline] FAIL exported data complete (every referenced file exists) :: 1 of 36 missing: compiled\Assets\Identity.json: compiled\Assets\envmaps\World_radiance.hdr
+    55: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\identity_transparent_forward\report.json
+    56: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\lit_s2r_infoenv_forward.log, lines 63-68
+    63: [fuzion-baseline] OK   Shader Info translated to GLSL (fz_shader_info)
+    64: [fuzion-baseline] OK   Shader to RGB translated to GLSL (fz_shade)
+    65: [fuzion-baseline] OK   lit-node shaders compute the view vector per fragment (C15)
+    66: [fuzion-baseline] OK   Fuzion light and world fields exported
+    67: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\lit_s2r_infoenv_forward\report.json
+    68: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenv_deferred.log, lines 125-130
+   125: [fuzion-baseline] OK   lit-node shaders compute the view vector per fragment (C15)
+   126: [fuzion-baseline] OK   Fuzion light and world fields exported
+   127: [fuzion-baseline] OK   C18 cameras exported
+   128: [fuzion-baseline] OK   C20 World pass exported
+   129: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenv_deferred\report.json
+   130: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenv_forward.log, lines 125-130
+   125: [fuzion-baseline] OK   lit-node shaders compute the view vector per fragment (C15)
+   126: [fuzion-baseline] OK   Fuzion light and world fields exported
+   127: [fuzion-baseline] OK   C18 cameras exported
+   128: [fuzion-baseline] OK   C20 World pass exported
+   129: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenv_forward\report.json
+   130: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenvoff_deferred.log, lines 124-129
+   124: [fuzion-baseline] OK   lit-node shaders compute the view vector per fragment (C15)
+   125: [fuzion-baseline] OK   Fuzion light and world fields exported
+   126: [fuzion-baseline] OK   C18 cameras exported
+   127: [fuzion-baseline] OK   C20 World pass exported
+   128: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenvoff_deferred\report.json
+   129: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenvoff_forward.log, lines 124-129
+   124: [fuzion-baseline] OK   lit-node shaders compute the view vector per fragment (C15)
+   125: [fuzion-baseline] OK   Fuzion light and world fields exported
+   126: [fuzion-baseline] OK   C18 cameras exported
+   127: [fuzion-baseline] OK   C20 World pass exported
+   128: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\lit_s2r_orthoenvoff_forward\report.json
+   129: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\lit_s2r_orthofilltransparent_deferred.log, lines 99-104
+    99: [fuzion-baseline] OK   lit-node shaders compute the view vector per fragment (C15)
+   100: [fuzion-baseline] OK   Fuzion light and world fields exported
+   101: [fuzion-baseline] OK   C18 cameras exported
+   102: [fuzion-baseline] OK   C20 World pass exported
+   103: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\lit_s2r_orthofilltransparent_deferred\report.json
+   104: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\previous\lit_s2r_orthofilltransparent_forward.log, lines 99-104
+    99: [fuzion-baseline] OK   lit-node shaders compute the view vector per fragment (C15)
+   100: [fuzion-baseline] OK   Fuzion light and world fields exported
+   101: [fuzion-baseline] OK   C18 cameras exported
+   102: [fuzion-baseline] OK   C20 World pass exported
+   103: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\previous\lit_s2r_orthofilltransparent_forward\report.json
+   104: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\identity_transparent_deferred.log, lines 51-56
+    51: [37mReloaded: //..\..\..\..\..\TestResults\stock-sdk\armory\blender\data\arm_data.blend[0m
+    52: [37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+    53: [fuzion-baseline] OK   Armory export_data
+    54: [fuzion-baseline] FAIL exported data complete (every referenced file exists) :: 1 of 40 missing: compiled\Assets\Identity.json: compiled\Assets\envmaps\World_radiance.hdr
+    55: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\identity_transparent_deferred\report.json
+    56: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\identity_transparent_forward.log, lines 51-56
+    51: [37mReloaded: //..\..\..\..\..\TestResults\stock-sdk\armory\blender\data\arm_data.blend[0m
+    52: [37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+    53: [fuzion-baseline] OK   Armory export_data
+    54: [fuzion-baseline] FAIL exported data complete (every referenced file exists) :: 1 of 36 missing: compiled\Assets\Identity.json: compiled\Assets\envmaps\World_radiance.hdr
+    55: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\identity_transparent_forward\report.json
+    56: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\lit_s2r_infoenv_forward.log, lines 64-69
+    64: [fuzion-baseline] FAIL Shader Info translated to GLSL (fz_shader_info) :: wrong fz_shader_info use: {'S2R_InfoCast_Mat_mesh.frag.glsl': {'calls': 0, 'defined': False, 'want': 1}, 'S2R_InfoDiffuse_Mat_mesh.frag.glsl': {'calls': 0, 'defined': False, 'want': 1}, 'S2R_InfoGround_Mat_mesh.frag.glsl': {'calls': 0, 'defined': False, 'want': 1}, 'S2R_InfoHalfLambert_Mat_mesh.frag.glsl': {'calls': 0, 'defined': False, 'want': 1}, 'S2R_InfoMix_Mat_mesh.frag.glsl': {'calls': 0, 'defined': False, 'want': 1}, 'S2R_InfoToonDiffuse_Mat_mesh.frag.glsl': {'calls': 0, 'defined': False, 'want': 1}, 'S2R_InfoToonHL_Mat_mesh.frag.glsl': {'calls': 0, 'defined': False, 'want': 1}}; unsupported: ['Node tree "S2R_InfoAmbient_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoCast_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoDiffuse_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoGround_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoHalfLambert_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoMix_Mat": material node type SHADERTORGB not supported', 'Node tree "S2R_InfoMix_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoPlain_Mat": material node type SHADERTORGB not supported', 'Node tree "S2R_InfoToonDiffuse_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoToonHL_Mat": material node type SHADERINFO not supported']; shaders ['S2R_InfoAmbient_Mat_mesh.frag.glsl', 'S2R_InfoCast_Mat_mesh.frag.glsl', 'S2R_InfoDiffuse_Mat_mesh.frag.glsl', 'S2R_InfoGround_Mat_mesh.frag.glsl', 'S2R_InfoHalfLambert_Mat_mesh.frag.glsl', 'S2R_InfoMix_Mat_mesh.frag.glsl', 'S2R_InfoPlain_Mat_mesh.frag.glsl', 'S2R_InfoToonDiffuse_Mat_mesh.frag.glsl', 'S2R_InfoToonHL_Mat_mesh.frag.glsl']
+    65: [fuzion-baseline] FAIL Shader to RGB translated to GLSL (fz_shade) :: shaders={'S2R_InfoMix_Mat_mesh.frag.glsl': {'fz_shade_calls': 0, 'fz_direct': False, 'fz_shader_info_calls': 0, 'fz_shader_info_defined': False, 'grouped_calls': [], 'view_vector_per_fragment': False, 'vertex_outputs_read_before_written': [], 'face_normals': False, 'two_sided_flip_undone': False}, 'S2R_InfoPlain_Mat_mesh.frag.glsl': {'fz_shade_calls': 0, 'fz_direct': False, 'fz_shader_info_calls': 0, 'fz_shader_info_defined': False, 'grouped_calls': [], 'view_vector_per_fragment': False, 'vertex_outputs_read_before_written': [], 'face_normals': False, 'two_sided_flip_undone': False}} warnings=['Node tree "S2R_InfoAmbient_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoCast_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoDiffuse_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoGround_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoHalfLambert_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoMix_Mat": material node type SHADERTORGB not supported', 'Node tree "S2R_InfoMix_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoPlain_Mat": material node type SHADERTORGB not supported', 'Node tree "S2R_InfoToonDiffuse_Mat": material node type SHADERINFO not supported', 'Node tree "S2R_InfoToonHL_Mat": material node type SHADERINFO not supported']
+    66: [fuzion-baseline] FAIL lit-node shaders compute the view vector per fragment (C15) :: without the per-fragment view vector, or with vertex outputs read before written: {'S2R_InfoAmbient_Mat_mesh.frag.glsl': ['wposition'], 'S2R_InfoCast_Mat_mesh.frag.glsl': [], 'S2R_InfoDiffuse_Mat_mesh.frag.glsl': [], 'S2R_InfoGround_Mat_mesh.frag.glsl': [], 'S2R_InfoHalfLambert_Mat_mesh.frag.glsl': [], 'S2R_InfoMix_Mat_mesh.frag.glsl': [], 'S2R_InfoPlain_Mat_mesh.frag.glsl': [], 'S2R_InfoToonDiffuse_Mat_mesh.frag.glsl': [], 'S2R_InfoToonHL_Mat_mesh.frag.glsl': []}
+    67: [fuzion-baseline] FAIL Fuzion light and world fields exported :: lights without Fuzion fields: ['Sun', 'Point']; world ambient exported: False (must be False for a env world); lights {'Sun': {}, 'Point': {}}
+    68: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\lit_s2r_infoenv_forward\report.json
+    69: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenv_deferred.log, lines 123-128
+   123: [fuzion-baseline] FAIL lit-node shaders compute the view vector per fragment (C15) :: without the per-fragment view vector, or with vertex outputs read before written: {'S2R_C18_Far_Mat_mesh.frag.glsl': [], 'S2R_C18_Ground_Mat_mesh.frag.glsl': [], 'S2R_C18_Lamp_Mat_mesh.frag.glsl': [], 'S2R_C18_Pit_Mat_mesh.frag.glsl': [], 'S2R_C18_Roof_Mat_mesh.frag.glsl': []}
+   124: [fuzion-baseline] FAIL Fuzion light and world fields exported :: lights without Fuzion fields: ['Sun']; world ambient exported: False (must be False for a env world); lights {'Sun': {}}
+   125: [fuzion-baseline] OK   C18 cameras exported
+   126: [fuzion-baseline] OK   C20 World pass exported
+   127: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenv_deferred\report.json
+   128: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenv_forward.log, lines 123-128
+   123: [fuzion-baseline] FAIL lit-node shaders compute the view vector per fragment (C15) :: without the per-fragment view vector, or with vertex outputs read before written: {'S2R_C18_Far_Mat_mesh.frag.glsl': [], 'S2R_C18_Ground_Mat_mesh.frag.glsl': [], 'S2R_C18_Lamp_Mat_mesh.frag.glsl': [], 'S2R_C18_Pit_Mat_mesh.frag.glsl': [], 'S2R_C18_Roof_Mat_mesh.frag.glsl': []}
+   124: [fuzion-baseline] FAIL Fuzion light and world fields exported :: lights without Fuzion fields: ['Sun']; world ambient exported: False (must be False for a env world); lights {'Sun': {}}
+   125: [fuzion-baseline] OK   C18 cameras exported
+   126: [fuzion-baseline] OK   C20 World pass exported
+   127: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenv_forward\report.json
+   128: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenvoff_deferred.log, lines 123-128
+   123: [fuzion-baseline] FAIL lit-node shaders compute the view vector per fragment (C15) :: without the per-fragment view vector, or with vertex outputs read before written: {'S2R_C18_Far_Mat_mesh.frag.glsl': [], 'S2R_C18_Ground_Mat_mesh.frag.glsl': [], 'S2R_C18_Lamp_Mat_mesh.frag.glsl': [], 'S2R_C18_Pit_Mat_mesh.frag.glsl': [], 'S2R_C18_Roof_Mat_mesh.frag.glsl': []}
+   124: [fuzion-baseline] FAIL Fuzion light and world fields exported :: lights without Fuzion fields: ['Sun']; world ambient exported: False (must be False for a env world); lights {'Sun': {}}
+   125: [fuzion-baseline] OK   C18 cameras exported
+   126: [fuzion-baseline] OK   C20 World pass exported
+   127: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenvoff_deferred\report.json
+   128: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenvoff_forward.log, lines 123-128
+   123: [fuzion-baseline] FAIL lit-node shaders compute the view vector per fragment (C15) :: without the per-fragment view vector, or with vertex outputs read before written: {'S2R_C18_Far_Mat_mesh.frag.glsl': [], 'S2R_C18_Ground_Mat_mesh.frag.glsl': [], 'S2R_C18_Lamp_Mat_mesh.frag.glsl': [], 'S2R_C18_Pit_Mat_mesh.frag.glsl': [], 'S2R_C18_Roof_Mat_mesh.frag.glsl': []}
+   124: [fuzion-baseline] FAIL Fuzion light and world fields exported :: lights without Fuzion fields: ['Sun']; world ambient exported: False (must be False for a env world); lights {'Sun': {}}
+   125: [fuzion-baseline] OK   C18 cameras exported
+   126: [fuzion-baseline] OK   C20 World pass exported
+   127: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\lit_s2r_orthoenvoff_forward\report.json
+   128: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\lit_s2r_orthofilltransparent_deferred.log, lines 97-102
+    97: [fuzion-baseline] FAIL lit-node shaders compute the view vector per fragment (C15) :: without the per-fragment view vector, or with vertex outputs read before written: {'S2R_C18_Far_Mat_mesh.frag.glsl': [], 'S2R_C18_Ground_Mat_mesh.frag.glsl': [], 'S2R_C18_Lamp_Mat_mesh.frag.glsl': [], 'S2R_C18_Pit_Mat_mesh.frag.glsl': [], 'S2R_C18_Roof_Mat_mesh.frag.glsl': []}
+    98: [fuzion-baseline] FAIL Fuzion light and world fields exported :: lights without Fuzion fields: ['Sun']; world ambient exported: False (must be True for a plain world); lights {'Sun': {}}
+    99: [fuzion-baseline] OK   C18 cameras exported
+   100: [fuzion-baseline] OK   C20 World pass exported
+   101: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\lit_s2r_orthofilltransparent_deferred\report.json
+   102: Traceback (most recent call last):
+== goo-4.4.3-Goo-Engine\stock\lit_s2r_orthofilltransparent_forward.log, lines 97-102
+    97: [fuzion-baseline] FAIL lit-node shaders compute the view vector per fragment (C15) :: without the per-fragment view vector, or with vertex outputs read before written: {'S2R_C18_Far_Mat_mesh.frag.glsl': [], 'S2R_C18_Ground_Mat_mesh.frag.glsl': [], 'S2R_C18_Lamp_Mat_mesh.frag.glsl': [], 'S2R_C18_Pit_Mat_mesh.frag.glsl': [], 'S2R_C18_Roof_Mat_mesh.frag.glsl': []}
+    98: [fuzion-baseline] FAIL Fuzion light and world fields exported :: lights without Fuzion fields: ['Sun']; world ambient exported: False (must be True for a plain world); lights {'Sun': {}}
+    99: [fuzion-baseline] OK   C18 cameras exported
+   100: [fuzion-baseline] OK   C20 World pass exported
+   101: [fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\stock\lit_s2r_orthofilltransparent_forward\report.json
+   102: Traceback (most recent call last):

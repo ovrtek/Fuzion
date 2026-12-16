@@ -1,4 +1,4 @@
-# H11 results: S0, S1, S2 and S2b
+# H11 results: S0, S1, S2, S2b and S0b
 
 **Status (16 December 2026):** diagnostics only. H11 stays **open**.
 No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
@@ -31,9 +31,17 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
   - Live patching is the one untested path that could still show F3
     (§14.7).
   - Decisions: `H11_S2B_DECISION_MEMO.md`.
+- **S0b (§15):** your excerpts of the 27 tracebacks outside handlers,
+  checked by you against the original logs. Each is a lone
+  `Traceback (most recent call last):` line at the end of its log.
+  - They are classified as incomplete end-of-file traceback headers,
+    cause unknown.
+  - They are not attributed to C25, and not dismissed.
+  - The log check would record them as their own category (§6.8,
+    proposed).
 - **Next:** `D29_DESIGN.md` gives the fix options and the validation
-  plan (V4 and V7 revisions proposed in its §7.1). All of them are
-  proposals. No fix is authorised.
+  plan (V4 and V7 revisions proposed in its §7.1, the log-check rows
+  in its §7.2). All of them are proposals. No fix is authorised.
 
 Evidence is marked **Confirmed**, **Refuted** or **Inconclusive**. The
 cause (§4.1) is kept apart from its observable effects (§4.2).
@@ -345,6 +353,49 @@ Windows S0 runs the same scan over your full results folders.
 Flushing the harness's prints, so that a log's line order becomes the
 order of events.
 
+### 6.8 Proposed revision after S0b (not approved)
+
+S0b (§15) shows a kind of line that §6.2 does not separate: a traceback
+header outside any handler block with nothing after it. §6.2 would class
+it as **unknown** and fail it. As you instructed, the revision keeps it
+apart. Until you approve this text, §6.2 and §6.3 stand.
+
+**Terms:**
+
+- **Handler header with no detail:** `Error in bpy.app.handlers…` with
+  nothing after it. It is part of a handler block, as in §6.2.
+- **Incomplete traceback header:** `Traceback (most recent call last):`
+  outside any handler block, followed by no frame line (`  File "…",
+  line …`) and no exception line before the next unrelated line or the
+  end of the log. The 27 of §15 are all of this kind, at the end of the
+  log.
+
+**Three categories, each reported separately:**
+
+| Category | What counts | Reported | Fails when |
+|---|---|---|---|
+| Complete exceptions | A traceback, inside or outside a handler block, with at least one frame and an exception line, and not in the C25 category | Each one: log, line, exception type and message, innermost frame, phase and SDK kind | Always, unless it matches an allowed signature (§6.4) that names a tracked defect. Today that is only H6 on Linux |
+| Known C25 handler exceptions | §6.2's "H11" blocks, renamed C25 now that the cause is classified. Header-only, dump-only and `lost sys.stderr` blocks count as C25 only in a log that also has a C25 block with Goo's frames | Counts per log and per handler index: errors, `RecursionError`s, `MemoryError`s, lost and header-only messages | Never before (b1). After (b1), on the patched SDK: any (V6). Unattributed blocks fail, as in §6.3 |
+| Incomplete traceback headers | As defined above | Their own count and list: log, line, the line before, whether it is the last line, phase, SDK kind, and Blender's exit code once recorded. Never merged into the other two counts | Your decision (`H11_S2B_DECISION_MEMO.md` §7, D-10) |
+
+**Rules that stay:**
+
+- A log with `lost sys.stderr`, or a handler header with no detail,
+  and no C25 block, fails (§6.3).
+- An incomplete header is never counted as a pass, and never
+  attributed to C25 or to any other defect without evidence.
+- An allowed signature is never written for an incomplete header. It
+  has no exception type or frame to match.
+
+**Needed alongside the check:**
+
+- The harness records Blender's exit code for each phase (§15.3).
+- The scanner's self-tests gain fixtures for an incomplete header at the
+  end of a log, one followed by unrelated lines, and a complete
+  traceback whose message is cut.
+
+These are design text only. Nothing is built.
+
 ## 7. D29: the fix options as they now stand
 
 My recommendation comes after S2.
@@ -429,6 +480,8 @@ profile, and with every SDK read only and fingerprinted.
   Linux S2b sets (§13), with the stand-in.
 - `docs/phase3/test-results/h11-s2b-windows/`: your Windows S2b
   package, unchanged (§14).
+- `docs/phase3/test-results/h11-s0b-windows/`: your S0b excerpts,
+  unchanged (§15).
 - **Not committed:** the S1 run folders (236 runs) and the S2b case
   folders. They stay in this session's scratch space and can be
   regenerated with the commands in `WINDOWS_H11_DIAG.md` §6.
@@ -586,6 +639,9 @@ rows, or the comparison between the stock and Fuzion SDKs.
     Armory's probes (C23).
   - The scanner found no exception line in any of them (`exception:
     null`), so they are cut short.
+  - *S0b has since been read (§15): each is a lone header at the end of
+    its log, classified as an incomplete traceback header, cause
+    unknown. The rest of this list is kept as written.*
   - Your review notes one next to C23's missing-radiance exception. I do
     not attribute them to H11 or to C23 until their text is read.
   - `WINDOWS_H11_DIAG.md` §2.1 (S0b) extracts them, read only. The S4
@@ -715,8 +771,9 @@ found a Fuzion defect that does not depend on C25. I am reporting it as
 
 *S2b closed gaps 1, 2, 3 and 6 on Goo, and gap 4 for the normal
 export path (§14). Live patching is a new gap (§14.7). Gaps 5 and 8
-are S3's. Gap 7 is S0b's: you ran it, and its excerpts have not reached
-me yet.*
+are S3's. Gap 7 is S0b's: its excerpts are read (§15). The headers are
+classified as incomplete end-of-file traceback headers, cause unknown,
+and recorded as their own category (§6.8).*
 
 | # | Gap | Why it matters | Proposed step |
 |---|---|---|---|
@@ -1198,3 +1255,92 @@ The `inc`, `inc-f3` and `inc-sweep` sets, plus `inc-check`: 107 cases.
 | C26 in exported data, on Goo | Candidate (Linux) | **Confirmed**. Effect in the game untested |
 | Later errors visible after an episode | Confirmed (S2) | Confirmed again in all 246 cases (`Later error printed: yes / yes`) |
 | Which parity the editor gives | Inconclusive | Inconclusive (S3) |
+
+## 15. S0b: the tracebacks outside handlers (D-6, 16 December 2026)
+
+**Classification (your instruction, 16 December 2026):** incomplete
+end-of-file traceback headers, **cause unknown**.
+
+- They are not 27 confirmed defects.
+- They are not attributed to C25, nor to C23.
+- They are not dismissed as harmless.
+- They are recorded separately from complete exceptions and from C25's
+  handler errors (§6.8).
+
+Nothing was run for this section. It reads your excerpts, your check of
+them, the archived S0 scan data and the code.
+
+### 15.1 What was checked
+
+- **Your excerpts:** `test-results/h11-s0b-windows/`, archived
+  unchanged.
+  - 27 entries from `C:\Fuzion\TestResults-si-2b-r2`.
+  - Nine phases, each under the Fuzion, previous and stock SDK copies.
+- **Your check against the original logs:**
+  - 27 matching `Traceback (most recent call last):` lines;
+  - all 27 are the last line of their log, with 0 lines after them;
+  - 0 logs missing or mismatched.
+- **The file itself agrees:**
+  - Each excerpt's line range ends at the header's own line. S0b's
+    block stops there only when the header is the log's last line.
+  - In all 27, the line before the header is the harness's
+    `[fuzion-baseline] report: …` line.
+- **The archived S0 scan** (`test-results/h11-s2-windows/s0/`) gives the
+  pattern across all 22 results folders. Only the 27 above have been
+  read as text.
+
+### 15.2 Observations supported by the evidence
+
+| # | Observation | Evidence | Status |
+|---|---|---|---|
+| T-O1 | Each of the 27 is the single line `Traceback (most recent call last):`. It has no frame, no exception type and no message, and it is the last line of its log | Your check; the excerpt ranges | **Confirmed** |
+| T-O2 | In each of the 27, the line before it is the harness's `report:` line. The harness prints that line after writing the phase's `report.json` | Excerpts; `fuzion_baseline.py` `main()` | **Confirmed** |
+| T-O3 | Exactly one per log, in nine phases only: `identity_transparent` (forward, deferred), `lit_s2r_orthoenv` and `lit_s2r_orthoenvoff` (forward, deferred), `lit_s2r_orthofilltransparent` (forward, deferred) and `lit_s2r_infoenv_forward` | S0 data | **Confirmed** by the scan |
+| T-O4 | Those nine phases ran 149 times across 7 results folders, under all three SDK copies. All 149 runs have one. No other phase has one, in 1,305 stock, 1,305 Fuzion and 545 previous-SDK export logs. No Goo-render log has one (0 of 656) | S0 data: `si-2b-r2` 27, `si-2b` 27, `si-2a-r2` 26, `si-2a` 26, `c20-0016b` 17, `c20-0016` 13, `toon` 13 | **Confirmed** by the scan. Text read for the 27 only. For the other 122, the scan found no exception line, but whether each is at the end of its log has not been checked |
+| T-O5 | The nine phases have an environment-image World (`orthoenv`, `orthoenvoff`, `infoenv`), or Film > Transparent with Armory's probes (`identity_transparent`, `orthofilltransparent`). The phases with a Nishita sky World (`lit_s2r_orthosky`, `perf_world_*_sky`) and every plain-colour World have none | Phase settings; S0 data | **Confirmed** as a pattern. Which setting matters is not established |
+| T-O6 | On Linux, with stock Blender 4.4.0 and 4.5.17 and the same harness, the same nine phases end with the `report:` line and have no such header. Their only traceback is H6's complete one, at line 2 | The last Linux suite logs, read here (54 logs) | **Confirmed** for those runs. Windows and Goo Engine cannot be separated with this evidence |
+| T-O7 | C25's handler errors are in every export log, these nine phases and all others alike. So the presence of C25 does not set these nine apart. That is neither an attribution nor an exclusion | S0 data (§10.6) | **Confirmed** |
+| T-O8 | C23's missing radiance file shows in 2 of the 9 phases (`identity_transparent`), as a harness check line (`FAIL exported data complete`), not as a Python exception. The other seven do not have it | Excerpts | **Confirmed** |
+| T-O9 | In all 27, the checks before the header ran and reported: OK, or the expected stock and C23 failures. The seven Fuzion phases among them that start Krom report `Krom quit by itself (exit code 0)` | Excerpts | **Confirmed** |
+
+### 15.3 What the code shows (no run)
+
+- **How a phase ends:** the harness prints the `report:` line, flushes
+  standard output and standard error, then calls `os._exit(…)`
+  (`tools/baseline/fuzion_baseline.py`, last lines).
+  - `os._exit` stops the process at once. It does not wait for other
+    threads or run Blender's shutdown. It does not let a traceback that
+    is being printed finish.
+- **Line order is not event order:** Blender's standard output and
+  standard error go to the same log file, each with its own buffer, and
+  the harness does not flush its prints as it goes (§6.7).
+- **Exit codes are not recorded:** `run_tests.py` does not record
+  Blender's exit code. Whether these processes ended through the
+  harness's `os._exit` is not known.
+
+### 15.4 Hypotheses (not tested, not authorised)
+
+| # | Hypothesis | What would test it |
+|---|---|---|
+| T-1 | An exception raised outside the script's main flow (another thread, or a callback Blender runs) was being printed when the harness's `os._exit` ended the process, so only its first line reached the log | Record Blender's exit code, and run one of the nine phases with a separate error log written as each line is printed. Both need tool changes, which are not authorised |
+| T-2 | The traceback's own printing failed after its first line, and that second failure was lost. The shape is like the header-only errors in C25's episodes, but these lines are outside any handler block | The same separate error log |
+| T-3 | Something in Armory's export of these Worlds (an environment image, or Film > Transparent with probes) leaves work that raises at the end, on Windows or under Goo Engine. The absence in the sky-World phases and on Linux narrows this; it identifies nothing | One of the nine phases with a plain-colour World, on Windows, as a control |
+
+- These hypotheses can overlap, and none is confirmed.
+- Any test needs your authorisation, and so does any change to the
+  harness or the scanner.
+
+### 15.5 What it means
+
+- **Accepted results:** none changes.
+  - The headers show that in each of these processes an exception
+    started to print and its text was lost.
+  - What raised it, and whether it affected anything, is unknown.
+  - A missing traceback is not evidence that no error occurred (E3).
+- **The log check (a):** it must record these headers as their own
+  category, apart from complete exceptions and from C25. That design is
+  proposed in §6.8 and `D29_DESIGN.md` §7.2.
+- **§10.6:** this supersedes its note that the headers were not
+  attributed "until their text is read". The text has been read, and the
+  header is all there is.
+- **§12, gap 7:** classified. Its cause is still open.

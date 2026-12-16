@@ -6,8 +6,11 @@
 
 - **Nothing implemented:** no SDK patch, no SDK build, no harness
   check, and no change to production code or accepted results.
-- **Not pushed:** these updates are committed on the working branch
-  only. Pushing and merging wait for your decision D-2.
+- **D-2, done:** you approved it, and this memo was pushed and merged
+  into `main` as `7a79f3405ea89ecda5a7fc39dd467f1b03ccfdbc`.
+- **D-6, answered:** you sent the S0b excerpts and set their
+  classification. §7 records it and the decisions it raises. That
+  section is committed on the working branch only; it is not pushed.
 
 **Evidence:**
 
@@ -132,7 +135,9 @@ force until you approve the revisions.
 
 ## 5. Decisions for you
 
-Each needs your explicit decision. Nothing in this list is done.
+Each needs your explicit decision. Nothing in this list is done,
+apart from D-2 (approved, pushed and merged) and D-6 (excerpts received;
+see §7).
 
 | # | Decision | My recommendation |
 |---|---|---|
@@ -163,3 +168,75 @@ Each needs your explicit decision. Nothing in this list is done.
 - **F3:** it needs its own fix (D-5).
 
 **Whether it matters for live patching** is untested (H-2, H-3).
+
+## 7. D-6: the S0b excerpts (added 16 December 2026)
+
+**Status:** documentation only, for your review. It is committed on the
+working branch and not pushed. Nothing was run, built or implemented.
+
+**Your classification:** the 27 tracebacks outside handlers are
+incomplete end-of-file traceback headers, **cause unknown**.
+
+- They are not 27 confirmed defects.
+- They are not attributed to C25.
+- They are not dismissed as harmless.
+
+My review is `H11_RESULTS.md` §15. Your excerpts are archived unchanged
+in `docs/phase3/test-results/h11-s0b-windows/`.
+
+**(i) Supported by the evidence** (`H11_RESULTS.md` §15.2):
+
+- Each is a lone `Traceback (most recent call last):` line. It is the
+  last line of its log, directly after the harness's `report:` line.
+- It is in nine phases only, once per log, under all three SDK copies.
+  It is in all 149 runs of those phases in your archived results, and in
+  no other phase and no Goo render. Only the 27 have been read as text.
+- The nine have an environment-image World or Film > Transparent with
+  probes. The sky-World phases do not show it.
+- The Linux suites with stock Blender do not show it in the same
+  phases.
+- C25's errors are in every export log, so C25 does not set these
+  apart.
+- C23 shows in only 2 of the 9.
+
+**(ii) Hypotheses that need tests** (`H11_RESULTS.md` §15.4; none
+authorised):
+
+- **T-1:** an exception elsewhere in the process is cut off when the
+  harness's `os._exit` ends it.
+- **T-2:** the traceback's own printing fails after its first line.
+- **T-3:** something in Armory's export of these Worlds raises at the
+  end, on Windows or under Goo.
+
+**(iii) Decisions for you:**
+
+| # | Decision | My recommendation |
+|---|---|---|
+| D-9 | Approve the classification record and the design text that keeps three categories apart: complete exceptions, known C25 handler exceptions, and incomplete traceback headers (`H11_RESULTS.md` §6.8, `D29_DESIGN.md` §7.2) | **Approve, as text.** Nothing is built |
+| D-10 | How the log check (a) treats incomplete headers: **(1)** fail on every one, **(2)** report only, or **(3)** a reviewed set | **(3).** Details below |
+| D-11 | Where their cause is tracked | **Under H11, as a separately counted item, not as a defect.** If H11 closes while the cause is still unknown, they move to their own tracked item at that time, by your decision |
+| D-12 | Whether to authorise a diagnostic for T-1 to T-3: recording Blender's exit code, a separate error log written as each line is printed, and one control phase with a plain-colour World on Windows | **Optional, later.** The exit-code recording is part of (a)'s design anyway (V6b). The rest needs a harness change and a Windows run, which only you can authorise |
+
+**D-10 in detail:**
+
+- **(1) Fail on every one:** every Windows run fails on the 27 until
+  their cause is found and removed. Every milestone gate is blocked
+  meanwhile.
+- **(2) Report only:** nothing about them ever fails. A new incomplete
+  header in another phase would pass with an INFO line.
+- **(3) A reviewed set (recommended):**
+  - **Passes** only if every incomplete header is in the set you
+    approve: the nine phases of §15, one per log, each the last line of
+    its log, after the `report:` line.
+  - **Fails** on a header in any other phase, a second header in one
+    log, or a header that is not the last line. Once exit codes are
+    recorded, it also fails on an exit code the report does not imply.
+  - **Reported, not failed:** a header in the set that disappears, as a
+    change for review.
+  - **Wording:** the report always lists them as "incomplete, cause
+    unknown, tracked under H11". The set records what was reviewed; it
+    does not explain them and does not make them harmless.
+
+**Unchanged:** gate 2b stays accepted. Gate 2c stays blocked. C25, H11
+and F3 stay open. D29 (a) and (b1), SDK patch 0017, the production log
+check, and any F3 or C26 fix stay not authorised.
