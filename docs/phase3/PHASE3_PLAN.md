@@ -1238,6 +1238,37 @@ session comparison failed on Blender's per-session stamp in the world's
 env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
 `FuzionSDK-si-2b` (`WINDOWS_M2P2_SI_2B_R2.md`). Gate 2b stays open.
 
+### 9.14 Shader Info gate 2b closed (15 December 2026)
+
+**Shader Info gate 2b ACCEPTED and CLOSED, 15 December 2026**
+(`M2_STATUS.md` §17.11).
+
+- **Windows R2:** 5,359 passed, 0 failed, 0 failures on the Fuzion SDK,
+  exit code 0.
+  - SDK `FuzionSDK-si-2b`, built from `c341804` and reused.
+  - Test code `97a69e5`, D21 on.
+  - Your manual Krom record was made in the same procedure.
+- **D26 accepted** for Shader Info light groups. Real Goo session
+  numberings differed across the 3 export sessions, and their exports
+  were byte-identical apart from Blender's JPEG stamp fields.
+- **D27 and D28 accepted.**
+- **Status:**
+  - **Implemented and Windows-validated:** light groups in Shader Info.
+  - **Still *Not implemented*:** a material's own BSDF light-group masking
+    (M3), Self Shadows (gate 2c) and Shadow ID (step 4).
+- **Baseline:** `FuzionSDK-si-2b` is the accepted baseline for later work.
+- **Found while archiving:** new open harness defect H11. Goo Engine's own
+  light-group script overflows Python's recursion limit during the
+  harness's scene builds; no result was affected.
+- **Not authorised:** gate 2c and any new implementation.
+- **Still pending:** D23 and D24.
+- **Tracked separately:**
+  - C24 is a candidate;
+  - C20's perspective cases are open;
+  - AV TEST's checks are deferred, not waived;
+  - the GPL review is a release blocker, including gate 2b's light-group
+    code.
+
 ## 10. Risks
 
 | Risk | Effect | Mitigation |

@@ -179,7 +179,8 @@ SDK, or in any game build. The committed parity images are *renders* of it
   Games without such materials contain none of the group test (the
   identity scenes and the previous-SDK comparisons check this on every
   run). The GPL provenance review stays a release blocker; this step does
-  not change that.
+  not change that. Gate 2b was validated on Windows and closed on 15
+  December 2026; validation does not change this code's provenance status.
 - **Before redistributing a Fuzion SDK**, keep the licence files that
   ArmorySDK-2026-2 includes and add this file. The patch series must remain
   available in source form (GPL).
