@@ -1,0 +1,65 @@
+| Case | Handlers | Trigger | Scene | Owners | Max nesting | Calls per handler | Exceptions seen by wrappers | Handler errors in stderr (no detail) | lost sys.stderr | Stored values wrong | Edited data flagged | Flags reset (materials, meshes) | Headroom at change | Later error printed | Time (s) | Peak memory (MB) | Exit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| G2_goo_armory_groups_op_g_raw@990 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 985 | yes / yes | 0.0721 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@991 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 986 | yes / yes | 0.0721 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@992 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 987 | yes / yes | 0.0806 | 257 | 0 |
+| G2_goo_armory_groups_op_g_raw@993 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 988 | yes / yes | 0.0669 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@994 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 989 | yes / yes | 0.0738 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@995 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 990 | yes / yes | 0.0976 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@996 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 991 | yes / yes | 0.1192 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@997 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 992 | yes / yes | 0.0809 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@998 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 993 | yes / yes | 0.0736 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@999 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 994 | yes / yes | 0.0808 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1000 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 995 | yes / yes | 0.075 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1001 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 996 | yes / yes | 0.0785 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1002 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 997 | yes / yes | 0.0711 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1003 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 998 | yes / yes | 0.0765 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1004 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 999 | yes / yes | 0.0736 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1005 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 1000 | yes / yes | 0.0742 | 257 | 0 |
+| G2_goo_armory_groups_op_g_raw@1006 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 1001 | yes / yes | 0.0772 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1007 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 1002 | yes / yes | 0.0696 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1008 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 3 (0) | 2 | 1/5 | Mat NO | 0/3, 0/3 | 1003 | yes / yes | 0.0823 | 258 | 0 |
+| G2_goo_armory_groups_op_g_raw@1009 | standin,armory | groups_op | groups | 3 | 0 | raw | none | 2 (0) | 0 | 1/5 | Mat yes | 3/3, 3/3 | 1004 | yes / yes | 0.074 | 258 | 0 |
+| G4_goo_armory_dg_material_raw@990 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 985 | yes / yes | 0.0021 | 257 | 0 |
+| G4_goo_armory_dg_material_raw@991 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 986 | yes / yes | 0.0022 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@992 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 987 | yes / yes | 0.002 | 257 | 0 |
+| G4_goo_armory_dg_material_raw@993 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 988 | yes / yes | 0.0021 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@994 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 989 | yes / yes | 0.0023 | 257 | 0 |
+| G4_goo_armory_dg_material_raw@995 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 990 | yes / yes | 0.0022 | 257 | 0 |
+| G4_goo_armory_dg_material_raw@996 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 991 | yes / yes | 0.0021 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@997 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 992 | yes / yes | 0.0025 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@998 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 993 | yes / yes | 0.0021 | 257 | 0 |
+| G4_goo_armory_dg_material_raw@999 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 994 | yes / yes | 0.0021 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1000 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 995 | yes / yes | 0.002 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1001 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 996 | yes / yes | 0.0022 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1002 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 997 | yes / yes | 0.002 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1003 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 998 | yes / yes | 0.002 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1004 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 999 | yes / yes | 0.0023 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1005 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 1000 | yes / yes | 0.0019 | 257 | 0 |
+| G4_goo_armory_dg_material_raw@1006 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 1001 | yes / yes | 0.0022 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1007 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 1002 | yes / yes | 0.002 | 256 | 0 |
+| G4_goo_armory_dg_material_raw@1008 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 1003 | yes / yes | 0.002 | 257 | 0 |
+| G4_goo_armory_dg_material_raw@1009 | standin,armory_dg | material | nogroups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 1/3 | 1004 | yes / yes | 0.0019 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@990 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 985 | yes / yes | 0.0022 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@991 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 986 | yes / yes | 0.0023 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@992 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 987 | yes / yes | 0.0022 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@993 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 988 | yes / yes | 0.0024 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@994 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 989 | yes / yes | 0.0025 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@995 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 990 | yes / yes | 0.0023 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@996 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 991 | yes / yes | 0.0023 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@997 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 992 | yes / yes | 0.0023 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@998 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 993 | yes / yes | 0.0023 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@999 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 994 | yes / yes | 0.0022 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1000 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 995 | yes / yes | 0.0023 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1001 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 996 | yes / yes | 0.0024 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1002 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 997 | yes / yes | 0.0052 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1003 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 998 | yes / yes | 0.0048 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1004 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 999 | yes / yes | 0.0024 | 256 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1005 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 1000 | yes / yes | 0.0022 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1006 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 1001 | yes / yes | 0.0024 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1007 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 1002 | yes / yes | 0.0027 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1008 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 1003 | yes / yes | 0.0025 | 257 | 0 |
+| G4_goo_armory_dg_groups_op_g_raw@1009 | standin,armory_dg | groups_op | groups | 3 | 0 | raw | none | 0 (0) | 0 | 0/5 | Mat yes | 3/3, 3/3 | 1004 | yes / yes | 0.0025 | 256 | 0 |
+
+SDK unchanged: yes
+Stand-in in place of Goo's handler (--standin-for-goo): a check of the tool, not of Goo
