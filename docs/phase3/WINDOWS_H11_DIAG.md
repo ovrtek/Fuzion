@@ -24,6 +24,18 @@ fixes nothing and builds nothing.
     was checked on Linux with stock Blender and the stand-in for Goo's
     handler (`H11_RESULTS.md` §13); that checks the tools, not Goo.
   - S0b is authorised under S0's scope.
+- **Status, later on 16 December 2026:**
+  - **S2b has run on Windows** with checkout `58f8bbe`: 246 cases in ten
+    sets, every one finished, no stop condition, SDK copies unchanged.
+    `H11_RESULTS.md` §14 reviews it; the package is archived unchanged
+    in `test-results/h11-s2b-windows/`; `H11_S2B_DECISION_MEMO.md` lists
+    the decisions it raises.
+  - **S0b has run**, but its `$Diag\s0b\excerpts.txt` has not been
+    received, so the 27 tracebacks outside handlers are still
+    unclassified.
+  - **Not covered by any step here:** Armory's live patching (a running
+    Krom game updated while you edit). A diagnostic for it would need a
+    new authorisation (`H11_RESULTS.md` §14.7).
 
 **What it writes:** only `C:\Fuzion\H11Diag` and the packages
 `C:\Fuzion\h11-diag.zip` (S0, S2) and `C:\Fuzion\h11-s2b.zip` (S2b). In

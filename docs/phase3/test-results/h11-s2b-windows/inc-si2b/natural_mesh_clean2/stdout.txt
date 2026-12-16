@@ -1,0 +1,15 @@
+WARN (bgl): W:\StudioGooThing\GooEngine-4_4\goo-engine\source\blender\python\generic\bgl.cc:2665 BPyInit_bgl: 'bgl' imported without an OpenGL backend. Please update your add-ons to use the 'gpu' module.
+Blender 4.4.3 Goo Engine (hash 7a0e01b766a9 built 2025-12-21 03:30:36)
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+register_class(...):
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+Running Armory SDK from C:\Fuzion\FuzionSDK-si-2b
+Info: Saved "h11inc.blend"
+[37mReloaded: //..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[37mProject cleaned[0m
+[37mReloaded: //..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[37mProject cleaned[0m
+[37mReloaded: //..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m

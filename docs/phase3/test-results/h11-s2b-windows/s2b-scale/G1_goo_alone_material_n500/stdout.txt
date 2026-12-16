@@ -1,0 +1,380 @@
+Blender 4.4.3 Goo Engine (hash 7a0e01b766a9 built 2025-12-21 03:30:36)
+Fra:1 Mem:107.83M (Peak 107.83M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_A
+Fra:1 Mem:107.84M (Peak 107.84M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_017
+Fra:1 Mem:107.84M (Peak 107.84M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_022
+Fra:1 Mem:107.85M (Peak 107.85M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_024
+Fra:1 Mem:107.85M (Peak 107.85M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_025
+Fra:1 Mem:107.85M (Peak 107.85M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_026
+Fra:1 Mem:107.88M (Peak 107.88M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_027
+Fra:1 Mem:107.88M (Peak 107.88M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_028
+Fra:1 Mem:107.88M (Peak 107.88M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_030
+Fra:1 Mem:107.88M (Peak 107.88M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_032
+Fra:1 Mem:107.89M (Peak 107.89M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_033
+Fra:1 Mem:107.89M (Peak 107.89M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_034
+Fra:1 Mem:107.89M (Peak 107.89M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_036
+Fra:1 Mem:107.89M (Peak 107.89M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_037
+Fra:1 Mem:107.89M (Peak 107.89M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_038
+Fra:1 Mem:107.89M (Peak 107.89M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_041
+Fra:1 Mem:107.89M (Peak 107.89M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_042
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_043
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_044
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_045
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_047
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_048
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_049
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_050
+Fra:1 Mem:107.90M (Peak 107.90M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_051
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_053
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_054
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_056
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_057
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_058
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_059
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_060
+Fra:1 Mem:107.91M (Peak 107.91M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_063
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_064
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_066
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_067
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_068
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_071
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_072
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_073
+Fra:1 Mem:107.92M (Peak 107.92M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_074
+Fra:1 Mem:107.92M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_075
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_078
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_079
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_080
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_081
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_083
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_085
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_086
+Fra:1 Mem:107.93M (Peak 107.93M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_088
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_089
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_090
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_092
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_093
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_094
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_095
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_097
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_099
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_100
+Fra:1 Mem:107.94M (Peak 107.94M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_102
+Fra:1 Mem:107.95M (Peak 107.95M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_103
+Fra:1 Mem:107.95M (Peak 107.95M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_104
+Fra:1 Mem:107.95M (Peak 107.95M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_105
+Fra:1 Mem:107.95M (Peak 107.95M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_108
+Fra:1 Mem:107.95M (Peak 107.95M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_109
+Fra:1 Mem:107.95M (Peak 107.95M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_110
+Fra:1 Mem:107.95M (Peak 107.95M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_111
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_114
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_116
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_117
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_119
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_120
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_124
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_125
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_126
+Fra:1 Mem:107.96M (Peak 107.96M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_127
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_131
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_132
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_133
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_136
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_137
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_139
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_140
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_141
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_142
+Fra:1 Mem:107.97M (Peak 107.97M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_144
+Fra:1 Mem:107.98M (Peak 107.98M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_145
+Fra:1 Mem:107.98M (Peak 107.98M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_147
+Fra:1 Mem:107.98M (Peak 107.98M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_148
+Fra:1 Mem:107.98M (Peak 107.98M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_150
+Fra:1 Mem:107.98M (Peak 107.98M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_151
+Fra:1 Mem:107.98M (Peak 107.98M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_152
+Fra:1 Mem:107.98M (Peak 107.98M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_153
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_154
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_155
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_156
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_159
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_160
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_161
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_162
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_165
+Fra:1 Mem:107.99M (Peak 107.99M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_166
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_167
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_169
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_170
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_171
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_172
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_173
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_174
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_175
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_177
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_178
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_179
+Fra:1 Mem:108.00M (Peak 108.00M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_180
+Fra:1 Mem:108.01M (Peak 108.01M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_183
+Fra:1 Mem:108.01M (Peak 108.01M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_184
+Fra:1 Mem:108.01M (Peak 108.01M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_185
+Fra:1 Mem:108.01M (Peak 108.01M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_187
+Fra:1 Mem:108.01M (Peak 108.01M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_188
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_189
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_192
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_499
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_195
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_498
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_197
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_497
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_198
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_496
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_199
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_200
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_203
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_204
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_206
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_207
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_209
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_210
+Fra:1 Mem:108.02M (Peak 108.02M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_213
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_214
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_216
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_217
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_219
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_220
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_495
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_494
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_222
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_493
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_224
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_225
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_226
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_227
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_228
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_229
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_230
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_231
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_232
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_233
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_235
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_236
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_238
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_241
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_242
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_243
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_244
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_245
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_246
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_247
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_249
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_250
+Fra:1 Mem:108.03M (Peak 108.03M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_252
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_253
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_254
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_255
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_256
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_257
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_258
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_259
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_260
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_263
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_264
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_265
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_268
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_269
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_272
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_274
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_275
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_276
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_277
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_278
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_279
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_280
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_282
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_285
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_286
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_288
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_289
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_290
+Fra:1 Mem:108.04M (Peak 108.04M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_291
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_293
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_294
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_295
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_298
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_299
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_300
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_301
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_302
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_305
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_306
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_307
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_309
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_310
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_311
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_491
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_313
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_490
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_316
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_489
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_318
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_319
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_321
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_322
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_323
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_324
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_325
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_326
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_327
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_329
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_330
+Fra:1 Mem:108.05M (Peak 108.05M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_332
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_333
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_334
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_335
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_337
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_488
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_338
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_487
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_339
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_486
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_485
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_484
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_341
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_483
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_344
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_482
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_345
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_347
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_350
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_351
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_352
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_353
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_354
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_356
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_357
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_358
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_359
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_360
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_362
+Fra:1 Mem:108.06M (Peak 108.06M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_481
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_367
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_480
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_369
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_370
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_372
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_373
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_374
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_375
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_378
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_380
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_381
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_382
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_383
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_384
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_386
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_387
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_389
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_391
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_392
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_393
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_394
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_395
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_397
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_398
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_399
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_401
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_402
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_404
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_405
+Fra:1 Mem:108.07M (Peak 108.07M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_407
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_408
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_409
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_410
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_411
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_412
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_414
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_415
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_416
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_417
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_419
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_421
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_423
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_424
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_425
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_428
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_430
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_431
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_432
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_434
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_435
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_436
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_437
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_438
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_439
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_441
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_444
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_445
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_446
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_447
+Fra:1 Mem:108.08M (Peak 108.08M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_449
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_450
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_452
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_453
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_454
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_455
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_457
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_459
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_460
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_461
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_462
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_463
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_464
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_465
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_468
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_469
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_470
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_471
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_472
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_473
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_474
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_475
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_477
+Fra:1 Mem:108.09M (Peak 108.09M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | H11_Obj_478
+Fra:1 Mem:108.10M (Peak 108.10M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:70.87M (Peak 108.10M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:70.87M (Peak 108.10M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:70.87M (Peak 108.10M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:70.87M (Peak 108.10M) | Time:00:00.05 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:71.29M (Peak 108.10M) | Time:00:00.05 | Mem:0.34M, Peak:0.34M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:71.29M (Peak 108.10M) | Time:00:00.05 | Mem:0.34M, Peak:0.34M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:71.29M (Peak 108.10M) | Time:00:00.05 | Mem:0.34M, Peak:0.34M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:71.29M (Peak 108.10M) | Time:00:00.05 | Mem:0.34M, Peak:0.34M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:71.29M (Peak 108.10M) | Time:00:00.05 | Mem:0.34M, Peak:0.34M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:71.29M (Peak 108.10M) | Time:00:00.05 | Mem:0.34M, Peak:0.34M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:71.41M (Peak 108.10M) | Time:00:00.05 | Mem:0.46M, Peak:0.46M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:71.41M (Peak 108.10M) | Time:00:00.05 | Mem:0.46M, Peak:0.46M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:71.41M (Peak 108.10M) | Time:00:00.05 | Mem:0.46M, Peak:0.46M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:71.41M (Peak 108.10M) | Time:00:00.05 | Mem:0.46M, Peak:0.46M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:71.43M (Peak 108.10M) | Time:00:00.05 | Mem:0.46M, Peak:0.46M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:71.55M (Peak 108.10M) | Time:00:00.05 | Mem:0.49M, Peak:0.49M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:71.48M (Peak 108.10M) | Time:00:00.05 | Mem:0.51M, Peak:0.51M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:71.49M (Peak 108.10M) | Time:00:00.05 | Mem:0.51M, Peak:0.51M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:71.49M (Peak 108.10M) | Time:00:00.05 | Mem:0.54M, Peak:0.54M | Scene, ViewLayer | Updating Scene BVH | Building BVH 0%
+Fra:1 Mem:71.49M (Peak 108.10M) | Time:00:00.05 | Mem:0.58M, Peak:0.61M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:71.49M (Peak 108.10M) | Time:00:00.05 | Mem:0.58M, Peak:0.61M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.58M, Peak:0.61M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.66M, Peak:0.66M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.67M, Peak:0.67M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.67M, Peak:0.67M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.67M, Peak:0.67M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.67M, Peak:0.67M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.75M, Peak:0.75M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:71.57M (Peak 108.10M) | Time:00:00.06 | Mem:0.75M, Peak:0.75M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:71.58M (Peak 108.10M) | Time:00:00.06 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:71.58M (Peak 108.10M) | Time:00:00.06 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:71.58M (Peak 108.10M) | Time:00:00.06 | Mem:0.67M, Peak:0.76M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:71.58M (Peak 108.10M) | Time:00:00.06 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:71.58M (Peak 108.10M) | Time:00:00.06 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:71.60M (Peak 108.10M) | Time:00:00.06 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:71.60M (Peak 108.10M) | Time:00:00.06 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Sample 0/1
+Fra:1 Mem:71.88M (Peak 108.10M) | Time:00:00.09 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Sample 1/1
+Fra:1 Mem:71.88M (Peak 108.10M) | Time:00:00.09 | Mem:0.76M, Peak:0.76M | Scene, ViewLayer | Finished

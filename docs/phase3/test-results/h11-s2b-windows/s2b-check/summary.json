@@ -1,0 +1,322 @@
+{
+ "arguments": {
+  "blender": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+  "cases": [
+   "G1_goo_alone_groups_op",
+   "G2_goo_armory_groups_op_g"
+  ],
+  "keep_going": false,
+  "mem_gb": 8,
+  "out": "C:\\Fuzion\\H11Diag\\s2b-check",
+  "python": null,
+  "recursion_limits": "",
+  "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+  "set": "s2b",
+  "standin_for_goo": false,
+  "timeout": 300
+ },
+ "driver_python": "3.14.11",
+ "host": "Windows-11-10.0.26300-SP0",
+ "interpreter": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+ "results": [
+  {
+   "case": "G1_goo_alone_groups_op",
+   "crash_logs": [],
+   "handlers": "goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 361222144
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.9,
+   "worker": {
+    "arm_cached_after": {},
+    "arm_cached_before": {},
+    "elapsed_s": 0.0037,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.13
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G2_goo_armory_groups_op_g",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 395247616
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 5.4,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0561,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 331,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     },
+     "goo": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 330,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  }
+ ],
+ "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+ "sdk_fingerprint_after": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_fingerprint_before": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_unchanged": true,
+ "stopped_early": null,
+ "tool": {
+  "commit": "58f8bbe5dc6356028c0aac6b4b1777aa46276939",
+  "file": "h11_handler_loop.py",
+  "sha256": "0a619fefe5a7ec1c958a0486ab59a271c03af1e505a7855bb9abaa6cef68ff4b",
+  "tools_modified": false
+ }
+}

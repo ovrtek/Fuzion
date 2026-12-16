@@ -1,0 +1,375 @@
+{
+ "arguments": {
+  "blender": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+  "cases": [
+   "natural_none"
+  ],
+  "keep_build": false,
+  "keep_going": false,
+  "mem_gb": 8,
+  "out": "C:\\Fuzion\\H11Diag\\inc-check",
+  "python": null,
+  "recursion_limits": "",
+  "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+  "set": "inc",
+  "standin_for_goo": false,
+  "timeout": 600
+ },
+ "driver_python": "3.14.11",
+ "helper_tool": {
+  "commit": "58f8bbe5dc6356028c0aac6b4b1777aa46276939",
+  "file": "h11_handler_loop.py",
+  "sha256": "0a619fefe5a7ec1c958a0486ab59a271c03af1e505a7855bb9abaa6cef68ff4b",
+  "tools_modified": false
+ },
+ "host": "Windows-11-10.0.26300-SP0",
+ "interpreter": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+ "results": [
+  {
+   "crash_logs": [],
+   "edit": "none",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 262414336
+   },
+   "mode": "natural",
+   "name": "natural_none",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "export2": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "setup": {
+     "handler_errors": 7,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 3
+    }
+   },
+   "wall_s": 1.8,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [],
+    "edit": "none",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "natural",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.323
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.074
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.112
+     }
+    }
+   }
+  }
+ ],
+ "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+ "sdk_fingerprint_after": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_fingerprint_before": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_unchanged": true,
+ "stopped_early": null,
+ "tool": {
+  "file": "h11_incremental_export.py",
+  "sha256": "6d48946cd2642076fcdd2723483e9a01def1a85d717b81adcdec5043482f6606"
+ }
+}

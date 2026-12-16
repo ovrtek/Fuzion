@@ -22,8 +22,18 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
   every material's cache flag (§13.6, which corrects §11.2's reading
   of F3), and object sizes lag one export behind mesh edits (candidate
   **C26**, §13.7). The Windows steps are `WINDOWS_H11_DIAG.md` §3b.
+- **S2b on Windows (§14):** your run with Goo Engine 4.4.3, reviewed.
+  - (b1)'s mechanism, as a diagnostic substitute, stops the loop on Goo
+    with correct values and flags.
+  - Armory's export clears every material's flag on Goo too, so no
+    stale material came out of a Play or Build path; nor did F3.
+  - C26 is confirmed in the exported data.
+  - Live patching is the one untested path that could still show F3
+    (§14.7).
+  - Decisions: `H11_S2B_DECISION_MEMO.md`.
 - **Next:** `D29_DESIGN.md` gives the fix options and the validation
-  plan. All of them are proposals. No fix is authorised.
+  plan (V4 and V7 revisions proposed in its §7.1). All of them are
+  proposals. No fix is authorised.
 
 Evidence is marked **Confirmed**, **Refuted** or **Inconclusive**. The
 cause (§4.1) is kept apart from its observable effects (§4.2).
@@ -37,7 +47,7 @@ Engine.
 |---|---|---|
 | Q1: cause and conditions | Two `depsgraph_update_post` handlers re-enter each other. One rewrites data on every Material or Light update (Goo's sync). The other is Armory's, which calls `evaluated_depsgraph_get()` inside the callbacks. Neither loops alone, and the order matters. | **Confirmed** on Goo Engine 4.4.3 with its real handler, under the stock and Fuzion SDKs (S2, §10). |
 | Q2: harness only, or ordinary projects? | Ordinary projects. It needs no light groups, no Shader Info and no Fuzion code: only a material or light edit, or a top-level `evaluated_depsgraph_get()`, with Armory enabled in Goo Engine. | **Confirmed** (S2 stock SDK, `nogroups` scene, no harness. S0: every stock-SDK export log since Phase 2; no Goo-only render log). |
-| Q3: correct results afterwards? | Fresh exports, as in every acceptance run: no wrong output found. Goo's stored bits: one owner zeroed per episode until the next sync; a render repairs it. Armory's cache flags: left set on edited data, or reset for everything, depending on stack depth. With the stand-in, Armory's own export then clears every material's flag before writing (§13.6), so no stale material or mesh file came out of an incremental build. Separately, F3 (§11) and candidate C26 (§13.7). | **Confirmed** for the stored bits and the flags (S2). Incremental builds: no stale output **with the stand-in** (S2b on Linux, §13); on Goo **inconclusive** until the Windows S2b run. |
+| Q3: correct results afterwards? | Fresh exports, as in every acceptance run: no wrong output found. Goo's stored bits: one owner zeroed per episode until the next sync; a render repairs it. Armory's cache flags: left set on edited data, or reset for everything, depending on stack depth. With the stand-in, Armory's own export then clears every material's flag before writing (§13.6), so no stale material or mesh file came out of an incremental build. Separately, F3 (§11) and candidate C26 (§13.7). | **Confirmed** for the stored bits and the flags (S2). Incremental builds through Play or Build: no stale output except C26, with the stand-in (§13) and **on Goo** (107 cases, §14.4). Live patching: untested (§14.7). |
 | Q4: can later errors be detected? | Yes: a later error and a plain stderr write print in full in every run. During an episode, 2 of 5 failures print only their `Error in bpy.app.handlers…` header. | **Confirmed** on Goo (S2). |
 | Q5: harness fix enough? | No. A log check makes it visible but does not stop it. Stopping it needs Armory's handler or Goo's script to change. A re-entry guard alone leaves Armory's cache stale (stand-in). | Options, recommendation and validation plan in `D29_DESIGN.md`. |
 
@@ -417,6 +427,8 @@ profile, and with every SDK read only and fingerprinted.
   package, unchanged.
 - `docs/phase3/test-results/h11-s2b-linux/`: the summaries of the
   Linux S2b sets (§13), with the stand-in.
+- `docs/phase3/test-results/h11-s2b-windows/`: your Windows S2b
+  package, unchanged (§14).
 - **Not committed:** the S1 run folders (236 runs) and the S2b case
   folders. They stay in this session's scratch space and can be
   regenerated with the commands in `WINDOWS_H11_DIAG.md` §6.
@@ -701,9 +713,10 @@ found a Fuzion defect that does not depend on C25. I am reporting it as
 
 ## 12. Gaps that remain
 
-*S2b on Linux (§13) has run gaps 1, 2, 3, 4 and 6 with the stand-in.
-They stay open for Goo until the Windows S2b run (`WINDOWS_H11_DIAG.md`
-§3b). Gaps 5 and 8 are S3's; gap 7 is S0b's.*
+*S2b closed gaps 1, 2, 3 and 6 on Goo, and gap 4 for the normal
+export path (§14). Live patching is a new gap (§14.7). Gaps 5 and 8
+are S3's. Gap 7 is S0b's: you ran it, and its excerpts have not reached
+me yet.*
 
 | # | Gap | Why it matters | Proposed step |
 |---|---|---|---|
@@ -903,7 +916,8 @@ or C25.
   evaluation, could the innermost failure land so that Armory's
   handler, at the outer level, no longer clears the flags? With the
   stand-in it does not, at any of the 20 limits. `inc-f3` and
-  `inc-sweep` on Windows answer this for Goo.
+  `inc-sweep` on Windows answer this for Goo. *Answered: no, on Goo
+  either (§14.4).*
 
 ### 13.7 Finding: object sizes lag one export behind mesh edits (candidate C26)
 
@@ -974,3 +988,213 @@ This is also stock Armory, independent of Goo, C25 and Fuzion.
     fingerprint was unchanged.
   - The new incremental tool registers in the safe order.
   - The harness is unchanged: `tools/baseline/` is outside S2b.
+
+## 14. S2b on Windows: your run, reviewed (16 December 2026)
+
+**What this section is:** my independent review of `h11-s2b.zip`, run
+on your Goo Engine 4.4.3 (build `7a0e01b766a9`) from `main` at
+`58f8bbe`, PowerShell 7.7.1. It is checked against your review,
+`H11_S2b_Windows_Evidence_Review.md`. Goo's real handler ran in every
+Goo case, so these results are about Goo, not the stand-in. Nothing
+was fixed. Decisions are in `H11_S2B_DECISION_MEMO.md`.
+
+### 14.1 The package
+
+- **The file:** SHA-256 `773730537f3ddd40…68651b5`, the value your review
+  gives. Its CRCs are good.
+- **Contents:** 831 files. All 256 JSON files parse. There are 72
+  `.arm` files (36 kept pairs).
+- **Cases:** 246 in 10 sets, every one with exit code 0 and no crash
+  log.
+- **SDK copies:** unchanged in every set, and no set stopped early.
+- **Tools:** the manifest's four SHA-256 values are those of the files at
+  `58f8bbe` with Windows (CRLF) line ends. The checkout reported no
+  local changes.
+- **Privacy:** paths are written with `%USERPROFILE%`. A scan for
+  `C:\Users\`, `/Users/` and mail addresses found nothing.
+- **Agreement:** every count in your §1 agrees with mine.
+
+### 14.2 C25 on Goo, with the sync baseline and real group edits
+
+Both SDK copies gave the same outcome in every column except time and
+memory.
+
+| Arrangement | Changes | Nesting | Errors (header only) | `lost sys.stderr` | Stored values | Edited data flagged |
+|---|---|---:|---|---:|---|---|
+| G2 (Goo, then Armory) | material, light, evaluate, mesh and material, both scenes; Goo's operator on a material and on a light | 331–332 | 5 (2) | 2 | 1 of 5 owners fully zeroed (`H11_Mat_A`, default bit included); a render repairs it | no |
+| G2 | mesh only | 1 | 0 | 0 | correct | yes |
+| G2, G4, G1 | rename through Goo's name field | 0 calls | 0 | 0 | see §14.5 | no update to flag |
+| G3 (Armory, then Goo) | material; operator | 1 | 0 | 0 | correct | yes |
+
+**The two parity patterns:**
+
+- **They follow the free stack, not the limit itself.** The 20 raw G2
+  cases at limits 990–1009 alternate:
+
+  | Free stack at the change | Errors (header only) | Lost | Zeroed owner | Cache flags |
+  |---|---|---:|---|---|
+  | odd (even limits) | 5 (2) | 2 | `H11_Mat_A` | none reset |
+  | even (odd limits) | 2 (0) | 1 | `H11_Light_Key` | all reset, edited and unedited |
+
+- **S2's sweep showed the same two patterns on the opposite limits**
+  (§10.3). The S2b tool records the free stack and starts 5 levels deep.
+  S2's tool started at a different depth, which it did not record. So
+  both runs fit one rule, by the parity of the free stack. Which parity
+  the editor's own calls give is still S3's question.
+- **Goo against the stand-in:** the pattern is the same, but the counts
+  differ. The stand-in gave 3 errors (none header-only) where Goo gives
+  5 (2), and 0 lost where Goo gives 1.
+
+**Cost** (`s2b-scale`, one run per size; one material per object). The
+time covers the edit and every handler it starts, Goo's own sync
+included:
+
+| Owners | G1 Goo alone | G2 C25 loop | G4 (b1) in the tool | G4 minus G1 |
+|---:|---:|---:|---:|---:|
+| 5 | 1.5 ms | 53.9 ms | 2.9 ms | 1.4 ms |
+| 50 | 2.1 ms | 296.7 ms | 3.2 ms | 1.1 ms |
+| 500 | 10.8 ms | 3345.5 ms | 21.2 ms | 10.4 ms |
+
+- **Peak memory:** at most 539 MB, far below the 8 GB cap.
+- **Wrong values:** one at every size in G2, none in G4.
+- **How G2 grows:** linearly, about 6.7 ms per owner per edit on your
+  machine. The stand-in on Linux gave about 10 ms.
+
+### 14.3 G4 and G5 on Goo (gap 1 closed)
+
+**G4:** Armory's handler reading the depsgraph Blender passes, option
+(b1) in the tool. Every change that starts an update gave nesting 1,
+no errors, no wrong stored values, and the edited data flagged. That
+holds:
+
+- in both scenes and with both SDK copies;
+- for material, light, evaluate, mesh, mesh and material, Goo's
+  operator on a material and on a light;
+- at every limit from 990 to 1009, in 40 raw cases.
+
+**Over-invalidation**, as predicted:
+
+- **A material or light edit:** every material is flagged (3 of 3, and
+  500 of 500 at the largest size). Goo rewrites every owner, and Blender
+  lists them all in the depsgraph it passes.
+- **Meshes:** a material edit flags one mesh, exactly as with Armory
+  alone (G0). That is Armory's own behaviour, not over-invalidation.
+
+**G5** (a re-entry guard): nesting 2 and no errors, but the edited data
+is not flagged in any of its 3 cases. It is not an equivalent remedy.
+
+### 14.4 Incremental builds on Goo (gap 4 closed for the normal path)
+
+The `inc`, `inc-f3` and `inc-sweep` sets, plus `inc-check`: 107 cases.
+
+- **Material flags when export 2 starts: 0 in all 107.**
+  - That holds in every arrangement (natural, (b1) in the tool, Armory
+    alone), for every edit, at every limit, and with both SDK copies.
+  - So on Goo too, Armory's own export clears every material's flag
+    before writing (§13.6). Its export evaluates the scene with a
+    temporary collection linked, so every material is listed as updated.
+  - **The answer to §13.6's open question is no:** at no limit did the
+    loop leave Armory's handler unable to clear the flags.
+- **Mesh flags when export 2 starts:**
+  - In the natural arrangement: 0, so every mesh is rewritten too
+    (15 files written, against 12–13 with (b1) or Armory alone).
+  - With (b1) or Armory alone: unedited meshes keep their flags.
+- **Stale output:**
+  - The only stale data anywhere is C26: `Scene.arm`
+    `/objects[H11_Obj_A]/dimensions[2]` 0.0 → 0.5, in all 36 cases
+    with a mesh edit (8 + 8 + 20).
+  - That includes the cases with Clean before export 2.
+  - Each kept pair is 2,867 bytes and differs in one byte, from
+    `00 00 00 00` to `00 00 00 3F`, which is 0.5 as a float.
+- **F3:** 0 of 21 stale constants in all 32 F3 cases.
+  - The F3 edits were Goo's operator, a rename and a Python add.
+  - The cases cover every arrangement, plus 20 limits of the operator
+    case.
+  - Each edit changes 19 files, and export 2 rewrote 79.
+- **Handler errors in the natural arrangement:**
+  - At the default limit: setup 7, each export 2, and 5 for an edit that
+    starts the loop.
+  - In the sweep, the exports' count and the edit's count swap between
+    2 and 5 from one limit to the next. The export's own evaluation and
+    the edit run at depths that differ by one.
+- **Arrangements without Goo's handler still log 2 (F3 scene: 9)
+  errors during setup.** That is C25 itself while the scene is built and
+  Armory is registered, before the tool removes Goo's handler
+  (`handlers_after_registration` lists both). The flags were clear when
+  export 1 started, so it does not affect the comparison.
+
+### 14.5 Renaming a group (gap 3, last part)
+
+- **A rename through Goo's name field starts no update on Goo** (0
+  calls in G1, G2 and G4, both SDKs), as on stock Blender (§13.2).
+- **What it leaves behind in G1:** in G1 the stored bits keep the old
+  numbering. All 5 owners differ from what a sync would now give, and a
+  render repairs them.
+  - The difference is a consistent swap of bits 0 and 1. The materials
+    and the key light share one bit before and after.
+  - So which lights reach which materials does not change. The tool's
+    "Stored values wrong 5/5" overstates it.
+- **In G2 and G4 the same rename gave 0 of 5.**
+- **Hypothesis, not tested:**
+  - Goo numbers the groups in Python `set` order
+    (`goo_engine_light_groups.py`, `sync_light_groups`). That order
+    depends on string hashing, which changes between processes.
+  - So whether a sync after a rename renumbers is a matter of chance.
+    It depends on neither the handler arrangement nor the SDK.
+  - This fits the three different numberings gate 2b saw across
+    sessions.
+- **Fuzion exports are unaffected:** they map groups by name (D26), and
+  `inc-f3`'s rename cases were correct.
+
+### 14.6 C26 on Goo
+
+- **Confirmed** in the exported data on Goo Engine 4.4.3, with both
+  SDK copies.
+  - It is the same one-value lag as on stock Blender (§13.7): every
+    arrangement, every limit, and with Clean before the export.
+  - It is not caused by C25 or by Fuzion code.
+- **Not shown:** an effect in the running game. Culling and rigid-body
+  sizes are read from that value (`Transform.hx:259`,
+  `RigidBody.hx:177–205`), but no Krom run has been made.
+- **No workaround validated:**
+  - Clean does not help: the `*_clean2` cases were stale.
+  - The export after the stale one was right in every case, but there it
+    always followed Clean. A plain second export without Clean has not
+    been tested.
+
+### 14.7 Paths S2b did not cover
+
+**Live patching** (Armory's Play with live patch on):
+
+- **How it re-exports:** after most operators it calls
+  `ArmoryExporter.export_scene` directly (`live_patch.py`
+  `patch_export`), not through `make.export_data`. So the step that
+  clears every material's flag (§14.4) does not happen there.
+- **F3 hypothesis:** this is the one path found on which a material's
+  flag can still be set when a light-group change is exported. If so,
+  F3's stale constants can reach a live-patched game.
+- **C25 hypothesis:** Armory's handler calls the live-patch operator
+  hook after its `evaluated_depsgraph_get()`. In the C25 loop, each of
+  up to 331 outer levels can reach that hook after a single edit.
+  Starting a build sets `state.proc_build`, which should make the later
+  calls return early. Only a test can show how many partial exports are
+  attempted first, at nearly exhausted stack depth.
+- **Status:** both are hypotheses, and neither is tested.
+
+**Other paths** (§11.1's examples, outside live patching):
+
+- Deleting a light, or changing which scenes are exported, both go
+  through `make.export_data`. By the mechanism of §14.4, the export would
+  clear every material flag there as well.
+- That is expected from the code, but not tested.
+
+### 14.8 Effect on the evidence status
+
+| Question | Before | After the Windows S2b run |
+|---|---|---|
+| Does (b1)'s mechanism stop the loop on Goo, with correct values and flags? | Inconclusive (G4 never ran in S2) | **Confirmed** for the diagnostic substitute, every update-starting change, every limit. The real patch is untested |
+| Does C25 put stale shaders or meshes into a Play or Build? | Inconclusive | **Refuted on the normal path** (107 cases on Goo). Live patching untested (§14.7) |
+| F3 through Play or Build on Goo | Inconclusive | **Not reproduced** (32 cases). The mechanism stands (forced flags, §11.2). Live patching untested |
+| C26 in exported data, on Goo | Candidate (Linux) | **Confirmed**. Effect in the game untested |
+| Later errors visible after an episode | Confirmed (S2) | Confirmed again in all 246 cases (`Later error printed: yes / yes`) |
+| Which parity the editor gives | Inconclusive | Inconclusive (S3) |
