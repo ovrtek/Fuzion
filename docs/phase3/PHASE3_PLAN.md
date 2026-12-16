@@ -1268,7 +1268,8 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   for Goo's handler and Armory's real handler; Goo itself and the
   question of whether it occurs outside the harness wait for the Windows
   S0 scan and S2 (`H11_RESULTS.md`, `WINDOWS_H11_DIAG.md`,
-  `M2_STATUS.md` §17.13).
+  `M2_STATUS.md` §17.13). S1 was accepted for the stand-in only, and
+  Windows S0 and S2 are authorised (§17.14). D29 is not authorised.
 - **Not authorised:** gate 2c and any new implementation.
 - **Still pending:** D23 and D24.
 - **Tracked separately:**

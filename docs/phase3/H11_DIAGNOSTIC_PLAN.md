@@ -4,7 +4,8 @@
 authorised), 16 December 2026.
 
 - **Done:** S0's local part and S1. Results: `H11_RESULTS.md`.
-- **S2:** waits for your review of S1. Procedure: `WINDOWS_H11_DIAG.md`.
+- **S2:** authorised after your review of S1 (accepted for the stand-in
+  only). Procedure: `WINDOWS_H11_DIAG.md`.
 - **S4:** designed and tried on logs (`H11_RESULTS.md` §6), not built
   into the test suite.
 - **Below:** the proposal as approved. Where S1 has since answered a

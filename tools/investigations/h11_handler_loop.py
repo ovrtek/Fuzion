@@ -7,10 +7,16 @@ Two modes:
 
   driver   python3 h11_handler_loop.py --python <bpy python> | --blender <exe>
                   --sdk <Armory SDK copy> --out <new folder> [--cases ...]
-           Runs each case in its own process (time limit, memory limit, no
-           core dumps), collects the worker's JSON and its stderr, and writes
-           summary.json and summary.md into --out. It fingerprints --sdk
-           before and after and fails if anything in it changed.
+           Runs each case in its own process, one at a time, with a time
+           limit and a memory cap (address space on Linux and macOS, no core
+           dumps; committed memory through a Job Object on Windows, which
+           also suppresses the crash dialog), and with Blender's TEMP inside
+           the case's folder. Collects the worker's JSON, its stderr, peak
+           memory and any crash log, and writes summary.json and summary.md
+           into --out. It fingerprints --sdk before the run and after every
+           case. It stops after the first case that crashes, times out,
+           nears the memory cap, cannot run or changes the SDK (exit 2; 1 if
+           the SDK changed).
 
   worker   (started by the driver) builds a disposable scene in memory,
            installs the handlers a case names, makes one change, and records
@@ -98,6 +104,8 @@ S1_CASES = [
 ]
 
 S2_CASES = [
+    ('G0_armory_alone', 'armory', 'material', False, 'nogroups'),
+    ('G0_armory_alone_groups', 'armory', 'groups', False, 'groups'),
     ('G1_goo_alone', 'goo', 'material', False, 'nogroups'),
     ('G1_goo_alone_groups', 'goo', 'groups', False, 'groups'),
     ('G2_goo_armory', 'goo,armory', 'material', False, 'nogroups'),
@@ -152,6 +160,9 @@ def run_worker(a, out):
     is_goo = hasattr(bpy.types, 'ShaderNodeShaderInfo')
     goo_handler = next((h for h in post if getattr(h, '__name__', '') == 'sync_dg_handler'), None)
     out['env'] = {'blender': bpy.app.version_string, 'goo_engine': is_goo,
+                  'build': {k: (v.decode('utf-8', 'replace') if isinstance(v, bytes) else v) for k, v in (
+                      ('hash', bpy.app.build_hash), ('branch', bpy.app.build_branch),
+                      ('date', bpy.app.build_date), ('platform', bpy.app.build_platform))},
                   'goo_handler_found': goo_handler is not None, 'python': sys.version.split()[0],
                   'recursion_limit': sys.getrecursionlimit(), 'platform': platform.platform(),
                   'handlers_at_start': [handler_name(h) for h in post]}
@@ -274,6 +285,7 @@ def register_armory(sdk, addons, out):
     if addons not in sys.path:
         sys.path.insert(0, addons)
     os.environ['ARMSDK'] = sdk
+    before = list(bpy.app.handlers.depsgraph_update_post)
     if addon_utils.enable('armory', default_set=True, persistent=True, handle_error=None) is None:
         raise RuntimeError('addon_utils.enable("armory") returned None')
     # Armory's start-up chmods the SDK's binaries on Linux and macOS (H6); this
@@ -287,6 +299,11 @@ def register_armory(sdk, addons, out):
         import arm.props
         arm.props.create_wrd()
     out['armory_handler'] = handler_name(arm.handlers.on_depsgraph_update_post)
+    # Armory appends its handler (arm/handlers.py register()), so in a normal
+    # session it runs after every handler registered at start-up, Goo's
+    # included: the order of the G2 cases.
+    out['env']['handlers_appended_by_armory'] = [handler_name(h) for h in bpy.app.handlers.depsgraph_update_post
+                                                 if h not in before]
     return arm.handlers.on_depsgraph_update_post
 
 
@@ -659,21 +676,21 @@ def run_case(args, case, workdir, limit=0):
                      ('BLENDER_USER_DATAFILES', 'datafiles'), ('BLENDER_USER_EXTENSIONS', 'extensions')):
         env[var] = os.path.join(profile, sub)
     env['PYTHONDONTWRITEBYTECODE'] = '1'
-    def limits():
-        import resource
-        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        lim = int(args.mem_gb * 1024 ** 3)
-        resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
+    # Blender's temporary files, and its crash log if it crashes
+    # (blender.crash.txt), go into the case's folder, not the user's TEMP.
+    tmp = os.path.join(cdir, 'tmp')
+    os.makedirs(tmp)
+    for var in ('TEMP', 'TMP', 'TMPDIR'):
+        env[var] = tmp
     t = time.time()
     with open(os.path.join(cdir, 'stdout.txt'), 'w', encoding='utf-8') as fo, \
             open(os.path.join(cdir, 'stderr.txt'), 'w', encoding='utf-8') as fe:
-        try:
-            p = subprocess.run(cmd, stdout=fo, stderr=fe, env=env, timeout=args.timeout, preexec_fn=limits if os.name == 'posix' else None)
-            rc = p.returncode
-        except subprocess.TimeoutExpired:
-            rc = 'timeout'
+        rc, mem = run_limited(cmd, fo, fe, env, args.timeout, int(args.mem_gb * 1024 ** 3))
+    crash = [f for f in os.listdir(tmp) if f.endswith('.crash.txt')]
+    for f in crash:
+        shutil.copy(os.path.join(tmp, f), os.path.join(cdir, 'crash_' + f))
     res = {'case': name, 'handlers': handlers, 'trigger': trig, 'raw': raw, 'scene': scene,
-           'returncode': rc, 'wall_s': round(time.time() - t, 1)}
+           'returncode': rc, 'wall_s': round(time.time() - t, 1), 'memory': mem, 'crash_logs': crash}
     if os.path.isfile(js):
         with open(js, encoding='utf-8') as f:
             res['worker'] = json.load(f)
@@ -682,11 +699,164 @@ def run_case(args, case, workdir, limit=0):
     return res
 
 
+# ---- process limits -----------------------------------------------------------
+# Windows has no RLIMIT_AS: each case's process goes into a Job Object that
+# caps its committed memory, kills it when the job is closed (time limit) and
+# suppresses the crash dialog, which would otherwise wait until the time limit.
+JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x00000100
+JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x00000400
+JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9
+
+
+def job_structs():
+    """JOBOBJECT_EXTENDED_LIMIT_INFORMATION with Windows' fixed-size types
+    (DWORD 4 bytes, LARGE_INTEGER and ULONGLONG 8, SIZE_T and ULONG_PTR
+    pointer-sized), so its layout can be checked on any platform."""
+    import ctypes
+
+    class BASIC(ctypes.Structure):
+        _fields_ = [('PerProcessUserTimeLimit', ctypes.c_int64), ('PerJobUserTimeLimit', ctypes.c_int64),
+                    ('LimitFlags', ctypes.c_uint32), ('MinimumWorkingSetSize', ctypes.c_size_t),
+                    ('MaximumWorkingSetSize', ctypes.c_size_t), ('ActiveProcessLimit', ctypes.c_uint32),
+                    ('Affinity', ctypes.c_size_t), ('PriorityClass', ctypes.c_uint32),
+                    ('SchedulingClass', ctypes.c_uint32)]
+
+    class IO(ctypes.Structure):
+        _fields_ = [(n, ctypes.c_uint64) for n in ('ReadOperationCount', 'WriteOperationCount',
+                                                   'OtherOperationCount', 'ReadTransferCount',
+                                                   'WriteTransferCount', 'OtherTransferCount')]
+
+    class EXTENDED(ctypes.Structure):
+        _fields_ = [('BasicLimitInformation', BASIC), ('IoInfo', IO),
+                    ('ProcessMemoryLimit', ctypes.c_size_t), ('JobMemoryLimit', ctypes.c_size_t),
+                    ('PeakProcessMemoryUsed', ctypes.c_size_t), ('PeakJobMemoryUsed', ctypes.c_size_t)]
+    return EXTENDED
+
+
+class WindowsJob:
+    def __init__(self, limit_bytes):
+        import ctypes
+        from ctypes import wintypes
+        self.ct = ctypes
+        k = self.k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        k.CreateJobObjectW.restype = wintypes.HANDLE
+        k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        k.SetInformationJobObject.restype = wintypes.BOOL
+        k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k.QueryInformationJobObject.restype = wintypes.BOOL
+        k.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+                                                ctypes.POINTER(wintypes.DWORD)]
+        k.AssignProcessToJobObject.restype = wintypes.BOOL
+        k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        k.CloseHandle.restype = wintypes.BOOL
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        self.EXT = job_structs()
+        self.handle = k.CreateJobObjectW(None, None)
+        if not self.handle:
+            raise OSError(ctypes.get_last_error(), 'CreateJobObjectW failed')
+        info = self.EXT()
+        info.BasicLimitInformation.LimitFlags = (JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+                                                 | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION)
+        info.ProcessMemoryLimit = limit_bytes
+        if not k.SetInformationJobObject(self.handle, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS,
+                                         ctypes.byref(info), ctypes.sizeof(info)):
+            err = ctypes.get_last_error()
+            self.close()
+            raise OSError(err, 'SetInformationJobObject failed')
+
+    def assign(self, process_handle):
+        if not self.k32.AssignProcessToJobObject(self.handle, process_handle):
+            raise OSError(self.ct.get_last_error(), 'AssignProcessToJobObject failed')
+
+    def peak_bytes(self):
+        info = self.EXT()
+        if not self.k32.QueryInformationJobObject(self.handle, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS,
+                                                  self.ct.byref(info), self.ct.sizeof(info), None):
+            return None
+        return int(info.PeakProcessMemoryUsed)
+
+    def close(self):
+        if self.handle:
+            self.k32.CloseHandle(self.handle)  # kills anything still in the job
+            self.handle = None
+
+
+def run_limited(cmd, fo, fe, env, timeout, limit_bytes):
+    """Run one case. Returns (exit code or 'timeout', memory record). The
+    memory cap is the process's address space on Linux and macOS and its
+    committed memory on Windows. limit_bytes 0 means no cap (not used by the
+    documented procedure)."""
+    mem = {'limit_bytes': limit_bytes or None, 'peak_bytes': None, 'kind': None, 'near_limit': False}
+    deadline = time.time() + timeout
+    if os.name == 'nt':
+        job = WindowsJob(limit_bytes) if limit_bytes else None
+        p = subprocess.Popen(cmd, stdout=fo, stderr=fe, env=env)
+        try:
+            if job:
+                job.assign(int(p._handle))
+            try:
+                rc = p.wait(timeout=max(0.0, deadline - time.time()))
+            except subprocess.TimeoutExpired:
+                rc = 'timeout'
+            if job:
+                mem['peak_bytes'], mem['kind'] = job.peak_bytes(), 'peak committed memory (Job Object)'
+        finally:
+            if job:
+                job.close()
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+    else:
+        def limits():
+            import resource
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            if limit_bytes:
+                resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+        p = subprocess.Popen(cmd, stdout=fo, stderr=fe, env=env, preexec_fn=limits)
+        rc = None
+        while rc is None:
+            pid, status, usage = os.wait4(p.pid, os.WNOHANG)
+            if pid:
+                rc = os.waitstatus_to_exitcode(status)
+                p.returncode = rc  # reaped here, so Popen must not wait again
+                scale = 1 if sys.platform == 'darwin' else 1024  # ru_maxrss: bytes on macOS, KiB on Linux
+                mem['peak_bytes'], mem['kind'] = usage.ru_maxrss * scale, 'peak resident memory (rusage)'
+            elif time.time() > deadline:
+                p.kill()
+                os.wait4(p.pid, 0)
+                p.returncode = -9
+                rc = 'timeout'
+            else:
+                time.sleep(0.05)
+    if mem['peak_bytes'] and limit_bytes:
+        mem['near_limit'] = mem['peak_bytes'] >= 0.9 * limit_bytes
+    return rc, mem
+
+
+def stop_reason(r, sdk_ok):
+    """Why the run must stop after this case, or None. Anything here means
+    the case did not give usable evidence, or the run endangered something."""
+    if not sdk_ok:
+        return 'the SDK changed'
+    if r['returncode'] == 'timeout':
+        return 'time limit reached'
+    if r['returncode'] != 0:
+        return f"Blender exited with code {r['returncode']}" + (' and left a crash log' if r['crash_logs'] else '')
+    if r['memory'].get('near_limit'):
+        return 'memory use reached 90 % of the cap'
+    if 'worker' not in r:
+        return 'the case wrote no result'
+    if r['worker'].get('worker_error'):
+        return 'the case could not run: ' + r['worker']['worker_error'].strip().splitlines()[-1]
+    return None
+
+
 def summarise(results):
     rows = ['| Case | Handlers | Trigger | Max nesting | Calls per handler | Exceptions seen by wrappers | '
             'Handler errors in stderr (no detail) | lost sys.stderr | Stored values wrong | arm_cached reset | '
-            'Later error printed | Time (s) | Exit |',
-            '|' + '---|' * 13]
+            'Later error printed | Time (s) | Peak memory (MB) | Exit |',
+            '|' + '---|' * 14]
     for r in results:
         w = r.get('worker', {})
         st = w.get('stats', {})
@@ -708,10 +878,12 @@ def summarise(results):
         later = ('yes' if s['later_handler_error_printed'] else 'NO') + ' / ' + \
                 ('yes' if s['later_stderr_write_printed'] else 'NO')
         err = w.get('worker_error')
+        peak = r.get('memory', {}).get('peak_bytes')
+        peak = f'{peak / 1024 ** 2:.0f}' if peak else '-'
         rows.append(f"| {r['case']} | {r['handlers']} | {r['trigger']} | {w.get('max_nesting', '-')} | {calls} | "
                     f"{exc} | {s['handler_errors']} ({s['headers_without_detail']}) | {s['lost_sys_stderr']} | "
-                    f"{wrong} | {reset} | {later} | {w.get('elapsed_s', '-')} | "
-                    f"{r['returncode']}{' worker error' if err else ''} |")
+                    f"{wrong} | {reset} | {later} | {w.get('elapsed_s', '-')} | {peak} | "
+                    f"{r['returncode']}{' worker error' if err else ''}{' crash log' if r.get('crash_logs') else ''} |")
     return '\n'.join(rows)
 
 
@@ -727,7 +899,10 @@ def driver(argv):
     ap.add_argument('--timeout', type=float, default=300, help='seconds per case')
     ap.add_argument('--recursion-limits', default='', help='run each selected case at these Python recursion '
                     'limits, e.g. 990:1010 (moves where the deepest failure lands)')
-    ap.add_argument('--mem-gb', type=float, default=8, help='address-space limit per case (Linux/macOS only)')
+    ap.add_argument('--mem-gb', type=float, default=8, help='memory cap per case: address space on Linux and '
+                    'macOS, committed memory on Windows (a Job Object); 0 for none')
+    ap.add_argument('--keep-going', action='store_true', help='do not stop after a case that crashed, timed out, '
+                    'neared the memory cap or could not run (the run always stops if the SDK changed)')
     args = ap.parse_args(argv)
     args.sdk = os.path.abspath(args.sdk)
     out = os.path.abspath(args.out)
@@ -744,25 +919,59 @@ def driver(argv):
         lo, hi = (int(x) for x in args.recursion_limits.split(':'))
         limits = list(range(lo, hi + 1))
     fp0 = fingerprint(args.sdk)
-    results = []
+    results, stopped = [], None
     for c, lim in ((c, lim) for c in cases for lim in limits):
         print(f'[h11] {c[0]}{"@" + str(lim) if lim else ""} ...', flush=True)
-        r = run_case(args, c, out, lim)
+        try:
+            r = run_case(args, c, out, lim)
+        except OSError as e:  # e.g. the memory cap could not be applied
+            stopped = f'{c[0]}: the case could not be started: {e}'
+            break
+        sdk_ok = fingerprint(args.sdk) == fp0
+        peak = r['memory'].get('peak_bytes')
         print(f"[h11]   exit {r['returncode']}, {r['wall_s']} s, nesting {r.get('worker', {}).get('max_nesting')}, "
-              f"stderr handler errors {r['stderr']['handler_errors']}", flush=True)
+              f"stderr handler errors {r['stderr']['handler_errors']}, "
+              f"peak memory {f'{peak / 1024 ** 2:.0f} MB' if peak else 'not measured'}", flush=True)
         results.append(r)
+        why = stop_reason(r, sdk_ok)
+        if why and (not args.keep_going or not sdk_ok):
+            stopped = f"{r['case']}: {why}"
+            break
     fp1 = fingerprint(args.sdk)
     summary = {'sdk': args.sdk, 'sdk_fingerprint_before': fp0, 'sdk_fingerprint_after': fp1,
                'sdk_unchanged': fp0 == fp1, 'interpreter': args.python or args.blender,
-               'host': platform.platform(), 'results': results}
+               'host': platform.platform(), 'driver_python': sys.version.split()[0],
+               'arguments': {k: v for k, v in vars(args).items()}, 'tool': tool_provenance(),
+               'stopped_early': stopped, 'results': results}
     with open(os.path.join(out, 'summary.json'), 'w', encoding='utf-8') as f:
         json.dump(summary, f, indent=1, sort_keys=True)
     table = summarise(results)
+    tail = 'SDK unchanged: ' + ('yes' if fp0 == fp1 else 'NO')
+    if stopped:
+        tail += '\nSTOPPED after ' + stopped
     with open(os.path.join(out, 'summary.md'), 'w', encoding='utf-8') as f:
-        f.write(table + '\n\nSDK unchanged: ' + ('yes' if fp0 == fp1 else 'NO') + '\n')
+        f.write(table + '\n\n' + tail + '\n')
     print(table)
-    print('SDK unchanged:', 'yes' if fp0 == fp1 else 'NO')
-    return 0 if fp0 == fp1 else 1
+    print(tail)
+    if fp0 != fp1:
+        return 1
+    return 2 if stopped else 0
+
+
+def tool_provenance():
+    """What produced the results: this file's SHA-256 and, if git is there,
+    the checkout's commit and whether the investigation tools differ from it."""
+    import hashlib
+    with open(os.path.abspath(__file__), 'rb') as f:
+        info = {'file': os.path.basename(__file__), 'sha256': hashlib.sha256(f.read()).hexdigest()}
+    try:
+        info['commit'] = subprocess.run(['git', '-C', HERE, 'rev-parse', 'HEAD'], capture_output=True,
+                                        text=True, timeout=30).stdout.strip() or None
+        info['tools_modified'] = bool(subprocess.run(['git', '-C', HERE, 'status', '--porcelain', '--', '.'],
+                                                     capture_output=True, text=True, timeout=30).stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        info['commit'] = None
+    return info
 
 
 if __name__ == '__main__':
