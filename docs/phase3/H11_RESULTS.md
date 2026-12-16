@@ -1,13 +1,19 @@
-# H11 results: S0 (local part) and S1
+# H11 results: S0, S1 and S2
 
 **Status (16 December 2026):** diagnostics only. H11 stays **open**.
-Nothing under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/`
-changed, no SDK was rebuilt, and no fix is proposed for approval here.
+No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
+`tools/baseline/` changed, and no SDK was rebuilt.
 
-- **S1:** you accepted it, for the stand-in only. It does not show that
-  Goo Engine 4.4.3's own handler behaves the same way.
-- **Next:** you authorised Windows S0 and S2 (`WINDOWS_H11_DIAG.md`). §8
-  lists what S2 must establish.
+- **S1:** you accepted it, for the stand-in only.
+- **S0 and S2:** you ran them on Windows with Goo Engine 4.4.3. §10 is my
+  independent review of the package:
+  - it confirms the loop with Goo's real handler, under both SDKs;
+  - it recommends classifying the cause as stock defect **C25** (§10.7);
+  - it discloses two defects in my S2 tool (§10.4).
+- **F3:** a Fuzion defect found during the review (§11), separate from
+  C25.
+- **Next:** `D29_DESIGN.md` gives the fix options, the gap-closing S2b,
+  and the validation plan. All of them are proposals.
 
 Evidence is marked **Confirmed**, **Refuted** or **Inconclusive**. The
 cause (§4.1) is kept apart from its observable effects (§4.2).
@@ -19,11 +25,11 @@ Engine.
 
 | Question | Answer so far | Status |
 |---|---|---|
-| Q1: cause and conditions | Two `depsgraph_update_post` handlers re-enter each other. One rewrites data on every Material or Light update (Goo's sync). The other is Armory's, which calls `evaluated_depsgraph_get()` inside the callbacks. Neither loops alone, and the order matters. | Confirmed with the stand-in on stock Blender 4.4.0 and 4.5.17. Inconclusive for Goo itself until S2. |
-| Q2: harness only, or ordinary projects? | Nothing in the S1 setup comes from the harness. It needs no light groups and no Fuzion code, only an ordinary material or light edit, or a top-level `evaluated_depsgraph_get()`, with Armory enabled. | Strongly indicated. Inconclusive until S0 on Windows (stock and group-free logs) and S2 (stock SDK, scene without groups). |
-| Q3: correct results afterwards? | The innermost, failed write is left half done. Armory's cache flags can be left set for edited data. Fuzion's exports read group names, not stored bits, so they are not affected. | Effects confirmed with the stand-in. Inconclusive for Goo until S2. |
-| Q4: can later errors be detected? | Yes: stderr works again after an episode. But during an episode, some failures print only an `Error in bpy.app.handlers…` header. Some never reach the handler's own code, so counting inside the process cannot see them either. | Confirmed with the stand-in. Goo is checked in S2. |
-| Q5: harness fix enough? | No. A log check makes it visible but does not stop it. Stopping it needs Armory's handler or Goo's script to change. A re-entry guard alone leaves Armory's cache stale. | For D29, after S2 (§7). |
+| Q1: cause and conditions | Two `depsgraph_update_post` handlers re-enter each other. One rewrites data on every Material or Light update (Goo's sync). The other is Armory's, which calls `evaluated_depsgraph_get()` inside the callbacks. Neither loops alone, and the order matters. | **Confirmed** on Goo Engine 4.4.3 with its real handler, under the stock and Fuzion SDKs (S2, §10). |
+| Q2: harness only, or ordinary projects? | Ordinary projects. It needs no light groups, no Shader Info and no Fuzion code: only a material or light edit, or a top-level `evaluated_depsgraph_get()`, with Armory enabled in Goo Engine. | **Confirmed** (S2 stock SDK, `nogroups` scene, no harness. S0: every stock-SDK export log since Phase 2; no Goo-only render log). |
+| Q3: correct results afterwards? | Fresh exports, as in every acceptance run: no wrong output found. Goo's stored bits: one owner zeroed per episode until the next sync; a render repairs it. Armory's cache flags: left set on edited data, or reset for everything, depending on stack depth. So an incremental build can reuse an old shader or mesh. That last step is untested end to end. Separately, F3 (§11). | **Confirmed** for the stored bits and the flags (S2). Incremental builds: **inconclusive** (S2b). |
+| Q4: can later errors be detected? | Yes: a later error and a plain stderr write print in full in every run. During an episode, 2 of 5 failures print only their `Error in bpy.app.handlers…` header. | **Confirmed** on Goo (S2). |
+| Q5: harness fix enough? | No. A log check makes it visible but does not stop it. Stopping it needs Armory's handler or Goo's script to change. A re-entry guard alone leaves Armory's cache stale (stand-in). | Options, recommendation and validation plan in `D29_DESIGN.md`. |
 
 ## 2. S0: the archived logs (the part that can be done here)
 
@@ -198,28 +204,28 @@ depsgraph still listed at each nesting level:
 | # | Statement | Evidence | Status |
 |---|---|---|---|
 | M1 | A handler that rewrites data on every Material or Light update, followed by Armory's handler, re-enter each other until Python's recursion limit: 332 levels, each handler called 332 times. | S1 A, both versions, both modes | **Confirmed** (stand-in) |
-| M1-Goo | The same happens with Goo's real `sync_dg_handler`. | Same handler structure (source). Same signature in the Windows logs: `RecursionError` in Goo's write path, C-level `MemoryError` dumps, `lost sys.stderr` in `[0]` and `[1]`, headers with no detail. | **Inconclusive** until S2 (strongly indicated) |
-| P2 | Goo's kind of handler alone does not loop. | S1 B (nesting 1) | **Confirmed** (stand-in). Goo: S2 G1 and the S0 Goo-render logs |
+| M1-Goo | The same happens with Goo's real `sync_dg_handler`. | S2 G2: 332 levels, 332 calls each, under both SDKs and in both scenes (§10.2) | **Confirmed** |
+| P2 | Goo's kind of handler alone does not loop. | S1 B; S2 G1 (nesting 1, no errors); 0 of 656 Goo-render logs (S0) | **Confirmed** (stand-in and Goo) |
 | — | Armory's handler alone does not loop. | S1 C | **Confirmed** |
-| P3 | With Armory's handler first, there is no loop. | S1 D | **Confirmed** (stand-in). Goo: S2 G3 |
+| P3 | With Armory's handler first, there is no loop. | S1 D; S2 G3: nesting 1, no errors, and exactly the edited material and mesh reset | **Confirmed** (stand-in and Goo) |
 | P4 | Writing only when a value changes stops it. | S1 E (nesting 1, cache correct) | **Confirmed** (stand-in). Goo's script cannot be changed to test this. |
-| P5a | Armory reading the depsgraph Blender passes stops it. | S1 F (nesting 1, cache correct) | **Confirmed** (stand-in). Goo: S2 G4 |
-| P5b | A re-entry guard on Armory's handler is enough. | S1 G: the recursion stops (nesting 2, no errors), but the cache flags of the edited data are **not** reset. | **Refuted** as a remedy |
+| P5a | Armory reading the depsgraph Blender passes stops it. | S1 F (nesting 1, cache correct). S2 G4 never ran a handler (§10.4 a) | **Confirmed** (stand-in). **Inconclusive** on Goo until S2b |
+| P5b | A re-entry guard on Armory's handler is enough. | S1 G: the recursion stops (nesting 2, no errors), but the cache flags of the edited data are **not** reset. S2 G5 never ran a handler | **Refuted** as a remedy (stand-in). Not tested on Goo |
 | — | Mesh-only edits do not start it. Light edits, and a top-level `evaluated_depsgraph_get()` after a material edit, do. | S1 A rows | **Confirmed** (stand-in) |
-| P1 | It is not specific to the harness. | S1 uses no harness code, no light groups and no Fuzion code. | **Inconclusive** until S0 (Windows) and S2; strongly indicated |
+| P1 | It is not specific to the harness. | S2 runs without the suite, with the stock SDK, in a scene without groups; S0 finds it in every stock-SDK export log | **Confirmed** |
 
 ### 4.2 Its effects
 
 | # | Effect | Evidence | Status |
 |---|---|---|---|
 | E1 | The `MemoryError("couldn't create BPy_rna object")` is a relabelled recursion failure, not memory exhaustion. | `bpy_rna.cc:8390`: when creating a property's Python object fails, the pending error is replaced by that `MemoryError`. S1 reproduces it exactly at the recursion boundary, with a 5-object scene under an 8 GB cap. | **Confirmed** |
-| E2 | `lost sys.stderr` means printing that one exception failed near the limit. It does not mean stderr is gone. | CPython 3.11 `pythonrun.c` (`_PyErr_Display`, lines 1579–1582): if printing the exception fails, it dumps the object at C level (the `object address/refcount/type…` lines) and prints `lost sys.stderr`. S1: a deliberate handler error raised after the episode printed with its full traceback, and a plain stderr write appeared, in all 236 runs. | **Confirmed** (Goo: S2) |
-| E3 | Some failures print only their header, and some never reach the handler's own code, so counting inside the process misses them. | Isolated S1: 2 extra failures per episode print only `Error in bpy.app.handlers…`, and the counting wrappers never saw them. Blender failed while creating the handler's arguments. The header itself still gets out, because CPython falls back to C `stderr` when the Python write fails (`sysmodule.c` `sys_write`). In S1 every failure the wrappers saw has a header. | **Confirmed** (stand-in). Whether every failure leaves at least a header: indicated, not proven. |
+| E2 | `lost sys.stderr` means printing that one exception failed near the limit. It does not mean stderr is gone. | CPython 3.11 `pythonrun.c` (`_PyErr_Display`, lines 1579–1582): if printing the exception fails, it dumps the object at C level (the `object address/refcount/type…` lines) and prints `lost sys.stderr`. S1: a deliberate handler error raised after the episode printed with its full traceback, and a plain stderr write appeared, in all 236 runs. | **Confirmed** (stand-in and Goo) |
+| E3 | Some failures print only their header, and some never reach the handler's own code, so counting inside the process misses them. | Isolated S1: 2 extra failures per episode print only `Error in bpy.app.handlers…`, and the counting wrappers never saw them. Blender failed while creating the handler's arguments. The header itself still gets out, because CPython falls back to C `stderr` when the Python write fails (`sysmodule.c` `sys_write`). In S1 every failure the wrappers saw has a header. | **Confirmed** (stand-in; on Goo 2 of 5 per episode print only a header). Whether every failure leaves at least a header: indicated, not proven. |
 | E4 (P6) | The innermost, failed write is left half done, and nothing repairs it. | S1: `H11_Mat_A` left `(0, 0, 0, 0)` (cleared, then the set failed) in each sweep: 26 of its 40 wrapped runs and all 20 raw runs. Outer levels finish all their writes *before* Armory re-enters, so the deepest partial write is the last one made. | **Confirmed** (stand-in) |
-| E4-Goo | The same with Goo's bits: an owner's `light_group_bits` left `(0, 0, 0, 0)` or partly set until the next clean sync. | Goo's tracebacks end at `map_bits` line 30 (right after line 29 zeroes the bits) and at `set_bit` line 25. Goo re-syncs at `render_init` and `load_post`, so F12 renders and newly opened files are right (source). Goo's viewport would show the wrong bits in between. | **Inconclusive** until S2 (S2 also checks a render) |
-| E5 (P7) | Armory's `arm_cached` stays set on edited data when Armory's innermost call fails. | S1: stale in each sweep: 26 of its 40 wrapped runs and 10 of its 20 raw runs. | **Confirmed** (stand-in) |
-| E5, consequence | In a session that already has a build, the next Armory build can reuse an outdated mesh file. The exporter skips a mesh whose flag is set and whose file exists (`exporter.py:1878`). For materials, it re-checks a node-tree signature (`exporter.py:2279–2281`), which catches node changes. Only an update that includes a Material or Light change and the mesh change can do this: mesh-only edits do not start the loop. | Source reading | **Inconclusive** (not run) |
-| E6 | Cost: one episode took 0.043–0.073 s, against 0.0001–0.0011 s without the loop, on a 5-object scene. Goo's real sync rewrites every material, Shader Info node with its own groups, and light at each of about 332 levels, so the cost grows with the scene. | S1 timings | **Confirmed** (stand-in). Goo's own cost: S2 |
+| E4-Goo | The same with Goo's bits: an owner's `light_group_bits` left `(0, 0, 0, 0)` until the next clean sync. | S2: one owner per episode (`H11_Mat_A`, or `H11_Light_Key` at even raw limits). One render repaired it in every run | **Confirmed**. Goo's viewport in between: **inconclusive** |
+| E5 (P7) | Armory's `arm_cached` stays set on edited data when Armory's innermost call fails. | S1 sweeps; S2: left set in the wrapped runs and at odd raw limits, all reset at even raw limits | **Confirmed** (stand-in and Goo) |
+| E5, consequence | In a session that already has a build, the next build can reuse an outdated mesh file (`exporter.py:1878`) or shader (`make_shader.py` `write_shader`). **Correction:** I wrote before that the material signature "catches node changes". It catches node types, links, unlinked socket values and image paths. It does not catch node settings (a Math node's operation, a Color Ramp's stops, a Mix node's blend type) or material settings. | Its two halves are shown separately: the flag stays set (S2), and a set flag keeps the old shader (§11.2) | **Inconclusive** end to end (S2b) |
+| E6 | Cost: 0.036–0.068 s per episode on Goo (0.043–0.073 s with the stand-in), against 0.0001–0.0004 s without the loop, on a 5-object scene. Goo's real sync rewrites every owner at each of about 332 levels, so the cost grows with the scene. | S1 and S2 timings | **Confirmed** for this scene. Scaling: **inconclusive** (S2b) |
 
 ## 5. What this means for accepted results
 
@@ -233,8 +239,11 @@ depsgraph still listed at each nesting level:
   checks it with a render).
 - **Armory's cache (E5):** the harness always builds into new folders, so
   no harness result can have used a stale mesh file.
-- **Gate 2a and 2b acceptance:** nothing found here changes them. If S2
-  shows a result that depends on H11, I will report it.
+- **Gate 2a and 2b acceptance:** nothing found here changes them. S2
+  found no result that depends on H11. Every acceptance export was a
+  fresh build.
+- **F3 (§11):** a separate Fuzion defect in incremental builds. It
+  does not change any accepted result, all of which are fresh exports.
 
 ## 6. S4: design for a log check (`logs.python_errors`), not built
 
@@ -328,9 +337,8 @@ My recommendation comes after S2.
 | (c) Upstream Goo: `map_bits` writes only on change | Removes the cause in Goo | E: no loop, cache correct | Not ours to change; a report only. Goo's maintainers decide. |
 | (d) Fuzion code moves Armory's handler ahead of Goo's | No SDK patch | D: no loop, cache correct | Must be redone after every Armory restart, which re-registers its handler. It depends on registration order, so it is fragile. It is a run-time workaround, which you have not authorised. |
 
-**Leaning, to be settled after S2:** (a) + (b1), and a report to Goo
-Engine's maintainers for (c). The report would quote S2's numbers. You
-decide whether to file it.
+**Superseded by `D29_DESIGN.md`.** That document has the comparison
+after S2, the recommendation, and the validation plan.
 
 ## 8. What S2 must establish (`WINDOWS_H11_DIAG.md` §3)
 
@@ -384,6 +392,292 @@ profile, and with every SDK read only and fingerprinted.
   Goo case stops with the tool's message that this Blender has no Goo
   handler, and the Goo-free case runs through. This checks the commands
   and the package step, not Goo.
+- `tools/investigations/f3_group_cache.py`: the F3 reproduction (§11).
+  It reads the harness without changing it.
+- `docs/phase3/test-results/h11-s2-windows/`: your sanitized S0 and S2
+  package, unchanged.
 - **Not committed:** the S1 run folders (236 runs). They stay in this
   session's scratch space and can be regenerated with the commands in
   `WINDOWS_H11_DIAG.md` §6.
+
+## 10. S0 and S2 on Windows: your run, reviewed
+
+You ran S0 and S2 with Goo Engine 4.4.3 and sent
+`h11-diag-sanitized.zip` (276 files, archived unchanged in
+`test-results/h11-s2-windows/`) and your own review. This section is my
+independent reading of the package. Where it says "S2" it means your
+Windows run, not S1 on Linux.
+
+### 10.1 What was run, and the checks on the package
+
+- **Tools:**
+  - The manifest names commit `a2bd28f` (PR #23, which merged `88f1b7e`)
+    and reports no changed tools.
+  - Its SHA-256 values match the committed `h11_handler_loop.py` and
+    `h11_log_scan.py` byte for byte once their line ends are CRLF:
+    `d7aeed02…` and `0d4bd584…`. With LF line ends, as in the
+    repository, they are `8b21212d…` and `e2d728fe…`.
+  - So the run used the committed tools unmodified. Your review noted
+    that the archive alone cannot show this; checked against the
+    repository, it can.
+- **Goo Engine:**
+  - `4.4.3 Goo Engine`, build `7a0e01b766a9`, branch
+    `goo-engine-v4.4-release (modified)`, dated 2025-12-21.
+  - Python 3.11.11, recursion limit 1000.
+  - At start-up the only `depsgraph_update_post` handler was Goo's
+    `goo_engine_light_groups.sync_dg_handler`. Enabling Armory appended
+    `arm.handlers.on_depsgraph_update_post` after it. So G2's order
+    (Goo's, then Armory's) is the order every Goo Engine session with
+    Armory has.
+- **Runs:**
+  - 16 cases with `FuzionSDK-si-2b`, the same 16 with the stock SDK, a
+    40-case sweep with the stock SDK, and the 2-case check.
+  - Every run exited 0. None was stopped early.
+  - The SDK was unchanged after each set.
+  - Peak memory was 191–410 MB per Goo process.
+- **Privacy:** paths are given as `%USERPROFILE%` or `C:\Fuzion\…`. No
+  user name, computer name or e-mail address appears in the package.
+
+### 10.2 The cases (with `FuzionSDK-si-2b`)
+
+The stock-SDK set gives the same result as this one in every column but
+the time.
+
+| Case | Order | Change | Nesting | Errors (no detail) | `lost sys.stderr` | Stored values wrong after it | After a render | Armory cache flag of the edited data | Time |
+|---|---|---|---:|---|---:|---|---|---|---:|
+| G0 | Armory alone | material | 1 | 0 | 0 | n/a | n/a | reset | 0.0002 s |
+| G1 | Goo alone | material | 1 | 0 | 0 | 0 of 5 | 0 | n/a | 0.0004 s |
+| G2 | Goo, Armory | material | 332 | 5 (2) | 2 | 1: `H11_Mat_A` `(0,0,0,0)` | 0 | **left set** | 0.037–0.046 s |
+| G2 | Goo, Armory | light | 332 | 5 (2) | 2 | 1 | 0 | (no material or mesh edited) | 0.036–0.039 s |
+| G2 | Goo, Armory | material, then a top-level `evaluated_depsgraph_get()` (group scene) | 332 | 5 (2) | 2 | 1 | 0 | **left set** | 0.046–0.047 s |
+| G2 | Goo, Armory | mesh only | 1 | 0 | 0 | (see §10.4 b) | 0 | reset | 0.0001–0.0002 s |
+| G2 | Goo, Armory | mesh and material | 332 | 5 (2) | 2 | 1 | 0 | **left set** (mesh and material) | 0.039–0.050 s |
+| G2 raw | Goo, Armory, unwrapped | material | (not counted) | 2 (0) | 1 | 1: `H11_Light_Key` zeroed | 0 | reset, and every other flag too | 0.054–0.068 s |
+| G3 | Armory, Goo | material | 1 | 0 | 0 | 0 of 5 | 0 | reset: exactly `H11_Mat_A` and `H11_Mesh_A` | 0.0004 s |
+| G4, G5 | Goo, Armory variants | light groups | 0 | — | — | (§10.4) | — | **not tested** | — |
+| G6 | Goo, Armory, observer | mesh and material | 332 | 7 (3) | 3 | 1 | 0 | **left set** | 0.040 s |
+
+- **Without the loop:** the same edits take 0.0001–0.0004 s.
+- **Later errors:** in every run, a handler error raised after the
+  episode and a plain stderr write were printed in full.
+
+### 10.3 The recursion-limit sweep (stock SDK, limits 990–1009)
+
+| Change | Limits | Errors (no detail) | Stored value left wrong | Cache flags |
+|---|---|---|---|---|
+| material, raw | 10 even | 2 (0) | `H11_Light_Key` zeroed | all six reset (the edited ones and every other) |
+| material, raw | 10 odd | 5 (2) | `H11_Mat_A` zeroed | **none reset** |
+| light groups | 20 | none: no handler ran (§10.4 a) | n/a | n/a |
+
+- **Repaired by a render:** every wrong value, in every run.
+- **Parity:** the pattern repeats every 2 limits. S1 showed the same
+  parity for its raw runs with the stand-in. On Goo the wrong owner moves
+  between the material and the key light; with the stand-in it was
+  always the material.
+- **Which way real use goes:** at the default limit 1000 and this tool's
+  call depth, the even pattern holds. The depth of the stack where the
+  Blender UI fires the handlers is different and has not been measured.
+  So in ordinary use either pattern may occur. Only an interactive test
+  can say which (S3).
+
+### 10.4 Two defects in my S2 tool
+
+I found both while reviewing your package. Neither touches the loop
+rows, or the comparison between the stock and Fuzion SDKs.
+
+- **(a) The "light groups" change starts no update.**
+  - The tool added a group to the material and named it, then called
+    `view_layer.update()`.
+  - Neither step tags a data-block: adding to a collection does not, and
+    a property group's built-in `name` has no update. So nothing was
+    evaluated and no handler ran: 0 calls.
+  - This affects `G0_armory_alone_groups`, `G1_goo_alone_groups`,
+    `G2_goo_armory_groups`, G4, G5 and the 20 group cases of the sweep.
+  - Goo's own "new light group" operator resyncs directly, and sets the
+    group index, whose property has an update function.
+  - As your review says, G4 and G5 therefore establish nothing. P5a
+    (Armory reading the depsgraph it is passed) and P5b (a re-entry
+    guard) are still untested on Goo.
+- **(b) The Goo cases had no initial sync.**
+  - Before the change, the scene's owners still held Goo's DNA default
+    bits, not bits from a sync.
+  - So where Goo's handler did not resync, "stored values wrong 5 of 5"
+    compares never-synced values with a clean sync. That is not damage.
+    It applies to the group cases and `G2_mesh`, where Goo's handler
+    ran once but ignores mesh updates.
+  - Where the loop ran, Goo's handler had synced every owner many times
+    over. There the one wrong owner is real damage from the failed
+    innermost write.
+
+### 10.5 Your ten questions
+
+| # | Question | Finding | Status |
+|---|---|---|---|
+| 1 | Do the real handlers re-enter each other? | Yes: 332 levels, 332 calls each. Goo's handler fails with `RecursionError` and `MemoryError`, Armory's with `MemoryError`. | **Confirmed** (both SDKs, both scenes) |
+| 2 | Does either alone produce the errors? | No. G0 and G1 nest once, with no errors. 0 of 656 Goo-render logs (Goo without Armory) has a handler error. | **Refuted** (neither alone) |
+| 3 | Does the order matter? | Yes. Armory's handler first (G3) gives no loop, and exactly the edited data's flags reset. The natural order is Goo's first. | **Confirmed** |
+| 4 | Outside the test suite? | Yes. S2 uses no harness code, and the stock SDK set has no Fuzion code. | **Confirmed** |
+| 5 | Without Shader Info or light groups? | Yes. The `nogroups` scene has no Shader Info node and no named group. | **Confirmed** |
+| 6 | Stored group bits afterwards? | One owner per episode left zeroed (the material, or the key light at even raw limits). | **Confirmed** |
+| 7 | Armory's cache? | Left set on the edited material and mesh in the wrapped runs and at odd raw limits. At even raw limits every flag was reset, the edited ones included. | **Confirmed** (both outcomes occur) |
+| 8 | Later errors observable? | Yes, in full, in every run. During an episode, 2 of 5 errors (3 of 7 with the observer) print only their header. | **Confirmed** |
+| 9 | After rendering? | One 8 × 8 Cycles render (Goo resyncs at `render_init`) repaired every wrong value. Goo's viewport between edit and render was not examined. | **Confirmed** for renders. **Inconclusive** for the viewport |
+| 10 | Cost and frequency? | Every Material or Light edit, and every top-level evaluation after one: 0.036–0.068 s per episode on a 5-object scene, against 0.0001–0.0004 s without the loop. Memory does not grow. The outcome alternates with stack-depth parity. | **Confirmed** for this scene. Scaling with scene size: **inconclusive** |
+
+### 10.6 S0 on Windows (read only)
+
+- **Scope:** 22 results folders, from the first Phase 2 run to gate 2b
+  R2. The before and after fingerprints were identical, and every scan
+  exited 0.
+  - `TestResults-c10` held no logs, probably a link.
+
+| Log kind | Logs with H11 | Handler errors | `lost sys.stderr` | Headers with no detail | Tracebacks outside handlers |
+|---|---:|---:|---:|---:|---:|
+| Stock-SDK exports | 1,305 of 1,305 | 11,729 | 4,314 | 2,716 | 56 |
+| Fuzion-SDK exports | 1,305 of 1,305 | 12,254 | 4,524 | 2,926 | 56 |
+| Previous-SDK exports | 545 of 545 | 5,027 | 1,864 | 1,114 | 37 |
+| Goo renders (no Armory) | 0 of 656 | 0 | 0 | 0 | 0 |
+
+- **Classification:** 0 unknown and 0 unattributed handler blocks in
+  every folder.
+- **Since when:** H11 is in every export log of every run, gate 2a's
+  (`si-2a`, 131 of 131) and the first Phase 2 run included. It was in
+  the harness logs all along and went unnoticed until gate 2b R2.
+- **Tracebacks outside handlers (not H11):**
+  - They are in 9 phases only, under all three SDKs:
+    - `lit_s2r_orthoenv` and `lit_s2r_orthoenvoff` (forward, deferred);
+    - `lit_s2r_orthofilltransparent` (forward, deferred);
+    - `identity_transparent` (forward, deferred);
+    - `lit_s2r_infoenv_forward`.
+  - All have an environment-image World, or Film > Transparent with
+    Armory's probes (C23).
+  - The scanner found no exception line in any of them (`exception:
+    null`), so they are cut short.
+  - Your review notes one next to C23's missing-radiance exception. I do
+    not attribute them to H11 or to C23 until their text is read.
+  - `WINDOWS_H11_DIAG.md` §2.1 (S0b) extracts them, read only. The S4
+    check needs them classified before it can fail on unknown
+    tracebacks.
+
+### 10.7 Recommendation: classify the cause as stock defect C25
+
+- **Why it qualifies as a stock defect:**
+  - Reproduced with the stock SDK, outside the harness, in a scene
+    without light groups or Shader Info, in the order every session
+    has.
+  - Neither component fails alone.
+  - Present in every stock-SDK export log since Phase 2.
+- **Proposed C25:** "Goo Engine 4.4.3's light-group handler and Armory
+  26.02's depsgraph handler re-enter each other on every Material or
+  Light edit."
+  - **Effects:** about 0.04–0.07 s per edit on a small scene. 2–7 error
+    reports per edit, some with no detail. One owner's stored group bits
+    zeroed until Goo's next sync. Armory's cache flags either left set
+    on edited data or reset for everything, depending on stack depth.
+  - **Not affected:** fresh exports. Every acceptance run so far
+    exported into new folders, and all their identity and parity
+    comparisons passed.
+- **H11 stays open** as the Fuzion-side item: the harness still cannot
+  see Python errors (S4 is designed, not built). It closes when the
+  D29(a) log check is accepted. C25 closes when a correction is
+  validated, or when you accept it as a documented limitation.
+- **The decision is yours.** The D29 options, and the plan to validate
+  them, are in `D29_DESIGN.md`.
+
+## 11. F3 (new): baked light-group constants outlive the build cache
+
+While checking what C25's stale cache flags would mean for Fuzion, I
+found a Fuzion defect that does not depend on C25. I am reporting it as
+**F3**.
+
+### 11.1 The defect
+
+- **Where the sets live:**
+  - Each Shader Info node whose groups leave out a light gets its light
+    and shadow sets written into the fragment shader as `ivec4`
+    constants (`nodes/shader_info.py`).
+  - The sets come from the export's canonical mapping: the sorted names
+    of the exported lights' groups (D26).
+  - The lights' own sets go into the scene data, which every export
+    rewrites.
+- **When Armory rewrites a shader:**
+  - Only when the material's `arm_cached` flag is clear, or the file is
+    missing (`make_shader.py` `write_shader`).
+  - The flag is cleared by:
+    - a change of the material's signature (node types, links,
+      unlinked socket values, image paths, and patches 0013 and 0015's
+      suffixes);
+    - Armory's depsgraph handler, seeing the material updated;
+    - Clean.
+  - The canonical mapping is in none of these.
+- **The result:** in an incremental build, a change that moves the
+  mapping can leave a material testing old bit positions against
+  lights that already use new ones. Its light-group lighting is then
+  wrong: lights included or left out wrongly. For example:
+  - a group name added, removed or renamed on an exported light;
+  - a light deleted, or moved into or out of an exported scene.
+
+### 11.2 Reproduction
+
+- **Tool:** `tools/investigations/f3_group_cache.py`.
+  - It loads the harness's helpers without running the harness.
+  - It builds the gate 2b `infogroups` scene with the Shader Info and
+    light-group stand-ins.
+  - It exports with the gate 2b SDK copy into one build folder, five
+    times.
+  - At the exporter's entry it sets the grouped materials' flags to what
+    an interactive session leaves. This is the method of the accepted
+    D18 Toon cache check.
+- **Runs:** Blender 4.4.0 and 4.5.17 gave identical results.
+
+| Step | Mapping | Flags at entry | Shaders written | Constants match the mapping |
+|---|---|---|---:|---:|
+| fresh | 81 names | as left (clear) | 21 of 21 | 21 of 21 |
+| again_cached | unchanged | set | 0 of 21 (cache used) | 21 of 21 |
+| shift_cached | one name added to one light; every named bit moves up one | set | 0 of 21 | **3 of 21** (18 stale) |
+| shift_cleared | the same | clear | 21 of 21 | 21 of 21 |
+| unshift_cached | the name removed again | set | 0 of 21 | **3 of 21** (18 stale) |
+
+- **The 3 that match** use only the default group, whose bit (127) never
+  moves.
+- **Signatures:** unchanged in every step.
+- **An example:** in `shift_cached`, `S2R_GrpNamedCast_Mat`'s shader
+  still tests bit 31, while the light it should take (`GrpPoint`) is
+  exported on bit 32.
+
+### 11.3 Status, scope and workaround
+
+- **Confirmed** with the stand-ins and Armory's real exporter, on both
+  Blender versions. On Goo Engine itself it is still **inconclusive**;
+  S2b (`D29_DESIGN.md` §5) runs the same test there.
+- **Not caught by the acceptance runs:** every acceptance run exported
+  into a new folder. Every accepted gate 2b result is a fresh export, so
+  none of them changes.
+- **Interplay with C25:** Goo's resync tags every material on a light
+  edit, so whether the next build rewrites the shaders depends on C25:
+  - If Armory's handler sees those materials (D29 option b1 would make
+    sure it does), the flags clear and the shaders are rewritten.
+  - In the C25 loop they may stay set.
+  - No option covers the cases with no Material or Light update, such as
+    deleting a light or changing which scenes are exported.
+  - So F3 needs its own fix (`D29_DESIGN.md` §4).
+- **Workaround until it is fixed:** after changing light groups, or
+  which lights are exported, use Armory's **Clean**. It deletes the
+  build folder and clears every material's flag (`make.py` `clean`).
+- **Scope:** only Goo Engine projects with named light groups and
+  Shader Info nodes. Goo-free projects are not affected: their mapping
+  never changes. The same applies to Self Shadows (gate 2c) when it
+  uses the shadow sets.
+
+## 12. Gaps that remain
+
+| # | Gap | Why it matters | Proposed step |
+|---|---|---|---|
+| 1 | P5a and P5b untested on Goo (G4 and G5 never ran a handler) | D29 b1 rests on P5a | S2b: G4 and G5 with material, light, evaluate, mesh-and-material and real group changes, in both scenes |
+| 2 | Goo cases had no initial sync | Baseline rows are hard to read | S2b: one Goo sync before every change |
+| 3 | No real light-group edit tested | Group edits are where Fuzion users work | S2b: Goo's operator path (add, name, set the index, resync), a rename, and a group on a light |
+| 4 | Stale cache never followed into a real incremental build on Goo (E5 end to end; F3 on Goo) | Shows whether users see old shaders or meshes | S2b: two exports in one Goo session with both handlers. Cases: a node-setting edit invisible to the signature (a Math node's operation), a mesh-and-material edit, and F3's shift |
+| 5 | Which parity outcome the UI produces | Decides whether users meet stale flags or over-invalidation | S3 (interactive, isolated profile) |
+| 6 | Cost with scene size | Goo rewrites every owner at each of about 332 levels | S2b: G2 on scenes with 5, 50 and 500 owners |
+| 7 | The 9 phases' tracebacks outside handlers | S4 cannot fail on unknowns until they are classified | S0b (read only) |
+| 8 | Goo's viewport between an edit and the next sync | Goo-side effect of the zeroed bits | S3: observation only |

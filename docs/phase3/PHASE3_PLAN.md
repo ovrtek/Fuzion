@@ -1270,6 +1270,17 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   S0 scan and S2 (`H11_RESULTS.md`, `WINDOWS_H11_DIAG.md`,
   `M2_STATUS.md` §17.13). S1 was accepted for the stand-in only, and
   Windows S0 and S2 are authorised (§17.14). D29 is not authorised.
+- **H11 Windows S0 and S2 (reviewed 16 December 2026):** the loop is
+  confirmed with Goo Engine 4.4.3's real handler under both the stock SDK
+  and `FuzionSDK-si-2b`, outside the harness and without light groups.
+  It is proposed as stock defect **C25**, pending your approval; H11
+  stays open as the harness item. Two gaps in my S2 tool leave the
+  Armory-side remedy untested on Goo, so S2b is proposed and not yet
+  authorised. A new Fuzion defect, **F3**, was found: baked Shader Info
+  group constants survive an incremental export. Fresh exports, and so
+  every accepted result, are unaffected; the workaround is Clean.
+  Design only: `D29_DESIGN.md`. See `H11_RESULTS.md` §10–§12 and
+  `M2_STATUS.md` §17.15.
 - **Not authorised:** gate 2c and any new implementation.
 - **Still pending:** D23 and D24.
 - **Tracked separately:**

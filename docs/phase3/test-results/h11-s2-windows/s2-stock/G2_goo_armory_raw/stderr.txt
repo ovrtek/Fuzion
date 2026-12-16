@@ -1,0 +1,26 @@
+H11-TRIGGER-BEGIN material
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+    sync_light_groups()
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+    map_bits(data, bit_mapping)
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 30, in map_bits
+    is_mat = isinstance(data, (Material, ShaderNodeShaderInfo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000237F33351E0
+object refcount : 1
+object type     : 00007FFB784DBD50
+object type name: MemoryError
+object repr     : MemoryError("couldn't create BPy_rna object")
+lost sys.stderr
+Traceback (most recent call last):
+H11-TRIGGER-END material
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "C:\Fuzion\Project\tools\investigations\h11_handler_loop.py", line 231, in later
+    raise ValueError(LATER_HANDLER_MARKER)
+ValueError: H11-LATER-HANDLER-ERROR-MARKER
+H11-LATER-STDERR-WRITE-MARKER

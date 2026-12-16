@@ -1,0 +1,207 @@
+{
+ "roots": [
+  "C:\\Fuzion\\TestResults"
+ ],
+ "logs": [
+  {
+   "blender_log": true,
+   "handler_errors": 14,
+   "h11_blocks": 14,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 10,
+    "depsgraph_update_post[1] H11": 4
+   },
+   "recursion_errors": 7,
+   "memory_errors": 3,
+   "lost_sys_stderr": 5,
+   "headers_without_detail": 4,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\fuzion\\gameplay_deferred.log",
+   "kind": "fuzion_sdk",
+   "phase": "gameplay_deferred",
+   "group_scene": false
+  },
+  {
+   "blender_log": true,
+   "handler_errors": 14,
+   "h11_blocks": 14,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 10,
+    "depsgraph_update_post[1] H11": 4
+   },
+   "recursion_errors": 7,
+   "memory_errors": 3,
+   "lost_sys_stderr": 5,
+   "headers_without_detail": 4,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\fuzion\\gameplay_forward.log",
+   "kind": "fuzion_sdk",
+   "phase": "gameplay_forward",
+   "group_scene": false
+  },
+  {
+   "blender_log": true,
+   "handler_errors": 10,
+   "h11_blocks": 10,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 6,
+    "depsgraph_update_post[1] H11": 4
+   },
+   "recursion_errors": 4,
+   "memory_errors": 2,
+   "lost_sys_stderr": 4,
+   "headers_without_detail": 4,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\fuzion\\materials.log",
+   "kind": "fuzion_sdk",
+   "phase": "materials",
+   "group_scene": false
+  },
+  {
+   "blender_log": true,
+   "handler_errors": 2,
+   "h11_blocks": 2,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 2
+   },
+   "recursion_errors": 2,
+   "memory_errors": 0,
+   "lost_sys_stderr": 0,
+   "headers_without_detail": 0,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\fuzion\\npr_twirl.log",
+   "kind": "fuzion_sdk",
+   "phase": "npr_twirl",
+   "group_scene": false
+  },
+  {
+   "blender_log": true,
+   "handler_errors": 14,
+   "h11_blocks": 14,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 10,
+    "depsgraph_update_post[1] H11": 4
+   },
+   "recursion_errors": 7,
+   "memory_errors": 3,
+   "lost_sys_stderr": 5,
+   "headers_without_detail": 4,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\stock\\gameplay_deferred.log",
+   "kind": "stock_sdk",
+   "phase": "gameplay_deferred",
+   "group_scene": false
+  },
+  {
+   "blender_log": true,
+   "handler_errors": 14,
+   "h11_blocks": 14,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 10,
+    "depsgraph_update_post[1] H11": 4
+   },
+   "recursion_errors": 7,
+   "memory_errors": 3,
+   "lost_sys_stderr": 5,
+   "headers_without_detail": 4,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\stock\\gameplay_forward.log",
+   "kind": "stock_sdk",
+   "phase": "gameplay_forward",
+   "group_scene": false
+  },
+  {
+   "blender_log": true,
+   "handler_errors": 10,
+   "h11_blocks": 10,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 6,
+    "depsgraph_update_post[1] H11": 4
+   },
+   "recursion_errors": 4,
+   "memory_errors": 2,
+   "lost_sys_stderr": 4,
+   "headers_without_detail": 4,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\stock\\materials.log",
+   "kind": "stock_sdk",
+   "phase": "materials",
+   "group_scene": false
+  },
+  {
+   "blender_log": true,
+   "handler_errors": 2,
+   "h11_blocks": 2,
+   "unknown_blocks": 0,
+   "unattributed_blocks": 0,
+   "by_handler": {
+    "depsgraph_update_post[0] H11": 2
+   },
+   "recursion_errors": 2,
+   "memory_errors": 0,
+   "lost_sys_stderr": 0,
+   "headers_without_detail": 0,
+   "tracebacks_outside_handlers": [],
+   "first_error_vs_renders": "before the first render",
+   "unknown_examples": [],
+   "path": "C:\\Fuzion\\TestResults\\goo-4.4.3-Goo-Engine\\stock\\npr_twirl.log",
+   "kind": "stock_sdk",
+   "phase": "npr_twirl",
+   "group_scene": false
+  }
+ ],
+ "totals": [
+  {
+   "kind": "fuzion_sdk",
+   "group_scene": false,
+   "logs": 4,
+   "with_h11": 4,
+   "handler_errors": 40,
+   "unknown": 0,
+   "unattributed": 0,
+   "lost_sys_stderr": 14,
+   "no_detail": 12,
+   "tracebacks_outside": 0
+  },
+  {
+   "kind": "stock_sdk",
+   "group_scene": false,
+   "logs": 4,
+   "with_h11": 4,
+   "handler_errors": 40,
+   "unknown": 0,
+   "unattributed": 0,
+   "lost_sys_stderr": 14,
+   "no_detail": 12,
+   "tracebacks_outside": 0
+  }
+ ]
+}

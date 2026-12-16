@@ -1,0 +1,228 @@
+{
+ "arm_cached_after": {
+  "H11_Mat_A": true,
+  "H11_Mat_B": true,
+  "H11_Mat_C": true,
+  "H11_Mesh_A": true,
+  "H11_Mesh_B": true,
+  "H11_Mesh_C": true
+ },
+ "arm_cached_before": {
+  "H11_Mat_A": true,
+  "H11_Mat_B": true,
+  "H11_Mat_C": true,
+  "H11_Mesh_A": true,
+  "H11_Mesh_B": true,
+  "H11_Mesh_C": true
+ },
+ "armory_handler": "arm.handlers.on_depsgraph_update_post",
+ "elapsed_s": 0.0,
+ "env": {
+  "blender": "4.4.3 Goo Engine",
+  "build": {
+   "branch": "goo-engine-v4.4-release (modified)",
+   "date": "2025-12-21",
+   "hash": "7a0e01b766a9",
+   "platform": "Windows"
+  },
+  "goo_engine": true,
+  "goo_handler_found": true,
+  "handlers_appended_by_armory": [
+   "arm.handlers.on_depsgraph_update_post"
+  ],
+  "handlers_at_start": [
+   "goo_engine_light_groups.sync_dg_handler"
+  ],
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.11",
+  "recursion_limit": 996
+ },
+ "handlers": "goo,armory",
+ "installed": [
+  "goo",
+  "armory"
+ ],
+ "max_nesting": 0,
+ "notes": [],
+ "observed_updates": [],
+ "raw": false,
+ "scene": "groups",
+ "scene_objects": {
+  "lights": [
+   "H11_Light_Key",
+   "H11_Light_Rim"
+  ],
+  "materials": [
+   "H11_Mat_A",
+   "H11_Mat_B",
+   "H11_Mat_C"
+  ],
+  "meshes": [
+   "H11_Mesh_A",
+   "H11_Mesh_B",
+   "H11_Mesh_C"
+  ]
+ },
+ "stats": {
+  "armory": {
+   "calls": 0,
+   "exceptions": {},
+   "first_exception_depth": 0,
+   "max_depth": 0
+  },
+  "goo": {
+   "calls": 0,
+   "exceptions": {},
+   "first_exception_depth": 0,
+   "max_depth": 0
+  }
+ },
+ "stored": {
+  "checked": 5,
+  "method": "Goo's sync_light_groups() at top level",
+  "render": {
+   "engine": "CYCLES",
+   "ok": true,
+   "seconds": 0.04
+  },
+  "wrong": [
+   {
+    "clean_sync": [
+     [
+      3,
+      0,
+      0,
+      -2147483648
+     ],
+     [
+      3,
+      0,
+      0,
+      -2147483648
+     ]
+    ],
+    "owner": "material:H11_Mat_A",
+    "stored": [
+     [
+      0,
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      0,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "clean_sync": [
+     [
+      2,
+      0,
+      0,
+      -2147483648
+     ],
+     [
+      2,
+      0,
+      0,
+      -2147483648
+     ]
+    ],
+    "owner": "material:H11_Mat_B",
+    "stored": [
+     [
+      0,
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      0,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "clean_sync": [
+     [
+      2,
+      0,
+      0,
+      -2147483648
+     ],
+     [
+      2,
+      0,
+      0,
+      -2147483648
+     ]
+    ],
+    "owner": "material:H11_Mat_C",
+    "stored": [
+     [
+      0,
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      0,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "clean_sync": [
+     [
+      2,
+      0,
+      0,
+      -2147483648
+     ],
+     null
+    ],
+    "owner": "light:H11_Light_Key",
+    "stored": [
+     [
+      0,
+      0,
+      0,
+      1
+     ],
+     null
+    ]
+   },
+   {
+    "clean_sync": [
+     [
+      1,
+      0,
+      0,
+      -2147483648
+     ],
+     null
+    ],
+    "owner": "light:H11_Light_Rim",
+    "stored": [
+     [
+      0,
+      0,
+      0,
+      1
+     ],
+     null
+    ]
+   }
+  ],
+  "wrong_after_render": []
+ },
+ "trigger": "groups"
+}
