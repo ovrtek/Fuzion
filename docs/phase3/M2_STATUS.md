@@ -44,8 +44,10 @@ implemented and Windows-validated; `FuzionSDK-si-2b` is the accepted
 baseline. A material's own BSDF light-group masking (M3), Self Shadows
 (gate 2c, not authorised) and Shadow ID stay *Not implemented*, each with
 its warning. New open defect H11 (Goo's own light-group script overflows
-Python's recursion limit in the export processes; no result affected; a
-diagnostic proposal is in `H11_DIAGNOSTIC_PLAN.md`, §17.12). D23 and D24
+Python's recursion limit in the export processes; no result affected).
+Its diagnostics (S0–S4, no fix) are approved: S1 reproduced the loop with
+a stand-in for Goo's handler and Armory's real one; S2 on your Goo Engine
+waits for your review (§17.13, `H11_RESULTS.md`). D23 and D24
 stay pending. Still no SDK patch beyond the 16.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
@@ -2989,3 +2991,63 @@ interactive edits.
 
 Fix options are listed for a later decision, D29. Nothing was run, and no
 file under `engine/`, `sdk/` or `tools/` changed.
+
+### 17.13 H11 diagnostics: S0 (local part) and S1 (16 December 2026)
+
+**Your decision:** merge `37dc3e6` and run diagnostic steps S0–S4, with
+no fix. D29 (the fix) is not authorised; S2 waits for your review of S1;
+S3 is optional; S4 is a design only. H11 stays open, and is not moved to
+the stock-defect list (C25) until the evidence shows it occurs without
+the harness.
+
+**Merge:** `main` is `7a476ab`, a merge of `37dc3e6`. Its tree equals
+`37dc3e6`'s. It changed the five intended documentation files and no
+file under `engine/`, `sdk/` or `tools/`; the only test archive file it
+changed is the gate 2b R2 README's corrected H11 note.
+
+**Results:** `H11_RESULTS.md`. Evidence is marked Confirmed, Refuted or
+Inconclusive, with the cause kept apart from its effects.
+
+- **S0 here:** the only Goo Engine logs available here are the 10 gate 2b
+  R2 export logs. All 92 handler errors in them are H11; none is
+  unknown. Whether stock and group-free phases, Goo renders and gate 2a
+  show it needs your results folders (Windows S0).
+- **S1, on stock Blender 4.4.0 and 4.5.17, with a stand-in for Goo's
+  handler (written from its behaviour, not its code) and Armory's real
+  handler:**
+  - **Confirmed (stand-in):** the two handlers re-enter each other to
+    Python's recursion limit (332 levels) on any Material or Light edit.
+    Neither loops alone. With Armory's handler first, or with a handler
+    that writes only on change, or with Armory reading the depsgraph
+    Blender passes, there is no loop.
+  - **Refuted as a remedy:** a re-entry guard on Armory's handler stops
+    the loop but leaves Armory's cache flags set on edited data.
+  - **Effects (stand-in):** the innermost failed write is left half done
+    (a value cleared and not set); Armory's cache flag can stay set on
+    the edited data; the `MemoryError` is a relabelled recursion failure;
+    `lost sys.stderr` is one failed print, and later errors print in
+    full; some failures print only a header and are invisible inside the
+    process.
+  - **Inconclusive:** the same with Goo's real handler, and whether it
+    happens outside the harness (it needs no harness code, no light
+    groups and no Fuzion code in S1). S2 and Windows S0 settle these.
+- **Effect on accepted results:** none found. Fuzion's exports read group
+  names, not stored bits (D26), and every harness build uses new folders,
+  so no stale cache can have been used.
+- **S4 (design only):** a log check, `logs.python_errors`, that would
+  report H11 as INFO and fail on any other Python error, with exact
+  allowlist signatures (H6 is needed on Linux). Tried on the 10 Windows
+  logs and the 850 logs of the last Linux suites; not added to the test
+  suite.
+- **D29 options:** listed in `H11_RESULTS.md` §7, with the leaning to be
+  settled after S2.
+
+**Windows procedure:** `WINDOWS_H11_DIAG.md`. S0 is read only and can run
+now. S2 runs your Goo Engine in `C:\Fuzion\H11Diag` with a separate
+profile, the SDKs read only and fingerprinted, only after your review of
+S1.
+
+**Tools (diagnostic only, not part of the test suite):**
+`tools/investigations/h11_handler_loop.py` and
+`tools/investigations/h11_log_scan.py`. No file under `engine/`, `sdk/`,
+`tools/tests/` or `tools/baseline/` changed, and no SDK was rebuilt.

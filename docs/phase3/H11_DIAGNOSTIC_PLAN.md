@@ -1,9 +1,14 @@
 # H11 diagnostic plan (proposal for review)
 
-**Status:** proposal only, 16 December 2026. Nothing in it has been run,
-and nothing under `engine/`, `sdk/` or `tools/` has changed. No fix is
-proposed for approval here; fix options are listed (§7) so that the
-diagnosis collects what a later decision needs.
+**Status:** approved as diagnostics only (S0–S4; no fix, D29 not
+authorised), 16 December 2026.
+
+- **Done:** S0's local part and S1. Results: `H11_RESULTS.md`.
+- **S2:** waits for your review of S1. Procedure: `WINDOWS_H11_DIAG.md`.
+- **S4:** designed and tried on logs (`H11_RESULTS.md` §6), not built
+  into the test suite.
+- **Below:** the proposal as approved. Where S1 has since answered a
+  point, `H11_RESULTS.md` takes precedence.
 
 **What H11 is:** in the gate 2b Windows R2 export logs, Goo Engine 4.4.3's
 own startup script `goo_engine_light_groups.py` fails in its

@@ -1263,6 +1263,12 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   said "during the harness's scene builds", which the logs do not
   establish.)* Diagnostic proposal: `H11_DIAGNOSTIC_PLAN.md`
   (`M2_STATUS.md` §17.12).
+- **H11 diagnostics (16 December 2026):** S0–S4 approved, no fix (D29 not
+  authorised). S1 reproduced the loop on stock Blender with a stand-in
+  for Goo's handler and Armory's real handler; Goo itself and the
+  question of whether it occurs outside the harness wait for the Windows
+  S0 scan and S2 (`H11_RESULTS.md`, `WINDOWS_H11_DIAG.md`,
+  `M2_STATUS.md` §17.13).
 - **Not authorised:** gate 2c and any new implementation.
 - **Still pending:** D23 and D24.
 - **Tracked separately:**
