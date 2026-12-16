@@ -1257,9 +1257,12 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   - **Still *Not implemented*:** a material's own BSDF light-group masking
     (M3), Self Shadows (gate 2c) and Shadow ID (step 4).
 - **Baseline:** `FuzionSDK-si-2b` is the accepted baseline for later work.
-- **Found while archiving:** new open harness defect H11. Goo Engine's own
-  light-group script overflows Python's recursion limit during the
-  harness's scene builds; no result was affected.
+- **Found while archiving:** new open defect H11. Goo Engine's own
+  light-group script overflows Python's recursion limit in the export
+  processes; no result was affected. *(Corrected 16 December 2026: this
+  said "during the harness's scene builds", which the logs do not
+  establish.)* Diagnostic proposal: `H11_DIAGNOSTIC_PLAN.md`
+  (`M2_STATUS.md` §17.12).
 - **Not authorised:** gate 2c and any new implementation.
 - **Still pending:** D23 and D24.
 - **Tracked separately:**

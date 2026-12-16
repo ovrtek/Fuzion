@@ -43,9 +43,10 @@ record was made in the same procedure. Light groups in Shader Info are
 implemented and Windows-validated; `FuzionSDK-si-2b` is the accepted
 baseline. A material's own BSDF light-group masking (M3), Self Shadows
 (gate 2c, not authorised) and Shadow ID stay *Not implemented*, each with
-its warning. New open harness defect H11 (Goo's own light-group script
-overflows during the harness's scene builds; no result affected). D23 and
-D24 stay pending. Still no SDK patch beyond the 16.
+its warning. New open defect H11 (Goo's own light-group script overflows
+Python's recursion limit in the export processes; no result affected; a
+diagnostic proposal is in `H11_DIAGNOSTIC_PLAN.md`, §17.12). D23 and D24
+stay pending. Still no SDK patch beyond the 16.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -2878,18 +2879,20 @@ same procedure, archived as written with LF line endings):
     0.8365 %). So Krom draws what Armory's generated shaders compute, and
     the remaining difference is between those shaders and Goo.
   - It passes; nothing was changed, and it was not investigated further.
-- **H11 (new, open): Goo Engine's light-group script overflows in the
-  harness's scene builds.**
+- **H11 (new, open): Goo Engine's light-group script overflows Python's
+  recursion limit in the export processes.**
   - **What:** the ten export logs show Goo's own `goo_engine_light_groups.py`
     handler failing with `RecursionError`, then `MemoryError` and `lost
-    sys.stderr`. It happens while the harness builds the group scenes and
-    updates the depsgraph.
+    sys.stderr`. In the `identity_groups` logs, Armory's own handler fails
+    too.
+  - **When:** not established from the logs (§17.12 corrects the closure's
+    "while the harness builds the group scenes").
   - **Effect:** none found. Afterwards the stored bits agree with the
     names, and Goo's render bits give the canonical sets.
-  - **Possible risk:** later Python errors in that process might not be
-    printed.
+  - **Lost messages:** some error messages are lost entirely (§17.12), so
+    a clean log is not proof that no Python error occurred.
   - **Not investigated** under this documentation-only closure. Details:
-    the archive README and the matrix's B table.
+    the archive README, the matrix's B table and §17.12.
 
 **Gate 2b scope, closed:**
 
@@ -2927,3 +2930,62 @@ same procedure, archived as written with LF line endings):
 - AV TEST's checks (deferred, not waived);
 - the GPL provenance review: a release blocker, now including gate 2b's
   light-group code.
+
+### 17.12 Closure merge and H11 (16 December 2026)
+
+**Merge:** you approved merging the closure commit `a61556d`; your pull
+request 22 had already merged it, so `main` is `6413591` with no further
+merge commit. It changed no file under `engine/`, `sdk/` or `tools/`, and
+no earlier test archive.
+
+**Your decisions:**
+
+- **Gate 2b stays accepted and closed.** No exported or rendered result has
+  been shown to be wrong.
+- **The margin is a regression reference.** Krom vs Goo in the light-group
+  scenes reached 0.8358 % of pixels over threshold (limit 1 %). It stays
+  recorded; the tolerance is not to be changed for future results without
+  your review, and no shader correction is authorised.
+- **H11 is open, with a diagnostic investigation as priority.** The
+  absence of `stderr.txt` must not be read as proof that no Python
+  exception occurred. Only a diagnostic proposal was authorised; no
+  engine, SDK or harness fix.
+
+**Corrections to the closure's H11 notes** (in this section, §17.11, the
+archive README and the matrix), found while preparing the proposal:
+
+- **When it happens is not established.** The closure said "while the
+  harness builds the group scenes, before the export". The log's line
+  order is not the order of events: the harness's own prints are buffered
+  and appear in one block, after errors and export output.
+- **Armory's handler fails too.** In each `identity_groups` log, Armory's
+  `on_depsgraph_update_post` (`depsgraph_update_post[1]`) fails 4 times,
+  with no traceback.
+- **Lost messages:** `lost sys.stderr` is not permanent; full tracebacks
+  follow it in the infogroups logs. But in each `identity_groups` log, 4
+  error headers have nothing after them. The closure only said later
+  errors "might not be printed".
+- **Counts:** the closure gave 9, 4 and 2 errors per log, which counted
+  only `RecursionError`s. The handler errors are 16, 10 and 2.
+
+**Leading hypothesis (from source reading; unconfirmed):** Goo's handler
+rewrites the light-group bits of every material and light on every
+Material or Light update, which tags them for update. Armory's handler
+then calls `bpy.context.evaluated_depsgraph_get()` inside the same
+callbacks, which evaluates the tagged datablocks and runs the callbacks
+again. Neither handler loops on its own. If this is right, H11 is not
+specific to the harness: it would occur in any Goo Engine session with the
+Armory add-on enabled, including projects without light groups and
+interactive edits.
+
+**Proposal:** `H11_DIAGNOSTIC_PLAN.md`, for review. It proposes:
+
+- a read-only scan of your existing Windows logs (S0);
+- a local reproduction with a behavioural stand-in for Goo's handler and
+  Armory's real handler (S1);
+- a confirmation with your Goo Engine in an isolated profile (S2);
+- an optional interactive check (S3);
+- a log check designed but not built (S4).
+
+Fix options are listed for a later decision, D29. Nothing was run, and no
+file under `engine/`, `sdk/` or `tools/` changed.
