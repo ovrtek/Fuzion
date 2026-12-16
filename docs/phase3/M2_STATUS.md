@@ -60,7 +60,9 @@ on Goo, with its reclassification proposed. The decisions it raises are
 in `H11_S2B_DECISION_MEMO.md`. S0b's 27 tracebacks outside handlers
 are classified as incomplete end-of-file traceback headers, cause
 unknown (§17.18); the log-check design for them is approved, judged
-against a reviewed set, and not built (§17.19). D29, the log check, SDK
+against a reviewed set, and not built (§17.19). They are tracked under
+H11 as a separately counted item (D-11), and a diagnostic for their
+cause is proposed, not authorised (D-12, §17.20). D29, the log check, SDK
 patch 0017 and any F3 fix are not authorised. D23 and D24 stay pending. Still
 no SDK patch beyond the 16.
 
@@ -3368,7 +3370,8 @@ C25, and not dismissed as harmless.
   149 runs of those phases in your archived results, and none in any
   other phase or any Goo render.
 - **Not on Linux:** the Linux suites with stock Blender do not show it
-  in the same phases.
+  in the same phases. *(Corrected 16 December 2026: those suites ran
+  with World probes off; §17.20.)*
 - **Not C25:** C25's errors are in every export log, so they do not set
   these phases apart.
 - **What the code shows:** the harness ends each phase with
@@ -3437,3 +3440,69 @@ it.
 **Not authorised:** the log check's implementation, D29 (b1), SDK patch
 0017, any F3 or C26 fix, and gate 2c. Gate 2b stays accepted. C25, H11
 and F3 stay open. This documentation commit is local and not pushed.
+
+### 17.20 D-11 approved; D-12 proposed (16 December 2026)
+
+**Merged:** §17.18 and §17.19 were merged into `main` as `2b2cd56`.
+
+**D-11, approved:** the 27 incomplete end-of-file traceback headers are
+tracked under H11 as a separately counted investigation item, not as a
+new defect.
+
+- **Record:** `H11_RESULTS.md` §15.6.
+- **What it keeps:**
+  - the classification: incomplete end-of-file traceback headers, cause
+    unknown;
+  - the 27 verified entries and their nine phases;
+  - the scope: Windows with Goo Engine 4.4.3, the results in
+    `TestResults-si-2b-r2`, under the Fuzion (`FuzionSDK-si-2b`),
+    previous (`FuzionSDK-si-2a-r2`) and stock SDK copies;
+  - the distinction from C25 and C23;
+  - T-1, T-2 and T-3, untested.
+- **D-10's reviewed set:** unchanged.
+
+**D-12, proposal for review:** `H11_D12_DIAGNOSTIC_PLAN.md`. Its
+execution is not authorised.
+
+- **Reading first (no run), its §2:**
+  - Matched pairs already exist in the archive. For example,
+    `identity_transparent_forward` has a header in 14 of 14 runs, and
+    `identity_sun_forward`, which differs only in Film > Transparent,
+    in 0 of 38.
+  - In Armory 26.02's code, the affected phases are those whose World
+    export skips the Cycles World render.
+  - The header reached the log in the process's last steps.
+- **Proposed stages:**
+  - **Stage 0:** a read-only scan of your existing results.
+  - **Stages A and B:** 16 Goo Engine processes, export only, with the
+    stock SDK copy.
+    - Stage A uses the unmodified harness, with exit codes recorded.
+    - Stage B uses an isolated wrapper that records exceptions, threads
+      and the exit.
+  - **Stage C:** optional, with a stock Blender for Windows.
+- **Safeguards:** S2's Job Object memory cap, a time limit, fingerprints
+  before and after, and stop rules.
+- **What it would need:** two new files in `tools/investigations/` only.
+  Nothing in the harness, the test runner, `engine/` or `sdk/`.
+- **Decisions D-12a to D-12d:** in its §11.
+
+**Corrected:**
+
+- **The Linux comparison (T-O6) was incomplete.** Both Linux suites ran
+  with World probes off (`--skip-world-probes`).
+  - So they cannot rule out a cause in Armory's World-probe export.
+  - The corrected record is in `H11_RESULTS.md` T-O6 and T-3, the
+    memo's §7, §17.18 above and the matrix's H11 row.
+  - One local Linux run with World probes on (14 December 2026, for
+    C23, not archived) showed no header in the four transparent phases.
+- **The memo's status block** said §7 was not pushed. It now records
+  the merge.
+
+**Unchanged:**
+
+- Gate 2b stays accepted with `FuzionSDK-si-2b`. Gate 2c stays blocked.
+- C25, H11 and F3 stay open.
+- D-1, D-3 to D-5, D-7 and D-8 stay open.
+- Not authorised: D29 (a) and (b1), the log check's implementation, SDK
+  patch 0017, and any F3 or C26 fix.
+- Nothing was implemented, run or built.

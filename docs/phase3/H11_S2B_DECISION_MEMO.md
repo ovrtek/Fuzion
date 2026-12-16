@@ -10,9 +10,13 @@
   into `main` as `7a79f3405ea89ecda5a7fc39dd467f1b03ccfdbc`.
 - **D-6, answered:** you sent the S0b excerpts and set their
   classification. §7 records it and the decisions it raises. You
-  approved D-9 and chose option (3) for D-10 (16 December 2026).
-  D-11 and D-12 are open. That
-  section is committed on the working branch only; it is not pushed.
+  approved D-9 and chose option (3) for D-10 (16 December 2026). That
+  section was merged into `main` as `2b2cd56`.
+- **D-11, approved (16 December 2026):** the headers are tracked under
+  H11 as a separately counted item, not as a defect
+  (`H11_RESULTS.md` §15.6).
+- **D-12, proposal written:** `H11_D12_DIAGNOSTIC_PLAN.md`. Its execution
+  is not authorised. It raises D-12a to D-12d.
 
 **Evidence:**
 
@@ -196,7 +200,9 @@ in `docs/phase3/test-results/h11-s0b-windows/`.
 - The nine have an environment-image World or Film > Transparent with
   probes. The sky-World phases do not show it.
 - The Linux suites with stock Blender do not show it in the same
-  phases.
+  phases. *(Corrected 16 December 2026: those suites ran with World
+  probes off, so they cannot rule out a World-probe cause.
+  `H11_RESULTS.md` T-O6.)*
 - C25's errors are in every export log, so C25 does not set these
   apart.
 - C23 shows in only 2 of the 9.
@@ -210,15 +216,16 @@ authorised):
 - **T-3:** something in Armory's export of these Worlds raises at the
   end, on Windows or under Goo.
 
-**(iii) Decisions for you:** D-9 approved, and option (3) chosen for
-D-10, on 16 December 2026. D-11 and D-12 are open.
+**(iii) Decisions for you:** D-9 approved, option (3) chosen for D-10,
+and D-11 approved, on 16 December 2026. For D-12 you asked for a
+proposal; its execution is not authorised.
 
 | # | Decision | My recommendation |
 |---|---|---|
 | D-9 | Approve the classification record and the design text that keeps three categories apart: complete exceptions, known C25 handler exceptions, and incomplete traceback headers (`H11_RESULTS.md` §6.8, `D29_DESIGN.md` §7.2) | **Approved** (16 December 2026), as text. Nothing is built |
 | D-10 | How the log check (a) treats incomplete headers: **(1)** fail on every one, **(2)** report only, or **(3)** a reviewed set | **(3), approved** (16 December 2026). Details below |
-| D-11 | Where their cause is tracked | **Under H11, as a separately counted item, not as a defect.** If H11 closes while the cause is still unknown, they move to their own tracked item at that time, by your decision |
-| D-12 | Whether to authorise a diagnostic for T-1 to T-3: recording Blender's exit code, a separate error log written as each line is printed, and one control phase with a plain-colour World on Windows | **Optional, later.** The exit-code recording is part of (a)'s design anyway (V6b). The rest needs a harness change and a Windows run, which only you can authorise |
+| D-11 | Where their cause is tracked | **Approved** (16 December 2026): under H11, as a separately counted item, not as a defect. If H11 closes while the cause is still unknown, they move to their own tracked item at that time, by your decision. Record: `H11_RESULTS.md` §15.6 |
+| D-12 | Whether to authorise a diagnostic for T-1 to T-3 | **Proposal requested** (16 December 2026), execution not authorised. The proposal is `H11_D12_DIAGNOSTIC_PLAN.md`. It splits D-12 into D-12a (a read-only scan of your results), D-12b (two investigation files and their Linux self-test), D-12c (16 Goo Engine processes on Windows) and D-12d (optional, stock Blender for Windows) |
 
 **D-10 in detail:**
 
