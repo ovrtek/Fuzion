@@ -12,6 +12,11 @@
     decisions it raises are in `H11_S2B_DECISION_MEMO.md`.
   - **Proposed:** revisions to V4 and V7, and two new rows (§7.1). Not
     yet approved.
+  - **S0b:** your excerpts are read (`H11_RESULTS.md` §15). The 27
+    tracebacks outside handlers are classified as incomplete
+    end-of-file traceback headers, cause unknown. Log-check rows for
+    them: §7.2, approved as text (D-9, and option (3) of D-10, a
+    reviewed set; 16 December 2026). (a) itself stays not authorised.
 - **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
   correction is separately approved and validated.
 - **Not authorised:**
@@ -213,6 +218,13 @@ then written into `WINDOWS_H11_DIAG.md` §3b. They keep S2's safeguards:
 
    *The order above stands. (a) waits for the S0b classification
    (`H11_S2B_DECISION_MEMO.md`), and (b1) for its own authorisation.*
+
+   *S0b is now classified (`H11_RESULTS.md` §15). Step 3.1's rule
+   "everything else unexplained fails" would fail every run on the 27
+   incomplete headers. The proposed revision gives them their own
+   category instead (§7.2). You approved that, judged against a
+   reviewed set (`H11_S2B_DECISION_MEMO.md` §7, D-9 and D-10 option
+   (3)).*
 4. **Not recommended:**
    - (b2): refuted;
    - (d): a fragile run-time workaround that worsens F3;
@@ -284,6 +296,21 @@ each). Proposed text:
 |---|---|---|
 | V11 | Live patching (Krom target, live patch on), with Goo: a material edit, a light-group operator and a light deletion while the game runs | Patched: one export per operator, no handler errors, and the running game shows the change. Stock is recorded as the reference, with its export count and errors. Needs a diagnostic tool first (not built, not authorised) |
 | V12 | Armory's other per-call work in the handler (the live-patch operator hook and `on_operator_post`) | Each runs once per update with the patch. Today it can run at each of up to 331 levels. Covered by V1 unit tests and V11 |
+
+### 7.2 Log-check rows after S0b (approved as text, 16 December 2026)
+
+S0b (`H11_RESULTS.md` §15) adds a third kind of log entry: a lone
+`Traceback (most recent call last):` line outside any handler, with
+nothing after it. Its cause is unknown. Proposed text for (a), keeping it
+apart from complete exceptions and from C25. You approved it on
+16 December 2026 (D-9, with option (3) of D-10). It replaces V1's
+log-check part and V6 above. It is not built: (a) is not authorised.
+
+| # | Check | Pass condition |
+|---|---|---|
+| V1 (log check part) | Unit tests of the classifier (`H11_RESULTS.md` §6.8) | Each category is told apart, with fixtures for: a complete exception outside handlers; H6's allowed signature; a C25 block with Goo's frames; header-only and dump-only blocks with and without a C25 block in the log; an incomplete header at the end of a log; an incomplete header followed by unrelated lines; and a complete traceback with a cut message. The 27 S0b excerpts are read as incomplete headers, none as C25 and none as complete exceptions |
+| V6 | Logs, with (a) | Reported as three separate counts per log, never merged. Complete exceptions: 0 outside allowed signatures (fail otherwise). C25: as V6 above (0 on the patched SDK, counted on stock). Incomplete headers: listed with log, line, the line before, end-of-log flag, phase, SDK kind and Blender's exit code, and judged against the reviewed set (`H11_RESULTS.md` §6.8; D-10 option (3)). Never shown as a clean pass |
+| V6b | Exit codes | The harness records Blender's exit code for every phase. Any code other than the one its report implies (0, or 1 for a fatal report) is reported with the phase |
 
 ## 8. Decisions requested
 

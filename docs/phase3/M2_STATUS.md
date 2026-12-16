@@ -57,8 +57,11 @@ S2b's Linux part is done (§17.16), and its Windows run is reviewed
 removes it, F3 not reproduced through Play and Build (live patching
 untested), and candidate stock defect C26 confirmed in the exported data
 on Goo, with its reclassification proposed. The decisions it raises are
-in `H11_S2B_DECISION_MEMO.md`. D29, the log check, SDK patch 0017 and
-any F3 fix are not authorised. D23 and D24 stay pending. Still
+in `H11_S2B_DECISION_MEMO.md`. S0b's 27 tracebacks outside handlers
+are classified as incomplete end-of-file traceback headers, cause
+unknown (§17.18); the log-check design for them is approved, judged
+against a reviewed set, and not built (§17.19). D29, the log check, SDK
+patch 0017 and any F3 fix are not authorised. D23 and D24 stay pending. Still
 no SDK patch beyond the 16.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
@@ -3329,5 +3332,108 @@ match the files at `58f8bbe`. I agree with every count in your review.
 
 **Status:** C25, H11 and F3 stay open. Gate 2c stays blocked. Gate 2b
 stays accepted with `FuzionSDK-si-2b`. Nothing was implemented, no SDK
-was built and no accepted result was changed. This commit is local and
-not pushed.
+was built and no accepted result was changed. *(This commit was local
+when written. You approved D-2, and it was pushed and merged into
+`main` as `7a79f3405ea89ecda5a7fc39dd467f1b03ccfdbc`, §17.18.)*
+
+### 17.18 S2b review merged; S0b classified (D-6, 16 December 2026)
+
+**Merge (D-2, approved):** `c47e618` was pushed to the working branch
+and merged into `main` as `7a79f3405ea89ecda5a7fc39dd467f1b03ccfdbc`.
+
+- **Its parents:** `58f8bbe` and `c47e618`. Its tree equals
+  `c47e618`'s.
+- **What changed:** `docs/` only. 832 new files under
+  `docs/phase3/test-results/h11-s2b-windows/`, the new memo, and seven
+  updated documents. No earlier archive changed.
+
+**S0b (D-6):** you sent `h11-s0b-excerpts-sanitized.txt` and checked
+all 27 entries against the original logs in
+`C:\Fuzion\TestResults-si-2b-r2`:
+
+- 27 logs, with 27 matching headers;
+- 27 at the end of the file, with 0 lines after them;
+- 0 missing or mismatched.
+
+**Your classification:** incomplete end-of-file traceback headers,
+cause unknown. They are not 27 confirmed defects, not attributed to
+C25, and not dismissed as harmless.
+
+**Review** (`H11_RESULTS.md` §15; nothing was run):
+
+- **Shape:** each is a lone `Traceback (most recent call last):` line,
+  right after the harness's `report:` line.
+- **Where:** in nine phases with an environment-image World or Film >
+  Transparent, once per log, under all three SDK copies. That is 149 of
+  149 runs of those phases in your archived results, and none in any
+  other phase or any Goo render.
+- **Not on Linux:** the Linux suites with stock Blender do not show it
+  in the same phases.
+- **Not C25:** C25's errors are in every export log, so they do not set
+  these phases apart.
+- **What the code shows:** the harness ends each phase with
+  `os._exit`, and the test runner does not record Blender's exit code.
+- **Hypotheses T-1 to T-3:** recorded, not tested.
+
+**Proposed, not approved** *(approved since, §17.19)*:
+
+- **The log check (a)** keeps three categories apart: complete
+  exceptions, known C25 handler exceptions, and incomplete traceback
+  headers (`H11_RESULTS.md` §6.8; `D29_DESIGN.md` §7.2, V1, V6 and the
+  new V6b for exit codes).
+- **Decisions D-9 to D-12:** `H11_S2B_DECISION_MEMO.md` §7. D-10, how
+  (a) judges the headers, is yours. I recommend a reviewed set that
+  fails on anything outside it.
+
+**Archived:** your excerpts, unchanged, in
+`docs/phase3/test-results/h11-s0b-windows/`.
+
+**Also corrected:** the compatibility matrix's per-node light-group row
+still said F3 on Goo waited for the Windows S2b run. It now gives that
+run's result.
+
+**Status:** C25, H11 and F3 stay open. Gate 2c stays blocked. Gate 2b
+stays accepted. Nothing was implemented, run or built. This commit is
+local and not pushed.
+
+### 17.19 D-9 and D-10 approved (16 December 2026)
+
+**Your decisions:**
+
+- **D-9, approved:** the S0b classification record, and the design
+  text that keeps three categories apart in the log check (a). The
+  categories are complete exceptions, known C25 handler exceptions, and
+  incomplete traceback headers (`H11_RESULTS.md` §6.8,
+  `D29_DESIGN.md` §7.2).
+- **D-10, option (3):** incomplete headers are judged against a
+  reviewed set.
+  - **The set:** the nine phases of `H11_RESULTS.md` §15, under the
+    Fuzion, previous and stock SDK kinds, with one header per log, as
+    its last line, after the `report:` line.
+  - **What fails:** a header anywhere else, a second header in one log,
+    or one that is not the last line. Once exit codes are recorded, an
+    unexpected exit code fails too.
+  - **What is only reported:** a reviewed header that disappears.
+  - **Wording:** every report lists them as "incomplete, cause unknown,
+    tracked under H11".
+
+**Recorded in:** `H11_RESULTS.md` §6.8 (now the design text, replacing
+§6.2 and §6.3 where they differ), `D29_DESIGN.md` §7.2 (V1's log-check
+part, V6 and V6b), the memo's §7, the matrix's H11 row, and
+`PHASE3_PLAN.md`.
+
+**One detail left for when (a) is built:** the set was reviewed on
+Windows with Goo Engine 4.4.3 only. My recommendation is that it applies
+there only, so a header in these phases elsewhere fails until you review
+it.
+
+**Still open:**
+
+- **D-11:** where the headers' cause is tracked. My recommendation is
+  under H11, as a separately counted item.
+- **D-12:** a diagnostic for T-1 to T-3.
+- The earlier memo decisions D-1 and D-3 to D-5, D-7 and D-8.
+
+**Not authorised:** the log check's implementation, D29 (b1), SDK patch
+0017, any F3 or C26 fix, and gate 2c. Gate 2b stays accepted. C25, H11
+and F3 stay open. This documentation commit is local and not pushed.

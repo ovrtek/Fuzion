@@ -1309,6 +1309,13 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   - **D29's V4 and V7:** revisions proposed in `D29_DESIGN.md` §7.1,
     not yet approved.
   - **Decisions D-1 to D-8:** listed in `H11_S2B_DECISION_MEMO.md`.
+    D-2 is done: merged into `main` as `7a79f34`.
+- **S0b** (`H11_RESULTS.md` §15): the 27 tracebacks outside handlers are
+  incomplete end-of-file traceback headers, cause unknown. They are not
+  defects, not C25, and not dismissed. The log check would record them
+  as their own category, judged against a reviewed set. That design is
+  approved (D-9, D-10 option (3)) and not built. D-11 and D-12 are
+  open: `H11_S2B_DECISION_MEMO.md` §7.
 - **Not authorised:**
   - gate 2c and any new implementation;
   - D29's implementation, the production log check and SDK patch 0017;
