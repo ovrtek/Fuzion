@@ -2,9 +2,12 @@
 
 **Status (16 December 2026):** diagnostics only. H11 stays **open**.
 Nothing under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/`
-changed, no SDK was rebuilt, and no fix is proposed for approval here. S2
-(your Goo Engine) waits for your review of this document. The procedure is
-`WINDOWS_H11_DIAG.md`.
+changed, no SDK was rebuilt, and no fix is proposed for approval here.
+
+- **S1:** you accepted it, for the stand-in only. It does not show that
+  Goo Engine 4.4.3's own handler behaves the same way.
+- **Next:** you authorised Windows S0 and S2 (`WINDOWS_H11_DIAG.md`). §8
+  lists what S2 must establish.
 
 Evidence is marked **Confirmed**, **Refuted** or **Inconclusive**. The
 cause (§4.1) is kept apart from its observable effects (§4.2).
@@ -67,6 +70,13 @@ Engine.
   - an isolated Blender profile;
   - a time limit (200 s; 120 s in the sweeps);
   - an 8 GB address-space limit, and no core dumps.
+
+  For S2 on Windows, the tool now also caps each case's committed memory
+  (a Job Object), records peak memory, keeps Blender's temporary files
+  and crash log in the case's folder, and stops after the first case that
+  crashes, times out, nears the cap, cannot run or changes the SDK. With
+  these changes the S1 set gave the same results on both versions, case
+  for case. Each case peaked at 238–263 MB.
 
   The tool fingerprints the Armory SDK copy (path, size, time and
   permission bits of every file and folder) before and after the run, and
@@ -324,10 +334,28 @@ decide whether to file it.
 
 ## 8. What S2 must establish (`WINDOWS_H11_DIAG.md` §3)
 
+Your ten questions map to the cases as follows. Each answer will be
+marked Confirmed, Refuted or Inconclusive, with the cause kept apart from
+its effects.
+
+| Your question | Cases and evidence |
+|---|---|
+| 1. Do the real handlers re-enter each other? | G2 (Goo's handler, then Armory's): nesting, calls and the stderr signature |
+| 2. Does either handler alone produce the errors? | G0 (Armory alone) and G1 (Goo alone), with and without groups |
+| 3. Does the order matter? | G3 against G2; the recorded order after Armory's registration |
+| 4. Outside the test suite? | All of S2 runs without the suite. The stock-SDK set has no Fuzion code. |
+| 5. Without Shader Info or light groups? | The `nogroups` scene: no Shader Info node, no named group |
+| 6. Stored group bits afterwards? | *Stored values wrong*, against Goo's own clean sync |
+| 7. Armory's cache? | `arm_cached reset` on the edited data |
+| 8. Later errors observable? | `Later error printed` (handler error and plain write), and headers without detail |
+| 9. After rendering? | Stored bits after one 8 × 8 render (`after render`) |
+| 10. Cost and frequency? | Time per edit, peak memory, and the recursion-limit sweep's outcome counts |
+
 - **M1-Goo:** Goo's real handler and Armory's loop, with the same depth
   and signature, on `FuzionSDK-si-2b` **and on the stock SDK**, in a
   scene **without** light groups (P1) and with groups.
-- **P2, P3, P5a:** with Goo, using cases G1, G3 and G4.
+- **P2, P3, P5a:** with Goo, using cases G1, G3 and G4. G0 checks
+  Armory's handler alone on Goo Engine.
 - **E4-Goo:**
   - whether an owner's bits are left wrong;
   - whether one render repairs them;
@@ -344,7 +372,10 @@ profile, and with every SDK read only and fingerprinted.
 ## 9. Files
 
 - `tools/investigations/h11_handler_loop.py`: S1 and S2 (read only on the
-  SDK; refuses to write inside it).
+  SDK; refuses to write inside it). Its Windows memory cap could only be
+  checked here for its data layout (the structure is 144 bytes, as on
+  64-bit Windows). Its other safeguards were tested here: the time limit,
+  the memory cap, a case that cannot run, and a crash with its crash log.
 - `tools/investigations/h11_log_scan.py`: S0 and the S4 trial (read
   only; refuses to write inside the folders it scans).
 - `docs/phase3/WINDOWS_H11_DIAG.md`: S0, S2 and optional S3 on Windows.

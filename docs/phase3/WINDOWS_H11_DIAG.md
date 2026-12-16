@@ -7,8 +7,9 @@ fixes nothing and builds nothing.
 - **S0 (§2):** a read-only scan of the logs in your existing results
   folders. You can run it whenever you like.
 - **S2 (§3):** runs your Goo Engine 4.4.3 with Armory's handler on a
-  disposable in-memory scene. **Run it only after you have reviewed S1
-  and told me to go ahead.**
+  disposable in-memory scene. You accepted S1 and authorised S2 on
+  16 December 2026. Run it one step at a time, and only with a checkout
+  that has the S2 safeguards (§1 says how to check).
 - **S3:** interactive, and optional. Its steps will follow only if S2
   leaves a question open (§4).
 
@@ -31,10 +32,32 @@ fixes nothing and builds nothing.
   in memory.
 - **Goo Engine's folder:** the procedure writes nothing there. Goo Engine
   itself behaves as on every start, as in the test suite's runs.
+- **Temporary files:** each S2 case gives Goo Engine its own `TEMP`
+  folder inside the case's folder. Blender's temporary files, and its
+  crash log if it crashes, stay in `C:\Fuzion\H11Diag`.
 
-**Which PowerShell:** use PowerShell 7 (`pwsh`). The blocks were tested
-here with PowerShell 7.4 against a mock folder layout only, with a
-stand-in for Goo Engine that has no Goo script. **Windows PowerShell 5.1
+**Resources and stopping (S2):**
+
+- **One process at a time:** each case is one Goo Engine process, started
+  only after the previous one has ended.
+- **Memory cap:** Windows has no address-space limit like Linux's, so the
+  tool puts each case's process in a Windows *Job Object* that caps its
+  committed memory at 8 GB (`--mem-gb`). The same Job Object ends the
+  process at the time limit and suppresses Windows' crash dialog, so a
+  crash ends the case instead of waiting for a click. The tool records
+  each case's peak memory. On Linux, the S1 cases peaked at 238–263 MB.
+- **Time limit:** 300 s per case (120 s in the sweep).
+- **The tool stops by itself** after the first case that crashes, reaches
+  the time limit, comes within 10 % of the memory cap, cannot run, or
+  changes the SDK. It then prints `STOPPED after <case>: <reason>` and
+  writes what it has so far.
+- **Not tested on Windows:** the Job Object code was checked here only
+  for its data layout; it cannot run on Linux. §3.2 runs two cases first
+  to prove it works on your machine.
+
+**Which PowerShell:** use PowerShell 7 (`pwsh`); you use 7.7.1. The
+blocks were tested here with PowerShell 7.4 against a mock folder layout
+only, with a stand-in for Goo Engine that has no Goo script. **Windows PowerShell 5.1
 is untested.** If a block fails or prints something other than what the
 step says, stop and send me the message; do not work around it.
 
@@ -44,6 +67,7 @@ each block whole.
 ## 0. Before you start
 
 - Close Goo Engine and any Krom window.
+- For S2, close other programs that use a lot of memory.
 - No power or GPU settings matter here: nothing is timed against a
   threshold.
 
@@ -70,8 +94,8 @@ existing folder to make room.
 
 ## 1. Update the Fuzion checkout
 
-Merge the H11 commit into `main` on GitHub as before (with your approval).
-Then:
+I give you the `main` commit to use in the chat: one for S0, and a later
+one with the S2 safeguards. Then:
 
 ```powershell
 git -C $Repo status --short
@@ -89,6 +113,12 @@ git -C $Repo checkout main
 ```powershell
 git -C $Repo pull --ff-only origin main
 ```
+```powershell
+git -C $Repo log -1 --format=%H
+```
+
+This must print the commit I gave you.
+
 ```powershell
 Test-Path "$Repo\tools\investigations\h11_log_scan.py"; Test-Path "$Repo\tools\investigations\h11_handler_loop.py"
 ```
@@ -159,7 +189,15 @@ It prints one table per folder. Each row is a kind of log:
 Send the results as in §5. You can do S0 now and S2 later; the package
 step takes whatever exists.
 
-## 3. S2: your Goo Engine with Armory's handler (only after the S1 review)
+## 3. S2: your Goo Engine with Armory's handler
+
+Run one block at a time and compare what it prints with what the step
+says. If anything differs, stop and send me the output; do not work
+around it. To interrupt a run, press Ctrl+C once: the Job Object ends the
+Goo Engine process with it.
+
+Each run ends with its exit code: `0` complete, `2` stopped by a safeguard
+(`STOPPED after …`), `1` the SDK changed.
 
 ### 3.1 Before
 
@@ -169,67 +207,100 @@ py tools\sdk\make_fuzion_sdk.py --dest $Sdk --verify
 
 It must print `SDK copy intact: YES`.
 
-### 3.2 The cases, with the gate 2b SDK
-
 ```powershell
-py tools\investigations\h11_handler_loop.py --blender $Goo --sdk $Sdk --out "$Diag\s2-si2b"
+$os = Get-CimInstance Win32_OperatingSystem
+"{0:N1} GB free of {1:N1} GB" -f ($os.FreePhysicalMemory / 1MB), ($os.TotalVisibleMemorySize / 1MB)
 ```
 
-- **What it runs:** 14 cases, each in its own Goo Engine process (cases
-  G1 to G6, listed in the tool). Expect a few seconds per case.
-- **What it prints:** one line per case, then a table, then
-  `SDK unchanged: yes`.
-- **Time limit:** a case that runs over 300 s is stopped and shows
-  `timeout`.
-- **If it fails:** if it ends with `SDK unchanged: NO` or with a Python
-  error, stop and send me the output.
+- **Free memory:** it should show at least 8 GB free, one case's cap. If
+  it shows less, close programs and run it again.
+- **Expected use:** a case should need far less. The S1 cases peaked at
+  about 250 MB on Linux; Goo Engine's own figure is measured in §3.2.
 
-### 3.3 The same cases with the stock SDK
+### 3.2 First, two cases (checks the safeguards on your machine)
 
 ```powershell
-py tools\investigations\h11_handler_loop.py --blender $Goo --sdk $Stock --out "$Diag\s2-stock"
+py tools\investigations\h11_handler_loop.py --blender $Goo --sdk $Sdk --out "$Diag\s2-check" --cases G0_armory_alone G1_goo_alone; "exit code: $LASTEXITCODE"
 ```
 
-This is the test of P1: stock Armory, and no Fuzion code at all.
+It must print, for each of the two cases:
 
-### 3.4 Where the deepest failure lands (stock SDK)
+- `exit 0`;
+- `peak memory <number> MB`, not `peak memory not measured`.
+
+Then a table, `SDK unchanged: yes` and `exit code: 0`, with no `STOPPED`
+line.
+
+- **Goo's handler:** `G1_goo_alone` ending with `exit 0` also shows that
+  the tool found Goo's handler; otherwise it stops with
+  `case names Goo Engine's handler, but this Blender has none`.
+- **If the memory cap fails:** it shows as `STOPPED after …: the case
+  could not be started` with a Windows error. Send me the output. Do not
+  run again with `--mem-gb 0`.
+
+### 3.3 All cases, with the gate 2b SDK
+
+```powershell
+py tools\investigations\h11_handler_loop.py --blender $Goo --sdk $Sdk --out "$Diag\s2-si2b"; "exit code: $LASTEXITCODE"
+```
+
+- **What it runs:** 16 cases, G0 to G6, listed in the tool. Expect a few
+  seconds per case.
+- **What it prints:** two lines per case, then a table,
+  `SDK unchanged: yes` and `exit code: 0`.
+
+### 3.4 The same cases with the stock SDK
+
+```powershell
+py tools\investigations\h11_handler_loop.py --blender $Goo --sdk $Stock --out "$Diag\s2-stock"; "exit code: $LASTEXITCODE"
+```
+
+This is the test of P1: stock Armory, no Fuzion code and no test suite.
+It prints the same kind of output as §3.3.
+
+### 3.5 Where the deepest failure lands (stock SDK)
 
 ```powershell
 py tools\investigations\h11_handler_loop.py --blender $Goo --sdk $Stock --out "$Diag\s2-sweep" `
-    --cases G2_goo_armory_raw G2_goo_armory_groups --recursion-limits 990:1009 --timeout 120
+    --cases G2_goo_armory_raw G2_goo_armory_groups --recursion-limits 990:1009 --timeout 120; "exit code: $LASTEXITCODE"
 ```
 
-This runs 40 short processes. Each sets Python's recursion limit to one
-value between 990 and 1009. That moves where the innermost failure lands,
-the way a change made from a different place in a program would.
+- **What it runs:** 40 short processes. Each sets Python's recursion
+  limit to one value between 990 and 1009.
+- **Why:** that moves where the innermost failure lands, the way a change
+  made from a different place in a program would.
+- **Stopping:** a crash at one of these limits is a result in itself.
+  The tool stops there and keeps the crash log, if Blender wrote one.
 
-### 3.5 After
+### 3.6 After
 
 ```powershell
 py tools\sdk\make_fuzion_sdk.py --dest $Sdk --verify
 ```
 
-It must print `SDK copy intact: YES`.
+It must print `SDK copy intact: YES`. The stock copy has no such tool:
+the S2 tool fingerprints it before and after every case.
 
 ```powershell
-Get-Content "$Diag\s2-si2b\summary.md"; Get-Content "$Diag\s2-stock\summary.md"
+foreach ($set in "s2-check", "s2-si2b", "s2-stock", "s2-sweep") { "== $set"; Get-Content "$Diag\$set\summary.md" }
 ```
 
-Each table ends with `SDK unchanged: yes`.
+Each table ends with `SDK unchanged: yes` and has no `STOPPED` line.
 
 **What I will read from S2** (you need not interpret it):
 
 | Case | If the hypothesis holds |
 |---|---|
+| `G0_armory_alone`, `G0_armory_alone_groups` | Max nesting 1, no errors: Armory's handler alone does not loop |
 | `G1_goo_alone`, `G1_goo_alone_groups` | Max nesting 1, no errors (P2) |
-| `G2_goo_armory*` | Max nesting in the hundreds. The errors in stderr resemble your export logs. With both SDKs, and also in the scene without groups (P1). |
+| `G2_goo_armory*` | Max nesting in the hundreds. The errors in stderr resemble your export logs. With both SDKs, and also in the scene without groups (P1). `G2` is the order a normal session has: the tool records that Armory's registration appends its handler after the ones present at start, Goo's included. |
 | `G3_armory_then_goo` | Max nesting 1 (P3) |
 | `G4_goo_armory_dg` | Max nesting 1, Armory cache reset (P5a) |
 | `G5_goo_armory_guard` | Max nesting 2, no errors, Armory cache **not** reset (P5b) |
 | `G6_*_observe` | Which updates each level still lists |
-| All | The *Stored values wrong* column (E4), the same after one small render (`after render`), `arm_cached reset` (E5), `Later error printed` (E2), and the time (E6) |
+| All | The *Stored values wrong* column (E4), the same after one small render (`after render`), `arm_cached reset` (E5), `Later error printed` (E2), the time (E6) and the peak memory |
 
-### 3.6 The stand-in variants on Goo
+### 3.7 The stand-in variants on Goo
 
 The `standin` cases of S1 are not run here. S2 uses Goo's own handler,
 which is what S1 stood in for.
@@ -260,7 +331,7 @@ example `"h11-diag-2"`.
 ```powershell
 New-Item -ItemType Directory $Pack | Out-Null
 if (Test-Path "$Diag\s0") { Copy-Item "$Diag\s0" $Pack -Recurse }
-foreach ($set in "s2-si2b", "s2-stock", "s2-sweep") {
+foreach ($set in "s2-check", "s2-si2b", "s2-stock", "s2-sweep") {
     $src = Join-Path $Diag $set
     if (-not (Test-Path $src)) { continue }
     $dst = Join-Path $Pack $set
@@ -273,13 +344,30 @@ foreach ($set in "s2-si2b", "s2-stock", "s2-sweep") {
             Copy-Item -Destination $c
     }
 }
+$Tools = "$Repo\tools\investigations\h11_handler_loop.py", "$Repo\tools\investigations\h11_log_scan.py"
+@(
+    "commit: $(git -C $Repo log -1 --format=%H)"
+    "tools changed since the commit: $(git -C $Repo status --porcelain -- tools/investigations)"
+    "powershell: $($PSVersionTable.PSVersion)"
+    "goo engine: $Goo"
+    Get-FileHash $Tools -Algorithm SHA256 | ForEach-Object { "sha256 $($_.Hash.ToLower()) $(Split-Path $_.Path -Leaf)" }
+) | Out-File -Encoding utf8 "$Pack\manifest.txt"
 Compress-Archive -Path "$Pack\*" -DestinationPath $Zip
 "{0:N0} bytes" -f (Get-Item $Zip).Length
 ```
 
-**What the package holds:** for each case, its `result.json`, `stdout.txt`
-and `stderr.txt`. It leaves out the cases' throw-away Blender profiles,
-and the copy of `armory.py` that Armory's registration needs.
+**What the package holds:**
+
+- **S0:** the scan reports and the fingerprints.
+- **S2, for each case:** its `result.json`, `stdout.txt` and `stderr.txt`
+  unchanged, and Blender's crash log as `crash_*.txt` if it wrote one.
+- **Each set:** its `summary.json` (with the tool's commit and SHA-256)
+  and `summary.md`.
+- **`manifest.txt`:** the commit, whether the tools differ from it, the
+  PowerShell version, and the SHA-256 of both tools.
+- **Left out:** the cases' throw-away Blender profiles and `TEMP` folders,
+  and the copy of `armory.py` that Armory's registration needs. They stay
+  in `C:\Fuzion\H11Diag`.
 
 **Paths:** the JSON files contain the paths of your Goo Engine, SDK and
 results folders. When I archive anything, a user name in a path is

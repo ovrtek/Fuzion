@@ -3051,3 +3051,56 @@ S1.
 `tools/investigations/h11_handler_loop.py` and
 `tools/investigations/h11_log_scan.py`. No file under `engine/`, `sdk/`,
 `tools/tests/` or `tools/baseline/` changed, and no SDK was rebuilt.
+
+### 17.14 H11: S1 accepted, Windows S0 and S2 authorised (16 December 2026)
+
+**Merge:** you approved merging `3e5752f`, so `main` is `4b5e959`. Its
+tree equals `3e5752f`'s. It changed the eight intended files: six
+documents, plus `h11_handler_loop.py` and `h11_log_scan.py` under
+`tools/investigations/`. No file under `engine/`, `sdk/`, `tools/tests/`,
+`tools/baseline/` or any test archive changed. `engine/` and `sdk/` are
+still identical to `c341804`, from which `FuzionSDK-si-2b` was built.
+
+**Your decisions:**
+
+- **S1:** accepted for the stand-in only. It does not show that Goo
+  Engine 4.4.3's own handler behaves the same way.
+- **S0:** accepted as partial. Your results folders are needed for the
+  open questions.
+- **Windows S0 and S2:** authorised, one step at a time, with PowerShell
+  7.7.1, in `C:\Fuzion\H11Diag`.
+- **S3:** optional. **S4:** design only.
+- **D29:** not authorised. After S2, a decision document compares the
+  remedies.
+- **H11** stays open and is not moved to C25 without evidence.
+
+**S2 safeguards** (in the diagnostic tool only, before S2 runs):
+
+- **Memory cap on Windows:** each case's process goes into a Job Object.
+  It caps committed memory at 8 GB, ends the process at the time limit
+  and suppresses Windows' crash dialog. Peak memory is recorded.
+- **Temporary files:** Blender's temporary files and crash log go into
+  the case's folder.
+- **Stopping:** the run stops after the first case that crashes, times
+  out, nears the cap, cannot run, or changes the SDK. The SDK is now
+  fingerprinted after every case.
+- **New cases:** G0, Armory's handler alone on Goo Engine (your
+  question 2).
+- **Order:** the tool records the order Armory's registration gives (your
+  question 3).
+- **Provenance:** each summary records the tool's commit and SHA-256, and
+  the package gets a manifest.
+
+**Checks here:**
+
+- **S1 rerun:** with the new runner, both Blender versions gave the same
+  results as before, case for case (peak 238–263 MB).
+- **Stop rules:** each was triggered once: time limit, memory cap, a case
+  that cannot run, and a crash with its crash log kept.
+- **Not testable here:** the Job Object code cannot run on Linux; only
+  its data layout was checked. The procedure's first S2 step (§3.2 of
+  `WINDOWS_H11_DIAG.md`) runs two cases to show it works on your
+  machine.
+- **Mock run:** the procedure's PowerShell blocks ran with PowerShell 7.4
+  against the mock layout. Without Goo, every Goo case stopped there
+  with its message, as intended.
