@@ -34,9 +34,18 @@ previous-SDK comparisons, D21 and the Shader Info rendering comparisons.
 The record of the live Krom windows, missing from the R2 package, was made
 with `WINDOWS_M2P2_SI_2A_KROM_VIEW.md`: all eight scenes showed their
 geometry, changed lighting and closed normally (exit code 0), with no error
-reported. **Gate 2b (D26) is authorised;** its plan and acceptance criteria
-come first, for your review (`SHADER_INFO_PLAN.md` §14). Gate 2c, D23 and D24
-stay on hold. The D25 fallbacks stay *Not implemented*. Still no SDK patch.
+reported. **Shader Info gate 2b (light groups; D26, D27, D28): CLOSED,
+accepted on 15 December 2026** (§17.11). Windows run 1 had 3 failures, all
+in the test code (fixed in `f3c9c1c`, §17.9). R2, on the same
+`FuzionSDK-si-2b` (built from `c341804`) with test code `97a69e5`, reported
+5,359 passed, 0 failed, 0 failures on the Fuzion SDK. Your manual Krom
+record was made in the same procedure. Light groups in Shader Info are
+implemented and Windows-validated; `FuzionSDK-si-2b` is the accepted
+baseline. A material's own BSDF light-group masking (M3), Self Shadows
+(gate 2c, not authorised) and Shadow ID stay *Not implemented*, each with
+its warning. New open harness defect H11 (Goo's own light-group script
+overflows during the harness's scene builds; no result affected). D23 and
+D24 stay pending. Still no SDK patch beyond the 16.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -2425,8 +2434,9 @@ deferred; the GPL provenance review a release blocker.
 ## 17. Part 2, step 5: Shader Info gate 2b (light groups; D26, D27, D28)
 
 Built on 15 December 2026 under your gate 2b authorisation, kept separate
-from gate 2a. **Status: implemented and tested here; not validated** until
-its Windows run has been reviewed. Windows steps: `WINDOWS_M2P2_SI_2B.md`.
+from gate 2a. **Status: ACCEPTED and CLOSED (15 December 2026)** after
+Windows R2 and your manual Krom record (§17.11). Windows steps:
+`WINDOWS_M2P2_SI_2B.md` (run 1), `WINDOWS_M2P2_SI_2B_R2.md` (R2).
 The plan (`SHADER_INFO_PLAN.md` §14) was merged into `main` as `8e08ac2`;
 what the build changes from it is in §14.9.
 
@@ -2781,3 +2791,139 @@ tools:
 Gate 2b stays open until a Windows run reports 0 Fuzion failures and you
 have reviewed it with your manual Krom record. Gate 2c, D23 and D24 stay on
 hold; no SDK patch was needed or made.
+
+### 17.11 Windows R2 (15 December 2026): accepted; gate 2b CLOSED
+
+You ran `WINDOWS_M2P2_SI_2B_R2.md` (results `C:\Fuzion\TestResults-si-2b-r2`,
+Krom viewing copies `C:\Fuzion\KromView-si-2b-r2`, package
+`si-2b-r2-validation.zip`), reviewed the package and **formally accepted
+and closed Shader Info gate 2b**. Archive, unchanged reports and evidence:
+`test-results/goo-4.4.3-windows-si-2b-r2/` (README there).
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Unexpected stock failures | Exit code |
+|---|---|---|---|---|---|---|---|
+| 5,359 | 0 | 1 (documented atlas GLSL limit) | 110 | 136 | **0** | 0 | 0 |
+
+**References:**
+
+- **SDK:** `FuzionSDK-si-2b`, built for run 1 from `c341804`
+  (`c34180451758c8ba6effe52ec1536d7683a3b8fb`), reused unchanged;
+  16 patches, unchanged since `35a7a07`.
+- **Test code:** `97a69e5` (`97a69e5c01a89a46102ca1242afb3da4840710ac`),
+  with the run 1 fix `f3c9c1c`.
+- **Previous SDK:** `FuzionSDK-si-2a-r2`, only read.
+- **Goo Engine:** 4.4.3. **GPU:** NVIDIA GeForce RTX 5070 Laptop GPU
+  (46 runs identified, all on it).
+- **D21:** OpenCL off in all 425 exports; 2,992 of 2,992 radiance maps
+  byte-identical in 280 export pairs. This covers the CPU path only.
+
+**Accepted (your review, confirmed against `results.json`):**
+
+- **Run 1's failures:** both `state_solo_grplost` checks pass ("0.000 %
+  of pixels changed: the same image as authored, as expected").
+  `infogroups.sessions.identical_exports` passes: 122 files byte for byte,
+  and the world's env map JPEG differs only in Blender's stamp fields
+  (session B: Date and File; C: also the render times).
+- **D26, light groups in Shader Info:**
+  - `parity.s2r.lit_s2r_infogroups_*`: 12 of 12 PASS, forward (JSON) and
+    deferred (binary), 8 states each. Krom vs Goo: worst mean ΔE_OK
+    0.6791, worst 0.8358 % of pixels over threshold (limits 1.0 and 1 %).
+    Goo vs the analytic reference: worst mean 0.0017.
+  - `contribution`: PASS with all four sources (analytic, GLSL, Goo,
+    Krom).
+  - `goo_session_sets`: PASS. The bits Goo used for its own renders give
+    the canonical sets for 25 owners and 5 lights.
+  - `numberings_differ`: PASS. Goo itself stored 3 different numberings in
+    the 3 export sessions (`g031`/`g040`/`g080` at 31/5/17, 23/54/31,
+    5/26/72), so exports are shown independent of **real** Goo numberings.
+    The controlled permutations of the unit test stay separate evidence.
+  - `stale_bits_warning` and `properties_unchanged`: PASS in all four
+    group scenes. The stored bits agree with the names, and the `.blend`
+    files are unchanged.
+  - Negative controls: 160 per scene, every one rejected; every rule is
+    covered.
+- **D27:** 2 warnings per scene in all four D27 scenes, naming excluded
+  lighting and excluded shadows separately. The Goo-free
+  `identity_groups_*` exports are still stock-identical.
+- **D28:** the light-group materials of `info_fallback_*` get no fallback
+  warning. Self Shadows and Shadow ID are still warned.
+- **Compatibility:** 135 of 135 previous-SDK comparisons; 145 of 145
+  stock identity; SDK integrity (original 14,180 files, previous SDK
+  15,432 files, the copy intact).
+- **`perf.info_groups_cost`** (INFO): +0.004 / +0.002 ms with 1 light,
+  +0.112 / −0.020 ms with 4, +0.186 / +0.170 ms with 16 (forward /
+  deferred, mean), against Shader Info without light groups.
+
+**Manual Krom record** (`krom-notes-si-2b-r2.txt`, made in step 6 of the
+same procedure, archived as written with LF line endings):
+
+- PowerShell 7.7.1, 300-frame hold, about 8 seconds per state;
+- `lit_s2r_infogroups_forward` and `_deferred` showed seven lighting-group
+  columns, and `lit_s2r_info_forward` spheres and a ground lit by several
+  lights;
+- the lighting changed as expected;
+- each window closed by itself, with exit code 0;
+- no black screen, artefact or error;
+- the results folder's fingerprint was unchanged (56,825 files),
+  `SDK copy intact: YES`, and no `stderr.txt` was found.
+
+**Two things found in the package while archiving it:**
+
+- **The smallest margin.** In the light-group scenes, Krom vs Goo reaches
+  0.8358 % of pixels over threshold against a 1 % limit (`sun_turned`).
+  - The differing pixels are mostly on sphere edges, strongest in the
+    first column.
+  - The generated shaders give the same numbers against the analytic
+    reference, in R2 (0.6687, 0.8365 %) and in the local runs (0.6686,
+    0.8365 %). So Krom draws what Armory's generated shaders compute, and
+    the remaining difference is between those shaders and Goo.
+  - It passes; nothing was changed, and it was not investigated further.
+- **H11 (new, open): Goo Engine's light-group script overflows in the
+  harness's scene builds.**
+  - **What:** the ten export logs show Goo's own `goo_engine_light_groups.py`
+    handler failing with `RecursionError`, then `MemoryError` and `lost
+    sys.stderr`. It happens while the harness builds the group scenes and
+    updates the depsgraph.
+  - **Effect:** none found. Afterwards the stored bits agree with the
+    names, and Goo's render bits give the canonical sets.
+  - **Possible risk:** later Python errors in that process might not be
+    printed.
+  - **Not investigated** under this documentation-only closure. Details:
+    the archive README and the matrix's B table.
+
+**Gate 2b scope, closed:**
+
+- **Implemented and Windows-validated:**
+  - light groups in Shader Info: the material's groups or the node's own,
+    rules 1 to 6 of `SHADER_INFO_PLAN.md` §14.1, in forward and deferred
+    projects;
+  - D26's canonical numbering;
+  - the stale-bits warning;
+  - the D27 warnings.
+- **Removed:** the D25 light-group fallback (D28).
+- **Still *Not implemented*:**
+  - a material's own BSDF light-group masking (Phase 3 M3);
+  - Self Shadows (gate 2c, not authorised);
+  - Shadow ID (step 4).
+
+  Each keeps its warning.
+
+**Baselines:**
+
+- `FuzionSDK-si-2b` is now the accepted gate 2b baseline for later work.
+- `FuzionSDK-si-2a-r2` (gate 2a), `FuzionSDK-c20-0016`,
+  `FuzionSDK-toon-0015`, `FuzionSDK-c18` and `FuzionSDK-m2` stay as they
+  are.
+- `FuzionSDK-si-2a` stays gate 2a run 1's failure baseline.
+- Gate 2b run 1's results stay as its diagnostic evidence.
+
+**Still open and tracked separately:**
+
+- gate 2c (not authorised);
+- D23 and D24 (pending);
+- C13, C15, C16, C17, C19, C21, C22, C23 and C24, and C20's
+  perspective-camera cases;
+- H6 and H11;
+- AV TEST's checks (deferred, not waived);
+- the GPL provenance review: a release blocker, now including gate 2b's
+  light-group code.

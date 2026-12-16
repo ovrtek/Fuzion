@@ -1,0 +1,93 @@
+WARN (bgl): W:\StudioGooThing\GooEngine-4_4\goo-engine\source\blender\python\generic\bgl.cc:2665 BPyInit_bgl: 'bgl' imported without an OpenGL backend. Please update your add-ons to use the 'gpu' module.
+Blender 4.4.3 Goo Engine (hash 7a0e01b766a9 built 2025-12-21 03:30:36)
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 42, in map_bits
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 25, in set_bit
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 42, in map_bits
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 25, in set_bit
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Fra:1 Mem:12.34M (Peak 12.34M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Initializing
+Fra:1 Mem:12.27M (Peak 12.34M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Waiting for render to start
+Fra:1 Mem:12.27M (Peak 12.34M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:12.27M (Peak 12.34M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene
+Fra:1 Mem:12.27M (Peak 12.34M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Shaders
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Procedurals
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Background
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Camera
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Objects
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Particle Systems
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Meshes
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Objects Flags
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Images
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Camera Volume
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Lights
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Integrator
+Fra:1 Mem:12.35M (Peak 12.35M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Film
+Fra:1 Mem:12.36M (Peak 12.36M) | Time:00:00.00 | Mem:0.00M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:12.36M (Peak 12.36M) | Time:00:00.00 | Mem:0.09M, Peak:0.09M | _arm_envmap_render, ViewLayer | Updating Baking
+Fra:1 Mem:12.36M (Peak 12.36M) | Time:00:00.00 | Mem:0.09M, Peak:0.09M | _arm_envmap_render, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:12.36M (Peak 12.36M) | Time:00:00.00 | Mem:0.09M, Peak:0.09M | _arm_envmap_render, ViewLayer | Sample 0/1
+Fra:1 Mem:38.64M (Peak 54.64M) | Time:00:00.01 | Mem:18.09M, Peak:18.09M | _arm_envmap_render, ViewLayer | Sample 1/1
+Fra:1 Mem:38.64M (Peak 54.64M) | Time:00:00.01 | Mem:18.09M, Peak:18.09M | _arm_envmap_render, ViewLayer | Finished
+Saved: 'C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\info_fallback_deferred\project\build_fuzion_baseline\compiled\Assets\envmaps\env_S2R_World.jpg'
+Time: 00:00.03 (Saving: 00:00.01)
+
+CMFT info: Converting latlong image to cubemap.
+CMFT info: Saving spherical harmonics coefficients to C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\info_fallback_deferred\project\build_fuzion_baseline/compiled/Assets/envmaps/env_S2R_World_irradiance.c
+CMFT info: Done.
+#512x256
+#256x128
+#128x64
+#64x32
+#32x16
+#16x8
+#8x4
+#4x2
+#2x1
+#1x1
+[fuzion-baseline] OK   static icon check
+register_class(...):
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+Running Armory SDK from C:\Fuzion\FuzionSDK-si-2b
+[fuzion-baseline] OK   register Armory add-on
+Info: Saved "fuzion_baseline.blend"
+[fuzion-baseline] OK   build + save test scene
+[37mReloaded: //..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[35mWARNING: Could not retrieve count of physical CPUs, using logical CPU count instead.
+	Reason: couldn't open file from command ['C:\\windows\\System32\\wbem\\wmic.exe', 'cpu', 'get', 'NumberOfCores'] (e.errno=2).[0m
+['C:\\Fuzion\\FuzionSDK-si-2b/lib/armory_tools/cmft/cmft.exe', '--input', 'C:\\Fuzion\\TestResults-si-2b-r2\\goo-4.4.3-Goo-Engine\\fuzion\\info_fallback_deferred\\project\\build_fuzion_baseline/compiled/Assets/envmaps/env_S2R_World_radiance.jpg', '--filter', 'radiance', '--dstFaceSize', '128.0', '--srcFaceSize', '128.0', '--excludeBase', 'false', '--glossScale', '8', '--glossBias', '3', '--lightingModel', 'blinnbrdf', '--edgeFixup', 'none', '--numCpuProcessingThreads', '24', '--useOpenCL', 'false', '--clVendor', 'anyGpuVendor', '--deviceType', 'gpu', '--deviceIndex', '0', '--generateMipChain', 'true', '--inputGammaNumerator', '1.0', '--inputGammaDenominator', '1.0', '--outputGammaNumerator', '1.0', '--outputGammaDenominator', '1.0', '--outputNum', '1', '--output0', 'C:\\Fuzion\\TestResults-si-2b-r2\\goo-4.4.3-Goo-Engine\\fuzion\\info_fallback_deferred\\project\\build_fuzion_baseline/compiled/Assets/envmaps/env_S2R_World_radiance', '--output0params', 'hdr,rgbe,latlong', '--silent']
+[37mFuzion: material "S2R_InfoMatGroupsTwin_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[37mFuzion: material "S2R_InfoMatGroups_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[37mFuzion: material "S2R_InfoOwnGroupsTwin_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[37mFuzion: material "S2R_InfoOwnGroups_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[37mFuzion: material "S2R_InfoSelfShadowsTwin_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[35mWARNING: Material "S2R_InfoSelfShadows_Mat", Shader Info node "Shader Info": the Self Shadows output is not implemented yet (Shader Info gate 2c, D25); Fuzion gives 1.0 (no shadow) there, which is not what Goo renders[0m
+[37mFuzion: material "S2R_InfoSelfShadows_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[37mFuzion: material "S2R_InfoShadowIDTwin_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[35mWARNING: Material "S2R_InfoShadowID_Mat", Shader Info node "Shader Info": Shadow ID is not implemented yet (Phase 3 step 4, D12); with it on, Goo leaves the shadow the object casts on itself out of Cast Shadows, Fuzion keeps it[0m
+[37mFuzion: material "S2R_InfoShadowID_Mat" is a lit-node material, so Goo Engine's Backface Culling (off: both sides drawn) decides how it is drawn, not Armory's Two-Sided (off); its shadows are cast by both sides, as in Goo[0m
+[37mFuzion: stored light-group bits read (D26; compared only, never used for shading): {"lights": {"Key": [1, 0, 0, -2147483648], "Sun": [0, 0, 0, -2147483648]}, "owners": {"Shader Info node \"Shader Info\" of material \"S2R_InfoOwnGroups_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]], "material \"S2R_InfoMatGroupsTwin_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]], "material \"S2R_InfoMatGroups_Mat\"": [[1, 0, 0, -2147483648], [1, 0, 0, -2147483648]], "material \"S2R_InfoOwnGroupsTwin_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]], "material \"S2R_InfoOwnGroups_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]], "material \"S2R_InfoSelfShadowsTwin_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]], "material \"S2R_InfoSelfShadows_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]], "material \"S2R_InfoShadowIDTwin_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]], "material \"S2R_InfoShadowID_Mat\"": [[0, 0, 0, -2147483648], [0, 0, 0, -2147483648]]}}[0m
+[fuzion-baseline] OK   Armory export_data
+[fuzion-baseline] OK   exported data complete (every referenced file exists)
+[fuzion-baseline] OK   D25 fallbacks warn and leave the shaders as without the setting
+[fuzion-baseline] report: C:\Fuzion\TestResults-si-2b-r2\goo-4.4.3-Goo-Engine\fuzion\info_fallback_deferred\report.json

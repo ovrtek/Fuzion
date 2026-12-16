@@ -1,0 +1,42 @@
+Krom viewing notes, Shader Info gate 2b R2 (FuzionSDK-si-2b)
+Only what was seen in the live Krom windows.
+Date: 2026-12-15
+PowerShell version: 7.7.1
+Display refresh rate, if known:
+Hold: 300 frames; approximately how many seconds each state stayed on screen: 8 seconds
+
+lit_s2r_infogroups_forward:
+  What I observed: seven lighting-group columns
+  Did the lighting change as expected: yes
+  Did the window close by itself: yes
+  Krom exit code: 0
+  Black screens, artifacts, or errors: none
+
+lit_s2r_infogroups_deferred:
+  What I observed: seven lighting-group columns
+  Did the lighting change as expected: yes
+  Did the window close by itself: yes
+  Krom exit code: 0
+  Black screens, artifacts, or errors: none
+
+lit_s2r_info_forward:
+  What I observed: spheres and a ground plane illuminated by multiple lights
+  Did the lighting change as expected: yes
+  Did the window close by itself: yes
+  Krom exit code: 0
+  Black screens, artifacts, or errors: none
+
+Additional observations:
+
+Preservation checks:
+Original results unchanged: True
+Before: 56825 files, 7135341781 bytes, newest 2026-12-16T00:42:39.8913761Z
+After:  56825 files, 7135341781 bytes, newest 2026-12-16T00:42:39.8913761Z
+SDK copy intact: YES
+Runtime stderr check: No stderr.txt files found.
+
+Final Krom inspection:
+3 of 3 scenes completed.
+All windows closed automatically with exit code 0.
+Lighting changed as expected.
+No black screens, artifacts, or errors observed.

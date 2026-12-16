@@ -4,10 +4,11 @@ Status: **reviewed; D25 and D26 approved, 15 December 2026. Gate 2a:
 CLOSED** (15 December 2026; Windows R2 with 0 failures on the Fuzion SDK and
 your manual Krom record; `M2_STATUS.md` §16.12, §16.13). Run 1 was not
 accepted (15 failures: the D25 light-group warning and H10, both fixed and
-resolved in R2; §16.9). As built: §5.5. **Gate 2b (D26) authorised; its
-implementation plan and acceptance criteria are in §14, for your review
-before any code or SDK change.** Gate 2c waits for gate 2b. No SDK patch has
-been needed so far. Authorised on 15 December 2026 as the next Phase
+resolved in R2; §16.9). As built: §5.5. **Gate 2b (light groups; D26,
+D27, D28): CLOSED** (15 December 2026; Windows R2 with 0 failures on the
+Fuzion SDK and your manual Krom record; `M2_STATUS.md` §17.11). The plan is
+§14 and what the build changes from it is §14.9. Gate 2c (Self Shadows) is
+not authorised. No SDK patch has been needed so far. Authorised on 15 December 2026 as the next Phase
 3 task, after Toon BSDF (D18) and the C20 World background (D19/D20) were
 closed (`PHASE3_PLAN.md` §9.11). Each step below is its own implementation
 commit with its own tests and its own Windows acceptance run.
@@ -563,7 +564,12 @@ differs from the plan is in §14.9. **Not validated** until its Windows run
 implemented* in the compatibility matrix until then. Windows run 1 (15
 December 2026) had 3 failures, all in the test code (`M2_STATUS.md`
 §17.9); they are fixed in `f3c9c1c`, and the retest R2
-(`WINDOWS_M2P2_SI_2B_R2.md`) reuses the same SDK.
+(`WINDOWS_M2P2_SI_2B_R2.md`) reuses the same SDK. **R2 (15 December 2026):
+0 failures on the Fuzion SDK; with your manual Krom record, gate 2b is
+ACCEPTED and CLOSED** (`M2_STATUS.md` §17.11). Light groups in Shader Info
+are implemented and Windows-validated, and `FuzionSDK-si-2b` is the
+accepted baseline. A material's own BSDF masking (M3), Self Shadows (gate
+2c) and Shadow ID stay *Not implemented*.
 
 ### 14.1 What Goo does (rechecked in its source for this plan)
 
