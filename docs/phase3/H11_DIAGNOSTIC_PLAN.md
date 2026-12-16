@@ -10,7 +10,9 @@ authorised), 16 December 2026.
   4.4.3. Its cause is approved as stock defect C25 (16 December 2026).
 - **S2b:** authorised 16 December 2026, as diagnostics only
   (`D29_DESIGN.md` §5). The Linux part is done (`H11_RESULTS.md` §13).
-  The Windows steps are `WINDOWS_H11_DIAG.md` §3b. H11 stays open until
+  The Windows steps are `WINDOWS_H11_DIAG.md` §3b; they ran on
+  16 December 2026 and are reviewed in `H11_RESULTS.md` §14, with the
+  decisions in `H11_S2B_DECISION_MEMO.md`. H11 stays open until
   the Python-error log check is implemented, validated and accepted.
 - **S0:** the Windows scan is done (`H11_RESULTS.md` §10.6). S0b, a
   read-only follow-up for the tracebacks outside handlers, is in

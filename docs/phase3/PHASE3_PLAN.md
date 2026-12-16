@@ -1296,6 +1296,19 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   - **New stock candidate C26:** an exported object's size lags one
     export behind its mesh edits.
   - **Next:** the Windows steps are ready (`WINDOWS_H11_DIAG.md` §3b).
+- **S2b on Windows** (`H11_RESULTS.md` §14), with Goo Engine 4.4.3,
+  checkout `58f8bbe`, 246 cases:
+  - **C25:** the same recursion on stock and Fuzion SDKs. (b1)'s
+    substitution (G4) removed it and kept the edited data flagged; G5
+    did not keep it flagged.
+  - **Builds:** Play and Build cleared every material's flag before
+    writing, as on Linux. F3's stale group constants did not appear
+    (0 of 21 in 32 cases). Live patching was not tested.
+  - **C26:** confirmed in the exported data on Goo; not yet shown in a
+    running game.
+  - **D29's V4 and V7:** revisions proposed in `D29_DESIGN.md` §7.1,
+    not yet approved.
+  - **Decisions D-1 to D-8:** listed in `H11_S2B_DECISION_MEMO.md`.
 - **Not authorised:**
   - gate 2c and any new implementation;
   - D29's implementation, the production log check and SDK patch 0017;

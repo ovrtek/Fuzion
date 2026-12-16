@@ -6,9 +6,12 @@
 - **C25:** approved as a stock compatibility defect, and open.
 - **H11:** open until the Python-error log check is implemented,
   validated and accepted.
-- **S2b and S0b:** authorised, as diagnostics only (§5). The Linux part
-  is done (`H11_RESULTS.md` §13). The Windows steps are
-  `WINDOWS_H11_DIAG.md` §3b.
+- **S2b and S0b:** authorised, as diagnostics only (§5).
+  - **Linux:** done (`H11_RESULTS.md` §13).
+  - **Windows:** your run reviewed in `H11_RESULTS.md` §14. The
+    decisions it raises are in `H11_S2B_DECISION_MEMO.md`.
+  - **Proposed:** revisions to V4 and V7, and two new rows (§7.1). Not
+    yet approved.
 - **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
   correction is separately approved and validated.
 - **Not authorised:**
@@ -202,6 +205,14 @@ then written into `WINDOWS_H11_DIAG.md` §3b. They keep S2's safeguards:
    briefly wrong stored values and the cost, more than build
    correctness, and its over-invalidation costs nothing for materials.
    The recommendation is reviewed with the Windows S2b results.*
+   *Windows S2b (`H11_RESULTS.md` §14) confirms both points on Goo:*
+   - *G4, the diagnostic substitute for (b1), met every condition of
+     this step, for every change that starts an update.*
+   - *Armory's export cleared every material's flag in all 107
+     incremental cases.*
+
+   *The order above stands. (a) waits for the S0b classification
+   (`H11_S2B_DECISION_MEMO.md`), and (b1) for its own authorisation.*
 4. **Not recommended:**
    - (b2): refuted;
    - (d): a fragile run-time workaround that worsens F3;
@@ -238,6 +249,41 @@ then written into `WINDOWS_H11_DIAG.md` §3b. They keep S2's safeguards:
 | V10 | Provenance | `PROVENANCE.md` entry: original Armory-side code, no Goo code |
 
 Acceptance needs every row to pass, and your review of the Windows run.
+
+### 7.1 Proposed revisions after Windows S2b (not yet approved)
+
+The Windows S2b run (`H11_RESULTS.md` §14) shows that two rows above
+cannot be used as written. Until you approve these revisions, the rows
+above stay as they are.
+
+**V4, incremental builds.** As written, its negative control assumes
+stock leaves stale output at some parities. Neither the stand-in nor Goo
+did: 0 stale outputs apart from C26, in 107 Goo cases at both parities.
+Proposed text:
+
+| # | Check | Pass condition |
+|---|---|---|
+| V4 | Incremental builds (`h11_incremental_export.py`, sets `inc`, `inc-f3`, `inc-sweep`), Linux and Windows, patched SDK, with the stock SDK run alongside | For every edit, and at every limit of the sweep, export-edit-export equals a fresh export byte for byte, with one exception. After a mesh edit, `Scene.arm` may differ in that object's `dimensions` only (C26). The decoded diff must show that path and nothing else. Stock gives the same outputs: it is a reference, not a negative control. Sensitivity control: `f3_group_cache.py` with forced flags must still report 18 of 21 stale constants. That shows the comparison detects a stale shader. C26 is the live check that the `Scene.arm` comparison works. The negative control for C25 itself stays in V3 |
+
+**V7, performance.** As written, it expects "handler time per edit below
+1 ms". No measurement supported that figure, and the tool measures
+something else: the whole change, from the edit to the last handler,
+Goo's own sync included. G4 on Goo took 2.9, 3.2 and 21.2 ms at 5, 50
+and 500 owners, of which Goo alone took 1.5, 2.1 and 10.8 ms (one run
+each). Proposed text:
+
+| # | Check | Pass condition |
+|---|---|---|
+| V7a | Change cost, `s2b-scale` sizes 5, 50 and 500, patched SDK against Goo alone (G1) and stock (G2), on the same machine, median of 5 runs | Patched minus Goo alone is at most 5 ms at 5 and 50 owners, and at most 25 ms at 500. That is two to four times the G4 share measured once on your machine: 1.4, 1.1 and 10.4 ms. Patched is below stock G2 at every size. Nesting 1, as in V2 and V3 |
+| V7b | Export cost of over-invalidation: an incremental export after a material edit, 5, 50 and 500 materials, patched against stock, median of 5 runs | Patched export time at most 1.10 × stock, with the files written counted and reported. *Expected, not yet measured:* patched at or below stock, because stock's loop also clears every mesh flag at export (15 files written, against 12–13 with the substitute) |
+
+**Two rows not in the plan, for paths S2b did not cover** (`H11_RESULTS.md`
+§14.7):
+
+| # | Check | Pass condition |
+|---|---|---|
+| V11 | Live patching (Krom target, live patch on), with Goo: a material edit, a light-group operator and a light deletion while the game runs | Patched: one export per operator, no handler errors, and the running game shows the change. Stock is recorded as the reference, with its export count and errors. Needs a diagnostic tool first (not built, not authorised) |
+| V12 | Armory's other per-call work in the handler (the live-patch operator hook and `on_operator_post`) | Each runs once per update with the patch. Today it can run at each of up to 331 levels. Covered by V1 unit tests and V11 |
 
 ## 8. Decisions requested
 

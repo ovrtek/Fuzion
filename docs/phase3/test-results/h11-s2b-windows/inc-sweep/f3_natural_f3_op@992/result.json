@@ -1,0 +1,1867 @@
+{
+ "armory_handler": "arm.handlers.on_depsgraph_update_post",
+ "changed_by_edit": [
+  "compiled/Assets/LitS2R.json",
+  "compiled/Shaders/S2R_GrpIgnoreDefaultShadowCast_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpIgnoreDefaultShadowDiffuse_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpIgnoreDefaultShadowHL_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpIgnoreShadowCast_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpIgnoreShadowDiffuse_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpIgnoreShadowHL_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpNamedCast_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpNamedDiffuse_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpNamedHL_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpNoDefaultCast_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpNoDefaultDiffuse_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpNoDefaultHL_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpOwnCast_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpOwnDiffuse_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpOwnHL_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpUnknownCast_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpUnknownDiffuse_Mat_mesh.frag.glsl",
+  "compiled/Shaders/S2R_GrpUnknownHL_Mat_mesh.frag.glsl"
+ ],
+ "edit": "f3_op",
+ "edit_detail": {
+  "groups": [
+   "LightGroup"
+  ],
+  "light": "GrpLost"
+ },
+ "env": {
+  "blender": "4.4.3 Goo Engine",
+  "build_hash": "7a0e01b766a9",
+  "goo_engine": true,
+  "handlers_appended_by_armory": [
+   "arm.handlers.on_depsgraph_update_post"
+  ],
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.11",
+  "recursion_limit": 992
+ },
+ "files": 109,
+ "handlers": [
+  "goo_engine_light_groups.sync_dg_handler",
+  "arm.handlers.on_depsgraph_update_post"
+ ],
+ "handlers_after_registration": [
+  "goo_engine_light_groups.sync_dg_handler",
+  "arm.handlers.on_depsgraph_update_post"
+ ],
+ "incremental_equals_fresh": true,
+ "mode": "natural",
+ "notes": [],
+ "scene": "infogroups",
+ "shader_info_node": [
+  "ShaderNodeShaderInfo",
+  "goo_engine_node"
+ ],
+ "stale": [],
+ "stale_detail": {},
+ "steps": {
+  "edit": {
+   "flags_after": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": false,
+    "mat:S2R_GrpDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpDefaultHL_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": false,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": false,
+    "mat:S2R_GrpNamedCast_Mat": false,
+    "mat:S2R_GrpNamedDiffuse_Mat": false,
+    "mat:S2R_GrpNamedHL_Mat": false,
+    "mat:S2R_GrpNoDefaultCast_Mat": false,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpNoDefaultHL_Mat": false,
+    "mat:S2R_GrpOwnCast_Mat": false,
+    "mat:S2R_GrpOwnDiffuse_Mat": false,
+    "mat:S2R_GrpOwnHL_Mat": false,
+    "mat:S2R_GrpUnknownCast_Mat": false,
+    "mat:S2R_GrpUnknownDiffuse_Mat": false,
+    "mat:S2R_GrpUnknownHL_Mat": false,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": false,
+    "mesh:Grp_Default_Diffuse": false,
+    "mesh:Grp_Default_Ground": false,
+    "mesh:Grp_Default_HL": false,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": false,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": false,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": false,
+    "mesh:Grp_IgnoreDefaultShadow_HL": false,
+    "mesh:Grp_IgnoreShadow_Cast": false,
+    "mesh:Grp_IgnoreShadow_Diffuse": false,
+    "mesh:Grp_IgnoreShadow_Ground": false,
+    "mesh:Grp_IgnoreShadow_HL": false,
+    "mesh:Grp_Named_Cast": false,
+    "mesh:Grp_Named_Diffuse": false,
+    "mesh:Grp_Named_Ground": false,
+    "mesh:Grp_Named_HL": false,
+    "mesh:Grp_NoDefault_Cast": false,
+    "mesh:Grp_NoDefault_Diffuse": false,
+    "mesh:Grp_NoDefault_Ground": false,
+    "mesh:Grp_NoDefault_HL": false,
+    "mesh:Grp_Own_Cast": false,
+    "mesh:Grp_Own_Diffuse": false,
+    "mesh:Grp_Own_Ground": false,
+    "mesh:Grp_Own_HL": false,
+    "mesh:Grp_Unknown_Cast": false,
+    "mesh:Grp_Unknown_Diffuse": false,
+    "mesh:Grp_Unknown_Ground": false,
+    "mesh:Grp_Unknown_HL": false
+   },
+   "flags_before": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": true,
+    "mat:S2R_GrpDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpDefaultHL_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": true,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": true,
+    "mat:S2R_GrpNamedCast_Mat": true,
+    "mat:S2R_GrpNamedDiffuse_Mat": true,
+    "mat:S2R_GrpNamedHL_Mat": true,
+    "mat:S2R_GrpNoDefaultCast_Mat": true,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpNoDefaultHL_Mat": true,
+    "mat:S2R_GrpOwnCast_Mat": true,
+    "mat:S2R_GrpOwnDiffuse_Mat": true,
+    "mat:S2R_GrpOwnHL_Mat": true,
+    "mat:S2R_GrpUnknownCast_Mat": true,
+    "mat:S2R_GrpUnknownDiffuse_Mat": true,
+    "mat:S2R_GrpUnknownHL_Mat": true,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": true,
+    "mesh:Grp_Default_Diffuse": true,
+    "mesh:Grp_Default_Ground": true,
+    "mesh:Grp_Default_HL": true,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": true,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": true,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": true,
+    "mesh:Grp_IgnoreDefaultShadow_HL": true,
+    "mesh:Grp_IgnoreShadow_Cast": true,
+    "mesh:Grp_IgnoreShadow_Diffuse": true,
+    "mesh:Grp_IgnoreShadow_Ground": true,
+    "mesh:Grp_IgnoreShadow_HL": true,
+    "mesh:Grp_Named_Cast": true,
+    "mesh:Grp_Named_Diffuse": true,
+    "mesh:Grp_Named_Ground": true,
+    "mesh:Grp_Named_HL": true,
+    "mesh:Grp_NoDefault_Cast": true,
+    "mesh:Grp_NoDefault_Diffuse": true,
+    "mesh:Grp_NoDefault_Ground": true,
+    "mesh:Grp_NoDefault_HL": true,
+    "mesh:Grp_Own_Cast": true,
+    "mesh:Grp_Own_Diffuse": true,
+    "mesh:Grp_Own_Ground": true,
+    "mesh:Grp_Own_HL": true,
+    "mesh:Grp_Unknown_Cast": true,
+    "mesh:Grp_Unknown_Diffuse": true,
+    "mesh:Grp_Unknown_Ground": true,
+    "mesh:Grp_Unknown_HL": true
+   }
+  },
+  "export1": {
+   "dimensions": {
+    "mismatched": [],
+    "objects": {
+     "Grp_Default_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Default_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Default_Ground": {
+      "exported": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Default_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Ground": {
+      "exported": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Ground": {
+      "exported": [
+       0.7,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       0.7,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Ground": {
+      "exported": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Named_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Ground": {
+      "exported": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Ground": {
+      "exported": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Own_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Ground": {
+      "exported": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Unknown_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     }
+    }
+   },
+   "flags_after": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": true,
+    "mat:S2R_GrpDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpDefaultHL_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": true,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": true,
+    "mat:S2R_GrpNamedCast_Mat": true,
+    "mat:S2R_GrpNamedDiffuse_Mat": true,
+    "mat:S2R_GrpNamedHL_Mat": true,
+    "mat:S2R_GrpNoDefaultCast_Mat": true,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpNoDefaultHL_Mat": true,
+    "mat:S2R_GrpOwnCast_Mat": true,
+    "mat:S2R_GrpOwnDiffuse_Mat": true,
+    "mat:S2R_GrpOwnHL_Mat": true,
+    "mat:S2R_GrpUnknownCast_Mat": true,
+    "mat:S2R_GrpUnknownDiffuse_Mat": true,
+    "mat:S2R_GrpUnknownHL_Mat": true,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": true,
+    "mesh:Grp_Default_Diffuse": true,
+    "mesh:Grp_Default_Ground": true,
+    "mesh:Grp_Default_HL": true,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": true,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": true,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": true,
+    "mesh:Grp_IgnoreDefaultShadow_HL": true,
+    "mesh:Grp_IgnoreShadow_Cast": true,
+    "mesh:Grp_IgnoreShadow_Diffuse": true,
+    "mesh:Grp_IgnoreShadow_Ground": true,
+    "mesh:Grp_IgnoreShadow_HL": true,
+    "mesh:Grp_Named_Cast": true,
+    "mesh:Grp_Named_Diffuse": true,
+    "mesh:Grp_Named_Ground": true,
+    "mesh:Grp_Named_HL": true,
+    "mesh:Grp_NoDefault_Cast": true,
+    "mesh:Grp_NoDefault_Diffuse": true,
+    "mesh:Grp_NoDefault_Ground": true,
+    "mesh:Grp_NoDefault_HL": true,
+    "mesh:Grp_Own_Cast": true,
+    "mesh:Grp_Own_Diffuse": true,
+    "mesh:Grp_Own_Ground": true,
+    "mesh:Grp_Own_HL": true,
+    "mesh:Grp_Unknown_Cast": true,
+    "mesh:Grp_Unknown_Diffuse": true,
+    "mesh:Grp_Unknown_Ground": true,
+    "mesh:Grp_Unknown_HL": true
+   },
+   "flags_at_entry": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": false,
+    "mat:S2R_GrpDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpDefaultHL_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": false,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": false,
+    "mat:S2R_GrpNamedCast_Mat": false,
+    "mat:S2R_GrpNamedDiffuse_Mat": false,
+    "mat:S2R_GrpNamedHL_Mat": false,
+    "mat:S2R_GrpNoDefaultCast_Mat": false,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpNoDefaultHL_Mat": false,
+    "mat:S2R_GrpOwnCast_Mat": false,
+    "mat:S2R_GrpOwnDiffuse_Mat": false,
+    "mat:S2R_GrpOwnHL_Mat": false,
+    "mat:S2R_GrpUnknownCast_Mat": false,
+    "mat:S2R_GrpUnknownDiffuse_Mat": false,
+    "mat:S2R_GrpUnknownHL_Mat": false,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": false,
+    "mesh:Grp_Default_Diffuse": false,
+    "mesh:Grp_Default_Ground": false,
+    "mesh:Grp_Default_HL": false,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": false,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": false,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": false,
+    "mesh:Grp_IgnoreDefaultShadow_HL": false,
+    "mesh:Grp_IgnoreShadow_Cast": false,
+    "mesh:Grp_IgnoreShadow_Diffuse": false,
+    "mesh:Grp_IgnoreShadow_Ground": false,
+    "mesh:Grp_IgnoreShadow_HL": false,
+    "mesh:Grp_Named_Cast": false,
+    "mesh:Grp_Named_Diffuse": false,
+    "mesh:Grp_Named_Ground": false,
+    "mesh:Grp_Named_HL": false,
+    "mesh:Grp_NoDefault_Cast": false,
+    "mesh:Grp_NoDefault_Diffuse": false,
+    "mesh:Grp_NoDefault_Ground": false,
+    "mesh:Grp_NoDefault_HL": false,
+    "mesh:Grp_Own_Cast": false,
+    "mesh:Grp_Own_Diffuse": false,
+    "mesh:Grp_Own_Ground": false,
+    "mesh:Grp_Own_HL": false,
+    "mesh:Grp_Unknown_Cast": false,
+    "mesh:Grp_Unknown_Diffuse": false,
+    "mesh:Grp_Unknown_Ground": false,
+    "mesh:Grp_Unknown_HL": false
+   },
+   "flags_before": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": false,
+    "mat:S2R_GrpDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpDefaultHL_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": false,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": false,
+    "mat:S2R_GrpNamedCast_Mat": false,
+    "mat:S2R_GrpNamedDiffuse_Mat": false,
+    "mat:S2R_GrpNamedHL_Mat": false,
+    "mat:S2R_GrpNoDefaultCast_Mat": false,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpNoDefaultHL_Mat": false,
+    "mat:S2R_GrpOwnCast_Mat": false,
+    "mat:S2R_GrpOwnDiffuse_Mat": false,
+    "mat:S2R_GrpOwnHL_Mat": false,
+    "mat:S2R_GrpUnknownCast_Mat": false,
+    "mat:S2R_GrpUnknownDiffuse_Mat": false,
+    "mat:S2R_GrpUnknownHL_Mat": false,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": false,
+    "mesh:Grp_Default_Diffuse": false,
+    "mesh:Grp_Default_Ground": false,
+    "mesh:Grp_Default_HL": false,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": false,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": false,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": false,
+    "mesh:Grp_IgnoreDefaultShadow_HL": false,
+    "mesh:Grp_IgnoreShadow_Cast": false,
+    "mesh:Grp_IgnoreShadow_Diffuse": false,
+    "mesh:Grp_IgnoreShadow_Ground": false,
+    "mesh:Grp_IgnoreShadow_HL": false,
+    "mesh:Grp_Named_Cast": false,
+    "mesh:Grp_Named_Diffuse": false,
+    "mesh:Grp_Named_Ground": false,
+    "mesh:Grp_Named_HL": false,
+    "mesh:Grp_NoDefault_Cast": false,
+    "mesh:Grp_NoDefault_Diffuse": false,
+    "mesh:Grp_NoDefault_Ground": false,
+    "mesh:Grp_NoDefault_HL": false,
+    "mesh:Grp_Own_Cast": false,
+    "mesh:Grp_Own_Diffuse": false,
+    "mesh:Grp_Own_Ground": false,
+    "mesh:Grp_Own_HL": false,
+    "mesh:Grp_Unknown_Cast": false,
+    "mesh:Grp_Unknown_Diffuse": false,
+    "mesh:Grp_Unknown_Ground": false,
+    "mesh:Grp_Unknown_HL": false
+   },
+   "headroom_at_call": 987,
+   "seconds": 4.718
+  },
+  "export2": {
+   "dimensions": {
+    "mismatched": [],
+    "objects": {
+     "Grp_Default_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Default_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Default_Ground": {
+      "exported": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Default_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Ground": {
+      "exported": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Ground": {
+      "exported": [
+       0.7,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       0.7,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Ground": {
+      "exported": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Named_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Ground": {
+      "exported": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Ground": {
+      "exported": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Own_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Ground": {
+      "exported": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Unknown_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     }
+    }
+   },
+   "flags_after": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": true,
+    "mat:S2R_GrpDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpDefaultHL_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": true,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": true,
+    "mat:S2R_GrpNamedCast_Mat": true,
+    "mat:S2R_GrpNamedDiffuse_Mat": true,
+    "mat:S2R_GrpNamedHL_Mat": true,
+    "mat:S2R_GrpNoDefaultCast_Mat": true,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpNoDefaultHL_Mat": true,
+    "mat:S2R_GrpOwnCast_Mat": true,
+    "mat:S2R_GrpOwnDiffuse_Mat": true,
+    "mat:S2R_GrpOwnHL_Mat": true,
+    "mat:S2R_GrpUnknownCast_Mat": true,
+    "mat:S2R_GrpUnknownDiffuse_Mat": true,
+    "mat:S2R_GrpUnknownHL_Mat": true,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": true,
+    "mesh:Grp_Default_Diffuse": true,
+    "mesh:Grp_Default_Ground": true,
+    "mesh:Grp_Default_HL": true,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": true,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": true,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": true,
+    "mesh:Grp_IgnoreDefaultShadow_HL": true,
+    "mesh:Grp_IgnoreShadow_Cast": true,
+    "mesh:Grp_IgnoreShadow_Diffuse": true,
+    "mesh:Grp_IgnoreShadow_Ground": true,
+    "mesh:Grp_IgnoreShadow_HL": true,
+    "mesh:Grp_Named_Cast": true,
+    "mesh:Grp_Named_Diffuse": true,
+    "mesh:Grp_Named_Ground": true,
+    "mesh:Grp_Named_HL": true,
+    "mesh:Grp_NoDefault_Cast": true,
+    "mesh:Grp_NoDefault_Diffuse": true,
+    "mesh:Grp_NoDefault_Ground": true,
+    "mesh:Grp_NoDefault_HL": true,
+    "mesh:Grp_Own_Cast": true,
+    "mesh:Grp_Own_Diffuse": true,
+    "mesh:Grp_Own_Ground": true,
+    "mesh:Grp_Own_HL": true,
+    "mesh:Grp_Unknown_Cast": true,
+    "mesh:Grp_Unknown_Diffuse": true,
+    "mesh:Grp_Unknown_Ground": true,
+    "mesh:Grp_Unknown_HL": true
+   },
+   "flags_at_entry": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": false,
+    "mat:S2R_GrpDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpDefaultHL_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": false,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": false,
+    "mat:S2R_GrpNamedCast_Mat": false,
+    "mat:S2R_GrpNamedDiffuse_Mat": false,
+    "mat:S2R_GrpNamedHL_Mat": false,
+    "mat:S2R_GrpNoDefaultCast_Mat": false,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpNoDefaultHL_Mat": false,
+    "mat:S2R_GrpOwnCast_Mat": false,
+    "mat:S2R_GrpOwnDiffuse_Mat": false,
+    "mat:S2R_GrpOwnHL_Mat": false,
+    "mat:S2R_GrpUnknownCast_Mat": false,
+    "mat:S2R_GrpUnknownDiffuse_Mat": false,
+    "mat:S2R_GrpUnknownHL_Mat": false,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": false,
+    "mesh:Grp_Default_Diffuse": false,
+    "mesh:Grp_Default_Ground": false,
+    "mesh:Grp_Default_HL": false,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": false,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": false,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": false,
+    "mesh:Grp_IgnoreDefaultShadow_HL": false,
+    "mesh:Grp_IgnoreShadow_Cast": false,
+    "mesh:Grp_IgnoreShadow_Diffuse": false,
+    "mesh:Grp_IgnoreShadow_Ground": false,
+    "mesh:Grp_IgnoreShadow_HL": false,
+    "mesh:Grp_Named_Cast": false,
+    "mesh:Grp_Named_Diffuse": false,
+    "mesh:Grp_Named_Ground": false,
+    "mesh:Grp_Named_HL": false,
+    "mesh:Grp_NoDefault_Cast": false,
+    "mesh:Grp_NoDefault_Diffuse": false,
+    "mesh:Grp_NoDefault_Ground": false,
+    "mesh:Grp_NoDefault_HL": false,
+    "mesh:Grp_Own_Cast": false,
+    "mesh:Grp_Own_Diffuse": false,
+    "mesh:Grp_Own_Ground": false,
+    "mesh:Grp_Own_HL": false,
+    "mesh:Grp_Unknown_Cast": false,
+    "mesh:Grp_Unknown_Diffuse": false,
+    "mesh:Grp_Unknown_Ground": false,
+    "mesh:Grp_Unknown_HL": false
+   },
+   "flags_before": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": false,
+    "mat:S2R_GrpDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpDefaultHL_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": false,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": false,
+    "mat:S2R_GrpNamedCast_Mat": false,
+    "mat:S2R_GrpNamedDiffuse_Mat": false,
+    "mat:S2R_GrpNamedHL_Mat": false,
+    "mat:S2R_GrpNoDefaultCast_Mat": false,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpNoDefaultHL_Mat": false,
+    "mat:S2R_GrpOwnCast_Mat": false,
+    "mat:S2R_GrpOwnDiffuse_Mat": false,
+    "mat:S2R_GrpOwnHL_Mat": false,
+    "mat:S2R_GrpUnknownCast_Mat": false,
+    "mat:S2R_GrpUnknownDiffuse_Mat": false,
+    "mat:S2R_GrpUnknownHL_Mat": false,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": false,
+    "mesh:Grp_Default_Diffuse": false,
+    "mesh:Grp_Default_Ground": false,
+    "mesh:Grp_Default_HL": false,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": false,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": false,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": false,
+    "mesh:Grp_IgnoreDefaultShadow_HL": false,
+    "mesh:Grp_IgnoreShadow_Cast": false,
+    "mesh:Grp_IgnoreShadow_Diffuse": false,
+    "mesh:Grp_IgnoreShadow_Ground": false,
+    "mesh:Grp_IgnoreShadow_HL": false,
+    "mesh:Grp_Named_Cast": false,
+    "mesh:Grp_Named_Diffuse": false,
+    "mesh:Grp_Named_Ground": false,
+    "mesh:Grp_Named_HL": false,
+    "mesh:Grp_NoDefault_Cast": false,
+    "mesh:Grp_NoDefault_Diffuse": false,
+    "mesh:Grp_NoDefault_Ground": false,
+    "mesh:Grp_NoDefault_HL": false,
+    "mesh:Grp_Own_Cast": false,
+    "mesh:Grp_Own_Diffuse": false,
+    "mesh:Grp_Own_Ground": false,
+    "mesh:Grp_Own_HL": false,
+    "mesh:Grp_Unknown_Cast": false,
+    "mesh:Grp_Unknown_Diffuse": false,
+    "mesh:Grp_Unknown_Ground": false,
+    "mesh:Grp_Unknown_HL": false
+   },
+   "headroom_at_call": 987,
+   "info_constants": {
+    "grouped_materials": 21,
+    "stale_constants": []
+   },
+   "rewritten": [
+    "compiled/Assets/LitS2R.json",
+    "compiled/Assets/meshes/mesh_Grp_Default_Cast.json",
+    "compiled/Assets/meshes/mesh_Grp_Default_Diffuse.json",
+    "compiled/Assets/meshes/mesh_Grp_Default_Ground.json",
+    "compiled/Assets/meshes/mesh_Grp_Default_HL.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreDefaultShadow_Cast.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreDefaultShadow_Diffuse.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreDefaultShadow_Ground.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreDefaultShadow_HL.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreShadow_Cast.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreShadow_Diffuse.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreShadow_Ground.json",
+    "compiled/Assets/meshes/mesh_Grp_IgnoreShadow_HL.json",
+    "compiled/Assets/meshes/mesh_Grp_Named_Cast.json",
+    "compiled/Assets/meshes/mesh_Grp_Named_Diffuse.json",
+    "compiled/Assets/meshes/mesh_Grp_Named_Ground.json",
+    "compiled/Assets/meshes/mesh_Grp_Named_HL.json",
+    "compiled/Assets/meshes/mesh_Grp_NoDefault_Cast.json",
+    "compiled/Assets/meshes/mesh_Grp_NoDefault_Diffuse.json",
+    "compiled/Assets/meshes/mesh_Grp_NoDefault_Ground.json",
+    "compiled/Assets/meshes/mesh_Grp_NoDefault_HL.json",
+    "compiled/Assets/meshes/mesh_Grp_Own_Cast.json",
+    "compiled/Assets/meshes/mesh_Grp_Own_Diffuse.json",
+    "compiled/Assets/meshes/mesh_Grp_Own_Ground.json",
+    "compiled/Assets/meshes/mesh_Grp_Own_HL.json",
+    "compiled/Assets/meshes/mesh_Grp_Unknown_Cast.json",
+    "compiled/Assets/meshes/mesh_Grp_Unknown_Diffuse.json",
+    "compiled/Assets/meshes/mesh_Grp_Unknown_Ground.json",
+    "compiled/Assets/meshes/mesh_Grp_Unknown_HL.json",
+    "compiled/Shaders/S2R_GrpDefaultCast_Mat_data.json",
+    "compiled/Shaders/S2R_GrpDefaultCast_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpDefaultCast_Mat_mesh.vert.glsl",
+    "compiled/Shaders/S2R_GrpDefaultCast_Mat_shadowmap.frag.glsl",
+    "compiled/Shaders/S2R_GrpDefaultCast_Mat_shadowmap.vert.glsl",
+    "compiled/Shaders/S2R_GrpDefaultDiffuse_Mat_data.json",
+    "compiled/Shaders/S2R_GrpDefaultDiffuse_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpDefaultHL_Mat_data.json",
+    "compiled/Shaders/S2R_GrpDefaultHL_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpIgnoreDefaultShadowCast_Mat_data.json",
+    "compiled/Shaders/S2R_GrpIgnoreDefaultShadowCast_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpIgnoreDefaultShadowDiffuse_Mat_data.json",
+    "compiled/Shaders/S2R_GrpIgnoreDefaultShadowDiffuse_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpIgnoreDefaultShadowHL_Mat_data.json",
+    "compiled/Shaders/S2R_GrpIgnoreDefaultShadowHL_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpIgnoreShadowCast_Mat_data.json",
+    "compiled/Shaders/S2R_GrpIgnoreShadowCast_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpIgnoreShadowDiffuse_Mat_data.json",
+    "compiled/Shaders/S2R_GrpIgnoreShadowDiffuse_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpIgnoreShadowHL_Mat_data.json",
+    "compiled/Shaders/S2R_GrpIgnoreShadowHL_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpNamedCast_Mat_data.json",
+    "compiled/Shaders/S2R_GrpNamedCast_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpNamedDiffuse_Mat_data.json",
+    "compiled/Shaders/S2R_GrpNamedDiffuse_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpNamedHL_Mat_data.json",
+    "compiled/Shaders/S2R_GrpNamedHL_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpNoDefaultCast_Mat_data.json",
+    "compiled/Shaders/S2R_GrpNoDefaultCast_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpNoDefaultDiffuse_Mat_data.json",
+    "compiled/Shaders/S2R_GrpNoDefaultDiffuse_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpNoDefaultHL_Mat_data.json",
+    "compiled/Shaders/S2R_GrpNoDefaultHL_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpOwnCast_Mat_data.json",
+    "compiled/Shaders/S2R_GrpOwnCast_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpOwnDiffuse_Mat_data.json",
+    "compiled/Shaders/S2R_GrpOwnDiffuse_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpOwnHL_Mat_data.json",
+    "compiled/Shaders/S2R_GrpOwnHL_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpUnknownCast_Mat_data.json",
+    "compiled/Shaders/S2R_GrpUnknownCast_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpUnknownDiffuse_Mat_data.json",
+    "compiled/Shaders/S2R_GrpUnknownDiffuse_Mat_mesh.frag.glsl",
+    "compiled/Shaders/S2R_GrpUnknownHL_Mat_data.json",
+    "compiled/Shaders/S2R_GrpUnknownHL_Mat_mesh.frag.glsl",
+    "compiled/Shaders/World_S2R_World_data.json",
+    "compiled/Shaders/compiled.inc",
+    "compiled/Shaders/compositor_pass.frag.glsl",
+    "compiled/Shaders/compositor_pass.vert.glsl",
+    "compiled/Shaders/shader_datas.json"
+   ],
+   "seconds": 4.925
+  },
+  "export3": {
+   "dimensions": {
+    "mismatched": [],
+    "objects": {
+     "Grp_Default_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Default_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Default_Ground": {
+      "exported": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Default_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_Ground": {
+      "exported": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_IgnoreDefaultShadow_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_Ground": {
+      "exported": [
+       0.7,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       0.7,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_IgnoreShadow_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Named_Ground": {
+      "exported": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Named_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_Ground": {
+      "exported": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       2.1,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_NoDefault_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Own_Ground": {
+      "exported": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       3.5,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Own_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Cast": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Diffuse": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     },
+     "Grp_Unknown_Ground": {
+      "exported": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "geometry": [
+       6.0,
+       6.0,
+       0.0
+      ],
+      "match": true
+     },
+     "Grp_Unknown_HL": {
+      "exported": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "geometry": [
+       0.52,
+       0.52,
+       0.52
+      ],
+      "match": true
+     }
+    }
+   },
+   "flags_after": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": true,
+    "mat:S2R_GrpDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpDefaultHL_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": true,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": true,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": true,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": true,
+    "mat:S2R_GrpNamedCast_Mat": true,
+    "mat:S2R_GrpNamedDiffuse_Mat": true,
+    "mat:S2R_GrpNamedHL_Mat": true,
+    "mat:S2R_GrpNoDefaultCast_Mat": true,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": true,
+    "mat:S2R_GrpNoDefaultHL_Mat": true,
+    "mat:S2R_GrpOwnCast_Mat": true,
+    "mat:S2R_GrpOwnDiffuse_Mat": true,
+    "mat:S2R_GrpOwnHL_Mat": true,
+    "mat:S2R_GrpUnknownCast_Mat": true,
+    "mat:S2R_GrpUnknownDiffuse_Mat": true,
+    "mat:S2R_GrpUnknownHL_Mat": true,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": true,
+    "mesh:Grp_Default_Diffuse": true,
+    "mesh:Grp_Default_Ground": true,
+    "mesh:Grp_Default_HL": true,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": true,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": true,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": true,
+    "mesh:Grp_IgnoreDefaultShadow_HL": true,
+    "mesh:Grp_IgnoreShadow_Cast": true,
+    "mesh:Grp_IgnoreShadow_Diffuse": true,
+    "mesh:Grp_IgnoreShadow_Ground": true,
+    "mesh:Grp_IgnoreShadow_HL": true,
+    "mesh:Grp_Named_Cast": true,
+    "mesh:Grp_Named_Diffuse": true,
+    "mesh:Grp_Named_Ground": true,
+    "mesh:Grp_Named_HL": true,
+    "mesh:Grp_NoDefault_Cast": true,
+    "mesh:Grp_NoDefault_Diffuse": true,
+    "mesh:Grp_NoDefault_Ground": true,
+    "mesh:Grp_NoDefault_HL": true,
+    "mesh:Grp_Own_Cast": true,
+    "mesh:Grp_Own_Diffuse": true,
+    "mesh:Grp_Own_Ground": true,
+    "mesh:Grp_Own_HL": true,
+    "mesh:Grp_Unknown_Cast": true,
+    "mesh:Grp_Unknown_Diffuse": true,
+    "mesh:Grp_Unknown_Ground": true,
+    "mesh:Grp_Unknown_HL": true
+   },
+   "flags_at_entry": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": false,
+    "mat:S2R_GrpDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpDefaultHL_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": false,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": false,
+    "mat:S2R_GrpNamedCast_Mat": false,
+    "mat:S2R_GrpNamedDiffuse_Mat": false,
+    "mat:S2R_GrpNamedHL_Mat": false,
+    "mat:S2R_GrpNoDefaultCast_Mat": false,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpNoDefaultHL_Mat": false,
+    "mat:S2R_GrpOwnCast_Mat": false,
+    "mat:S2R_GrpOwnDiffuse_Mat": false,
+    "mat:S2R_GrpOwnHL_Mat": false,
+    "mat:S2R_GrpUnknownCast_Mat": false,
+    "mat:S2R_GrpUnknownDiffuse_Mat": false,
+    "mat:S2R_GrpUnknownHL_Mat": false,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": false,
+    "mesh:Grp_Default_Diffuse": false,
+    "mesh:Grp_Default_Ground": false,
+    "mesh:Grp_Default_HL": false,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": false,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": false,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": false,
+    "mesh:Grp_IgnoreDefaultShadow_HL": false,
+    "mesh:Grp_IgnoreShadow_Cast": false,
+    "mesh:Grp_IgnoreShadow_Diffuse": false,
+    "mesh:Grp_IgnoreShadow_Ground": false,
+    "mesh:Grp_IgnoreShadow_HL": false,
+    "mesh:Grp_Named_Cast": false,
+    "mesh:Grp_Named_Diffuse": false,
+    "mesh:Grp_Named_Ground": false,
+    "mesh:Grp_Named_HL": false,
+    "mesh:Grp_NoDefault_Cast": false,
+    "mesh:Grp_NoDefault_Diffuse": false,
+    "mesh:Grp_NoDefault_Ground": false,
+    "mesh:Grp_NoDefault_HL": false,
+    "mesh:Grp_Own_Cast": false,
+    "mesh:Grp_Own_Diffuse": false,
+    "mesh:Grp_Own_Ground": false,
+    "mesh:Grp_Own_HL": false,
+    "mesh:Grp_Unknown_Cast": false,
+    "mesh:Grp_Unknown_Diffuse": false,
+    "mesh:Grp_Unknown_Ground": false,
+    "mesh:Grp_Unknown_HL": false
+   },
+   "flags_before": {
+    "mat:Dots Stroke": false,
+    "mat:Material": false,
+    "mat:S2R_GrpDefaultCast_Mat": false,
+    "mat:S2R_GrpDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpDefaultHL_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreDefaultShadowHL_Mat": false,
+    "mat:S2R_GrpIgnoreShadowCast_Mat": false,
+    "mat:S2R_GrpIgnoreShadowDiffuse_Mat": false,
+    "mat:S2R_GrpIgnoreShadowHL_Mat": false,
+    "mat:S2R_GrpNamedCast_Mat": false,
+    "mat:S2R_GrpNamedDiffuse_Mat": false,
+    "mat:S2R_GrpNamedHL_Mat": false,
+    "mat:S2R_GrpNoDefaultCast_Mat": false,
+    "mat:S2R_GrpNoDefaultDiffuse_Mat": false,
+    "mat:S2R_GrpNoDefaultHL_Mat": false,
+    "mat:S2R_GrpOwnCast_Mat": false,
+    "mat:S2R_GrpOwnDiffuse_Mat": false,
+    "mat:S2R_GrpOwnHL_Mat": false,
+    "mat:S2R_GrpUnknownCast_Mat": false,
+    "mat:S2R_GrpUnknownDiffuse_Mat": false,
+    "mat:S2R_GrpUnknownHL_Mat": false,
+    "mesh:Cube": false,
+    "mesh:Grp_Default_Cast": true,
+    "mesh:Grp_Default_Diffuse": true,
+    "mesh:Grp_Default_Ground": true,
+    "mesh:Grp_Default_HL": true,
+    "mesh:Grp_IgnoreDefaultShadow_Cast": true,
+    "mesh:Grp_IgnoreDefaultShadow_Diffuse": true,
+    "mesh:Grp_IgnoreDefaultShadow_Ground": true,
+    "mesh:Grp_IgnoreDefaultShadow_HL": true,
+    "mesh:Grp_IgnoreShadow_Cast": true,
+    "mesh:Grp_IgnoreShadow_Diffuse": true,
+    "mesh:Grp_IgnoreShadow_Ground": true,
+    "mesh:Grp_IgnoreShadow_HL": true,
+    "mesh:Grp_Named_Cast": true,
+    "mesh:Grp_Named_Diffuse": true,
+    "mesh:Grp_Named_Ground": true,
+    "mesh:Grp_Named_HL": true,
+    "mesh:Grp_NoDefault_Cast": true,
+    "mesh:Grp_NoDefault_Diffuse": true,
+    "mesh:Grp_NoDefault_Ground": true,
+    "mesh:Grp_NoDefault_HL": true,
+    "mesh:Grp_Own_Cast": true,
+    "mesh:Grp_Own_Diffuse": true,
+    "mesh:Grp_Own_Ground": true,
+    "mesh:Grp_Own_HL": true,
+    "mesh:Grp_Unknown_Cast": true,
+    "mesh:Grp_Unknown_Diffuse": true,
+    "mesh:Grp_Unknown_Ground": true,
+    "mesh:Grp_Unknown_HL": true
+   },
+   "headroom_at_call": 987,
+   "info_constants": {
+    "grouped_materials": 21,
+    "stale_constants": []
+   },
+   "seconds": 4.6
+  }
+ }
+}

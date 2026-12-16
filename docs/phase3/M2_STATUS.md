@@ -52,9 +52,13 @@ December 2026 you approved its cause as stock defect **C25** (open), kept
 H11 open until the Python-error log check is accepted, recorded **F3** as
 an open Fuzion defect with **gate 2c blocked** until an F3 correction is
 approved and validated, and authorised S2b and S0b as diagnostics only.
-S2b's Linux part is done; its Windows steps wait for your run (§17.16).
-D29, the log check, SDK patch 0017 and any F3 fix are not authorised.
-New candidate stock defect C26 (§17.16). D23 and D24 stay pending. Still
+S2b's Linux part is done (§17.16), and its Windows run is reviewed
+(§17.17): C25 confirmed on Goo under both SDKs, (b1)'s substitution
+removes it, F3 not reproduced through Play and Build (live patching
+untested), and candidate stock defect C26 confirmed in the exported data
+on Goo, with its reclassification proposed. The decisions it raises are
+in `H11_S2B_DECISION_MEMO.md`. D29, the log check, SDK patch 0017 and
+any F3 fix are not authorised. D23 and D24 stay pending. Still
 no SDK patch beyond the 16.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
@@ -3268,3 +3272,62 @@ of Goo.
 
 **Nothing implemented:** no fix, SDK patch or harness check. Nothing
 under `engine/`, `sdk/`, `tools/tests/` or `tools/baseline/` changed.
+
+### 17.17 H11 S2b on Windows reviewed; decision memo (16 December 2026)
+
+**Merge:** you merged `88dcc02` through PR #25, so `main` is
+`58f8bbe5dc6356028c0aac6b4b1777aa46276939`.
+
+- **Its parents:** `be38f71` and `88dcc02`. Its tree equals `88dcc02`'s.
+- **What changed:** `docs/` and `tools/investigations/` only. Nothing
+  changed under `engine/`, `sdk/`, `tools/tests/`, `tools/baseline/` or
+  `tools/sdk/`.
+- **Archives:** only the new `h11-s2b-linux/` folder was added.
+
+**Your Windows run** (`H11_RESULTS.md` §14): Goo Engine 4.4.3, checkout
+`58f8bbe`, PowerShell 7.7.1. Ten result sets, 246 cases, every case
+finished with return code 0, no stop condition, and the SDK copies were
+unchanged before and after every set. The tool hashes in the manifest
+match the files at `58f8bbe`. I agree with every count in your review.
+
+- **C25:** the same recursion under the stock and Fuzion SDKs, 331–332
+  levels deep. Its outcome follows the parity of the free stack, which
+  also explains S2's two patterns. Per edit, at 5, 50 and 500 owners:
+  54 ms, 297 ms and 3.3 s with both handlers, against 2.9 ms, 3.2 ms and
+  21 ms with (b1)'s substitution (G4). One run each.
+- **G4, i.e. (b1):** no recursion, no lost errors, no wrong stored
+  values, and the edited data flagged, at every limit tried. Like on
+  Linux, a material or light edit flags every material.
+- **G5, the guard:** no recursion, but the edited data is not flagged.
+  It stays rejected.
+- **Builds:** Play and Build cleared every material's flag before
+  writing, as on Linux. F3's stale group constants did not appear (0 of
+  21 in 32 cases).
+- **Not tested:** Armory's live patching. It exports without that
+  clearing step, so it is now the most likely real path for F3 and for
+  C25's stale flags (`H11_RESULTS.md` §14.7).
+- **C26:** confirmed on Goo in the exported data: in 36 cases the
+  object's size in `Scene.arm` was one export behind. Its effect in a
+  running game is not shown.
+- **Rename:** the 5 of 5 "wrong" values after a rename without Armory's
+  handler are a consistent swap of two bits, likely Goo's set-order
+  numbering. The meaning of the groups was unchanged.
+
+**Proposals, not approved:**
+
+- **D29's V4 and V7** (`D29_DESIGN.md` §7.1). V4's stock negative
+  control cannot fail on Goo, so stock becomes a reference and a forced
+  flag case becomes the sensitivity control. V7's "under 1 ms" had no
+  basis, because the measured time includes Goo's own sync; the revised
+  limits are set from these measurements. New V11 covers live patching,
+  V12 Armory's per-call work.
+- **Decisions D-1 to D-8:** `H11_S2B_DECISION_MEMO.md` §5.
+
+**Archived:** your package, unchanged, in
+`docs/phase3/test-results/h11-s2b-windows/`, with a README. S0b's
+`excerpts.txt` was not in the package and has not been received.
+
+**Status:** C25, H11 and F3 stay open. Gate 2c stays blocked. Gate 2b
+stays accepted with `FuzionSDK-si-2b`. Nothing was implemented, no SDK
+was built and no accepted result was changed. This commit is local and
+not pushed.

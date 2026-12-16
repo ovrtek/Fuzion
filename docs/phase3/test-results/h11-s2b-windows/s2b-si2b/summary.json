@@ -1,0 +1,4849 @@
+{
+ "arguments": {
+  "blender": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+  "cases": null,
+  "keep_going": false,
+  "mem_gb": 8,
+  "out": "C:\\Fuzion\\H11Diag\\s2b-si2b",
+  "python": null,
+  "recursion_limits": "",
+  "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+  "set": "s2b",
+  "standin_for_goo": false,
+  "timeout": 300
+ },
+ "driver_python": "3.14.11",
+ "host": "Windows-11-10.0.26300-SP0",
+ "interpreter": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+ "results": [
+  {
+   "case": "G0_armory_alone_material",
+   "crash_logs": [],
+   "handlers": "armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 428257280
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 1.0,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0018,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "armory"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G0_armory_alone_groups_op_g",
+   "crash_logs": [],
+   "handlers": "armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 428249088
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.1,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": false,
+     "H11_Mesh_C": false
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0025,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "armory"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G1_goo_alone_material",
+   "crash_logs": [],
+   "handlers": "goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 378163200
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 0.5,
+   "worker": {
+    "arm_cached_after": {},
+    "arm_cached_before": {},
+    "elapsed_s": 0.0018,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G1_goo_alone_light",
+   "crash_logs": [],
+   "handlers": "goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 361435136
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "light",
+   "wall_s": 0.5,
+   "worker": {
+    "arm_cached_after": {},
+    "arm_cached_before": {},
+    "elapsed_s": 0.002,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "light"
+   }
+  },
+  {
+   "case": "G1_goo_alone_groups_op",
+   "crash_logs": [],
+   "handlers": "goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 361398272
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 0.5,
+   "worker": {
+    "arm_cached_after": {},
+    "arm_cached_before": {},
+    "elapsed_s": 0.0022,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G1_goo_alone_groups_op_g",
+   "crash_logs": [],
+   "handlers": "goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 361566208
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 0.5,
+   "worker": {
+    "arm_cached_after": {},
+    "arm_cached_before": {},
+    "elapsed_s": 0.0021,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G1_goo_alone_groups_light_g",
+   "crash_logs": [],
+   "handlers": "goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 361488384
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_light",
+   "wall_s": 0.5,
+   "worker": {
+    "arm_cached_after": {},
+    "arm_cached_before": {},
+    "elapsed_s": 0.0027,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_light"
+   }
+  },
+  {
+   "case": "G1_goo_alone_groups_rename_g",
+   "crash_logs": [],
+   "handlers": "goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 361361408
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_rename",
+   "wall_s": 0.5,
+   "worker": {
+    "arm_cached_after": {},
+    "arm_cached_before": {},
+    "elapsed_s": 0.0008,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo"
+    ],
+    "max_nesting": 0,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "goo": {
+      "calls": 0,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {},
+      "max_depth": 0
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.06
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ]
+       ]
+      },
+      {
+       "clean_sync": [
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_B",
+       "stored": [
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ]
+       ]
+      },
+      {
+       "clean_sync": [
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_C",
+       "stored": [
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ]
+       ]
+      },
+      {
+       "clean_sync": [
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ],
+        null
+       ],
+       "owner": "light:H11_Light_Key",
+       "stored": [
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ],
+        null
+       ]
+      },
+      {
+       "clean_sync": [
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ],
+        null
+       ],
+       "owner": "light:H11_Light_Rim",
+       "stored": [
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ],
+        null
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_rename"
+   }
+  },
+  {
+   "case": "G2_goo_armory_material",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 411942912
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 1.6,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0499,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 332,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 332,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     },
+     "goo": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G2_goo_armory_light",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 395419648
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "light",
+   "wall_s": 1.4,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0489,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 332,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 332,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     },
+     "goo": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "light"
+   }
+  },
+  {
+   "case": "G2_goo_armory_evaluate",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 412028928
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "evaluate",
+   "wall_s": 1.3,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0518,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 332,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 332,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     },
+     "goo": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "evaluate"
+   }
+  },
+  {
+   "case": "G2_goo_armory_mesh",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 428240896
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "mesh",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0027,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "mesh"
+   }
+  },
+  {
+   "case": "G2_goo_armory_mesh_material",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 395227136
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "mesh_material",
+   "wall_s": 1.3,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0358,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 332,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 332,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     },
+     "goo": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "mesh_material"
+   }
+  },
+  {
+   "case": "G2_goo_armory_groups_op",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 395264000
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0559,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 331,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     },
+     "goo": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 330,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         0,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G2_goo_armory_material_g",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 395321344
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 1.3,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0457,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 332,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 332,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     },
+     "goo": {
+      "calls": 332,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 990,
+       "3": 987
+      },
+      "max_depth": 332
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         2,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G2_goo_armory_groups_op_g",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 411987968
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.1,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0502,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 331,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     },
+     "goo": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 330,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G2_goo_armory_groups_light_g",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 395300864
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {
+     "0": 3,
+     "1": 2
+    },
+    "handler_errors": 5,
+    "headers_without_detail": 2,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 2,
+    "markers_found": true,
+    "memory_errors": 2,
+    "recursion_errors": 1,
+    "tracebacks": 1
+   },
+   "sync": true,
+   "trigger": "groups_light",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0488,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 331,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1
+      },
+      "first_exception_depth": 331,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     },
+     "goo": {
+      "calls": 331,
+      "exceptions": {
+       "MemoryError": 1,
+       "RecursionError": 1
+      },
+      "first_exception_depth": 330,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 987,
+       "3": 984
+      },
+      "max_depth": 331
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [
+      {
+       "clean_sync": [
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ],
+        [
+         1,
+         0,
+         0,
+         -2147483648
+        ]
+       ],
+       "owner": "material:H11_Mat_A",
+       "stored": [
+        [
+         0,
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0
+        ]
+       ]
+      }
+     ],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_light"
+   }
+  },
+  {
+   "case": "G2_goo_armory_groups_rename_g",
+   "crash_logs": [],
+   "handlers": "goo,armory",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394530816
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_rename",
+   "wall_s": 1.3,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0019,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory"
+    ],
+    "max_nesting": 0,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 0,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {},
+      "max_depth": 0
+     },
+     "goo": {
+      "calls": 0,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {},
+      "max_depth": 0
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_rename"
+   }
+  },
+  {
+   "case": "G3_armory_then_goo_material",
+   "crash_logs": [],
+   "handlers": "armory,goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394416128
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 1.1,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0023,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "armory,goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "armory",
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G3_armory_then_goo_groups_op_g",
+   "crash_logs": [],
+   "handlers": "armory,goo",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394473472
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": false,
+     "H11_Mesh_C": false
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0033,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "armory,goo",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "armory",
+     "goo"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_material",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 411480064
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0024,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_light",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394342400
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "light",
+   "wall_s": 1.3,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0031,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "light"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_evaluate",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 411205632
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "evaluate",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0027,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "evaluate"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_mesh",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 428130304
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "mesh",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0029,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "mesh"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_mesh_material",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394457088
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "mesh_material",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0028,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "mesh_material"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_groups_op",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394338304
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": false,
+     "H11_Mesh_C": false
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0035,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_material_g",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394285056
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 1.3,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.003,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_groups_op_g",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394235904
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": false,
+     "H11_Mesh_C": false
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.004,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_groups_light_g",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394235904
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_light",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": false,
+     "H11_Mesh_C": false
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0034,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_light"
+   }
+  },
+  {
+   "case": "G4_goo_armory_dg_groups_rename_g",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 428171264
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_rename",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0016,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg"
+    ],
+    "max_nesting": 0,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 0,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {},
+      "max_depth": 0
+     },
+     "goo": {
+      "calls": 0,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {},
+      "max_depth": 0
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_rename"
+   }
+  },
+  {
+   "case": "G5_goo_armory_guard_material",
+   "crash_logs": [],
+   "handlers": "goo,armory_guard",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394567680
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "material",
+   "wall_s": 1.3,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0031,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_guard",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_guard"
+    ],
+    "max_nesting": 2,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_guard": {
+      "calls": 2,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 989
+      },
+      "max_depth": 2
+     },
+     "goo": {
+      "calls": 2,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 989
+      },
+      "max_depth": 2
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.05
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "material"
+   }
+  },
+  {
+   "case": "G5_goo_armory_guard_mesh_material",
+   "crash_logs": [],
+   "handlers": "goo,armory_guard",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394498048
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "mesh_material",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0029,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_guard",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_guard"
+    ],
+    "max_nesting": 2,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_guard": {
+      "calls": 2,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 989
+      },
+      "max_depth": 2
+     },
+     "goo": {
+      "calls": 2,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993,
+       "2": 989
+      },
+      "max_depth": 2
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "mesh_material"
+   }
+  },
+  {
+   "case": "G5_goo_armory_guard_groups_op_g",
+   "crash_logs": [],
+   "handlers": "goo,armory_guard",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 411312128
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "groups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "groups_op",
+   "wall_s": 1.1,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0037,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_guard",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_guard"
+    ],
+    "max_nesting": 2,
+    "notes": [],
+    "observed_updates": [],
+    "owners": 3,
+    "raw": false,
+    "scene": "groups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_guard": {
+      "calls": 2,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 986
+      },
+      "max_depth": 2
+     },
+     "goo": {
+      "calls": 2,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 990,
+       "2": 986
+      },
+      "max_depth": 2
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "groups_op"
+   }
+  },
+  {
+   "case": "G6_goo_armory_dg_observe_mesh_material",
+   "crash_logs": [],
+   "handlers": "goo,armory_dg,observe",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 394547200
+   },
+   "owners": 3,
+   "raw": false,
+   "returncode": 0,
+   "scene": "nogroups",
+   "stderr": {
+    "by_handler_index": {},
+    "handler_errors": 0,
+    "headers_without_detail": 0,
+    "later_handler_error_printed": true,
+    "later_handler_traceback_printed": true,
+    "later_stderr_write_printed": true,
+    "lost_sys_stderr": 0,
+    "markers_found": true,
+    "memory_errors": 0,
+    "recursion_errors": 0,
+    "tracebacks": 0
+   },
+   "sync": true,
+   "trigger": "mesh_material",
+   "wall_s": 1.2,
+   "worker": {
+    "arm_cached_after": {
+     "H11_Mat_A": false,
+     "H11_Mat_B": false,
+     "H11_Mat_C": false,
+     "H11_Mesh_A": false,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "arm_cached_before": {
+     "H11_Mat_A": true,
+     "H11_Mat_B": true,
+     "H11_Mat_C": true,
+     "H11_Mesh_A": true,
+     "H11_Mesh_B": true,
+     "H11_Mesh_C": true
+    },
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "elapsed_s": 0.0024,
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build": {
+      "branch": "goo-engine-v4.4-release (modified)",
+      "date": "2025-12-21",
+      "hash": "7a0e01b766a9",
+      "platform": "Windows"
+     },
+     "goo_engine": true,
+     "goo_handler_found": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "handlers_at_start": [
+      "goo_engine_light_groups.sync_dg_handler"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "handlers": "goo,armory_dg,observe",
+    "headroom_at_trigger": 995,
+    "initial_sync": true,
+    "installed": [
+     "goo",
+     "armory_dg",
+     "observe"
+    ],
+    "max_nesting": 1,
+    "notes": [],
+    "observed_updates": [
+     [
+      1,
+      [
+       "H11_Light_Key",
+       "H11_Light_Rim",
+       "H11_Mat_A",
+       "H11_Mat_B",
+       "H11_Mat_C",
+       "H11_Mesh_A",
+       "H11_Obj_A",
+       "Shader Nodetree",
+       "Shader Nodetree",
+       "Shader Nodetree"
+      ]
+     ]
+    ],
+    "owners": 3,
+    "raw": false,
+    "scene": "nogroups",
+    "scene_objects": {
+     "lights": [
+      "H11_Light_Key",
+      "H11_Light_Rim"
+     ],
+     "materials": [
+      "H11_Mat_A",
+      "H11_Mat_B",
+      "H11_Mat_C"
+     ],
+     "meshes": [
+      "H11_Mesh_A",
+      "H11_Mesh_B",
+      "H11_Mesh_C"
+     ]
+    },
+    "stats": {
+     "armory_dg": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "goo": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     },
+     "observe": {
+      "calls": 1,
+      "exceptions": {},
+      "first_exception_depth": 0,
+      "headroom_by_level": {
+       "1": 993
+      },
+      "max_depth": 1
+     }
+    },
+    "stored": {
+     "checked": 5,
+     "method": "Goo's sync_light_groups() at top level",
+     "render": {
+      "engine": "CYCLES",
+      "ok": true,
+      "seconds": 0.04
+     },
+     "wrong": [],
+     "wrong_after_render": []
+    },
+    "trigger": "mesh_material"
+   }
+  }
+ ],
+ "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+ "sdk_fingerprint_after": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_fingerprint_before": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_unchanged": true,
+ "stopped_early": null,
+ "tool": {
+  "commit": "58f8bbe5dc6356028c0aac6b4b1777aa46276939",
+  "file": "h11_handler_loop.py",
+  "sha256": "0a619fefe5a7ec1c958a0486ab59a271c03af1e505a7855bb9abaa6cef68ff4b",
+  "tools_modified": false
+ }
+}

@@ -1,0 +1,8 @@
+H11-TRIGGER-BEGIN groups_light
+H11-TRIGGER-END groups_light
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "C:\Fuzion\Project\tools\investigations\h11_handler_loop.py", line 324, in later
+    raise ValueError(LATER_HANDLER_MARKER)
+ValueError: H11-LATER-HANDLER-ERROR-MARKER
+H11-LATER-STDERR-WRITE-MARKER

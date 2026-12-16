@@ -1,0 +1,5850 @@
+{
+ "arguments": {
+  "blender": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+  "cases": null,
+  "keep_build": false,
+  "keep_going": false,
+  "mem_gb": 8,
+  "out": "C:\\Fuzion\\H11Diag\\inc-si2b",
+  "python": null,
+  "recursion_limits": "",
+  "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+  "set": "inc",
+  "standin_for_goo": false,
+  "timeout": 600
+ },
+ "driver_python": "3.14.11",
+ "helper_tool": {
+  "commit": "58f8bbe5dc6356028c0aac6b4b1777aa46276939",
+  "file": "h11_handler_loop.py",
+  "sha256": "0a619fefe5a7ec1c958a0486ab59a271c03af1e505a7855bb9abaa6cef68ff4b",
+  "tools_modified": false
+ },
+ "host": "Windows-11-10.0.26300-SP0",
+ "interpreter": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\goo-engine-experimental-4_4\\blender.exe",
+ "results": [
+  {
+   "crash_logs": [],
+   "edit": "none",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 228982784
+   },
+   "mode": "natural",
+   "name": "natural_none",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "export2": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "setup": {
+     "handler_errors": 7,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 3
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [],
+    "edit": "none",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "natural",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.106
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.074
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.112
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "math_op",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 229040128
+   },
+   "mode": "natural",
+   "name": "natural_math_op",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "edit": {
+     "handler_errors": 5,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 2
+    },
+    "export1": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "export2": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "setup": {
+     "handler_errors": 7,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 3
+    }
+   },
+   "wall_s": 1.6,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Shaders/H11_Mat_A_mesh.frag.glsl"
+    ],
+    "edit": "math_op",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "natural",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.108
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.073
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.106
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "mesh",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 245731328
+   },
+   "mode": "natural",
+   "name": "natural_mesh",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "export2": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "setup": {
+     "handler_errors": 7,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 3
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm"
+    ],
+    "edit": "mesh",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "natural",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.115
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.083
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.101
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "mesh_material",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 262488064
+   },
+   "mode": "natural",
+   "name": "natural_mesh_material",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "edit": {
+     "handler_errors": 5,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 2
+    },
+    "export1": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "export2": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "setup": {
+     "handler_errors": 7,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 3
+    }
+   },
+   "wall_s": 1.6,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+     "compiled/Shaders/H11_Mat_A_mesh.frag.glsl"
+    ],
+    "edit": "mesh_material",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "natural",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.103
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.08
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.104
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "light",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 228745216
+   },
+   "mode": "natural",
+   "name": "natural_light",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "edit": {
+     "handler_errors": 5,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 2
+    },
+    "export1": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "export2": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "setup": {
+     "handler_errors": 7,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 3
+    }
+   },
+   "wall_s": 2.0,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "edit": "light",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "natural",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.121
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.084
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.119
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "none",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 245477376
+   },
+   "mode": "armory_dg",
+   "name": "armory_dg_none",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [],
+    "edit": "none",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "h11_handler_loop.armory_dg"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "armory_dg",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.053
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.015
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.051
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "math_op",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 246091776
+   },
+   "mode": "armory_dg",
+   "name": "armory_dg_math_op",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Shaders/H11_Mat_A_mesh.frag.glsl"
+    ],
+    "edit": "math_op",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "h11_handler_loop.armory_dg"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "armory_dg",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.055
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.016
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.052
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "mesh",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 228753408
+   },
+   "mode": "armory_dg",
+   "name": "armory_dg_mesh",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm"
+    ],
+    "edit": "mesh",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "h11_handler_loop.armory_dg"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "armory_dg",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.054
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.016
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.053
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "mesh_material",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 262627328
+   },
+   "mode": "armory_dg",
+   "name": "armory_dg_mesh_material",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+     "compiled/Shaders/H11_Mat_A_mesh.frag.glsl"
+    ],
+    "edit": "mesh_material",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "h11_handler_loop.armory_dg"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "armory_dg",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.055
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.016
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.05
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "light",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 228892672
+   },
+   "mode": "armory_dg",
+   "name": "armory_dg_light",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "edit": "light",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "h11_handler_loop.armory_dg"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "armory_dg",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.055
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.014
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.05
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "none",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 228925440
+   },
+   "mode": "armory_alone",
+   "name": "armory_alone_none",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [],
+    "edit": "none",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "armory_alone",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.054
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.013
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.049
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "math_op",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 245682176
+   },
+   "mode": "armory_alone",
+   "name": "armory_alone_math_op",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.2,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Shaders/H11_Mat_A_mesh.frag.glsl"
+    ],
+    "edit": "math_op",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "armory_alone",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.041
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.011
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.042
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "mesh",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 245719040
+   },
+   "mode": "armory_alone",
+   "name": "armory_alone_mesh",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.2,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm"
+    ],
+    "edit": "mesh",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "armory_alone",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.041
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.012
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.039
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "mesh_material",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 245547008
+   },
+   "mode": "armory_alone",
+   "name": "armory_alone_mesh_material",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.3,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+     "compiled/Shaders/H11_Mat_A_mesh.frag.glsl"
+    ],
+    "edit": "mesh_material",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "armory_alone",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.045
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.012
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.04
+     }
+    }
+   }
+  },
+  {
+   "crash_logs": [],
+   "edit": "light",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 245497856
+   },
+   "mode": "armory_alone",
+   "name": "armory_alone_light",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.3,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "edit": "light",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": true,
+    "mode": "armory_alone",
+    "notes": [],
+    "scene": "plain",
+    "stale": [],
+    "stale_detail": {},
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.044
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/compiled.inc"
+      ],
+      "seconds": 0.012
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.041
+     }
+    }
+   }
+  },
+  {
+   "clean2": true,
+   "crash_logs": [],
+   "edit": "mesh",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 228806656
+   },
+   "mode": "natural",
+   "name": "natural_mesh_clean2",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "export2": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    },
+    "setup": {
+     "handler_errors": 7,
+     "headers_without_detail": 2,
+     "lost_sys_stderr": 3
+    }
+   },
+   "wall_s": 1.5,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm"
+    ],
+    "edit": "mesh",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "natural",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.113
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World.frag.glsl",
+       "compiled/Shaders/World_World.vert.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/blur_edge_pass.frag.glsl",
+       "compiled/Shaders/compiled.inc",
+       "compiled/Shaders/compositor_pass.frag.glsl",
+       "compiled/Shaders/compositor_pass.vert.glsl",
+       "compiled/Shaders/deferred_light.frag.glsl",
+       "compiled/Shaders/pass.vert.glsl",
+       "compiled/Shaders/pass_copy.frag.glsl",
+       "compiled/Shaders/pass_viewray.vert.glsl",
+       "compiled/Shaders/shader_datas.arm",
+       "compiled/Shaders/smaa_blend_weight.frag.glsl",
+       "compiled/Shaders/smaa_blend_weight.vert.glsl",
+       "compiled/Shaders/smaa_edge_detect.frag.glsl",
+       "compiled/Shaders/smaa_edge_detect.vert.glsl",
+       "compiled/Shaders/smaa_neighborhood_blend.frag.glsl",
+       "compiled/Shaders/smaa_neighborhood_blend.vert.glsl",
+       "compiled/Shaders/ssao_pass.frag.glsl",
+       "compiled/Shaders/std/brdf.glsl",
+       "compiled/Shaders/std/clusters.glsl",
+       "compiled/Shaders/std/colorgrading.glsl",
+       "compiled/Shaders/std/conetrace.glsl",
+       "compiled/Shaders/std/denoise.glsl",
+       "compiled/Shaders/std/dof.glsl",
+       "compiled/Shaders/std/filters.glsl",
+       "compiled/Shaders/std/gbuffer.glsl",
+       "compiled/Shaders/std/ies.glsl",
+       "compiled/Shaders/std/imageatomic.glsl",
+       "compiled/Shaders/std/light.glsl",
+       "compiled/Shaders/std/light_common.glsl",
+       "compiled/Shaders/std/light_mobile.glsl",
+       "compiled/Shaders/std/ltc.glsl",
+       "compiled/Shaders/std/mapping.glsl",
+       "compiled/Shaders/std/math.glsl",
+       "compiled/Shaders/std/morph_target.glsl",
+       "compiled/Shaders/std/normals.glsl",
+       "compiled/Shaders/std/resample.glsl",
+       "compiled/Shaders/std/shadows.glsl",
+       "compiled/Shaders/std/shirr.glsl",
+       "compiled/Shaders/std/skinning.glsl",
+       "compiled/Shaders/std/sky.glsl",
+       "compiled/Shaders/std/ssrs.glsl",
+       "compiled/Shaders/std/sss.glsl",
+       "compiled/Shaders/std/tonemap.glsl",
+       "compiled/Shaders/std/voxels_constants.glsl",
+       "compiled/Shaders/std/vr.glsl"
+      ],
+      "seconds": 0.101
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.105
+     }
+    }
+   }
+  },
+  {
+   "clean2": true,
+   "crash_logs": [],
+   "edit": "mesh",
+   "memory": {
+    "kind": "peak committed memory (Job Object)",
+    "limit_bytes": 8589934592,
+    "near_limit": false,
+    "peak_bytes": 228917248
+   },
+   "mode": "armory_alone",
+   "name": "armory_alone_mesh_clean2",
+   "project_folder_removed": true,
+   "recursion_limit": null,
+   "returncode": 0,
+   "scene": "plain",
+   "stderr_steps": {
+    "clean_export3": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "edit": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export1": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "export2": {
+     "handler_errors": 0,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 0
+    },
+    "setup": {
+     "handler_errors": 2,
+     "headers_without_detail": 0,
+     "lost_sys_stderr": 1
+    }
+   },
+   "wall_s": 1.2,
+   "worker": {
+    "armory_handler": "arm.handlers.on_depsgraph_update_post",
+    "changed_by_edit": [
+     "compiled/Assets/Scene.arm",
+     "compiled/Assets/meshes/mesh_H11_Mesh_A.arm"
+    ],
+    "edit": "mesh",
+    "edit_detail": {},
+    "env": {
+     "blender": "4.4.3 Goo Engine",
+     "build_hash": "7a0e01b766a9",
+     "goo_engine": true,
+     "handlers_appended_by_armory": [
+      "arm.handlers.on_depsgraph_update_post"
+     ],
+     "platform": "Windows-10-10.0.26300-SP0",
+     "python": "3.11.11",
+     "recursion_limit": 1000
+    },
+    "files": 60,
+    "handlers": [
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "handlers_after_registration": [
+     "goo_engine_light_groups.sync_dg_handler",
+     "arm.handlers.on_depsgraph_update_post"
+    ],
+    "incremental_equals_fresh": false,
+    "mode": "armory_alone",
+    "notes": [],
+    "scene": "plain",
+    "stale": [
+     "compiled/Assets/Scene.arm"
+    ],
+    "stale_detail": {
+     "compiled/Assets/Scene.arm": {
+      "paths": [
+       [
+        "/objects[H11_Obj_A]/dimensions[2]",
+        0.0,
+        0.5
+       ]
+      ]
+     }
+    },
+    "steps": {
+     "edit": {
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      }
+     },
+     "export1": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": false,
+       "mesh:H11_Mesh_C": false
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.041
+     },
+     "export2": {
+      "dimensions": {
+       "mismatched": [
+        "H11_Obj_A"
+       ],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": false
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": false,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "rewritten": [
+       "compiled/Assets/Scene.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_A.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_B.arm",
+       "compiled/Assets/meshes/mesh_H11_Mesh_C.arm",
+       "compiled/Shaders/H11_Mat_A_data.arm",
+       "compiled/Shaders/H11_Mat_A_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_mesh.vert.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.frag.glsl",
+       "compiled/Shaders/H11_Mat_A_shadowmap.vert.glsl",
+       "compiled/Shaders/H11_Mat_B_data.arm",
+       "compiled/Shaders/H11_Mat_B_mesh.frag.glsl",
+       "compiled/Shaders/H11_Mat_C_data.arm",
+       "compiled/Shaders/H11_Mat_C_mesh.frag.glsl",
+       "compiled/Shaders/World_World.frag.glsl",
+       "compiled/Shaders/World_World.vert.glsl",
+       "compiled/Shaders/World_World_data.arm",
+       "compiled/Shaders/blur_edge_pass.frag.glsl",
+       "compiled/Shaders/compiled.inc",
+       "compiled/Shaders/compositor_pass.frag.glsl",
+       "compiled/Shaders/compositor_pass.vert.glsl",
+       "compiled/Shaders/deferred_light.frag.glsl",
+       "compiled/Shaders/pass.vert.glsl",
+       "compiled/Shaders/pass_copy.frag.glsl",
+       "compiled/Shaders/pass_viewray.vert.glsl",
+       "compiled/Shaders/shader_datas.arm",
+       "compiled/Shaders/smaa_blend_weight.frag.glsl",
+       "compiled/Shaders/smaa_blend_weight.vert.glsl",
+       "compiled/Shaders/smaa_edge_detect.frag.glsl",
+       "compiled/Shaders/smaa_edge_detect.vert.glsl",
+       "compiled/Shaders/smaa_neighborhood_blend.frag.glsl",
+       "compiled/Shaders/smaa_neighborhood_blend.vert.glsl",
+       "compiled/Shaders/ssao_pass.frag.glsl",
+       "compiled/Shaders/std/brdf.glsl",
+       "compiled/Shaders/std/clusters.glsl",
+       "compiled/Shaders/std/colorgrading.glsl",
+       "compiled/Shaders/std/conetrace.glsl",
+       "compiled/Shaders/std/denoise.glsl",
+       "compiled/Shaders/std/dof.glsl",
+       "compiled/Shaders/std/filters.glsl",
+       "compiled/Shaders/std/gbuffer.glsl",
+       "compiled/Shaders/std/ies.glsl",
+       "compiled/Shaders/std/imageatomic.glsl",
+       "compiled/Shaders/std/light.glsl",
+       "compiled/Shaders/std/light_common.glsl",
+       "compiled/Shaders/std/light_mobile.glsl",
+       "compiled/Shaders/std/ltc.glsl",
+       "compiled/Shaders/std/mapping.glsl",
+       "compiled/Shaders/std/math.glsl",
+       "compiled/Shaders/std/morph_target.glsl",
+       "compiled/Shaders/std/normals.glsl",
+       "compiled/Shaders/std/resample.glsl",
+       "compiled/Shaders/std/shadows.glsl",
+       "compiled/Shaders/std/shirr.glsl",
+       "compiled/Shaders/std/skinning.glsl",
+       "compiled/Shaders/std/sky.glsl",
+       "compiled/Shaders/std/ssrs.glsl",
+       "compiled/Shaders/std/sss.glsl",
+       "compiled/Shaders/std/tonemap.glsl",
+       "compiled/Shaders/std/voxels_constants.glsl",
+       "compiled/Shaders/std/vr.glsl"
+      ],
+      "seconds": 0.041
+     },
+     "export3": {
+      "dimensions": {
+       "mismatched": [],
+       "objects": {
+        "H11_Obj_A": {
+         "exported": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.5
+         ],
+         "match": true
+        },
+        "H11_Obj_B": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        },
+        "H11_Obj_C": {
+         "exported": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "geometry": [
+          2.0,
+          2.0,
+          0.0
+         ],
+         "match": true
+        }
+       }
+      },
+      "flags_after": {
+       "mat:H11_Mat_A": true,
+       "mat:H11_Mat_B": true,
+       "mat:H11_Mat_C": true,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_at_entry": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "flags_before": {
+       "mat:H11_Mat_A": false,
+       "mat:H11_Mat_B": false,
+       "mat:H11_Mat_C": false,
+       "mesh:H11_Mesh_A": true,
+       "mesh:H11_Mesh_B": true,
+       "mesh:H11_Mesh_C": true
+      },
+      "headroom_at_call": 995,
+      "seconds": 0.041
+     }
+    }
+   }
+  }
+ ],
+ "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+ "sdk_fingerprint_after": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_fingerprint_before": {
+  "bytes": 949352935,
+  "digest": "5710b03c0f216d6a72f0210899713f8f39b6031bbd89ef09ae4a6a3b2e74a4e6",
+  "files": 15436
+ },
+ "sdk_unchanged": true,
+ "stopped_early": null,
+ "tool": {
+  "file": "h11_incremental_export.py",
+  "sha256": "6d48946cd2642076fcdd2723483e9a01def1a85d717b81adcdec5043482f6606"
+ }
+}
