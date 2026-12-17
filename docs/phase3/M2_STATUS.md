@@ -62,7 +62,10 @@ are classified as incomplete end-of-file traceback headers, cause
 unknown (§17.18); the log-check design for them is approved, judged
 against a reviewed set, and not built (§17.19). They are tracked under
 H11 as a separately counted item (D-11), and a diagnostic for their
-cause is proposed, not authorised (D-12, §17.20). D29, the log check, SDK
+cause is proposed (D-12, §17.20). Its read-only Stage 0 is done and
+closed (D-12a): all 149 headers in seven results folders have the same
+shape, and the timing reading is corrected; the rest of D-12 is revised
+and not authorised (§17.21). D29, the log check, SDK
 patch 0017 and any F3 fix are not authorised. D23 and D24 stay pending. Still
 no SDK patch beyond the 16.
 
@@ -3468,10 +3471,13 @@ execution is not authorised.
   - Matched pairs already exist in the archive. For example,
     `identity_transparent_forward` has a header in 14 of 14 runs, and
     `identity_sun_forward`, which differs only in Film > Transparent,
-    in 0 of 38.
+    in 0 of 38. *(17 December 2026: 0 of 38 is the 22-folder S0 scan's
+    count; Stage 0's seven folders have 0 of 18. See §17.21.)*
   - In Armory 26.02's code, the affected phases are those whose World
     export skips the Cycles World render.
   - The header reached the log in the process's last steps.
+    *(Withdrawn 17 December 2026: this read the time the line reached
+    the log as the time it was written; see §17.21.)*
 - **Proposed stages:**
   - **Stage 0:** a read-only scan of your existing results.
   - **Stages A and B:** 16 Goo Engine processes, export only, with the
@@ -3494,7 +3500,8 @@ execution is not authorised.
   - The corrected record is in `H11_RESULTS.md` T-O6 and T-3, the
     memo's §7, §17.18 above and the matrix's H11 row.
   - One local Linux run with World probes on (14 December 2026, for
-    C23, not archived) showed no header in the four transparent phases.
+    C23) showed no header in the four transparent phases. *(Archived
+    17 December 2026; see §17.21.)*
 - **The memo's status block** said §7 was not pushed. It now records
   the merge.
 
@@ -3506,3 +3513,107 @@ execution is not authorised.
 - Not authorised: D29 (a) and (b1), the log check's implementation, SDK
   patch 0017, and any F3 or C26 fix.
 - Nothing was implemented, run or built.
+
+### 17.21 D-12a closed; D-12 plan revised (17 December 2026)
+
+**Merged before this:** §17.20 was merged into `main` as `5922849`.
+
+**D-12a, Stage 0: done and closed** by your decision. It was your
+read-only PowerShell inspection on Windows; no Blender, Krom or exporter
+ran.
+
+- **Read:** 2,257 export logs and their reports, in seven results
+  folders.
+- **Evidence archived:** `test-results/h11-d12-stage0-windows/`, your
+  five CSV files byte for byte, with a README and a `SHA256SUMS` file.
+- **Commands archived** in its `commands/` folder, as you supplied them:
+  - **transcriptions** from your conversation with another assistant,
+    not an execution record; Step 1's original text is unavailable;
+  - 19 used commands in `used/`, 2 superseded ones in `superseded/`,
+    their errors in `ERRORS.txt`;
+  - every file byte for byte; an updated `INDEX.md` maps each step to
+    what it produced;
+  - step 8A's separate re-read confirms the 149 headers on the same
+    lines, including the 27 R2 rows built by the superseded step 4.
+- **The 149 headers:** all tracked under H11, separately counted (D-11).
+  Each is the last line of its log and the only line after `report:`;
+  the 122 not read at D-11 have the same shape as the 27.
+- **Fingerprints:** all seven folders unchanged before and after.
+- **Limitations kept:**
+  - Blender's exit codes are unknown; no report has `fatal`, so 0 was
+    expected;
+  - the fingerprints are aggregate, not hashes per file;
+  - the commands are transcriptions, not an execution record.
+- **Hypotheses:** T-1, T-2 and T-3 stay Inconclusive. T-2b is added,
+  untested.
+- **Record:** `H11_RESULTS.md` §15.8, and R-9 in the plan.
+
+**What Stage 0 corrects:**
+
+- **Confirmed:** 957 logs end with C25's handler pair after `report:`.
+- **Inferred, from reading the harness and Blender's code:** nothing at
+  that point runs a handler, so those lines were most likely produced
+  earlier and reached the log later. A line's place after `report:`
+  therefore does not show when it was written.
+- **Hypothesis:** how a line could be held back. R-11 proposes a
+  mechanism from reading CPython's source; it has not been observed.
+- The plan's R-3 to R-6 are corrected:
+  - the headers' write time is unknown;
+  - the 16 December reading, "written in the process's last steps", is
+    withdrawn, here (§17.20) and in `H11_RESULTS.md` §15.7.
+
+**The plan, revised** (`H11_D12_DIAGNOSTIC_PLAN.md`): a proposal, not
+authorised.
+
+- **New reading:**
+  - R-9 (Stage 0);
+  - R-10 (858 Linux logs, none past `report:`): supporting evidence
+    outside the seven Windows datasets, archived with a per-log
+    manifest in `test-results/h11-d12-linux-logs/`;
+  - R-11 (a hypothesis from reading CPython 3.11's source: a print
+    failing at one call depth would hold its line back instead of
+    losing it). Never observed.
+- **T-2b (untested):** the print failed earlier and its first line was
+  held back until the final flush.
+- **Stage 0b (D-12f):** read the middle of ten existing logs, read only.
+- **Stage A:** 5 runs. Two affected phases, the type-B controls
+  `identity_sun_forward` and `lit_s2r_orthosky_forward`, and the type-A
+  control `lit_s2r_sun_forward`.
+- **Stage B:** a setup script before the unchanged harness, so the
+  harness's stack depth is unchanged. The first version's wrapper is
+  dropped.
+  - **R:** every thread's stack at the exit (2 runs).
+  - **U:** a standard error designed to hold nothing back (5 runs).
+    Its expected behaviour rests on R-11 and is itself a hypothesis
+    until the self-test and R's stream record check it. Its possible
+    effects on what it measures are evaluated in the plan; its exports
+    and report checks must equal Stage A's.
+  - **H:** exception hooks (4 runs), only if U leaves the source open.
+- **Size:** 12 Goo Engine processes required, 16 with H. Stage C stays
+  optional.
+- **Safeguards:** all kept, plus a 50 MB cap on the side log.
+- **D-12e:** a proposed rewording of T-3, dropping "near the end of the
+  process". Not decided; until then D-11's wording stands.
+
+**Unchanged:**
+
+- Gate 2b stays accepted with `FuzionSDK-si-2b`. Gate 2c stays blocked.
+- C25, H11 and F3 stay open.
+- D-1, D-3 to D-5, D-7 and D-8 stay open.
+- Not authorised: D-12b to D-12f, D29 (a) and (b1), the log check's
+  implementation, SDK patch 0017, and any F3 or C26 fix.
+- Nothing was implemented, run or built. This documentation revision is
+  local, not committed.
+
+**Your review (17 December 2026):** the revision is approved in
+principle; commit, push and merge wait for your approval of the final
+diff. Four requests before that:
+
+- **Commands:** archived on 17 December 2026, when you supplied them
+  (see above).
+- **Hypothesis labels:** R-11, the recursion-depth explanation and U's
+  expected behaviour are labelled as hypotheses throughout. The
+  retained-output mechanism is not presented as confirmed.
+- **Linux logs:** archived with their provenance and labelled as
+  supporting evidence outside the seven Windows datasets.
+- **Final diff:** with the file inventory and the CSVs' SHA-256 check.

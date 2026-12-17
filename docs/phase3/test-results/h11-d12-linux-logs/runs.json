@@ -1,0 +1,104 @@
+[
+  {
+    "set": "si2b2-44",
+    "label": "blender-4.4.0",
+    "date": "2026-12-15T23:11:08+00:00",
+    "blender": {
+      "version": [
+        4,
+        4,
+        0
+      ],
+      "version_string": "4.4.0",
+      "goo": false
+    },
+    "checkout_commit": "e119f44a8c85ee5d5e8e628e8b4432dbef3addeb",
+    "fuzion_commit": "8e08ac209531d604b89971899fd5b08686e6f17e-dirty",
+    "phases": 145,
+    "target": "krom",
+    "compile": true,
+    "run": false,
+    "headless": true,
+    "stand_in_tools": true,
+    "skip_world_probes": true,
+    "cmft_opencl_off": true,
+    "counts": {
+      "pass": 3898,
+      "fail": 0,
+      "skip": 152,
+      "info": 7,
+      "xfail": 73
+    },
+    "fuzion_failures": 0,
+    "stock_failures": 0,
+    "logs_in_archive": 425
+  },
+  {
+    "set": "si2b2-45",
+    "label": "blender-4.5.17-LTS",
+    "date": "2026-12-15T23:11:04+00:00",
+    "blender": {
+      "version": [
+        4,
+        5,
+        17
+      ],
+      "version_string": "4.5.17 LTS",
+      "goo": false
+    },
+    "checkout_commit": "e119f44a8c85ee5d5e8e628e8b4432dbef3addeb",
+    "fuzion_commit": "8e08ac209531d604b89971899fd5b08686e6f17e-dirty",
+    "phases": 145,
+    "target": "krom",
+    "compile": true,
+    "run": false,
+    "headless": true,
+    "stand_in_tools": true,
+    "skip_world_probes": true,
+    "cmft_opencl_off": true,
+    "counts": {
+      "pass": 3895,
+      "fail": 0,
+      "skip": 155,
+      "info": 7,
+      "xfail": 73
+    },
+    "fuzion_failures": 0,
+    "stock_failures": 0,
+    "logs_in_archive": 425
+  },
+  {
+    "set": "c23-probes",
+    "label": "blender-4.4.0",
+    "date": "2026-12-14T21:36:30+00:00",
+    "blender": {
+      "version": [
+        4,
+        4,
+        0
+      ],
+      "version_string": "4.4.0",
+      "goo": false
+    },
+    "checkout_commit": "4532a48817c467f2b9b4244b2ec787ed942319b4-dirty",
+    "fuzion_commit": "c310395dda62613ad4fb3592e21f2f6ddf3e3fd9-dirty",
+    "phases": 4,
+    "target": "krom",
+    "compile": true,
+    "run": false,
+    "headless": true,
+    "stand_in_tools": true,
+    "skip_world_probes": false,
+    "cmft_opencl_off": false,
+    "counts": {
+      "pass": 315,
+      "fail": 0,
+      "skip": 5,
+      "info": 1,
+      "xfail": 1
+    },
+    "fuzion_failures": 0,
+    "stock_failures": 0,
+    "logs_in_archive": 8
+  }
+]
