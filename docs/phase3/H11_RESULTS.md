@@ -1,6 +1,6 @@
-# H11 results: S0, S1, S2, S2b and S0b
+# H11 results: S0, S1, S2, S2b, S0b and D-12a
 
-**Status (16 December 2026):** diagnostics only. H11 stays **open**.
+**Status (17 December 2026):** diagnostics only. H11 stays **open**.
 No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
 `tools/baseline/` changed, and no SDK was rebuilt.
 
@@ -42,11 +42,21 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
     not built).
   - **D-11 (approved 16 December 2026):** they are tracked under H11
     as a separately counted item, not as a defect (§15.6).
-  - **D-12:** a diagnostic to tell T-1 to T-3 apart is proposed in
-    `H11_D12_DIAGNOSTIC_PLAN.md`. Its execution is not authorised.
+  - **D-12:** a diagnostic to tell the hypotheses apart, in
+    `H11_D12_DIAGNOSTIC_PLAN.md`.
+    - **D-12a (Stage 0), done and closed 17 December 2026:** your
+      read-only inspection of 2,257 Windows export logs. All 149
+      headers have the same shape as the 27 (§15.8).
+    - **The rest is revised and proposed, not authorised** (§15.7).
   - **Corrected (16 December 2026):** the Linux suites that T-O6 cites
     ran with World probes off, so they cannot rule out a World-probe
     cause (§15.2).
+  - **Corrected (17 December 2026):** a line's place after the
+    harness's `report:` line does not show when it was written. The
+    earlier reading that the headers were written "in the process's last
+    steps" is withdrawn (§15.3, §15.7). How a line could be held back is
+    a hypothesis (R-11), not an observation.
+  - **Added (17 December 2026):** hypothesis T-2b, untested (§15.4).
 - **Next:** `D29_DESIGN.md` gives the fix options and the validation
   plan (V4 and V7 revisions proposed in its §7.1, the log-check rows
   in its §7.2). All of them are proposals. No fix is authorised.
@@ -1329,9 +1339,9 @@ them, the archived S0 scan data and the code.
 | T-O1 | Each of the 27 is the single line `Traceback (most recent call last):`. It has no frame, no exception type and no message, and it is the last line of its log | Your check; the excerpt ranges | **Confirmed** |
 | T-O2 | In each of the 27, the line before it is the harness's `report:` line. The harness prints that line after writing the phase's `report.json` | Excerpts; `fuzion_baseline.py` `main()` | **Confirmed** |
 | T-O3 | Exactly one per log, in nine phases only: `identity_transparent` (forward, deferred), `lit_s2r_orthoenv` and `lit_s2r_orthoenvoff` (forward, deferred), `lit_s2r_orthofilltransparent` (forward, deferred) and `lit_s2r_infoenv_forward` | S0 data | **Confirmed** by the scan |
-| T-O4 | Those nine phases ran 149 times across 7 results folders, under all three SDK copies. All 149 runs have one. No other phase has one, in 1,305 stock, 1,305 Fuzion and 545 previous-SDK export logs. No Goo-render log has one (0 of 656) | S0 data: `si-2b-r2` 27, `si-2b` 27, `si-2a-r2` 26, `si-2a` 26, `c20-0016b` 17, `c20-0016` 13, `toon` 13 | **Confirmed** by the scan. Text read for the 27 only. For the other 122, the scan found no exception line, but whether each is at the end of its log has not been checked |
+| T-O4 | Those nine phases ran 149 times across 7 results folders, under all three SDK copies. All 149 runs have one. No other phase has one, in 1,305 stock, 1,305 Fuzion and 545 previous-SDK export logs. No Goo-render log has one (0 of 656) | S0 data: `si-2b-r2` 27, `si-2b` 27, `si-2a-r2` 26, `si-2a` 26, `c20-0016b` 17, `c20-0016` 13, `toon` 13 | **Confirmed** by the scan. *(Updated 17 December 2026: Stage 0 has now read the end of all 149 logs. Each header is the last line of its log and the only line after `report:`, as in the 27 (§15.8).)* |
 | T-O5 | The nine phases have an environment-image World (`orthoenv`, `orthoenvoff`, `infoenv`), or Film > Transparent with Armory's probes (`identity_transparent`, `orthofilltransparent`). The phases with a Nishita sky World (`lit_s2r_orthosky`, `perf_world_*_sky`) and every plain-colour World have none | Phase settings; S0 data | **Confirmed** as a pattern. Which setting matters is not established |
-| T-O6 | On Linux, with stock Blender 4.4.0 and 4.5.17 and the same harness, the same nine phases end with the `report:` line and have no such header. Their only traceback is H6's complete one, at line 2. *(Corrected 16 December 2026: both suites ran with World probes off, `--skip-world-probes`, so Armory's World-probe export did not run there at all. One local Linux run with World probes on, made on 14 December 2026 for C23 and not archived, covered the four transparent phases under the stock and Fuzion SDKs: all eight logs end with the `report:` line, without a header. The environment-image phases have not run on Linux with World probes on.)* | The last Linux suite logs, read here (54 logs); their reports; the unarchived C23 run | **Confirmed** for those runs. They cannot separate Windows, Goo Engine and World probes on (`H11_D12_DIAGNOSTIC_PLAN.md` §2, R-8) |
+| T-O6 | On Linux, with stock Blender 4.4.0 and 4.5.17 and the same harness, the same nine phases end with the `report:` line and have no such header. Their only traceback is H6's complete one, at line 2. *(Corrected 16 December 2026: both suites ran with World probes off, `--skip-world-probes`, so Armory's World-probe export did not run there at all. One local Linux run with World probes on, made on 14 December 2026 for C23 (archived 17 December 2026 as set `c23-probes` in `test-results/h11-d12-linux-logs/`), covered the four transparent phases under the stock and Fuzion SDKs: all eight logs end with the `report:` line, without a header. The environment-image phases have not run on Linux with World probes on.)* | The last Linux suite logs, read here (54 logs); their reports; the C23 run (now archived) | **Confirmed** for those runs. They cannot separate Windows, Goo Engine and World probes on (`H11_D12_DIAGNOSTIC_PLAN.md` §2, R-8) |
 | T-O7 | C25's handler errors are in every export log, these nine phases and all others alike. So the presence of C25 does not set these nine apart. That is neither an attribution nor an exclusion | S0 data (§10.6) | **Confirmed** |
 | T-O8 | C23's missing radiance file shows in 2 of the 9 phases (`identity_transparent`), as a harness check line (`FAIL exported data complete`), not as a Python exception. The other seven do not have it | Excerpts | **Confirmed** |
 | T-O9 | In all 27, the checks before the header ran and reported: OK, or the expected stock and C23 failures. The seven Fuzion phases among them that start Krom report `Krom quit by itself (exit code 0)` | Excerpts | **Confirmed** |
@@ -1347,19 +1357,38 @@ them, the archived S0 scan data and the code.
 - **Line order is not event order:** Blender's standard output and
   standard error go to the same log file, each with its own buffer, and
   the harness does not flush its prints as it goes (§6.7).
+- **A line's place after `report:` does not show when it was written**
+  (added 17 December 2026):
+  - **Confirmed:** C25's handler pair sits after `report:` in 957 logs
+    (T-O11).
+  - **Inferred, from reading the harness and Blender's handler code:**
+    nothing at that point runs a handler, so those lines were most
+    likely produced earlier and reached the log later. Not observed.
+  - **Hypothesis:** how a line could be held back and then released by
+    the harness's final `sys.stderr.flush()`. R-11 proposes a mechanism
+    from reading CPython 3.11's source. It has not been observed, on
+    Goo or elsewhere.
+
+  So when the headers were written is unknown
+  (`H11_D12_DIAGNOSTIC_PLAN.md` R-3, R-4, R-11).
 - **Exit codes are not recorded:** `run_tests.py` does not record
   Blender's exit code. Whether these processes ended through the
   harness's `os._exit` is not known.
+  - Stage 0 found no `fatal` in any of the 2,257 reports, so the
+    harness asked for 0 in every run (§15.8).
 
 ### 15.4 Hypotheses (not tested, not authorised)
 
 | # | Hypothesis | What would test it |
 |---|---|---|
-| T-1 | An exception raised outside the script's main flow (another thread, or a callback Blender runs) was being printed when the harness's `os._exit` ended the process, so only its first line reached the log | Record Blender's exit code, and run one of the nine phases with a separate error log written as each line is printed. Both need tool changes, which are not authorised |
-| T-2 | The traceback's own printing failed after its first line, and that second failure was lost. The shape is like the header-only errors in C25's episodes, but these lines are outside any handler block | The same separate error log |
-| T-3 | Something in Armory's export of these Worlds (an environment image, or Film > Transparent with probes) leaves work that raises at the end, on Windows or under Goo Engine. The absence in the sky-World phases narrows this; it identifies nothing. *(Corrected 16 December 2026: this row also cited the absence on Linux, where the suites ran with World probes off; see T-O6.)* | One of the nine phases with a plain-colour World, on Windows, as a control. D-12 proposes matched pairs from existing phases (`H11_D12_DIAGNOSTIC_PLAN.md` §4) |
+| T-1 | An exception raised outside the script's main flow (another thread, or a callback Blender runs) was being printed when the harness's `os._exit` ended the process, so only its first line reached the log | Record Blender's exit code, and run one of the nine phases with a separate error log written as each line is printed. Both need tool changes, which are not authorised. *(Revised 17 December 2026: D-12's variant R records every thread's stack at the exit, and variant U shows whether the line is still written at the end.)* |
+| T-2 | The traceback's own printing failed after its first line, and that second failure was lost. The shape is like the header-only errors in C25's episodes, but these lines are outside any handler block | The same separate error log. *(Revised 17 December 2026: after the timing correction, a failure at the end falls under T-1's test, and a failure earlier is T-2b.)* |
+| T-2b *(added 17 December 2026; a special case of T-2)* | The print ran and failed earlier in the process. Its first line stayed in Python's standard-error buffer, and the harness's final `sys.stderr.flush()` released it after `report:`. C25's handler pair also reaches 957 logs after `report:`, although it was most likely produced earlier (inferred, §15.3); how is not known. R-11 proposes a mechanism from reading CPython 3.11's source, a hypothesis that has not been observed (`H11_D12_DIAGNOSTIC_PLAN.md` R-11) | D-12's variant U, a standard error designed to hold nothing back. If the header still follows `report:` there, T-2b is rejected for that phase, provided U behaves as designed. If it moves mid-log, that supports T-2b (plan §4) |
+| T-3 | Something in Armory's export of these Worlds (an environment image, or Film > Transparent with probes) leaves work that raises at the end, on Windows or under Goo Engine. The absence in the sky-World phases narrows this; it identifies nothing. *(Corrected 16 December 2026: this row also cited the absence on Linux, where the suites ran with World probes off; see T-O6.)* *(17 December 2026: "at the end" rested on the withdrawn timing reading. Rewording it to "raises the exception whose traceback is lost" is proposed as D-12e, not decided. Until then this wording stands.)* | One of the nine phases with a plain-colour World, on Windows, as a control. D-12 proposes matched pairs from existing phases (`H11_D12_DIAGNOSTIC_PLAN.md` §4), and recovering the exception's frames through variant U |
 
 - These hypotheses can overlap, and none is confirmed.
+- **Stage 0 (§15.8) leaves all four Inconclusive.** It was read only and
+  was not designed to rate them.
 - Any test needs your authorisation, and so does any change to the
   harness or the scanner.
 
@@ -1403,6 +1432,11 @@ counted investigation item, not as a new defect.
   - **Counted but not read:** the S0 scan counts the same pattern in
     122 further runs, in six earlier results folders with their own
     SDKs (T-O4). Those were counted only; their text was not read.
+  - **Read by Stage 0 (D-12a, 17 December 2026):** the ends of all
+    149 logs, in seven folders. All 149 have the same shape as the 27:
+    a lone header, the last line, the only line after `report:`
+    (§15.8). The 27 verified entries and the nine phases are
+    unchanged.
 - **Distinct from C25:** C25's handler errors are in every export log,
   these nine phases and all others alike (T-O7). The headers are
   counted apart from them.
@@ -1412,8 +1446,13 @@ counted investigation item, not as a new defect.
 - **Hypotheses (§15.4), none tested:**
   - **T-1:** an exception is cut off by the harness's `os._exit`.
   - **T-2:** printing the traceback fails after its first line.
+  - **T-2b (added 17 December 2026):** that print failed earlier, and
+    its first line was held back in Python's standard-error buffer
+    until the harness's final flush. How a line could be held back is
+    itself a hypothesis (R-11).
   - **T-3:** Armory's export of certain World configurations raises an
-    exception near the end of the process.
+    exception near the end of the process. (Rewording proposed as
+    D-12e, not decided.)
 - **The log check:** the approved D-10 reviewed set is unchanged
   (§6.8). Every report lists them as "incomplete, cause unknown, tracked
   under H11".
@@ -1422,33 +1461,148 @@ counted investigation item, not as a new defect.
 - **If H11 closes before their cause is known:** they move to a tracked
   item of their own then, by your decision.
 
-### 15.7 D-12: the diagnostic proposal
+### 15.7 D-12: the diagnostic plan (revised 17 December 2026)
 
-`H11_D12_DIAGNOSTIC_PLAN.md` proposes how to tell T-1, T-2 and T-3
-apart. **Its execution is not authorised.**
+`H11_D12_DIAGNOSTIC_PLAN.md` proposes how to tell the hypotheses apart.
+Stage 0 (D-12a) is done and closed. **The rest is not authorised.**
 
-**What reading already shows, before any run** (its §2):
+**What reading shows, before any run** (its §2). R-3 to R-6 were
+corrected on 17 December 2026, and R-9 to R-11 added:
 
 - **R-1:** matched pairs exist among the archived phases. For example,
   `identity_transparent_forward` has the header in 14 of 14 runs, and
   `identity_sun_forward`, which differs only in Film > Transparent, in
-  0 of 38.
+  0 of 38. (Those are the 22-folder S0 scan's counts. In Stage 0's seven
+  folders the sun control has 18 runs, 0 with the header.)
 - **R-2:** in Armory 26.02's code, the affected phases are those whose
-  World export skips the Cycles World render.
-- **R-3, R-4:** the header reached the log in the process's last steps,
-  after the harness's final flush. Some unaffected logs also have
-  handler lines there.
-- **R-5 to R-7:** the logs show no `lost sys.stderr` fallback, no thread
-  preamble and no `Error: script failed` line after the header.
+  World export skips the Cycles World render. Stage 0 confirms the
+  correlation over all 2,257 logs.
+- **R-3 (corrected):** a line after `report:` reached the log during the
+  final flush or after it began. When it was *written* is unknown. A
+  line written earlier could have been held back and released then; the
+  mechanism is a hypothesis (R-11). *(The 16 December reading, "the
+  header reached the log in the process's last steps", treated the time
+  a line reached the log as the time it was written. It is withdrawn.)*
+- **R-4 (corrected):** 957 logs end with C25's handler pair after
+  `report:` (confirmed). Nothing at that point runs a handler, by the
+  harness's and Blender's code, so those lines were most likely produced
+  earlier and held back (inferred, not observed; how is a hypothesis,
+  R-11). *(The 16 December conclusion that handlers run in the
+  process's last steps is withdrawn.)*
+- **R-5 (corrected):** a failed print's fallback (`lost sys.stderr`)
+  goes to the C-level standard error at once, so it lands mid-log at the
+  time of the failure. Its absence after the header is therefore
+  neutral. *(The 16 December version took it as a sign the process
+  ended first.)*
+- **R-6 (corrected):** no thread or ignored-exception preamble was
+  released with the header. That counts against those cases only if the
+  header was written at the end.
+- **R-7:** no `Error: script failed` line. No report has `fatal`, so the
+  harness asked for exit code 0 in every run.
 - **R-8:** the T-O6 correction above.
+- **R-9:** Stage 0's results (§15.8).
+- **R-10:** 858 local Linux logs, from stock bpy without Goo's script,
+  all end at `report:`. Supporting evidence outside the seven Windows
+  Stage 0 datasets, now archived with its provenance
+  (`test-results/h11-d12-linux-logs/`).
+- **R-11 (a hypothesis):** reading CPython 3.11's source suggests that a
+  print failing at one particular call depth would hold its line in the
+  buffer instead of losing it. Blender's `Error in …` line and the same
+  error's traceback header would be one level apart, which would fit
+  end B. Never observed, on Goo or elsewhere; Goo's Python could differ.
+  Not evidence that T-2b happened, and not an attribution to C25. D-12's
+  Linux self-test would first check it on stock CPython.
 
 **What it proposes:**
 
-- **Stage 0:** a read-only scan of your existing results.
-- **Stage A:** four phases through the unmodified harness, recording
-  exit codes and separate streams.
-- **Stage B:** the same phases through an isolated wrapper in
-  `tools/investigations/` that records exceptions, threads and the exit.
-- **Stage C:** optional.
+- **Stage 0b:** read the middle of ten existing logs, read only, for the
+  type of any exception whose print failed.
+- **Stage A:** five phases through the unmodified harness: two affected,
+  two type-B controls, one type-A control.
+- **Stage B:** a setup script, loaded before the unchanged harness:
+  - **R** records every thread's stack at the exit (2 runs);
+  - **U** adds a standard error designed to hold nothing back (5 runs);
+  - **H** records the exception hooks (4 runs), only if U leaves the
+    source open.
+- **Stage C:** optional, stock Blender for Windows.
+- **Size:** 12 Goo Engine processes required, 16 with H.
 
-**Decisions:** D-12a to D-12d, in its §11.
+**Decisions:** in its §11:
+
+- D-12a: closed;
+- D-12b and D-12c: revised;
+- D-12d: optional;
+- D-12e: T-3's rewording;
+- D-12f: Stage 0b.
+
+### 15.8 D-12a, Stage 0 on Windows (closed 17 December 2026)
+
+**What it was:** your read-only PowerShell inspection of existing files.
+No Blender, Krom or exporter ran. **Decision:** D-12a, approved, and
+closed by you on 17 December 2026.
+
+- **Read:** seven results folders under `C:\Fuzion`:
+  `TestResults-si-2b-r2`, `TestResults-si-2b`, `TestResults-si-2a-r2`,
+  `TestResults-si-2a`, `TestResults-c20-0016b`, `TestResults-c20-0016`
+  and `TestResults-toon`.
+  - 2,257 export logs (Fuzion, previous and stock SDK sides);
+  - their 2,257 `report.json` files.
+- **Evidence:** `test-results/h11-d12-stage0-windows/`: your five CSV
+  files, byte for byte, with SHA-256 values in its README.
+- **Recounted here** from the CSV files on 17 December 2026; every count
+  below agrees with your summary.
+
+**Confirmed findings:**
+
+| # | Finding | Status |
+|---|---|---|
+| T-O10 | 149 end-of-file headers in 2,257 logs. Each is the single line after `report:` and the log's last line. They come from the nine phases of T-O3. The 122 not read at D-11 have the same shape as the 27 | **Confirmed** |
+| T-O11 | Every log ends in one of three ways: nothing after `report:` (A, 1,151), C25's pair `Error in …[0]:` then `[1]:` (B, 957), or the lone header (C, 149). The 2,063 lines after `report:` are those pairs (1,914 lines) and the 149 headers, nothing else | **Confirmed** |
+| T-O12 | Each phase ends the same way in every run: none of the 425 phase and SDK combinations varies, and each has at least two runs. Only `gameplay_forward`, `gameplay_deferred` and `gameplay_binary` differ by SDK: A with the stock SDK, B with the Fuzion and previous SDKs | **Confirmed** |
+| T-O13 | The Cycles World render's marker is absent in exactly the 149 C logs, and present in all 2,108 others. cmft ran in all 2,108 others, and in the 85 environment-image C logs, but not in the 64 Film > Transparent C logs | **Confirmed** as a correlation. A cause is not established |
+| T-O14 | No report has `fatal`, so the harness asked for exit code 0 in every run. Blender's actual exit code was never recorded: the `returncode` fields in `report.json` belong to the compile, headless and run steps (your steps 7C to 7E) | **Confirmed** (expected code); observed code **unknown** |
+| T-O15 | The fingerprints before and after are identical. `TestResults-si-2b-r2`'s also equals the one recorded at gate 2b's closure and in the S0 scan | **Confirmed** (aggregate fingerprints) |
+| T-O16 | My 858 local Linux export logs (stock bpy 4.4.0 and 4.5.17, without Goo's script) all end at `report:`: no end B and no end C | **Confirmed** for those runs. **Supporting evidence outside the seven Windows Stage 0 datasets**, not part of D-12a. Archived with a manifest of per-log SHA-256 values and the runs' metadata in `test-results/h11-d12-linux-logs/`. 850 of the 858 had World probes off (T-O6) |
+
+**What Stage 0 corrects:** T-O11's end B puts C25's handler lines after
+`report:`, where nothing runs a handler. So a line's place after
+`report:` cannot be taken as the time it was written (§15.3; inferred
+from reading the code, the mechanism unobserved). The earlier reading of
+the headers' timing is withdrawn (§15.7, R-3 and R-4).
+
+**Hypotheses, none tested:**
+
+| # | Status after Stage 0 | Why |
+|---|---|---|
+| T-1 | Inconclusive | The end-of-file position fits it, but no longer shows it (§15.3) |
+| T-2 | Inconclusive | Untouched by reading |
+| T-2b | Inconclusive (new, untested) | End B suggests that C25's lines are held back (inferred; the mechanism, R-11, is a hypothesis). Whether the header is held back is not known |
+| T-3 | Inconclusive | The World-export correlation holds over all 2,257 logs (T-O13). It does not show that Armory raises |
+
+**Unknowns:**
+
+- when each header was written;
+- which exception each belongs to, its type, frames and source;
+- whether it is the same exception in all nine phases;
+- Blender's exit code in any of the 2,257 runs;
+- what is in the middle of the logs. Stage 0 recorded only their ends
+  and two markers.
+
+**Limitations:**
+
+- **The fingerprints are aggregate:** file count, total bytes and newest
+  write time, not hashes per file.
+- **The commands are transcriptions, not an execution record.** You
+  supplied them on 17 December 2026, assembled from your conversation
+  with another assistant, in which they were issued and your console
+  output posted. They are archived in
+  `test-results/h11-d12-stage0-windows/commands/`: 19 used, 2
+  superseded (the first count of traceback lines with its JSON parsing
+  error, and a `ParserError`), with the errors as posted. Step 1's
+  original text is unavailable. Step 8A's separate re-read of all 2,257
+  logs confirms the 149 headers on the same lines, including the 27 R2
+  rows built by the superseded step 4 (`commands/INDEX.md`).
+- **The 149 are nine phases, not 149 independent cases:** each phase
+  ends the same way in every run.
+- **Unchanged:** the D-10 reviewed set, gate 2b's acceptance, C25, H11
+  and F3 (all open), and the separate count under D-11.

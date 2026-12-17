@@ -1317,8 +1317,10 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   approved (D-9, D-10 option (3)) and not built. D-11 is approved:
   they are tracked under H11 as a separately counted item
   (`H11_RESULTS.md` §15.6). D-12, a diagnostic for their cause, is
-  proposed in `H11_D12_DIAGNOSTIC_PLAN.md`. Its execution is not
-  authorised.
+  proposed in `H11_D12_DIAGNOSTIC_PLAN.md`. Its read-only Stage 0
+  (D-12a) is done and closed (17 December 2026): all 149 headers have
+  the same shape (`H11_RESULTS.md` §15.8). The rest of D-12 is revised
+  and not authorised.
 - **Not authorised:**
   - gate 2c and any new implementation;
   - D29's implementation, the production log check and SDK patch 0017;

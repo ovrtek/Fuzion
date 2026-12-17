@@ -1,0 +1,27 @@
+Stage 0 superseded/error observations from the chat transcript
+
+1. Step 2 (harmless warning, output created):
+WARNING: Parameter 'NoTypeInformation' is obsolete. This parameter is obsolete and has no effect. The default behavior is to not include type information. Use -IncludeTypeInformation to include type information.
+The baseline CSV was created, row count 7.
+
+2. Superseded Step 4 (repeated parsing error):
+ConvertFrom-Json:
+Line |
+  17 |                  ConvertFrom-Json -ErrorAction Stop
+     |                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The provided JSON includes a property whose name is an empty string, this is only supported using the -AsHashTable switch.
+Output despite the error: Logs scanned: 425; Logs containing headers: 425; Total traceback headers: 2111; Affected logs with one header at EOF: 0. These latter numbers are NOT the accepted classification. Replaced by Step 4A (EOF only: 27) and Step 4B (-AsHashtable: 425 parsed, 0 problems).
+
+3. Superseded Step 6A (PowerShell parser):
+ParserError:
+Line |
+  11 |  } | Out-Null
+     |    ~
+     | An empty pipe element is not allowed.
+Correction: array-comprehension $PairResults = @(foreach ...) output, resulting 14/14 transparent, 0/18 sun, 18/18 orthoenv, 0/18 orthosky.
+
+4. Count expectation correction (not a shell error):
+The assistant expected 38 identity_sun_forward logs in the seven-folder population. The user measured 18, consistent with 4 datasets x 3 SDKs + 3 datasets x 2 SDKs; all 18 had no EOF header. The earlier 38 appears to be a wider population, not these seven folders.
+
+5. Broad regex metadata results (not a shell error):
+Step 7C parsed 2257 reports; regex returned 2331 property-name matches, not 2331 Blender exit codes and not a verified count of 777 reports. Step 7D showed returncode values nested under compile, headless and run; Step 7E identified these as downstream operations, not Blender exporter exits.

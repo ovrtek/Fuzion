@@ -1,23 +1,46 @@
-# H11, D-12: a diagnostic proposal for the incomplete end-of-file traceback headers
+# H11, D-12: a diagnostic plan for the incomplete end-of-file traceback headers
 
-**Date:** 16 December 2026.
+**Dates:** proposed 16 December 2026. Revised 17 December 2026, after
+Stage 0.
 
-**Status:** proposal only, for your review. **D-12's execution is not
-authorised.**
+**Status:**
 
-- **Nothing run:** no diagnostic, no Blender process, no test.
-- **Nothing written outside `docs/`:** no file under `engine/`, `sdk/` or
-  `tools/`, no SDK rebuilt.
-- **What this is:** the test plan you asked for, to tell T-1, T-2 and T-3
-  apart (`H11_RESULTS.md` §15.4). It also records what reading alone
-  already shows (§2). That reading used the archived evidence, the
-  harness, Armory 26.02, Goo Engine 4.4's source and CPython 3.11's
-  source.
+- **D-12a (Stage 0): done and closed** on 17 December 2026, by your
+  decision. It only read existing files on Windows.
+  - Results: R-9 below and `H11_RESULTS.md` §15.8.
+  - Evidence: `test-results/h11-d12-stage0-windows/`.
+- **The rest of D-12 is a proposal, for your review.** D-12b to D-12f
+  are not authorised.
+- **Nothing run by me:** no diagnostic, no Blender or Krom process, no
+  test.
+- **Nothing written outside `docs/`:** no file under `engine/`, `sdk/`
+  or `tools/`, no SDK rebuilt.
+- **What the 17 December revision changes:**
+  - It corrects R-3 to R-6. A line's place after the harness's
+    `report:` line shows when it reached the log, not when it was
+    written.
+  - It adds R-9 (Stage 0), R-10 (the Linux logs, supporting evidence
+    outside the Windows datasets) and R-11 (a hypothesis, from reading
+    CPython's source, of how a line could be held back), and hypothesis
+    T-2b, untested.
+  - No mechanism for holding a line back has been observed. R-3's
+    candidate, R-11 and variant U's expected behaviour are all labelled
+    as hypotheses.
+  - The Stage 0 commands are archived (`test-results/h11-d12-stage0-windows/commands/`):
+    transcriptions from your conversation with another assistant, not
+    an execution record. Step 1's text is unavailable.
+  - It replaces the stage design (§3, §4):
+    - a type-B control and a type-A control;
+    - a setup script instead of a wrapper;
+    - an unbuffered standard-error variant, U, with an evaluation of how
+      it could itself change what it measures.
+  - It proposes a read-only Stage 0b and a rewording of T-3, as
+    decisions D-12f and D-12e.
 - **Tracking (D-11, approved 16 December 2026):** the headers are a
   separately counted item under H11, not a defect. The record is in
   `H11_RESULTS.md` §15.6.
 
-**Unchanged by this proposal:**
+**Unchanged by this plan:**
 
 - Gate 2b stays accepted, with `FuzionSDK-si-2b`. Gate 2c stays blocked.
 - C25, H11 and F3 stay open.
@@ -28,45 +51,84 @@ authorised.**
 
 ## 1. The question
 
-**What is tracked:** 27 lone `Traceback (most recent call last):` lines.
+**What is tracked:** lone `Traceback (most recent call last):` lines at
+the end of export logs.
 
-- **Where:** the export logs of nine phases in your gate 2b R2 results
-  (`C:\Fuzion\TestResults-si-2b-r2`):
+- **How many:** 149 in seven Windows results folders (Stage 0, R-9).
+  They include the 27 that D-6 verified in your gate 2b R2 results
+  (`C:\Fuzion\TestResults-si-2b-r2`).
+- **Where:** the export logs of nine phases:
   - `identity_transparent` (forward, deferred);
   - `lit_s2r_orthoenv` and `lit_s2r_orthoenvoff` (forward, deferred);
   - `lit_s2r_orthofilltransparent` (forward, deferred);
   - `lit_s2r_infoenv_forward`.
-- **Under which SDKs:** each phase appears under the Fuzion SDK
-  (`FuzionSDK-si-2b`), the previous SDK (`FuzionSDK-si-2a-r2`) and the
-  stock SDK copy, on Windows with Goo Engine 4.4.3.
-- **Shape:** each is the last line of its log, right after the
-  harness's `[fuzion-baseline] report: …` line.
+- **Under which SDKs:** each phase has them under the Fuzion SDK, the
+  previous SDK and the stock SDK copy, on Windows with Goo Engine 4.4.3.
+- **Shape:** each is the last line of its log, and the only line after
+  the harness's `[fuzion-baseline] report: …` line.
 
 **D-12's question:** why does each of these processes start printing an
 exception and stop after the first line, and where does that exception
 come from?
 
-**The three hypotheses, all untested:**
+**The hypotheses, all untested:**
 
 - **T-1:** an exception being printed is cut off when the harness's
   `os._exit` ends the process.
 - **T-2:** printing the traceback fails after its first line.
-- **T-3:** Armory's export of certain World configurations raises an
-  exception near the end of the process.
+- **T-2b (added 17 December 2026; a special case of T-2):** the print
+  ran and failed earlier in the process. Its first line stayed in
+  Python's standard-error buffer, and the harness's final
+  `sys.stderr.flush()` released it after `report:`.
+- **T-3 (wording approved with D-11):** Armory's export of certain World
+  configurations raises an exception near the end of the process.
+  - **Proposed rewording (D-12e, your decision):** "Armory's export of
+    certain World configurations raises the exception whose traceback is
+    lost."
+  - **Why:** "near the end" rested on R-3's timing, which is withdrawn
+    (§2). The exception may have been raised at any time.
+  - **Until you decide:** T-3 keeps D-11's wording. The runs record both
+    the exception's source and its time, so both readings can be rated.
 
-**How they relate:** T-3 is about where the exception comes from. T-1
-and T-2 are about why its text is lost. So T-3 can hold together with
-T-1 or T-2.
+**How they relate:**
 
-## 2. What reading already shows (no run)
+- T-1, T-2 and T-2b are about why the text is lost. T-3 is about where
+  the exception comes from. So T-3 can hold together with any of them.
+- After R-3's correction, two ways remain for a line to reach the log
+  after `report:`:
+  - **written at the end:** by something running while the harness
+    flushes and exits. The main thread is running the harness then, so
+    the writer would be another thread or a callback (T-1, or T-2 at
+    the end);
+  - **written earlier and held back:** released by the final flush
+    (T-2b).
+
+  The stages below are built to tell these two apart first. A way not
+  foreseen here would show as an outcome that fits neither (§3,
+  outcome 6).
+
+**Other sources are not excluded:** C25's handler errors, Goo's scripts,
+Blender's own modules, the harness. R-11's reading suggests how C25's own
+handler errors could leave such a line under T-2b. That is a possibility, not an
+attribution. The headers stay counted separately from C25 (D-11), and
+their source stays open until a run identifies it.
+
+## 2. What reading shows (no run)
 
 Each finding carries a status, as elsewhere in the H11 record. None of
 them tests a hypothesis. They decide which cases are worth running.
+Findings corrected or added on 17 December 2026 say so.
 
 ### R-1. Matched pairs in the archive
 
 **Status:** Confirmed by the archived S0 scan (22 results folders,
-`test-results/h11-s2-windows/s0/`).
+`test-results/h11-s2-windows/s0/`), and again by Stage 0 (R-9).
+
+**Two populations:** the table's counts are the S0 scan's. Stage 0
+covers seven of those folders and gives the same counts except for
+`identity_sun_forward`: 0 of 18 there, against 0 of 38 in the 22
+folders (17 of them have that phase). Your step 6A.1 found the
+difference; it is not an error in either count.
 
 | Affected phase | Runs with a header | Control phase | Runs with a header | What differs |
 |---|---|---|---|---|
@@ -80,11 +142,15 @@ them tests a hypothesis. They decide which cases are worth running.
   handler errors.
 - **What the pairs give:** a control that differs in one setting, or
   two, without writing any new scene.
+- **How the controls end (Stage 0):** three of them end with C25's
+  handler pair after `report:` (end B in R-9); `lit_s2r_info_forward`
+  ends with nothing after it (end A).
 
 ### R-2. Which World-export path each phase takes
 
 **Status:** from Armory 26.02's code (`arm/make_world.py`, `build()` and
-`build_node_tree()`). Not tested.
+`build_node_tree()`). Not tested. The correlation is confirmed by
+Stage 0 (R-9).
 
 | World | Armory's path, with World probes on | In which phases |
 |---|---|---|
@@ -93,83 +159,157 @@ them tests a hypothesis. They decide which cases are worth running.
 | Nishita sky | Cycles renders the World (`render_envmap`, scene `_arm_envmap_render`), then cmft | `orthosky` (control) |
 | Plain colour from nodes (`uniform_world`) | the same Cycles render, then cmft. Such a World gets `_Irr` but not `_EnvCol` | `orthofill`, `info` (controls) |
 
-- **The pattern:** in R-1's three pairs that use `uniform_world` or a
-  sky, the affected phase is the one whose World export skips the Cycles
-  World render.
-- **The logs agree as far as they go:** each of the ten archived,
-  unaffected Windows logs has the render (33 `_arm_envmap_render`
-  progress lines each).
-- **Not established:**
-  - The affected logs have not been read in full; the excerpts are
-    short.
-  - The factory World that `identity_sun` uses was not checked here.
-  - A correlation is not a cause.
+- **The pattern:** the affected phases are the ones whose World export
+  skips the Cycles World render.
+- **Stage 0 extends it to every log:** the Cycles World render's marker
+  is absent in exactly the 149 logs with a header, and present in all
+  2,108 others (R-9).
+- **The factory World that `identity_sun` uses** is rendered by Cycles:
+  Stage 0 finds the marker in all its logs.
+- **Not established:** a correlation is not a cause. Every other phase
+  in these runs renders its World with Cycles, so "no Cycles World
+  render" also goes with everything else that is particular to those
+  nine scenes.
 
-### R-3. When the header reached the log
+### R-3. A line's place after `report:` does not show when it was written (corrected 17 December 2026)
 
-**Status:** inferred from the harness's code, Python's buffering rules
-and the archived logs. Not tested.
+**This replaces R-3 of 16 December.** Its conclusion, "the 27 headers
+were written in the script's last steps, or as the process ended", is
+withdrawn.
 
-- **Buffering:**
+**Status, part by part:**
+
+| Part | Status |
+|---|---|
+| Lines after `report:` exist that were not produced at that point (C25's pair, R-4) | **Inferred** from Stage 0's logs and the harness's code. Not tested by a run |
+| So a line's position after `report:` does not establish when it was written | **Inferred**, from the line above |
+| *How* such a line is held back until the end | **Hypothesis.** The candidate below comes from reading CPython 3.11's source. It has not been observed on Goo or anywhere else |
+
+- **What stands from the first version (from code and logs):**
   - Python's standard output is block-buffered when it goes to a file.
-    Standard error is line-buffered.
-  - Goo Engine keeps Python's default buffering: its Python setup does
-    not change `buffered_stdio`.
-- **The archived logs show it:**
-  - Every harness line arrives in one block at the end of the log,
-    after the Cycles and cmft output that happened during the export.
-  - The harness flushes standard output only in its last lines:
-    `sys.stdout.flush()`, then `sys.stderr.flush()`, then `os._exit(…)`.
-- **So:** a standard-error line that appears after the `report:` line
-  was written after that final flush began. The 27 headers were written
-  in the script's last steps, or as the process ended.
-- **Caveat:** this holds only if nothing flushed standard output between
-  the `report:` print and the end. Nothing in the harness does, and no
-  log shows it.
+    Standard error is line-buffered (CPython 3.11's default).
+  - Goo Engine's Python setup does not change `buffered_stdio`. Its
+    actual stream settings have never been observed in a run.
+  - Every harness line arrives in one block at the end of the log, after
+    the Cycles and cmft output that happened during the export.
+  - The harness's last lines are `sys.stdout.flush()`, then
+    `sys.stderr.flush()`, then `os._exit(…)`.
+- **What was wrong:** the first version read a line's position as the
+  time it was written. A line after `report:` shows only that it reached
+  the file after standard output's final flush began.
+- **The candidate mechanism (hypothesis, from CPython 3.11's source:
+  `Modules/_io/textio.c`, `Modules/_io/bufferedio.c`):**
+  - writing a line through `sys.stderr` takes three steps. The text
+    layer (`TextIOWrapper`) passes the encoded bytes to the buffer
+    (`BufferedWriter.write`) and asks it to flush. The buffer then
+    writes them to the file (`FileIO.write`);
+  - by the source, if that last write fails, the buffer keeps the
+    bytes: it does not advance its position on an error
+    (`_bufferedwriter_flush_unlocked`);
+  - kept bytes would leave at the next flush of standard error that
+    succeeds. The harness's `sys.stderr.flush()` is the last flush in
+    the process, so bytes still kept then would be written there, after
+    `report:`.
+- **An alternative that no run has excluded:** if Goo's standard error
+  were buffered in some other way than CPython 3.11's default, ordinary
+  buffering could also put lines there. The tails argue against plain
+  block buffering: they are always exactly the pair, or one header,
+  never an arbitrary run of lines. But no run has recorded the stream's
+  settings. Variant R records them (§4).
+- **So, for the 149 headers:**
+  - each reached the file during the final flush, or after it began;
+  - when each was written is not known;
+  - T-1 (written at the end) and T-2b (written earlier and held back)
+    both fit.
+- **Caveat (kept):** this assumes nothing flushed standard output
+  between the `report:` print and the end. Nothing in the harness does,
+  and no log shows it.
 
-### R-4. Output after the final flush is not unique to the nine phases
+### R-4. Lines after `report:` are common: C25's handler pair in 957 logs (corrected 17 December 2026)
 
-**Status:** Confirmed in two archived logs.
+**This replaces R-4 of 16 December,** which rested on two archived logs.
 
-- Two of the ten archived unaffected logs, `identity_groups_forward`
-  and `identity_groups_deferred`, end with two lines after `report:`:
+**Status, part by part:**
+
+| Part | Status |
+|---|---|
+| 957 logs end with exactly C25's pair after `report:` | **Confirmed** by Stage 0 over 2,257 logs (R-9) |
+| Nothing at that point can produce them | **Inferred** from the harness's and Blender's code. Not tested |
+| They were held back, and how | **Hypothesis** (R-3's candidate mechanism, untested) |
+
+- **957 logs end with exactly two lines after `report:`:**
   - `Error in bpy.app.handlers.depsgraph_update_post[0]:`
   - `Error in bpy.app.handlers.depsgraph_update_post[1]:`
-- These are C25's handler-error headers, each with nothing after it.
+
+  These are C25's handler-error headers, with nothing after either.
   Blender prints that line through Python's `sys.stderr`
   (`bpy_app_handlers.cc`).
-- **So:** in some phases, handlers run in the process's last steps. Why
-  they run there is not known.
+- **Nothing at that point should be able to produce them.** Between the
+  `report:` print and `os._exit`, the harness only prints, flushes the
+  two streams and exits. `write_report()`, just before, writes a JSON
+  file (`fuzion_baseline.py`, the `finally` block of `main()` and the
+  last three lines). None of these asks Blender to evaluate the
+  dependency graph, which is what fires `depsgraph_update_post`.
+- **So (inferred):** these pairs were produced before `report:` was
+  printed, and reached the log only at the end. When they were produced
+  is not known from the log. Why they were held back is the hypothesis
+  in R-3.
+- **Withdrawn:** the 16 December conclusion that "in some phases,
+  handlers run in the process's last steps".
 
-### R-5. What a failed traceback print normally leaves
+### R-5. What a failed print leaves, and where it lands (corrected 17 December 2026)
 
 **Status:** from CPython 3.11's source (`Python/pythonrun.c`,
-`_PyErr_Display`). Goo's Windows build files name Python 3.11. Not
-tested on Goo.
+`_PyErr_Display`; `Python/sysmodule.c`, `sys_write`). Goo's Windows
+build files name Python 3.11. Not tested on Goo.
 
-- **What CPython does:** when Python's standard exception display fails
-  part-way, it writes `object address …`, the exception's type, and
-  `lost sys.stderr` to the C-level standard error.
-- **The same logs show this:** C25's episodes in them have exactly those
-  lines.
-- **None of the 27** has anything after the header.
-- **So, for T-2:** if the header came from that printer and its printing
-  failed, either:
-  - the process ended before those fallback lines were written; or
-  - the printer was a different one, such as Python's `traceback`
-    module, which has no such fallback.
+- **The exception printer's fallback:** when `_PyErr_Display` fails
+  part-way, it writes an object dump (`object address …`, the
+  exception's type name and `repr`) and `lost sys.stderr` to the C-level
+  standard error. Then it asks `sys.stderr` to flush, and ignores a
+  failure.
+- **Blender's handler header's fallback:** `PySys_WriteStderr` falls
+  back to writing the same text to the C-level standard error with
+  `fputs` when the write through `sys.stderr` fails.
+- **Where the fallback would land (by the source; not observed):** the
+  C-level standard error is not buffered, and Python's buffers are not
+  involved. So fallback lines would reach the log when the failure
+  happens: in the middle of the log, not next to a line that was held
+  back and released at the end.
+- **Correction:** the first version said that, if the header came from
+  that printer, "the process ended before those fallback lines were
+  written". That does not follow. Under T-2b the fallback would sit
+  mid-log, at the time of the failure.
+- **So the absence of fallback lines after the header is neutral.**
+- **Pairing a header with its fallback is not possible from Stage 0:**
+  - the archived S0 and S2 excerpts show C25 episodes with such
+    fallbacks mid-log;
+  - Stage 0 did not read the middle of the logs.
 
-### R-6. No preamble before the header
+  Stage 0b (§4) proposes reading it.
+- **Unchanged:** a different printer, such as Python's `traceback`
+  module, has no such fallback.
 
-**Status:** Confirmed for the 27 (excerpts), given R-3.
+### R-6. No preamble was released with the header (corrected 17 December 2026)
 
-- **A thread failure would show one:** an uncaught exception in a
-  `threading.Thread` prints `Exception in thread …:` before its
-  traceback.
-- **So would an ignored exception:** it prints `Exception ignored in: …`.
-- **Where it would appear:** both preambles go to standard error just
-  before the header, so they would sit between `report:` and the header.
-- **In the 27, nothing does.**
+**Status:** Confirmed for the 149 by Stage 0: the header is the only
+line after `report:`. What it shows is narrower than first stated.
+
+- **The preambles:**
+  - an uncaught exception in a `threading.Thread` prints
+    `Exception in thread …:` before its traceback;
+  - an ignored exception prints `Exception ignored in: …`.
+- **What their absence shows:** that no preamble was released together
+  with the header.
+- **Correction:** the first version took that to make both cases
+  unlikely. That holds only for text written in the same buffered window
+  as the header:
+  - **if the header was written at the end (T-1):** a preamble would sit
+    right before it. Its absence still counts against a thread failure
+    or an ignored exception there;
+  - **if the header was held back from earlier (T-2b):** a preamble written
+    successfully before it would have reached the log mid-log. Stage 0
+    did not read there, so it is not excluded.
 
 ### R-7. Not a completed script failure
 
@@ -179,10 +319,13 @@ tested on Goo.
   harness script, Blender would print its traceback, then
   `Error: script failed, file: '…', exiting.`, and exit with code 1
   (`--python-exit-code 1`).
-- **None of the 27 has that line.**
+- **None of the 149 has that line** (Stage 0: the header is the only
+  line after `report:`).
 - **The harness:** `main()` catches `Exception`; only a
   `BaseException`, or an error in the last three lines, could escape.
-- **The exit code was never recorded,** so this is not yet confirmed.
+- **Exit codes:** no report among the 2,257 has `fatal` (R-9), so the
+  harness asked for 0 in every run. The code Blender actually returned
+  was never recorded, so this is not yet confirmed.
 
 ### R-8. Correction to the Linux comparison (T-O6)
 
@@ -195,7 +338,8 @@ tested on Goo.
   - So Armory's World-probe export (R-2) did not run on Linux at all.
 - **One earlier Linux run had World probes on.**
   - **Which:** a local run on 14 December 2026, made for the C23
-    investigation. It stays in my working folder and is not archived.
+    investigation. *(17 December 2026: its 8 export logs are now
+    archived in `test-results/h11-d12-linux-logs/`, set `c23-probes`.)*
   - **What it ran:** stock bpy 4.4.0, the four transparent phases,
     under both the stock and the Fuzion SDK.
   - **What it shows:** all eight logs end with the `report:` line,
@@ -204,181 +348,536 @@ tested on Goo.
   on.
 - **So T-O6 cannot separate three things:** Windows, Goo Engine, and
   World probes on. That holds for the environment phases. For the
-  transparent phases, the unarchived run suggests probes alone do not
-  produce the header on stock Blender.
+  transparent phases, that run suggests probes alone do not produce the
+  header on stock Blender.
 
-### What reading leaves open
+### R-9. Stage 0's results (added 17 December 2026)
 
-- **Timing (R-3):** points to the process's last steps. That fits T-1,
-  or T-2 with an immediate end. It does not explain why R-4's handler
-  activity happens there.
+**Status:** Confirmed by your Stage 0 files, and recounted here from
+them. Archive: `test-results/h11-d12-stage0-windows/`.
+
+- **Read:** seven results folders; 2,257 export logs and their 2,257
+  reports.
+- **The 149 headers:**
+  - each is the single line after `report:` and the log's last line;
+  - they come from the nine phases in §1, not from 149 separate cases.
+- **The 122 that D-11 counted but had not read** have the same shape as
+  the 27.
+- **Every log ends in one of three ways:**
+
+  | End | What follows `report:` | Logs |
+  |---|---|---:|
+  | A | nothing | 1,151 |
+  | B | C25's pair, `Error in …[0]:` then `[1]:` | 957 |
+  | C | the lone traceback header | 149 |
+
+- **Each phase ends the same way in every run:**
+  - 425 phase and SDK combinations, each with at least two runs; none
+    varies;
+  - only `gameplay_forward`, `gameplay_deferred` and `gameplay_binary`
+    end differently by SDK: A with the stock SDK, B with the Fuzion and
+    previous SDKs.
+- **World markers:**
+  - the Cycles World render's marker is absent in exactly the 149 C
+    logs;
+  - cmft ran in all 2,108 other logs. Among the 149 it ran in the 85
+    environment-image logs and not in the 64 Film > Transparent logs.
+- **Exit codes:**
+  - expected: 0 in every run (no `fatal`);
+  - observed: not recorded.
+- **Fingerprints:** before and after are identical. Those of
+  `TestResults-si-2b-r2` also equal the ones recorded when gate 2b
+  closed and in the S0 scan.
+
+**The phases used as cases in §4:**
+
+| Phase | Runs in Stage 0 | End | Cycles World render | cmft |
+|---|---:|---|---|---|
+| `identity_transparent_forward` | 14 | C | no | no |
+| `lit_s2r_orthoenv_forward` | 18 | C | no | yes |
+| `identity_sun_forward` | 18 | B | yes | yes |
+| `lit_s2r_orthosky_forward` | 18 | B | yes | yes |
+| `lit_s2r_sun_forward` | 18 | A | yes | yes |
+
+**Limitations:**
+
+- **The fingerprints are aggregate:** file count, total bytes and newest
+  write time. They are not hashes per file.
+- **The commands are transcriptions, not an execution record**
+  (`test-results/h11-d12-stage0-windows/commands/INDEX.md`). The marker
+  rules can be read in them; Step 1's text is unavailable. Step 8A's
+  separate re-read of all 2,257 logs confirms the 149 headers that steps
+  4 and 5 found, on the same lines.
+- **Only the end of each log and the markers were recorded.** The middle
+  of the logs was not read.
+- **Blender's exit code is unknown** for every run.
+
+### R-10. The Linux logs end at `report:` (added 17 December 2026)
+
+**Status:** **supporting evidence, outside the seven Windows Stage 0
+datasets.** Confirmed in 858 local Linux export logs, read on
+17 December 2026.
+
+- **Provenance:** archived in `test-results/h11-d12-linux-logs/`: the
+  logs byte for byte, a manifest with each log's SHA-256, and each run's
+  date, Blender version, commits and options.
+- **858 export logs, from stock bpy:**
+  - the gate 2b fix's Linux suites, 4.4.0 and 4.5.17, 15 December 2026
+    (`M2_STATUS.md` §17.10; 425 logs each, World probes off);
+  - the C23 run of R-8, 14 December 2026 (8 logs, World probes on).
+- **In every one,** the `report:` line is the last line.
+- **What this is consistent with:** bpy has no Goo script, so C25 does
+  not occur there (S1). The absence of both end B and end C on Linux
+  fits a cause that needs C25 or Goo.
+- **What it does not show:** that cause. 850 of the 858 had World probes
+  off (R-8), and the platform differs too. Nothing in Stage 0's findings
+  rests on these logs.
+
+### R-11. How a line could be held back, and why C25's pair and a traceback header could differ: a hypothesis (added 17 December 2026)
+
+**Status:** **hypothesis.** It comes from reading CPython 3.11's source
+and Goo's `bpy_app_handlers.cc`:
+
+- `Objects/descrobject.c` and `Objects/methodobject.c`: how each call
+  into a C method counts;
+- `Python/ceval.c`: `_Py_CheckRecursiveCall`;
+- `Modules/_io/textio.c` and `Modules/_io/bufferedio.c`;
+- `Python/pythonrun.c` and `Python/traceback.c`.
+
+No part of it has been observed in a run, on Goo or anywhere else. It
+shows only that, if CPython 3.11 behaves as its source reads, T-2b is
+possible. It does not show that T-2b happened, and Goo's Python could
+differ from the source read here.
+
+- **By the source, each call into a method written in C counts one
+  level** against Python's recursion limit (`method_enter_call`,
+  `cfunction_enter_call`). At the limit the call raises `RecursionError`
+  instead of running.
+- **By the source, a line written through `sys.stderr` uses three nested
+  calls:**
+  - `TextIOWrapper.write`, at some level n;
+  - `BufferedWriter.write` and `BufferedWriter.flush`, at n + 1;
+  - `FileIO.write`, at n + 2, called by the flush.
+- **So, by this reading, what happens to the line would depend on where
+  the limit falls:**
+
+  | First level that fails | What would happen to the line |
+  |---|---|
+  | n + 1 | lost. The text layer has already dropped its copy (`_textiowrapper_writeflush` clears it before the call) |
+  | n + 2 | **held back** in the buffer, and written at the next flush that succeeds |
+  | none of them | written at once |
+
+  By this reading, only that one level would hold a line back.
+- **Blender prints a handler's error in two parts**
+  (`bpy_app_handlers.cc`, lines 405–409):
+  1. `PySys_WriteStderr("Error in bpy.app.handlers.…")`, which calls
+     `sys.stderr.write` directly;
+  2. `PyErr_PrintEx(0)`, which calls `sys.excepthook`, which writes the
+     traceback header.
+
+  By the source, the header's write is one call deeper than the
+  `Error in …` line's.
+- **If this reading is right, it would account for end B.** Where the
+  `Error in …` line falls in the holding level, the same error's
+  traceback header is one level deeper and would be lost, not held. That
+  would leave the `Error in …` lines after `report:` and no traceback
+  header, as in all 957 B logs. This is an explanation that fits, not an
+  observation.
+- **By the same reading, a held traceback header would need its print to
+  sit one level shallower.** Many prints could do that, including a
+  later C25 handler error:
+  - its `Error in …` line would then be written in full;
+  - a later successful write would release any earlier held line;
+  - so only the last held header would remain at the end, as in the C
+    logs.
+
+  So would a print of an exception from Armory, Goo's scripts or the
+  harness.
+- **What else fits:**
+  - the end state would then depend on the depth of the last such
+    episode. A different World-export path, with or without the Cycles
+    render, could change that depth;
+  - S2b found that C25's outcomes alternate with the recursion limit's
+    parity, and that some handler errors print with no detail
+    (`H11_RESULTS.md` §3.3, §10.3).
+
+  These fit together. They are not evidence; Stage B is built to test
+  them, and the Linux self-test (D-12b) would first check that stock
+  CPython behaves as read here.
+- **Not an attribution:** this reading allows C25 as the source of the
+  149 under T-2b. It does not show it. D-11's separate count stands.
+
+### What reading leaves open (revised 17 December 2026)
+
+- **Timing:** unknown. Position after `report:` does not give the time
+  a line was written (R-3). Written at the end (T-1) and written earlier
+  and held back (T-2b) both fit.
+- **T-2b is possible by reading CPython's source** (R-11, a hypothesis).
+  C25's pair reaches the log after `report:` in 957 logs (R-4), which
+  fits the same kind of holding back. How either is held back has not
+  been observed.
 - **Ruled unlikely, not ruled out:**
-  - a standard thread failure or an ignored exception (R-6);
-  - a completed script failure (R-7).
-- **The trigger:** follows the World-export path in R-1 and R-2. That
-  bears on T-3, but does not show that Armory's code raises.
-- **None of the three hypotheses is tested.**
+  - a completed script failure (R-7);
+  - a thread failure or an ignored exception, but only for text written
+    at the end (R-6).
+- **The trigger:** follows the World-export path (R-2, R-9). That bears
+  on T-3, but does not show that Armory's code raises.
+- **The exception's identity:** unknown. Its type may already be in the
+  middle of the existing logs, as a fallback object dump (R-5). That is
+  what Stage 0b would read.
+- **None of the hypotheses is tested.**
 
-## 3. What each hypothesis predicts
+## 3. What each hypothesis predicts (revised 17 December 2026)
 
-The stages and variants are defined in §4.
+The stages and variants are defined in §4. In short:
 
-| | T-1: cut off by `os._exit` | T-2: printing fails after line 1 | T-3: Armory's World export raises late |
+- **Stage 0b:** reads the middle of ten existing logs. Read only.
+- **Stage A:** the unmodified harness.
+- **Variant R:** records the threads and stacks at `os._exit`.
+- **Variant U:** R, plus a standard error designed to hold nothing
+  back.
+- **Variant H:** R, plus records of the exception hooks.
+
+**Every entry below is a prediction under a hypothesis,** not an
+expected fact. U's predictions in particular rest on R-11, which is
+itself untested.
+
+**Exit code:** 0 under every hypothesis (no `fatal`, R-9). Any other
+code is a new finding, not a prediction.
+
+| Observation | T-1: written at the end, cut off by the exit | T-2b: written earlier, held back, released at the end | T-3: source in Armory's World export |
 |---|---|---|---|
-| **Exit code** | the code the harness asked for: 0 without `fatal` in the report | the harness's code, if the failure is outside the main flow | not decided by the exit code |
-| **Exception hooks (B0)** | a hook records a complete exception, from another thread or a callback, just before or at the exit | a hook records the exception, then a second failure while printing it | the recorded exception's innermost frames are in Armory's export code (`arm/make_world.py`, `arm/write_probes.py`, `arm/material/…`), or code it started |
-| **Standard-error tee (B1)** | the header written, then the exit, with no failed write between | the header written, then a write that raises, or formatting that raises | — |
-| **Delayed exit (B2)** | the full traceback now appears in the log | still only the header, and the hook or tee shows the failure | the same frames as in B0 |
-| **Controls** | no header | no header | no header, and no such exception |
+| **Stage 0b**, object dumps mid-log | nothing required | a dump at the failed print. Its type may be `RecursionError` (C25 or another deep print) or another type (another source). It cannot be paired with the header by position | an exception type that occurs in the C logs and not in the B or A logs is a lead, not proof |
+| **Stage A** | the archive's end states reproduce: C in the affected phases, B in the B controls, A in the A control | same | same |
+| **R**, exit record | a thread other than the main one, or a callback, is inside an exception print when `os._exit` is called | only the main thread has Python frames; it is at the harness's last line | — |
+| **R**, end states | as in Stage A | as in Stage A | — |
+| **U**, affected phases | the header is still written at the end, so it still follows `report:`. More of its traceback may follow, since U holds nothing back | nothing after `report:`. The print's outcome appears mid-log, at the time it ran. R-11's reading predicts the whole traceback without source lines (the level that held the line would now have room); a lone or partial header followed by `lost sys.stderr` would also fit | if a traceback is recovered, its innermost frames are in Armory's export code (`arm/make_world.py`, `arm/write_probes.py`, `arm/material/…`), or code it called |
+| **U**, B controls | the pair moves mid-log (R-4 infers it is not produced at the end) | the pair moves mid-log | — |
+| **U**, A control | nothing after `report:` | nothing after `report:` | nothing after `report:` |
+| **H**, exceptions recorded | one from `threading.excepthook` or `sys.unraisablehook`, or from a non-main thread, near the exit | one recorded on the main thread before `report:`. H shifts the print path, so it cannot show the print failing | one with Armory World-export frames in the affected phases and not in the controls |
 
-**Rejection:**
+**Rejection and support rules:**
 
-- **T-1** is rejected if B2 still shows only the header and no thread
-  or callback was printing when the exit began.
-- **T-2** is rejected if the tee shows every line of the traceback
-  written successfully.
-- **T-3** is rejected if the exception's frames are outside Armory's
-  export code, for example in Goo's scripts, Blender's own modules or
-  the harness. It is also rejected if Stage A shows the header in a
-  control or without it in an affected phase.
+- **T-1 is rejected** if, in R:
+  - the affected phases still end C;
+  - at the exit, only the main thread has Python frames, and
+    `threading` lists only the main thread.
 
-## 4. The cases (point 1)
+  **Residual gap:** a native thread printing through Python without any
+  Python frame would not show. This is recorded as a limit, not ignored.
+- **T-2b is rejected** for a phase if, in U, the header still follows
+  `report:`. U is designed to hold nothing back, so the line would have
+  been written at the end. This rule holds only if U behaves as
+  designed: the self-test and R's stream record must confirm it.
+- **T-2b loses its main support** if, in U, the B controls' pair still
+  follows `report:`. That would mean either U does not behave as
+  designed on Goo, or R-11's proposed mechanism is not how those lines
+  get there. R's stream record and the self-test separate the two.
+- **T-2b is supported** for a phase if all of these hold in U:
+  - the header no longer follows `report:`;
+  - its print, or its fallback, appears mid-log;
+  - the B pair moves mid-log;
+  - the A control is unchanged;
+  - the exports equal Stage A's.
+- **T-3 (source)** is:
+  - **supported** if the recovered frames are in Armory's World-export
+    code;
+  - **rejected** if they are elsewhere: in C25's handlers, Goo's
+    scripts, Blender's modules or the harness;
+  - **also rejected** if Stage A shows the header in a control, or
+    without it in an affected phase.
+- **T-3 (time, D-11's wording only):** also needs the exception raised
+  near the end, after the harness's export steps. Its time comes from
+  U's position in the log or H's record times.
 
-All Windows stages use your Goo Engine 4.4.3, export only (no
-`--compile`, no Krom), with cmft's OpenCL off as in D21. They run one
+**Outcomes that would stay ambiguous:**
+
+1. **U moves the header, but nothing identifiable appears mid-log:** no
+   traceback and no new fallback. That supports holding back, but says
+   nothing about the source. H would then be the next step.
+2. **U recovers a complete traceback that Stage A never shows:** it may
+   exist only because U gave the print one more level of room (R-11).
+   It is very likely the same exception, but U's run is not identical.
+   It would be checked against the type in Stage A's own object dump,
+   or against H.
+3. **The B and C phases react differently to U:** for example, the pair
+   moves but the header stays. Each phase is then rated on its own, and
+   the mechanisms may differ.
+4. **R changes an end state:** the exit record cannot be trusted for
+   that phase. This is a stop condition.
+5. **H changes end states:** expected, because it adds a level on the
+   print path (§4). H's print observations are never used; only its
+   list of exceptions is.
+6. **The header persists after `report:` in U, and no thread is printing
+   at the exit in R:** neither T-1 nor T-2b fits. All are rated
+   Inconclusive, and the result comes back to you.
+7. **H may miss the exception:** at the exact limit, the hook itself
+   cannot be called. Python then prints `Error in sys.excepthook:`
+   instead, and the exception is missing from the list. The count of
+   such lines says how many were missed.
+8. **The stream at the exit is not U's:** if something replaced
+   `sys.stderr` during the run, U is invalid for that run.
+
+## 4. The cases (revised 17 December 2026)
+
+All Windows stages use your Goo Engine 4.4.3, with cmft's OpenCL off as
+in D21. Blender stages run export only (no `--compile`, no Krom), one
 process at a time.
 
-### Stage 0: read only, no Blender
+- **Export only:** the identity phases also ran that way in the suite
+  (`EXPORT_ONLY_PREFIXES`). The `lit_s2r_*` phases may have been
+  compiled and run there.
+- **If export only does not reproduce a phase's archived end state,**
+  that is itself a finding: Stage A stops, and the result comes back to
+  you.
+- **One run per case:** Stage 0 shows each phase ends the same way in
+  every run (R-9). So one run per case is enough. A result that differs
+  from the archive stops the stage instead of being repeated.
 
-**Reads:** every export log and its `report.json` in
-`C:\Fuzion\TestResults-si-2b-r2` and the six earlier results folders
-that have headers.
+### Stage 0: read only, no Blender. Done (D-12a, 17 December 2026)
+
+- **Results:** R-9, `H11_RESULTS.md` §15.8.
+- **Evidence:** `test-results/h11-d12-stage0-windows/`.
+
+### Stage 0b: read the middle of ten existing logs (proposed, D-12f)
+
+**What:** read-only PowerShell on existing export logs, as in Stage 0.
+No Blender, no new code.
+
+**Logs:** `C:\Fuzion\TestResults-si-2b-r2`, the stock and Fuzion SDK
+sides, the five phases in R-9's table: 10 logs.
 
 **Records, for each log:**
 
-- the phase and the SDK kind;
-- whether it ends with a lone header, and on which line;
-- every line after `report:`, as its text and category;
-- whether the Cycles World render ran (`_arm_envmap_render` lines) and
-  whether cmft ran (`CMFT info` lines);
-- whether `report.json` has `fatal`, which sets the expected exit code.
+- counts of:
+  - `Error in bpy.app.handlers.depsgraph_update_post[0]:` and `[1]:`
+    lines;
+  - `Traceback (most recent call last):` lines, and how many are
+    directly followed by a `  File "` line;
+  - `lost sys.stderr`, `Error in sys.excepthook`,
+    `Exception ignored in` and `Exception in thread` lines;
+- how many `Error in …` lines are directly followed by `object address`
+  (the traceback print lost) and how many by `Traceback` (printed);
+- a tally of the `object type name:` values in the fallback dumps;
+- the full text of every dump whose type is not `RecursionError`,
+  sanitised as in S0b.
 
-**What it answers without running anything:**
+**What it can show:**
 
-- R-2's pattern over every phase: does a header appear exactly where
-  the World is not rendered?
-- R-4's frequency: how many logs have handler lines after `report:`?
-- T-O4's open part: are the other 122 headers also at the end of their
-  logs?
+- **The exception's type,** if its print left a fallback dump (R-5). A
+  type found in the C logs and not in the B and A logs would be a strong
+  lead for its source.
+- **R-11's prediction for end B:** that in the B logs some `Error in …`
+  lines are followed directly by a dump, with no traceback.
 
-**Output:** a new folder, `C:\Fuzion\D12Diag\stage0\`. The results
-folders are fingerprinted before and after, as in S0b.
+**What it cannot show:**
 
-### Stage A: the unmodified harness
+- which dump belongs to the header;
+- the frames, since a dump has no traceback;
+- whether T-1 or T-2b holds.
 
-**Pairs:**
+If every dump is a `RecursionError` in all ten logs, C25 and another
+deep print remain equally possible.
 
-- **P1:** `identity_transparent_forward` / `identity_sun_forward`
-  (Film > Transparent only).
-- **P2:** `lit_s2r_orthoenv_forward` / `lit_s2r_orthosky_forward`
-  (environment image against sky).
+**Output:** `C:\Fuzion\D12Diag\stage0b\`, with the results folder
+fingerprinted before and after.
 
-**SDK:** the stock SDK copy, the one S2 read (`$Stock` in
-`WINDOWS_H11_DIAG.md`), read only. The archive shows the headers under
-all three SDK kinds, and stock is the plainest.
+### Stage A: the unmodified harness (5 runs)
 
-**Each phase runs twice:**
+**The cases:**
 
-- **Merged:** standard output and standard error in one file, with the
-  same command line and environment as `run_tests.py`:
+| Phase | Archive end | Role |
+|---|---|---|
+| `identity_transparent_forward` | C | affected, Film > Transparent (P1) |
+| `lit_s2r_orthoenv_forward` | C | affected, environment image (P2) |
+| `identity_sun_forward` | B | P1's control, and the type-B control |
+| `lit_s2r_orthosky_forward` | B | P2's control, a second type-B control |
+| `lit_s2r_sun_forward` | A | the type-A control |
+
+- **SDK:** the stock SDK copy, the one S2 read (`$Stock` in
+  `WINDOWS_H11_DIAG.md`), read only. The archive shows every end state
+  under all three SDK kinds, and stock is the plainest.
+- **Command line:** the same as `run_tests.py`, with merged streams:
   `-b --factory-startup --python-exit-code 1 --python fuzion_baseline.py -- --sdk … --out … --phase … --target krom --cmft-opencl off`,
   with an isolated Blender profile.
-- **Separate:** the same, with the two streams in two files.
+- **Dropped from the first version:**
+  - **the separate-stream runs:** with the streams separated, the order
+    of lines in each stream is still flush order, so they would not show
+    write times;
+  - **the optional P3:** not needed for the questions now asked.
 
-**Size:** 4 phases × 2 = **8 runs**.
+### Stage B: the same harness, with a setup script
 
-**Optional P3:** `lit_s2r_orthofilltransparent_forward` /
-`lit_s2r_orthofill_forward`, 4 more runs. Add it only if P1 and P2
-disagree.
+**How:** a separate setup script is loaded with its own `--python`,
+before the unchanged harness:
 
-### Stage B: the same phases through an isolated wrapper
+`… --python h11_d12_setup.py --python fuzion_baseline.py -- <the harness's arguments>`
 
-The wrapper is loaded with `--python` instead of the harness. It runs
-the unchanged harness with `runpy.run_path`. It has three variants:
+- **Why a setup script:**
+  - Blender runs each `--python` file in turn, each at the top level
+    (`creator_args.cc`). So the harness's stack depth is the same as in
+    Stage A.
+  - The first version's `runpy` wrapper would have added frames under
+    the harness. That could move every C25 episode by a level or more,
+    and S2b showed depth changes outcomes. It is dropped.
+- **Its settings** come from environment variables (variant, side-log
+  path), so the harness's own arguments are unchanged.
 
-- **B0, record only:**
-  - It records `sys.excepthook`, `threading.excepthook` and
-    `sys.unraisablehook`, then calls the original hook unchanged.
-  - It records the `os._exit` call: the code, the time, and every live
-    thread with its Python stack.
-  - `faulthandler` writes native faults to the side log.
-  - Standard output and standard error are left untouched, and the exit
-    happens at once, as now.
-- **B1:** B0, plus a tee on `sys.stderr`. It records each write's time,
-  thread, calling stack, length and text, and whether the write raised.
-- **B2:** B1, plus a bounded wait before the real `os._exit`. It waits
-  up to 30 s for other Python threads to finish, then exits with the
-  same code.
+**Variant R, record only (2 runs: the two affected phases):**
 
-**Runs:**
+- It replaces `os._exit` with a function that records, then calls the
+  real one with the same code:
+  - the code, the time;
+  - every thread `threading` lists, with name and daemon flag;
+  - every thread's Python stack (`sys._current_frames()`);
+  - the type and settings of `sys.stderr`.
+- It enables `faulthandler` on the side log, for all threads.
+- It changes no stream, and adds no frame on any print path.
 
-- the two affected phases in B0, B1 and B2: 6 runs;
-- the two controls in B2: 2 runs.
+**Variant U, R plus unbuffered standard error (5 runs: the Stage A
+cases):**
 
-**Size:** **8 runs.**
+- It flushes the original `sys.stderr`, then replaces it with a stream
+  designed to hold nothing back:
+  `io.TextIOWrapper(io.FileIO(2, 'wb', closefd=False), encoding=<original>, errors=<original>, newline=None, line_buffering=False, write_through=True)`.
+- That is the arrangement Python's own `-u` option uses, with no
+  `BufferedWriter`.
+- The exit record checks that `sys.stderr` is still this stream.
+- That it holds nothing back is a design expectation from CPython's
+  source. The Linux self-test (D-12b) checks it on stock CPython before
+  any Windows run; it is not established for Goo.
 
-### Stage C: optional, separate approval
+**Variant H, R plus exception hooks (4 runs: the two affected phases and
+the two B controls). Only if U leaves the source unidentified, and only
+after you review U's results:**
 
-**What:** P1's and P2's affected phases, in Stage A form, with a stock
-Blender 4.4 release for Windows that you supply, unpacked to its own
-folder.
+- It replaces `sys.excepthook`, `threading.excepthook` and
+  `sys.unraisablehook`.
+- Each replacement records the exception minimally, then calls the
+  original unchanged:
+  - the type and message;
+  - up to 20 innermost frames, by walking the traceback;
+  - the thread and the time.
+- Records go to the side log with `os.write`.
+- Blender's `PyErr_PrintEx` calls `sys.excepthook` for every printed
+  error, so H lists C25's handler errors too. The B controls give the
+  list to compare against.
+- **H perturbs, by design:** its hook adds a level on every print path,
+  so H's end states and printed lines are not used (§3, outcomes 5 and
+  7).
 
-**Why:** it has no Goo script, so C25 does not occur. It separates
-Windows from Goo Engine.
+### Could U itself change what it measures?
 
-**Size:** 2 runs.
+Every point below is an expectation from reading CPython's source, not
+an observation. Points 4 and 7 say how each is checked.
 
-**When:** only if A and B leave that question open.
+1. **Holding back would be removed. That is the intent,** not yet
+   shown. With U, a line should be written at once or lost, and never
+   held back. The self-test checks this on stock CPython; R's stream
+   record checks U's settings on Goo.
+2. **The write path is one call shorter.** There is no
+   `BufferedWriter`. If R-11's reading is right:
+   - a write that was held back would now succeed;
+   - a write that was lost would still be lost;
+   - a write that succeeded would still succeed.
 
-**Total:** Stage 0, then **16 Goo Engine processes** in Stages A and B.
-Each is a single export-only phase.
+   So the log would show the same lines as before, plus the held-back
+   ones at their real time. It might also show more lines of a print
+   that used to stop at a held-back line.
+3. **Python code that writes to `sys.stderr` could see a different
+   result.** In the holding level, a `print(…, file=sys.stderr)` would
+   have raised and would now succeed. If any code writes there at that
+   depth, its control flow changes under U.
+   - By the source, Blender's own printing (`PySys_WriteStderr`,
+     `PyErr_PrintEx`) swallows failures, so its control flow would not
+     change.
+   - This is checked, not assumed (point 4).
+4. **The check:** for every U run:
+   - the phase's checks in `report.json` must equal Stage A's;
+   - its export hashes (`output_hashes`) must equal Stage A's, under the
+     suite's existing JPEG-metadata rule (`envmap_metadata_only`).
 
-## 5. Capturing the whole exception (point 2)
+   A difference stops the stage.
+5. **The same bytes for the same text:** U copies the original stream's
+   encoding and error handler, and translates newlines the same way.
+6. **Line order:** standard error's lines arrive in write order.
+   Standard output is unchanged and still arrives in blocks. So the
+   harness's own lines keep their place, as in Stage A.
+7. **Handler-error counts may differ.** Under R-11, a held-back
+   `Error in …` line would appear twice in Stage A: its C-level fallback
+   copy at once, and the held copy at the end. In U it would appear
+   once. So the difference between Stage A's and U's counts would
+   estimate how many lines were held back. It is recorded, not a
+   criterion.
+8. **Cost:** standard error already flushes on every line, so U adds
+   nothing measurable.
 
-- **A side log that survives the end of the process.**
-  - The wrapper opens its own file and writes each record with
-    `os.write`, so the record reaches the operating system at once.
+### Stage C: optional, separate approval (D-12d)
+
+- **What:** the two affected phases, in Stage A form, with a stock
+  Blender 4.4 release for Windows that you supply, unpacked to its own
+  folder.
+- **Why:** it has no Goo script, so C25 does not occur. It separates
+  Windows from Goo Engine.
+- **Size:** 2 runs.
+- **When:** only if A and B leave that question open.
+
+### The matrix
+
+| Stage | What runs | Cases | Processes | Decision |
+|---|---|---|---:|---|
+| 0 | read only | 2,257 logs | 0 | D-12a, **closed** |
+| 0b | read only | 10 logs | 0 | D-12f, proposed |
+| A | unmodified harness | 2 C, 2 B, 1 A | 5 | D-12c |
+| B, R | exit record | 2 C | 2 | D-12c |
+| B, U | R + unbuffered standard error | 2 C, 2 B, 1 A | 5 | D-12c |
+| B, H | R + hooks, only if U leaves the source open | 2 C, 2 B | 4 | after you review U |
+| C | stock Blender for Windows | 2 C | 2 | D-12d, optional |
+
+- **Required:** 12 Goo Engine processes (A, R and U).
+- **At most:** 16 Goo Engine processes with H, and 2 stock Blender
+  processes with Stage C.
+- **The first version:** 16 Goo Engine processes.
+- **Order:** A, then R, then U. Each stage starts only after the
+  previous one has passed its checks (§10).
+
+## 5. Capturing the whole exception
+
+- **A side log that survives the end of the process:**
+  - the setup script opens its own file and writes each record with
+    `os.write`, so the record reaches the operating system at once;
   - Python's buffers are not involved, so `os._exit` cannot lose a
-    record.
-  - No `fsync` is needed: the records only have to survive the process
+    record;
+  - no `fsync` is needed: the records only have to survive the process
     ending, not the machine.
-- **Formatted before anything can fail.** Each hook formats the full
-  exception with `traceback.format_exception` and writes it to the side
-  log, then calls the original hook.
-  - If formatting fails, the hook records the original exception's
-    type and `repr` and the formatting failure, by a minimal fallback.
-- **At the exit:** the `os._exit` record lists every live thread, with
-  its name, whether it is a daemon, and its current Python stack
-  (`sys._current_frames()`).
-  - This is what decides T-1: whether a thread or callback was printing
-    when the exit began.
+- **Minimal records near the limit:**
+  - the first version formatted each exception with
+    `traceback.format_exception`. That calls many Python functions and
+    would itself fail near the recursion limit. It is dropped;
+  - H walks the traceback's frames directly and writes short records,
+    so it needs about two levels of room. At the exact limit it may not
+    run (§3, outcome 7).
+- **At the exit:** R's record lists every thread with its Python stack
+  (`sys._current_frames()`). This decides T-1: whether a thread or a
+  callback was printing when the exit began.
 - **Native faults:** `faulthandler`, enabled on the side log for all
   threads, records a native fault with every thread's Python stack.
-- **Separate streams (Stage A):** these show which stream carries the
-  header. Its position among the standard-error lines is then in event
-  order.
-- **What the wrapper changes:** an extra module, three hooks, and in B1
-  and B2 a proxy around `sys.stderr`.
-  - B0 leaves the streams untouched.
-  - If the header disappears only when the proxy is present, that is
-    itself evidence that the stream object matters, as T-2 would need.
+  - On Windows it also reports native exceptions that the program then
+    handles itself.
+  - So a `faulthandler` record counts only if the process then ends
+    with a native-fault code.
+- **Recovering the text itself:** U is the main route. If holding back
+  is what hides the traceback (T-2b, untested), U should let the print
+  reach the log at its real time (§3).
 
-## 6. Exit codes (point 3)
+## 6. Exit codes
 
 - **How they are recorded:** the runner reads each process's exit code
-  from Windows through the process handle that it also uses for the
-  memory cap. In Stage B the wrapper also records the code the harness
-  asked for. The two must agree.
+  from Windows, through the process handle that it also uses for the
+  memory cap. In Stage B, R also records the code the harness asked for.
+  The two must agree.
+- **What is expected:** 0 in every run. Stage 0 found no `fatal` in any
+  of the 2,257 reports (R-9).
 - **How each code is read:**
 
 | Exit code | Meaning |
@@ -388,28 +887,29 @@ Each is a single export-only phase.
 | Time limit | The runner records "time limit" itself and ends the process |
 | Anything else, for example `0xC0000005` (3221225477) or `0xC0000409` | Windows ended the process for a native fault |
 
-- **Stage 0's role:** it gives the code each archived run should have
-  had (from `fatal`), so Stage A's codes can be compared with what the
-  suite would have seen.
-
-## 7. Harness shutdown or a genuine exception (point 5)
+## 7. Harness shutdown or a genuine exception
 
 - **A genuine Armory, Goo or Blender exception:**
-  - a hook records an exception object with frames in Armory (`arm/…`),
-    Goo's scripts (`goo_engine_*.py`) or Blender's modules;
+  - its frames are in Armory (`arm/…`), Goo's scripts
+    (`goo_engine_*.py`) or Blender's modules;
   - it is raised before the harness calls `os._exit`;
-  - B0 and B2 record the same one.
-- **An exception caused by the harness:** the recorded frames are in
+  - U recovers it mid-log, or H records it, or both.
+- **An exception caused by the harness:** its frames are in
   `fuzion_baseline.py`.
 - **An artefact of the shutdown:** any one of these:
-  - nothing is recorded before the `os._exit` record;
-  - the header disappears in B2 and no exception is recorded anywhere;
+  - in U the header still follows `report:`, and R shows a thread
+    printing at the exit;
+  - nothing is recovered or recorded anywhere, and the header vanishes
+    only when the exit is changed;
   - the only exception recorded is raised by the exit itself.
-- **The rule:** where the frames are decides "whose exception". When it
-  was raised, relative to the `os._exit` record, decides "why its text
-  was lost". The two answers are reported separately.
+- **The rule:**
+  - where the frames are decides "whose exception";
+  - whether the line was held back or written at the end decides "why its
+    text was lost".
 
-## 8. Safeguards (point 6)
+  The two answers are reported separately.
+
+## 8. Safeguards
 
 - **One process at a time.**
 - **Memory cap:** each process runs in a Windows Job Object that caps
@@ -419,79 +919,105 @@ Each is a single export-only phase.
   - The runner stops when a process comes within 10 % of the cap.
 - **Time limit:** 900 s per run. The Job Object ends the process and
   suppresses Windows' crash dialog.
-- **Workspace:** `C:\Fuzion\D12Diag`, new. Each run gets its own folder,
-  its own `TEMP`, and its own isolated Blender profile (the four
-  `BLENDER_USER_*` folders, as `run_tests.py` sets them), with
-  `--factory-startup`. Your Blender preferences are not read or written.
+- **Workspace:** `C:\Fuzion\D12Diag`, new: `stage0b`, `stageA` and
+  `stageB`.
+  - Each run gets its own folder, its own `TEMP`, and its own isolated
+    Blender profile: the four `BLENDER_USER_*` folders, as `run_tests.py`
+    sets them, with `--factory-startup`.
+  - Your Blender preferences are not read or written.
+- **Side log:** capped at 50 MB per run. On reaching the cap, the setup
+  script writes one line saying so and stops recording; the run then
+  stops the stage (§10).
 - **SDKs:**
-  - The stock SDK copy is only read, and fingerprinted before and
-    after, as in S2.
-  - `FuzionSDK-si-2b` is not used.
-  - The original ArmorySDK and Goo Engine's folder are never written.
+  - the stock SDK copy is only read, and fingerprinted before and
+    after, as in S2;
+  - `FuzionSDK-si-2b` is not used;
+  - the original ArmorySDK and Goo Engine's folder are never written.
 - **Original logs:**
-  - Stage 0 only reads the results folders, with fingerprints before
-    and after.
-  - Stages A to C never touch them.
-  - Nothing in the archived evidence in `docs/phase3/test-results/`
+  - Stages 0 and 0b only read the results folders, with fingerprints
+    before and after;
+  - Stages A to C never touch them;
+  - nothing in the archived evidence in `docs/phase3/test-results/`
     changes.
 - **Disk:** under 1 GB in all. The runner reports the size.
 
-## 9. Tool changes (point 7)
+## 9. Tool changes
 
 - **None to production code:**
   - nothing in `tools/baseline/` (the harness), `tools/tests/` (the
     runner and its checks), `engine/` or `sdk/`;
   - no accepted SDK changes.
 - **Two new investigation files**, in `tools/investigations/` only, if
-  you authorise them:
+  you authorise them (D-12b):
   - `h11_d12_runner.py`: runs Stages A to C with the Job Object, exit
     codes, fingerprints and stop rules, and writes a summary;
-  - `h11_d12_wrapper.py`: variants B0 to B2.
+  - `h11_d12_setup.py`: variants R, U and H. It replaces the first
+    version's `h11_d12_wrapper.py`.
   - They never run in the acceptance suite.
-- **A Linux self-test, before Windows.** Stock bpy 4.4.0 and 4.5.17
-  each run a stand-in script that produces each case:
+- **A Linux self-test, before Windows.** Stock bpy 4.4.0 and 4.5.17 each
+  run stand-in scripts that produce each case:
   - a thread printing at the exit;
-  - a printer failing after its first line;
+  - a line held back by a print that fails at the holding level of
+    R-11. The self-test looks for that level by stepping the depth;
   - an exception escaping the script.
 
-  The self-test shows that the wrapper records each one. It says
-  nothing about Goo.
-- **Stage 0 needs no new file:** it is PowerShell that only reads.
+  It shows whether R records the first and third, and whether U writes
+  a held-back line at once. It also checks U's stream settings, the
+  side-log cap and the exit record. It says nothing about Goo.
+- **The self-test also tests R-11's reading on stock CPython.** If no
+  depth holds a line back, that is reported: T-2b's proposed mechanism
+  then loses its basis, and the plan comes back to you before any
+  Windows run.
+- **Stages 0b and the fingerprints need no new file:** they are
+  PowerShell that only reads.
 - **The Windows steps:** written into `WINDOWS_H11_DIAG.md` as a new §6,
   once authorised.
 
-## 10. Acceptance and stop conditions (point 8)
+## 10. Acceptance and stop conditions
 
 **D-12 is complete when:**
 
 1. **Stage 0:** its table is delivered, and every results folder's
-   fingerprint is unchanged.
-2. **Every run:** has an exit code, duration, peak memory, and the
-   header's presence, line and stream.
-3. **Reproduction:** both affected phases show the header in Stage A's
-   merged runs.
-   - If neither does, stop. "Not reproduced outside the suite" is a
-     result, and the next step comes back to you.
-4. **Controls:** no control shows a header, in any stage.
-5. **Each hypothesis is rated** Supported, Rejected or Inconclusive,
+   fingerprint is unchanged. **Done.**
+2. **Every run records:**
+   - its exit code, duration and peak memory;
+   - its end state, and every line after `report:`;
+   - counts of `Error in bpy.app.handlers`, `lost sys.stderr`,
+     `Error in sys.excepthook` and traceback headers (and how many are
+     followed by a `  File "` line);
+   - its `report.json` checks and export hashes, compared with Stage A.
+3. **Reproduction:** Stage A reproduces all five archived end states.
+   - If not, stop. "Not reproduced outside the suite" is a result, and
+     the next step comes back to you.
+4. **R preserves** both affected phases' end states, report checks and
+   export hashes.
+5. **U preserves** every phase's report checks and export hashes, and
+   adds nothing after `report:` in the A control.
+6. **Each hypothesis is rated** Supported, Rejected or Inconclusive,
    citing the records (run, file, line).
    - An Inconclusive rating says what is missing.
-6. **The exception's text:**
+   - T-3 is rated under D-11's wording and, if you approve D-12e, under
+     the new one.
+7. **The exception's text:**
    - where it is recovered, it is quoted in full;
-   - where it is not, B2 shows whether it can be.
-7. **Preservation:** the SDK and results fingerprints are unchanged,
+   - where it is not, the record says which variant failed to recover
+     it, and why.
+8. **Preservation:** the SDK and results fingerprints are unchanged,
    and Goo Engine's folder is untouched.
 
 **Stop at once, and report before going on, on:**
 
 - an SDK or results fingerprint that changes;
 - a crash, a time limit, or memory within 10 % of the cap;
-- a header in a control phase;
+- Stage A: an end state that differs from the archive, in any case;
+- R: an end state that differs from Stage A;
 - a kind of error not seen in the archive, such as `Error: script
-  failed` or a native-fault exit code;
-- a wrapper variant that changes the phase's own checks in its
-  `report.json` compared with Stage A, which would mean the wrapper
-  disturbs the export;
+  failed`, or an exit code other than 0;
+- a variant whose report checks or export hashes differ from Stage A's,
+  beyond the suite's existing JPEG-metadata rule;
+- U adding any line after `report:` in the A control;
+- U's stream check failing at the exit;
+- the side log reaching its cap;
 - a PowerShell block that fails or prints something the step does not
   describe.
 
@@ -506,9 +1032,11 @@ Each is a single export-only phase.
 
 ## 11. Decisions for you
 
-| # | Decision | My recommendation |
+| # | Decision | Status or recommendation |
 |---|---|---|
-| D-12a | Authorise Stage 0: read-only PowerShell on your existing results, no new code | **Yes, first.** It may settle R-2's pattern and the 122 unread headers at no risk |
-| D-12b | Authorise the two investigation files and their Linux self-test, in `tools/investigations/` only | **Yes, after D-12a's results**, in case Stage 0 changes which cases are needed |
-| D-12c | Authorise Stages A and B on Windows (16 processes), after reviewing D-12b's files | After D-12b |
+| D-12a | Stage 0: read-only PowerShell on your existing results | **Done and closed, 17 December 2026** |
+| D-12b | The two investigation files (`h11_d12_runner.py`, `h11_d12_setup.py`) and their Linux self-test, in `tools/investigations/` only | Revised. **Yes, after Stage 0b,** in case it changes which cases are needed |
+| D-12c | Stages A and B on Windows: 12 processes (A 5, R 2, U 5). H's 4 only after you review U's results | Revised. After D-12b |
 | D-12d | Stage C, with a stock Blender 4.4 for Windows | **Only if** A and B leave Windows against Goo open |
+| D-12e | Reword T-3 to drop "near the end of the process" | **Yes:** the timing it rested on is withdrawn (R-3). The time is still recorded, so nothing is lost |
+| D-12f | Stage 0b: read the middle of ten existing logs, read only | **Yes, next:** it may give the exception's type without running anything |

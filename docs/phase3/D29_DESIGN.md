@@ -19,8 +19,12 @@
     reviewed set; 16 December 2026). (a) itself stays not authorised.
     Their cause is tracked under H11 as a separately counted item
     (D-11, approved 16 December 2026). A diagnostic for it is proposed
-    in `H11_D12_DIAGNOSTIC_PLAN.md` (D-12, not authorised). Its exit-code
-    recording would also give V6b's expected values for these phases.
+    in `H11_D12_DIAGNOSTIC_PLAN.md` (D-12). Its read-only Stage 0
+    (D-12a) is done and closed (17 December 2026; `H11_RESULTS.md`
+    §15.8): no report has `fatal`, so the harness asked for exit code 0
+    in every run, and V6b's expected value for these phases is 0.
+    Blender's observed exit code is still unrecorded; D-12's later
+    stages, revised and not authorised, would record it.
 - **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
   correction is separately approved and validated.
 - **Not authorised:**

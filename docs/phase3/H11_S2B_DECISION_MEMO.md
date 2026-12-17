@@ -15,8 +15,14 @@
 - **D-11, approved (16 December 2026):** the headers are tracked under
   H11 as a separately counted item, not as a defect
   (`H11_RESULTS.md` §15.6).
-- **D-12, proposal written:** `H11_D12_DIAGNOSTIC_PLAN.md`. Its execution
-  is not authorised. It raises D-12a to D-12d.
+- **D-12, proposal written:** `H11_D12_DIAGNOSTIC_PLAN.md`. It raises
+  D-12a to D-12d.
+  - **D-12a (Stage 0), done and closed (17 December 2026):** your
+    read-only inspection of 2,257 Windows logs (`H11_RESULTS.md`
+    §15.8).
+  - **The rest is revised (17 December 2026) and not authorised.** The
+    revision adds D-12e (T-3's wording) and D-12f (Stage 0b, read
+    only).
 
 **Evidence:**
 
@@ -213,8 +219,13 @@ authorised):
 - **T-1:** an exception elsewhere in the process is cut off when the
   harness's `os._exit` ends it.
 - **T-2:** the traceback's own printing fails after its first line.
+- **T-2b (added 17 December 2026):** that print failed earlier, and its
+  first line was held back in standard error's buffer until the
+  harness's final flush. How a line could be held back is itself a
+  hypothesis (plan R-11), not an observation.
 - **T-3:** something in Armory's export of these Worlds raises at the
-  end, on Windows or under Goo.
+  end, on Windows or under Goo. (Dropping "at the end" is proposed as
+  D-12e, not decided.)
 
 **(iii) Decisions for you:** D-9 approved, option (3) chosen for D-10,
 and D-11 approved, on 16 December 2026. For D-12 you asked for a
@@ -225,7 +236,7 @@ proposal; its execution is not authorised.
 | D-9 | Approve the classification record and the design text that keeps three categories apart: complete exceptions, known C25 handler exceptions, and incomplete traceback headers (`H11_RESULTS.md` §6.8, `D29_DESIGN.md` §7.2) | **Approved** (16 December 2026), as text. Nothing is built |
 | D-10 | How the log check (a) treats incomplete headers: **(1)** fail on every one, **(2)** report only, or **(3)** a reviewed set | **(3), approved** (16 December 2026). Details below |
 | D-11 | Where their cause is tracked | **Approved** (16 December 2026): under H11, as a separately counted item, not as a defect. If H11 closes while the cause is still unknown, they move to their own tracked item at that time, by your decision. Record: `H11_RESULTS.md` §15.6 |
-| D-12 | Whether to authorise a diagnostic for T-1 to T-3 | **Proposal requested** (16 December 2026), execution not authorised. The proposal is `H11_D12_DIAGNOSTIC_PLAN.md`. It splits D-12 into D-12a (a read-only scan of your results), D-12b (two investigation files and their Linux self-test), D-12c (16 Goo Engine processes on Windows) and D-12d (optional, stock Blender for Windows) |
+| D-12 | Whether to authorise a diagnostic for T-1 to T-3 | **Proposal requested** (16 December 2026). The proposal is `H11_D12_DIAGNOSTIC_PLAN.md`. It splits D-12 into D-12a (a read-only scan of your results), D-12b (two investigation files and their Linux self-test), D-12c (16 Goo Engine processes on Windows) and D-12d (optional, stock Blender for Windows). **D-12a done and closed** (17 December 2026; `H11_RESULTS.md` §15.8). **Revised** (17 December 2026), not authorised: T-2b added; D-12c now 12 processes required, 16 with the conditional hooks variant; new D-12e (reword T-3) and D-12f (Stage 0b, read only) |
 
 **D-10 in detail:**
 
