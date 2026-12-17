@@ -25,6 +25,19 @@
     in every run, and V6b's expected value for these phases is 0.
     Blender's observed exit code is still unrecorded; D-12's later
     stages, revised and not authorised, would record it.
+  - *(Updated 17 December 2026.)* D-12f (Stage 0b) and D-12g (Stage 0c),
+    read-only readings of ten logs and then of all 2,257, are done and
+    accepted (`H11_RESULTS.md` §15.9–§15.10). D-12's identification
+    question is closed by your decision: the 149 are structurally
+    linked, by log ordering and counts, to earlier
+    `depsgraph_update_post[0]` exception-print failures; the
+    buffering/release mechanism remains inferred, not experimentally
+    demonstrated (§15.11). The later stages that would record the exit
+    code (D-12b, D-12c) are held in reserve, not authorised. Stage 0c's
+    inputs for the log check are in §7.3: input only, not adopted, and
+    D29 stays not authorised. The headers' current tracking label is in
+    `H11_RESULTS.md` §15.6; "cause unknown" above is the classification
+    of 16 December 2026, kept as written.
 - **F3:** an open Fuzion defect. Gate 2c stays blocked until an F3
   correction is separately approved and validated.
 - **Not authorised:**
@@ -319,6 +332,61 @@ log-check part and V6 above. It is not built: (a) is not authorised.
 | V1 (log check part) | Unit tests of the classifier (`H11_RESULTS.md` §6.8) | Each category is told apart, with fixtures for: a complete exception outside handlers; H6's allowed signature; a C25 block with Goo's frames; header-only and dump-only blocks with and without a C25 block in the log; an incomplete header at the end of a log; an incomplete header followed by unrelated lines; and a complete traceback with a cut message. The 27 S0b excerpts are read as incomplete headers, none as C25 and none as complete exceptions |
 | V6 | Logs, with (a) | Reported as three separate counts per log, never merged. Complete exceptions: 0 outside allowed signatures (fail otherwise). C25: as V6 above (0 on the patched SDK, counted on stock). Incomplete headers: listed with log, line, the line before, end-of-log flag, phase, SDK kind and Blender's exit code, and judged against the reviewed set (`H11_RESULTS.md` §6.8; D-10 option (3)). Never shown as a clean pass |
 | V6b | Exit codes | The harness records Blender's exit code for every phase. Any code other than the one its report implies (0, or 1 for a fatal report) is reported with the phase |
+
+### 7.3 Inputs from Stages 0b and 0c (17 December 2026; input only)
+
+**Status:** recorded for when you consider (a) and (b1). **Not
+adopted:** nothing in §6.8 of `H11_RESULTS.md`, §7.2 above or D-10 is
+changed by them. **Not authorised:** D29 (a) and (b1), the production
+log check and SDK patch 0017. Source: Stage 0c's accepted report (§11)
+and its files, `docs/phase3/test-results/h11-d12-stage0c-windows/`.
+
+**For (a), the log check:**
+
+- **The linking rule held in all 2,257 logs** (observed). An incomplete
+  header either directly follows the `lost sys.stderr` line of a
+  `MemoryError("couldn't create BPy_rna object")` dump printed for a
+  CRLF `[0]` handler line, or ends a log whose last handler event is
+  such a dump. Every header in these logs is linked in that way, so an
+  unlinked header in a future log would be a new signal.
+- **Where a handler block ends decides how the 2,937 mid-log headers are classed**
+  (an inference from reading S0's scanner,
+  `tools/investigations/h11_log_scan.py`, against Stage 0c's line
+  positions):
+  - §6.2's block rule, as that scanner applies it, takes a `Traceback`
+    line that directly follows a block's `lost sys.stderr` into the
+    block. By that rule, the 2,937 mid-log headers are inside handler
+    blocks, and only the 149 end-of-log headers are outside them. That
+    matches S0's count of 149. (Checked on 17 December 2026 by passing
+    a synthetic log fragment of each kind to the scanner's own
+    `scan_text`: the mid-log header was counted inside a block, the
+    end-of-log header outside.)
+  - A classifier that ended a block at `lost sys.stderr` would instead
+    see 2,937 more headers outside handler blocks, in 1,377 logs, in 82
+    of the 145 phases. The reviewed set of D-10 would fail them (a
+    second header in a log, or one that is not its log's last line).
+  - How (a) draws this boundary, and whether mid-log headers get their
+    own count, is for your decision when (a) is considered.
+- **Do not double-count E pairs** (observed): 4,564 handler lines ending
+  in a lone LF each reappear later as a CRLF copy with no detail. A
+  count of `Error in` lines would count each of those errors twice.
+- **Blender report lines are not Python exceptions** (observed): the 18
+  `Error: Node type ShaderNode undefined` lines of the `materials` phase
+  come from the harness's node-type probe. The check must not count
+  them as exceptions.
+- **Report mid-log and end-of-log headers separately,** so the 149 stay
+  comparable with the D-11 count.
+- **Report wording:** D-10's approved wording, "incomplete, cause
+  unknown, tracked under H11", is unchanged. The tracking label adopted
+  on 17 December 2026 is in `H11_RESULTS.md` §15.6. Whether (a)'s
+  report uses it is for your decision.
+
+**For (b1)'s validation, a prediction** (not a result): if removing the
+recursion removes C25's handler errors, every handler event should
+disappear from these phases' export logs. That includes the 3,086
+headers, 7,650 dumps and 8,300 tracebacks, and with them end states B
+and C and the SDK differences of Stage 0c. Archived S2b's G4 cases
+point that way, but they are not these export logs.
 
 ## 8. Decisions requested
 

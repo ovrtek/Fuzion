@@ -1319,12 +1319,28 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   (`H11_RESULTS.md` §15.6). D-12, a diagnostic for their cause, is
   proposed in `H11_D12_DIAGNOSTIC_PLAN.md`. Its read-only Stage 0
   (D-12a) is done and closed (17 December 2026): all 149 headers have
-  the same shape (`H11_RESULTS.md` §15.8). The rest of D-12 is revised
-  and not authorised.
+  the same shape (`H11_RESULTS.md` §15.8).
+  - **D-12f (Stage 0b) and D-12g (Stage 0c): done and accepted
+    (17 December 2026).** Your read-only readings of ten logs and then of
+    all 2,257 in full (`H11_RESULTS.md` §15.9–§15.10). Of 3,086
+    incomplete headers, 149 are at the end of a log and 2,937 in the
+    middle, recorded separately.
+  - **D-12's identification question: closed** by your decision. The
+    149 carry the label "149 incomplete end-of-log traceback headers,
+    structurally linked by log ordering and counts to earlier
+    `depsgraph_update_post[0]` exception-print failures. The
+    buffering/release mechanism remains inferred, not experimentally
+    demonstrated." (`H11_RESULTS.md` §15.11.)
+  - D-12b and D-12c are held in reserve. T-1, T-2, T-2b, T-3 and R-11
+    stay formally inconclusive. H11, C25 and F3 stay open.
+  - *(Updated 17 December 2026. This bullet ended: "The rest of D-12 is
+    revised and not authorised." Its opening, "cause unknown", is D-6's
+    classification of 16 December 2026, kept as written.)*
 - **Not authorised:**
   - gate 2c and any new implementation;
   - D29's implementation, the production log check and SDK patch 0017;
-  - any F3 fix.
+  - any F3 fix;
+  - D-12b to D-12e (D-12b and D-12c held in reserve).
 - **Still pending:** D23 and D24.
 - **Tracked separately:**
   - C24 and C26 are candidates;

@@ -20,9 +20,19 @@
   - **D-12a (Stage 0), done and closed (17 December 2026):** your
     read-only inspection of 2,257 Windows logs (`H11_RESULTS.md`
     §15.8).
-  - **The rest is revised (17 December 2026) and not authorised.** The
-    revision adds D-12e (T-3's wording) and D-12f (Stage 0b, read
-    only).
+  - **D-12f (Stage 0b), done and accepted (17 December 2026):** your
+    read-only reading of ten Windows logs in full (`H11_RESULTS.md`
+    §15.9).
+  - **D-12g (Stage 0c), done, accepted and complete (17 December
+    2026):** your read-only reading of all 2,257 Windows logs in full
+    (`H11_RESULTS.md` §15.10).
+  - **D-12's identification question: closed** by your decision
+    (17 December 2026; `H11_RESULTS.md` §15.11). D-12b and D-12c are
+    held in reserve; D-12d is not recommended now; D-12e is still
+    recommended and not decided. None of them is authorised.
+  - *(Updated 17 December 2026. This bullet read: "**The rest is
+    revised (17 December 2026) and not authorised.** The revision adds
+    D-12e (T-3's wording) and D-12f (Stage 0b, read only).")*
 
 **Evidence:**
 
@@ -189,6 +199,10 @@ working branch and not pushed. Nothing was run, built or implemented.
 **Your classification:** the 27 tracebacks outside handlers are
 incomplete end-of-file traceback headers, **cause unknown**.
 
+*(Updated 17 December 2026: kept as the record of 16 December. The
+current tracking label, after D-12f and D-12g, is in `H11_RESULTS.md`
+§15.6.)*
+
 - They are not 27 confirmed defects.
 - They are not attributed to C25.
 - They are not dismissed as harmless.
@@ -226,6 +240,8 @@ authorised):
 - **T-3:** something in Armory's export of these Worlds raises at the
   end, on Windows or under Goo. (Dropping "at the end" is proposed as
   D-12e, not decided.)
+- *(Updated 17 December 2026: after Stages 0b and 0c, all four, and
+  R-11, stay formally inconclusive; `H11_RESULTS.md` §15.10.)*
 
 **(iii) Decisions for you:** D-9 approved, option (3) chosen for D-10,
 and D-11 approved, on 16 December 2026. For D-12 you asked for a
@@ -236,7 +252,7 @@ proposal; its execution is not authorised.
 | D-9 | Approve the classification record and the design text that keeps three categories apart: complete exceptions, known C25 handler exceptions, and incomplete traceback headers (`H11_RESULTS.md` §6.8, `D29_DESIGN.md` §7.2) | **Approved** (16 December 2026), as text. Nothing is built |
 | D-10 | How the log check (a) treats incomplete headers: **(1)** fail on every one, **(2)** report only, or **(3)** a reviewed set | **(3), approved** (16 December 2026). Details below |
 | D-11 | Where their cause is tracked | **Approved** (16 December 2026): under H11, as a separately counted item, not as a defect. If H11 closes while the cause is still unknown, they move to their own tracked item at that time, by your decision. Record: `H11_RESULTS.md` §15.6 |
-| D-12 | Whether to authorise a diagnostic for T-1 to T-3 | **Proposal requested** (16 December 2026). The proposal is `H11_D12_DIAGNOSTIC_PLAN.md`. It splits D-12 into D-12a (a read-only scan of your results), D-12b (two investigation files and their Linux self-test), D-12c (16 Goo Engine processes on Windows) and D-12d (optional, stock Blender for Windows). **D-12a done and closed** (17 December 2026; `H11_RESULTS.md` §15.8). **Revised** (17 December 2026), not authorised: T-2b added; D-12c now 12 processes required, 16 with the conditional hooks variant; new D-12e (reword T-3) and D-12f (Stage 0b, read only) |
+| D-12 | Whether to authorise a diagnostic for T-1 to T-3 | **Proposal requested** (16 December 2026). The proposal is `H11_D12_DIAGNOSTIC_PLAN.md`. It splits D-12 into D-12a (a read-only scan of your results), D-12b (two investigation files and their Linux self-test), D-12c (16 Goo Engine processes on Windows) and D-12d (optional, stock Blender for Windows). **D-12a done and closed** (17 December 2026; `H11_RESULTS.md` §15.8). **Revised** (17 December 2026), not authorised: T-2b added; D-12c now 12 processes required, 16 with the conditional hooks variant; new D-12e (reword T-3) and D-12f (Stage 0b, read only). **Outcome (17 December 2026):** D-12f and D-12g (Stage 0c, all 2,257 logs) done and accepted; the identification question **closed** by your decision: all 149 are structurally linked, by log ordering and counts, to earlier `depsgraph_update_post[0]` exception-print failures, the buffering/release mechanism remains inferred, not experimentally demonstrated (`H11_RESULTS.md` §15.11). D-12b and D-12c held in reserve; T-1, T-2, T-2b, T-3 and R-11 formally inconclusive |
 
 **D-10 in detail:**
 

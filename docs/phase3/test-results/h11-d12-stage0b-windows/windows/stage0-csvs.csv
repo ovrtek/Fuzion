@@ -1,0 +1,6 @@
+"File","Bytes","SHA256","SameAsArchived"
+"before-fingerprints.csv","666","a0f61843b11b9b85eb5f5325fee8b7acc6de4deadde4ac7d0bb3180f565489b6","True"
+"after-fingerprints.csv","666","a0f61843b11b9b85eb5f5325fee8b7acc6de4deadde4ac7d0bb3180f565489b6","True"
+"folder-summary.csv","417","f3b6726f2399245dbb1fbc27ccc440fdfae27bb25490619e86a0e9090dbcd298","True"
+"log-audit.csv","269875","d2eb5f2da071721cc0b9d8e3eea035ee88a152fbf155aee453f67da82cc10a97","True"
+"post-report-lines.csv","287380","1e1f24d1acf547918a0df2069ba69d0328024c738317137359c6e4eb09aa6455","True"
