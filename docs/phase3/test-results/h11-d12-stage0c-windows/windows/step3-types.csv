@@ -1,0 +1,5 @@
+"Source","After","Type","Detail","Fuzion","Stock","Previous","Total"
+"dump","HE0 CRLF","MemoryError","MemoryError(""couldn't create BPy_rna object"")","1179","1179","728","3086"
+"dump","HE0 LF","RecursionError","","897","834","551","2282"
+"dump","HE1 LF","MemoryError","","897","834","551","2282"
+"traceback","HE0 CRLF","RecursionError","RecursionError: maximum recursion depth exceeded while calling a Python object","3189","3126","1985","8300"

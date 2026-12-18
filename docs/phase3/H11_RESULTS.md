@@ -1,4 +1,4 @@
-# H11 results: S0, S1, S2, S2b, S0b and D-12a
+# H11 results: S0, S1, S2, S2b, S0b, D-12a, D-12f and D-12g
 
 **Status (17 December 2026):** diagnostics only. H11 stays **open**.
 No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
@@ -34,9 +34,18 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
 - **S0b (§15):** your excerpts of the 27 tracebacks outside handlers,
   checked by you against the original logs. Each is a lone
   `Traceback (most recent call last):` line at the end of its log.
-  - They are classified as incomplete end-of-file traceback headers,
-    cause unknown.
-  - They are not attributed to C25, and not dismissed.
+  - They were classified on 16 December 2026 as incomplete end-of-file
+    traceback headers, cause unknown.
+  - **Current tracking label (your decision, 17 December 2026):** "149
+    incomplete end-of-log traceback headers, structurally linked by log
+    ordering and counts to earlier `depsgraph_update_post[0]`
+    exception-print failures. The buffering/release mechanism remains
+    inferred, not experimentally demonstrated." It replaces "cause
+    unknown" as the current wording (§15.6). The 2,937 mid-log headers
+    of the same linked form are recorded separately (§15.10).
+  - They are not attributed to C25, and not dismissed. The label's link
+    is one of line order and counts; no run has shown its mechanism, and
+    the headers stay counted separately from C25 (D-11).
   - The log check would record them as their own category, judged
     against a reviewed set (§6.8; design approved as D-9 and D-10,
     not built).
@@ -47,7 +56,16 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
     - **D-12a (Stage 0), done and closed 17 December 2026:** your
       read-only inspection of 2,257 Windows export logs. All 149
       headers have the same shape as the 27 (§15.8).
-    - **The rest is revised and proposed, not authorised** (§15.7).
+    - **D-12f (Stage 0b), done and accepted 17 December 2026:** your
+      read-only reading of ten logs in full (§15.9).
+    - **D-12g (Stage 0c), done, accepted and complete 17 December
+      2026:** your read-only reading of all 2,257 logs in full
+      (§15.10).
+    - **D-12's identification question: closed** by your decision
+      (§15.11). D-12b and D-12c are held in reserve. T-1, T-2, T-2b,
+      T-3 and R-11 stay formally inconclusive.
+    - *(Updated 17 December 2026. This bullet read: "**The rest is
+      revised and proposed, not authorised** (§15.7).")*
   - **Corrected (16 December 2026):** the Linux suites that T-O6 cites
     ran with World probes off, so they cannot rule out a World-probe
     cause (§15.2).
@@ -818,6 +836,10 @@ are S3's. Gap 7 is S0b's: its excerpts are read (§15). The headers are
 classified as incomplete end-of-file traceback headers, cause unknown,
 and recorded as their own category (§6.8).*
 
+*(Updated 17 December 2026: the headers' current tracking label is in
+§15.6, and D-12's identification question is closed (§15.11). They stay
+their own category.)*
+
 | # | Gap | Why it matters | Proposed step |
 |---|---|---|---|
 | 1 | P5a and P5b untested on Goo (G4 and G5 never ran a handler) | D29 b1 rests on P5a | S2b: G4 and G5 with material, light, evaluate, mesh-and-material and real group changes, in both scenes |
@@ -1304,6 +1326,10 @@ The `inc`, `inc-f3` and `inc-sweep` sets, plus `inc-check`: 107 cases.
 **Classification (your instruction, 16 December 2026):** incomplete
 end-of-file traceback headers, **cause unknown**.
 
+*(Updated 17 December 2026: this classification is kept as the record of
+16 December. The current tracking label is in §15.6, and D-12's
+identification question is closed (§15.11).)*
+
 - They are not 27 confirmed defects.
 - They are not attributed to C25, nor to C23.
 - They are not dismissed as harmless.
@@ -1418,6 +1444,23 @@ counted investigation item, not as a new defect.
 - **Classification:** incomplete end-of-file traceback headers, cause
   unknown. Not 27 confirmed defects, not attributed to C25 or C23, and
   not dismissed as harmless.
+- **Tracking label (your decision, 17 December 2026):** "149 incomplete
+  end-of-log traceback headers, structurally linked by log ordering and
+  counts to earlier `depsgraph_update_post[0]` exception-print failures.
+  The buffering/release mechanism remains inferred, not experimentally
+  demonstrated."
+  - *(Updated 17 December 2026: the classification above is D-11's
+    wording of 16 December 2026, kept as the record. The label is the
+    current wording, after Stages 0b and 0c, §15.9 and §15.10.)*
+  - The link is by line order and counts, and no traceback frames were
+    recovered. It does not attribute the headers to C25, from which they
+    stay counted separately.
+- **Mid-log headers, recorded separately (17 December 2026):** Stage 0c
+  found 2,937 further incomplete headers of the same linked form in the
+  middle of logs: in 1,377 of the 2,257 logs (A 645, B 621, C 111), in
+  82 of the 145 phases and all seven folders, at most seven in one log
+  (§15.10). They are reported separately from the 149 and are not part
+  of D-11's count.
 - **The verified entries:** 27, one per log, each checked by you against
   its original log (§15.1). They come from nine phases:
   - `identity_transparent` (forward, deferred);
@@ -1453,9 +1496,15 @@ counted investigation item, not as a new defect.
   - **T-3:** Armory's export of certain World configurations raises an
     exception near the end of the process. (Rewording proposed as
     D-12e, not decided.)
+  - *(Updated 17 December 2026: after Stages 0b and 0c all four, and
+    R-11, stay formally inconclusive. Their bearing is in §15.10.)*
 - **The log check:** the approved D-10 reviewed set is unchanged
   (§6.8). Every report lists them as "incomplete, cause unknown, tracked
   under H11".
+  - *(Note, 17 December 2026: this approved report wording is not
+    changed here. Whether D29(a) should use the new tracking label
+    instead is for your decision when D29(a) is considered;
+    `D29_DESIGN.md` records Stage 0c's design inputs.)*
 - **Counted separately:** H11 records them as their own count, next to
   its C25 handler errors.
 - **If H11 closes before their cause is known:** they move to a tracked
@@ -1465,6 +1514,13 @@ counted investigation item, not as a new defect.
 
 `H11_D12_DIAGNOSTIC_PLAN.md` proposes how to tell the hypotheses apart.
 Stage 0 (D-12a) is done and closed. **The rest is not authorised.**
+
+*(Updated 17 December 2026: this section describes the plan as revised
+after Stage 0 and is kept as written. Since then, Stage 0b (D-12f,
+§15.9) and Stage 0c (D-12g, §15.10) have been authorised, run and
+accepted, and D-12's identification question is closed (§15.11). D-12b
+and D-12c are held in reserve; D-12d is not recommended now; D-12e is
+still recommended and not decided. None of them is authorised.)*
 
 **What reading shows, before any run** (its §2). R-3 to R-6 were
 corrected on 17 December 2026, and R-9 to R-11 added:
@@ -1535,6 +1591,11 @@ corrected on 17 December 2026, and R-9 to R-11 added:
 - D-12e: T-3's rewording;
 - D-12f: Stage 0b.
 
+*(Updated 17 December 2026. Current state, in the plan's §11 and §12:
+D-12a closed; D-12b and D-12c held in reserve; D-12d not recommended
+now; D-12e still recommended, not decided; D-12f done and accepted;
+D-12g, added as Stage 0c, done, accepted and complete.)*
+
 ### 15.8 D-12a, Stage 0 on Windows (closed 17 December 2026)
 
 **What it was:** your read-only PowerShell inspection of existing files.
@@ -1588,6 +1649,14 @@ the headers' timing is withdrawn (§15.7, R-3 and R-4).
 - what is in the middle of the logs. Stage 0 recorded only their ends
   and two markers.
 
+*(Updated 17 December 2026: Stages 0b and 0c have since read the middle
+of the logs (§15.9, §15.10). By line order and counts, each header now
+goes with a `MemoryError("couldn't create BPy_rna object")` dump printed
+for handler `[0]`, the same form in all nine phases. When each header
+was written, the exception's frames and where it was raised, and
+Blender's exit codes remain unknown. The list above is kept as
+written.)*
+
 **Limitations:**
 
 - **The fingerprints are aggregate:** file count, total bytes and newest
@@ -1606,3 +1675,271 @@ the headers' timing is withdrawn (§15.7, R-3 and R-4).
   ends the same way in every run.
 - **Unchanged:** the D-10 reviewed set, gate 2b's acceptance, C25, H11
   and F3 (all open), and the separate count under D-11.
+
+### 15.9 D-12f, Stage 0b on Windows (accepted 17 December 2026)
+
+**What it was:** your read-only PowerShell reading of ten export logs in
+full, in five steps. No Blender, Krom or exporter ran. **Decision:**
+D-12f, authorised by you on 17 December 2026 and accepted the same day.
+
+- **Read:** the stock and Fuzion SDK export logs of five phases, from
+  `C:\Fuzion\TestResults-si-2b-r2`:
+  - `identity_transparent_forward` and `lit_s2r_orthoenv_forward`
+    (affected, end C);
+  - `identity_sun_forward` and `lit_s2r_orthosky_forward` (end B);
+  - `lit_s2r_sun_forward` (end A).
+- **Evidence:** `docs/phase3/test-results/h11-d12-stage0b-windows/`:
+  your ten files byte for byte with their Windows `SHA256SUMS`, the
+  completion report unchanged, the step scripts as I supplied them, and
+  a repository manifest.
+- **Re-derived here** from the files (L1 check, 17 December 2026); every
+  count below agrees with the report and with Stage 0c's rows for the
+  same ten logs.
+
+**Confirmed findings:**
+
+| # | Finding | Status |
+|---|---|---|
+| T-O17 | Every exception print in the ten logs follows a `depsgraph_update_post` handler line: 38 complete tracebacks and 44 fallback object dumps, each dump followed by `lost sys.stderr`. No `Error in sys.excepthook`, `Exception ignored in` or `Exception in thread` line occurs | **Confirmed** |
+| T-O18 | Three dump types, each after one kind of handler line: `MemoryError("couldn't create BPy_rna object")` 20 (after `[0]`, CRLF), `RecursionError` with an empty repr 12 (after `[0]`, LF), `MemoryError` with an empty repr 12 (after `[1]`, LF). No type is unique to the C logs | **Confirmed** |
+| T-O19 | 20 incomplete headers: 4 at the end of a log, one per C log (4 of the 149), and 16 in the middle of a log (not among the 149). They match the 20 message-bearing `MemoryError` dumps one for one, by order and count | Positions **confirmed**; the match is a **correlation** |
+| T-O20 | The last handler event before `report:` predicts the end state in all ten logs | **Confirmed** as a correlation |
+| T-O21 | Each stock log and its Fuzion log show the same handler events, in the same order and on the same line numbers, up to the last handler event before `report:`. In three phases the Fuzion log's longer harness output then moves its `report:` line and the lines after it (by 21 to 23 lines); the events after `report:` are the same | **Confirmed** |
+| T-O22 | The results folder's fingerprint (56,825 files, 7,135,341,781 bytes, newest 2026-12-16T00:42:39.8913761Z) is the same at Stage 0, Step 2 and Step 5. Every log kept its Step 2 SHA-256, size and write time | **Confirmed** |
+
+**Erratum (scope), 17 December 2026:** the report's §3.9 says "In the B
+and A logs, no handler error occurs during or after the World render."
+That holds for its ten logs only. Across all 2,257 logs, 676 handler
+lines follow the World render, in 114 logs (T-O27). The report is
+archived unchanged; the erratum is also in the archive's `README.md`.
+
+**Hypotheses:** Stage 0b's bearing, for its 4 end-of-log and 16 mid-log
+headers, was the same as Stage 0c's (§15.10), on ten logs. All stay
+formally inconclusive.
+
+**Execution record, as you reported it** (a user-provided record, not a
+captured terminal transcript):
+
+- **Step 1:** PowerShell 7.7.1; no Blender or Krom process; all ten logs
+  had the expected line counts and `report:` positions; the fingerprint
+  equalled Stage 0's; the output folder did not yet exist.
+- **Step 2:** the fingerprint equalled Stage 0's; all ten logs valid
+  UTF-8, with no BOM and no lone CR, each with mixed CRLF and lone LF
+  endings; ten SHA-256 values recorded; two files written; two
+  PowerShell `-NoTypeInformation` deprecation warnings, no errors.
+- **Step 3:** your console paste; handler counts equal to S0's in all
+  ten logs; `report:` lines equal to Step 1's; 306 rows written; no
+  profile path or user name in the output.
+- **Step 4:** all ten logs matched their Step 2 SHA-256 values; all 44
+  dumps had five LF
+  `object` lines followed by `lost sys.stderr`; every predicted
+  last-handler position and post-`report:` count matched; six files
+  present.
+- **Step 5:** "Stage 0b final check: PASS"; the ten logs, the
+  fingerprint and the five Stage 0 CSV files unchanged; a Windows
+  manifest of nine entries verified; ten files in the output folder.
+
+**Provenance and limitations:**
+
+- **Executed text (your decisions Q2 and Q4):** you report that
+  user-provided PowerShell console records exist for Steps 1 to 5. They
+  are not independently captured terminal transcripts, and they are not
+  archived. Only Step 3's record has reached me; it shows a reformatted
+  text of my script. The exact bytes of the commands executed are
+  unverified, and how each step's text differed from my supplied
+  scripts is not fully established (the archive's README, Provenance).
+- **Script hashes:** those in the archive's `commands/` identify the
+  files I supplied. They are not hashes of the commands executed on
+  Windows.
+- **The report's version:** the archived report is the text I delivered
+  on 17 December 2026, unchanged. Your acceptance accepted "the reported
+  D-12f Stage 0b findings"; no acceptance record names the report's
+  text, so its exact accepted version is not independently verified
+  (your decision Q5).
+- **Coverage:** ten logs, 4 of the 149 end-of-log headers. Stage 0c
+  extends the reading to all 2,257 logs (§15.10).
+- **Blender's exit codes** are unknown, as in Stage 0.
+
+### 15.10 D-12g, Stage 0c on Windows (accepted and complete, 17 December 2026)
+
+**What it was:** your read-only PowerShell audit of every export log in
+Stage 0's seven results folders, in full, in five steps. No Blender,
+Krom or exporter ran. **Decision:** D-12g, authorised by you on
+17 December 2026 and accepted as complete the same day.
+
+- **Read:** 2,257 export logs (Fuzion, previous and stock SDK sides),
+  and the 18 `materials` reports.
+- **Evidence:** `docs/phase3/test-results/h11-d12-stage0c-windows/`:
+  your 17 files byte for byte with their Windows `SHA256SUMS`, the
+  accepted completion report unchanged, the step scripts as I supplied
+  them, and a repository manifest.
+- **Re-derived here** from the files (L1 check, 17 December 2026); every
+  count below agrees with the accepted report.
+
+**Confirmed findings:**
+
+| # | Finding | Status |
+|---|---|---|
+| T-O23 | Every exception print belongs to a `depsgraph_update_post` handler error, at index `[0]` or `[1]` only. No `Error in sys.excepthook`, `Exception ignored in`, `Exception in thread`, `Fatal Python error`, bare exception line or dump outside a handler event occurs | **Confirmed** |
+| T-O24 | Four exception forms, under all three SDK kinds: 8,300 complete tracebacks, all ending `RecursionError: maximum recursion depth exceeded while calling a Python object` (Fuzion 3,189, stock 3,126, previous 1,985); 3,086 dumps of `MemoryError("couldn't create BPy_rna object")`; 2,282 `RecursionError` and 2,282 `MemoryError` dumps with an empty repr | **Confirmed** |
+| T-O25 | 3,086 incomplete headers. **149 at the end of a log**, one per C log: the 149 under H11. **2,937 in the middle of a log**, in 1,377 logs (A 645, B 621, C 111), 82 of the 145 phases and all seven folders, at most seven in one log. Each follows its own message-bearing `MemoryError` dump after a CRLF `[0]` line, one for one; none is unlinked or out of order | Positions and counts **confirmed**; the link is a **correlation** |
+| T-O26 | The last handler event before `report:` predicts the end state in 2,257 of 2,257 logs (A 1,151, B 957, C 149), and the lines after `report:` are exactly what was pending there. A log has no World render if, and only if, it ends in state C | **Confirmed** as correlations. Their causes are not established |
+| T-O27 | 676 handler lines follow the World render, in 114 logs (A 70, B 44) and seven phases. None is inside the render or cmft lines, and none is a message-bearing `MemoryError` event or an incomplete header. Separately, 320 handler lines follow cmft in 85 C logs that have no World render; they are counted apart from the 676 (the `HandlerAfterCMFT` column totals 996 = 676 + 320) | **Confirmed** |
+| T-O28 | 18 `Error: Node type ShaderNode undefined` lines, on line 4 of each `materials` log, all ending in a lone LF. Each matches a `ShaderNode` entry marked `cannot_instantiate` in its report. They are Blender report lines from the harness's node-type probe, not Python exceptions. No defect ID is assigned | **Confirmed** |
+| T-O29 | Of 1,394 SDK pairs (863 stock/Fuzion, 531 stock/previous), 44 differ in their event sequences (28 Fuzion, 16 previous), in four phases. In all 44, stock's sequence is a prefix of the other's and the extra events have the same forms. 33 change the end state from A to B in the three gameplay phases (21 Fuzion, 12 previous); 11 are `identity_toon_forward`. Output lines also differ in kind, as they do in many pairs with identical events. The exports are accounted for by the accepted gate 2b record (C2, C9, C12) | Sequences **confirmed**; why the extra events occur is **unknown** |
+| T-O30 | All seven folder fingerprints equal Stage 0's at Steps 1, 2 and 5. All 2,257 logs kept every Step 2 column (SHA-256, size, line and line-ending counts, write time). All 28 checks of earlier evidence passed. The final Windows manifest has 16 entries and re-checks | **Confirmed** |
+
+**Correlations** (2,257 of 2,257 logs; they do not by themselves link
+lines causally):
+
+- **C-1:** each incomplete header goes with one message-bearing
+  `MemoryError` dump after a CRLF `[0]` line.
+- **C-2:** the last handler event before `report:` predicts the end
+  state, and the lines after `report:` are exactly what was pending.
+- **C-3:** a log has no World render if, and only if, it ends in state
+  C.
+
+**Inferences** (each rests on something not observed in the logs):
+
+- **I-1:** lines written through Python's standard error were held back
+  and released by the next successful write or by the harness's final
+  flush. It rests on C-1, the pending-line positions, reading CPython's
+  printing order, and the harness's last lines. The buffer was not
+  observed.
+- **I-2:** a line's ending identifies its writer: a lone LF for C's
+  writes, CRLF for writes through Python's `sys.stderr`.
+
+**Hypotheses, none tested by a run:**
+
+| # | Status | Bearing of Stage 0c |
+|---|---|---|
+| T-1 | Inconclusive | Further weakened, not rejected: all 149 end-of-log headers are accounted for as the pending line of the last handler event. No exit record |
+| T-2 | Inconclusive | Supported for all 3,086 linked prints. Why each failed is not recorded |
+| T-2b | Inconclusive | Supported population-wide by line order and count. The mechanism has not been shown by a run |
+| T-3 | Inconclusive | Not supported: no exception print outside handler events, and no type unique to the C logs. Not formally rejected: no frames were recovered |
+| R-11 | Hypothesis, inconclusive | Consistent, untested. Stage 0c observed that every failed print is followed by a complete one unless it is its log's last handler event; R-11 as written does not predict that |
+
+**Unknowns:**
+
+- the release mechanism, and why only a write that starts a complete
+  traceback releases pending lines;
+- why each linked print failed, and where the `MemoryError` was raised
+  within handler `[0]`'s call;
+- why the C phases end with such an event, and why none follows a World
+  render;
+- why the Fuzion and previous-SDK logs have extra handler events in four
+  phases;
+- Blender's exit codes.
+
+**Execution record, as you reported it** (a user-provided record, not a
+captured terminal transcript):
+
+- **Step 1:** "Stage 0c preflight: PASS": PowerShell 7.7.1; no Blender
+  or Krom process; 2,257 logs matching Stage 0's 2,257 rows, none
+  missing or extra; end states A 1,151, B 957, C 149; the seven
+  fingerprints equal Stage 0's.
+- **Step 2:** 2,257 logs, 28,545,296 bytes, 302,123 lines; every log
+  with mixed CRLF and lone LF endings (133,501 lone LF lines); no
+  invalid UTF-8, BOM, lone CR, missing final LF or empty log; no profile
+  path or user name; two files written.
+- **Step 3:** every log matched its Step 2 SHA-256 and line count;
+  three files written; accepted by you after inspecting them.
+- **Step 4:** eight files written; accepted by you after inspecting all
+  eight and checking them against each other.
+- **Step 5:** "Stage 0c final check: PASS"; every log matched Step 2 in
+  every column; the seven fingerprints matched; 28 of 28 earlier
+  evidence checks passed; a Windows manifest of 16 entries re-checked;
+  17 files in the output folder.
+
+**Provenance and limitations:**
+
+- **Executed text (your decisions Q3 and Q4):** Steps 1 and 2 ran from
+  commands reformatted in your ChatGPT conversation. Their console
+  records were recovered and supplied on 17 December 2026. They are
+  user-provided PowerShell output, not independently captured terminal
+  transcripts, and they are not archived.
+  - **What they establish:** the command text as your console echoed
+    it, with documented differences from my supplied scripts in layout,
+    comments, message wording, a few added helper variables and, in
+    Step 2, six added `-ErrorAction Stop` arguments.
+  - **What they corroborate:** the recorded evidence. Their hash
+    constants, output file sizes and columns, and the seven fingerprints
+    agree with the archive.
+  - **What they do not establish:** the exact bytes executed.
+  - **Steps 3 to 5:** no reformatting was reported, no console record
+    reached me, and no hash of the executed text was recorded.
+
+  The archive's README (Provenance) gives the records' sizes and
+  SHA-256 values as received.
+- **Script hashes:** those in the archive's `commands/` identify the
+  files I supplied. They are not hashes of the commands executed. The
+  integrity findings rest on the recorded outputs, which Step 5
+  re-checked.
+- **Correlations, not demonstrations:** the links and rules above are
+  of line order and counts. No run has shown why the prints failed or
+  what held lines back.
+- **Coverage:** Windows only, Goo Engine 4.4.3, seven folders whose
+  newest files date from 14 to 16 December 2026 (UTC, from Stage 0's
+  fingerprints), with the SDKs those runs used. The
+  858 Linux logs (T-O16) are outside these datasets. Vanilla Blender
+  was not examined.
+- **Blender's exit codes** are unknown, as in Stage 0.
+
+**Erratum (found 17 December 2026, while preparing this update):** the
+accepted report says, in its §4.7, §9 and §12.3, that in every C log the
+last handler event is 18 to 35 lines before `report:`. That range holds
+for the 56 stock-side C logs only. Across all 149 C logs, re-derived
+from `step3-logs.csv` (`ReportLine` minus `LastEventLine`), it is 18 to
+58 lines: 46 Fuzion-side logs exceed 35, because their harness output
+after the last event is longer. The conclusion that no C log shows an
+exception near the end is unchanged. The report is archived unchanged;
+the plan's R-13 records the same erratum.
+
+### 15.11 D-12's identification question: closed (your decision, 17 December 2026)
+
+**Conclusion, as you worded it:**
+
+> All 149 incomplete end-of-log traceback headers are structurally
+> linked, by log ordering and counts, to earlier
+> `depsgraph_update_post[0]` exception-print failures. The
+> buffering/release mechanism remains inferred rather than
+> experimentally demonstrated.
+
+**Your final decisions:**
+
+- D-12's identification question: **closed**.
+- D-12g Stage 0c: **accepted and complete**.
+- D-12b and D-12c: **held in reserve**.
+- T-1, T-2, T-2b, T-3 and R-11: **formally inconclusive**.
+- H11, C25 and F3: **open**.
+- Gate 2b: **accepted**, with `FuzionSDK-si-2b`. Gate 2c: **blocked**.
+
+**Your decisions on the record (17 December 2026):**
+
+- **Tracking label (Q6):** "149 incomplete end-of-log traceback headers,
+  structurally linked by log ordering and counts to earlier
+  `depsgraph_update_post[0]` exception-print failures. The
+  buffering/release mechanism remains inferred, not experimentally
+  demonstrated." It is the label in §15.6.
+- **Mid-log headers:** the 2,937 are reported separately from the 149
+  (§15.6, T-O25).
+- **The 18 `ShaderNode` lines:** an observation, with no defect ID
+  (T-O28).
+- **Provenance (Q2 to Q5):** recorded as stated in §15.9 and §15.10,
+  without inferring what was not recorded. Your console records and
+  summaries are user-provided execution records, not independently
+  captured terminal transcripts; none is archived. The supplied
+  scripts' hashes do not show what ran, and no record establishes the
+  exact bytes executed.
+
+**What stays as it was:**
+
+- H11 stays open until the Python-error log check (D29(a)) is
+  implemented, validated and accepted. Closing H11 does not depend on
+  D-12's mechanism question.
+- The headers stay counted separately under H11 (D-11). They are not
+  reclassified as C25 defects shown by a run.
+- The approved D-10 reviewed set is unchanged (§6.8).
+- Not authorised: D-12b to D-12e; D29 (a) and (b1); the production log
+  check; SDK patch 0017; any F3 or C26 fix; the optional S2, S2b and G4
+  analysis of Stage 0c's report; gate 2c.

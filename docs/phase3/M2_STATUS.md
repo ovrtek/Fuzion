@@ -58,16 +58,25 @@ removes it, F3 not reproduced through Play and Build (live patching
 untested), and candidate stock defect C26 confirmed in the exported data
 on Goo, with its reclassification proposed. The decisions it raises are
 in `H11_S2B_DECISION_MEMO.md`. S0b's 27 tracebacks outside handlers
-are classified as incomplete end-of-file traceback headers, cause
-unknown (§17.18); the log-check design for them is approved, judged
+were classified on 16 December 2026 as incomplete end-of-file traceback
+headers, cause unknown (§17.18; their current tracking label, after
+D-12, is in §17.22); the log-check design for them is approved, judged
 against a reviewed set, and not built (§17.19). They are tracked under
 H11 as a separately counted item (D-11), and a diagnostic for their
 cause is proposed (D-12, §17.20). Its read-only Stage 0 is done and
 closed (D-12a): all 149 headers in seven results folders have the same
-shape, and the timing reading is corrected; the rest of D-12 is revised
-and not authorised (§17.21). D29, the log check, SDK
-patch 0017 and any F3 fix are not authorised. D23 and D24 stay pending. Still
-no SDK patch beyond the 16.
+shape, and the timing reading is corrected (§17.21). Stages 0b (D-12f)
+and 0c (D-12g), read-only readings of ten logs and then of all 2,257 in
+full, are accepted, and D-12's identification question is closed: all
+149 are structurally linked, by log ordering and counts, to earlier
+`depsgraph_update_post[0]` exception-print failures, with the
+buffering/release mechanism inferred, not experimentally demonstrated
+(§17.22). D-12b
+and D-12c are held in reserve; T-1, T-2, T-2b, T-3 and R-11 stay
+formally inconclusive. *(Updated 17 December 2026. This sentence ended:
+"the rest of D-12 is revised and not authorised (§17.21).")* D29, the
+log check, SDK patch 0017 and any F3 fix are not authorised. D23 and
+D24 stay pending. Still no SDK patch beyond the 16.
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -3604,6 +3613,11 @@ authorised.
   implementation, SDK patch 0017, and any F3 or C26 fix.
 - Nothing was implemented, run or built. This documentation revision is
   local, not committed.
+  - *(Updated 17 December 2026: true when written. With your approval,
+    the revision was committed as `6d5a2ff` and merged into `main` as
+    `2abc274` (§17.22). Since then D-12f and D-12g have been
+    authorised, run and accepted; the "Not authorised" line above is
+    kept as it stood then.)*
 
 **Your review (17 December 2026):** the revision is approved in
 principle; commit, push and merge wait for your approval of the final
@@ -3617,3 +3631,131 @@ diff. Four requests before that:
 - **Linux logs:** archived with their provenance and labelled as
   supporting evidence outside the seven Windows datasets.
 - **Final diff:** with the file inventory and the CSVs' SHA-256 check.
+
+### 17.22 D-12f and D-12g accepted; D-12's identification question closed (17 December 2026)
+
+**Merged before this:** §17.21's revision was committed as `6d5a2ff` and
+merged into `main` as `2abc274`, with your approval.
+
+**D-12f, Stage 0b: done and accepted.** Your read-only PowerShell
+reading, on Windows, of ten export logs in full: the stock and Fuzion
+logs of five phases in `C:\Fuzion\TestResults-si-2b-r2`.
+
+- 38 complete tracebacks and 44 fallback object dumps, all after
+  `depsgraph_update_post` handler lines.
+- 20 incomplete headers: 4 at the end of a log (4 of the 149) and 16 in
+  the middle. They match the 20
+  `MemoryError("couldn't create BPy_rna object")` dumps one for one, by
+  order and count.
+- No exception type unique to the C logs.
+- **Erratum:** its statement that no handler error occurs during or
+  after the World render holds for its ten logs only (Stage 0c below).
+- **Evidence:** `docs/phase3/test-results/h11-d12-stage0b-windows/`.
+- **Record:** `H11_RESULTS.md` §15.9, and R-12 in the plan.
+
+**D-12g, Stage 0c: done, accepted and complete.** Your read-only
+PowerShell audit, on Windows, of all 2,257 export logs in Stage 0's seven
+results folders, in full.
+
+- **Headers:** 3,086 incomplete headers, kept apart by position:
+  - **149 at the end of a log:** the 149 tracked under H11;
+  - **2,937 in the middle of a log,** in 1,377 logs; recorded
+    separately, not part of the 149.
+- **Link:** each header follows its own
+  `MemoryError("couldn't create BPy_rna object")` dump after a CRLF
+  `depsgraph_update_post[0]` line, one for one; none unlinked. This is a
+  correlation of line order and counts.
+- **Rules:** in 2,257 of 2,257 logs, the last handler event before
+  `report:` predicts the end state (A 1,151, B 957, C 149), and no World
+  render goes with end state C.
+- **Every exception print** belongs to a handler error: 8,300 complete
+  tracebacks, all `RecursionError`, and 7,650 dumps.
+- **After the World render:** 676 handler lines, in 114 logs (A 70,
+  B 44). A further 320 follow cmft in 85 C logs with no World render,
+  counted apart.
+- **The `materials` phase:** 18 `Error: Node type ShaderNode undefined`
+  lines from the harness's node-type probe. Blender report lines, not
+  Python exceptions; no defect ID.
+- **SDK pairs:** 44 of 1,394 differ in their handler events, in four
+  phases; stock's events are a prefix in all 44. 33 change the end state
+  from A to B in the gameplay phases. Why the extra events occur is not
+  established; the exports are accounted for by gate 2b's record.
+- **Integrity:** every log kept its Step 2 SHA-256 and metadata, and all
+  seven fingerprints equal Stage 0's.
+- **Erratum:** the accepted report says that in every C log the last
+  handler event is 18 to 35 lines before `report:`. That holds for the
+  56 stock-side C logs; across all 149 it is 18 to 58. The conclusion is
+  unchanged, and the report is archived unchanged (`H11_RESULTS.md`
+  §15.10).
+- **Evidence:** `docs/phase3/test-results/h11-d12-stage0c-windows/`.
+- **Record:** `H11_RESULTS.md` §15.10, and R-13 in the plan.
+
+**Your decision:** D-12's identification question is **closed**, with
+this conclusion:
+
+> All 149 incomplete end-of-log traceback headers are structurally
+> linked, by log ordering and counts, to earlier
+> `depsgraph_update_post[0]` exception-print failures. The
+> buffering/release mechanism remains inferred rather than
+> experimentally demonstrated.
+
+**Your final decisions:**
+
+- D-12's identification question: **closed**.
+- D-12g Stage 0c: **accepted and complete**.
+- D-12b and D-12c: **held in reserve**.
+- T-1, T-2, T-2b, T-3 and R-11: **formally inconclusive**.
+- H11, C25 and F3: **open**.
+- Gate 2b: **accepted**. Gate 2c: **blocked**.
+
+**Your decisions on the record:**
+
+- **Tracking label:** "149 incomplete end-of-log traceback headers,
+  structurally linked by log ordering and counts to earlier
+  `depsgraph_update_post[0]` exception-print failures. The
+  buffering/release mechanism remains inferred, not experimentally
+  demonstrated."
+- **Mid-log headers:** the 2,937 are reported separately.
+- **The 18 `ShaderNode` lines:** no defect ID.
+- **Provenance:**
+  - Stage 0b: user-provided PowerShell console records exist for
+    Steps 1 to 5 (you report). Only Step 3's has reached me, and it
+    shows reformatted commands. The exact bytes executed are
+    unverified, and the differences from the supplied scripts are not
+    fully established.
+  - Stage 0c Steps 1 and 2: the recovered console records document
+    differences from the supplied scripts in layout, comments, message
+    wording, helper variables and error-handling arguments. They
+    corroborate the recorded evidence but do not establish the exact
+    bytes executed.
+  - The supplied scripts' hashes are not hashes of the commands
+    executed.
+  - Your console records and summaries are user-provided execution
+    records, not independently captured terminal transcripts. None is
+    archived.
+  - The archived Stage 0b report is unchanged; its exact accepted
+    version is not independently verified.
+- **Evidence:** the 27 Windows files archived byte for byte, not the two
+  zip files that carried them; the zips' SHA-256 values are recorded in
+  the archive READMEs.
+
+**Archives** (added in this documentation update):
+
+- `docs/phase3/test-results/h11-d12-stage0b-windows/`: 20 files;
+- `docs/phase3/test-results/h11-d12-stage0c-windows/`: 27 files.
+
+Each holds the Windows files byte for byte with their Windows
+`SHA256SUMS`, the completion report unchanged, the step scripts as I
+supplied them, the packaging script, a README and a repository manifest.
+
+**Unchanged:**
+
+- H11 stays open until the Python-error log check (D29(a)) is
+  implemented, validated and accepted.
+- The headers stay counted separately under H11 (D-11). They are not
+  reclassified as C25 defects shown by a run.
+- The approved D-10 reviewed set is unchanged.
+- D-1, D-3 to D-5, D-7 and D-8 stay open.
+- Not authorised: D-12b to D-12e, D29 (a) and (b1), the log check's
+  implementation, SDK patch 0017, any F3 or C26 fix, and gate 2c.
+- Nothing was implemented, run or built. No Blender or Krom process ran.

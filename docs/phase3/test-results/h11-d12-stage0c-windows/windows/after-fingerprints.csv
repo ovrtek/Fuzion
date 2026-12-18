@@ -1,0 +1,8 @@
+"Folder","Fingerprint","TakenUtc","SameAsStep2","SameAsStage0"
+"TestResults-si-2b-r2","56825 files, 7135341781 bytes, newest 2026-12-16T00:42:39.8913761Z","2026-12-17T04:52:30.8098131Z","True","True"
+"TestResults-si-2b","56832 files, 7135269421 bytes, newest 2026-12-15T15:34:06.6971165Z","2026-12-17T04:52:30.8098131Z","True","True"
+"TestResults-si-2a-r2","48702 files, 4820214314 bytes, newest 2026-12-15T05:53:12.8369721Z","2026-12-17T04:52:30.8098131Z","True","True"
+"TestResults-si-2a","48707 files, 4820291531 bytes, newest 2026-12-15T03:34:03.5170327Z","2026-12-17T04:52:30.8098131Z","True","True"
+"TestResults-c20-0016b","32926 files, 2749265381 bytes, newest 2026-12-15T00:29:49.5688205Z","2026-12-17T04:52:30.8098131Z","True","True"
+"TestResults-c20-0016","32308 files, 2733287156 bytes, newest 2026-12-14T21:08:54.3043850Z","2026-12-17T04:52:30.8098131Z","True","True"
+"TestResults-toon","32309 files, 2730187503 bytes, newest 2026-12-14T19:29:46.3655719Z","2026-12-17T04:52:30.8098131Z","True","True"
