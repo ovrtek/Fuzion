@@ -75,8 +75,14 @@ buffering/release mechanism inferred, not experimentally demonstrated
 and D-12c are held in reserve; T-1, T-2, T-2b, T-3 and R-11 stay
 formally inconclusive. *(Updated 17 December 2026. This sentence ended:
 "the rest of D-12 is revised and not authorised (§17.21).")* D29, the
-log check, SDK patch 0017 and any F3 fix are not authorised. D23 and
-D24 stay pending. Still no SDK patch beyond the 16.
+log check and SDK patch 0017 are not authorised. D23 and D24 stay
+pending. The F3 correction, **F3-A (SDK patch 0018), is implemented**:
+its corrected Linux functional validation was accepted on
+18 December 2026, and its controlled A15 timing (informational) on 19
+December 2026; the Windows run is pending and F3 stays open
+(§17.23–§17.26). *(Updated 19 December 2026. This read: "D29, the log
+check, SDK patch 0017 and any F3 fix are not authorised. D23 and D24 stay
+pending. Still no SDK patch beyond the 16.")*
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -3759,3 +3765,403 @@ supplied them, the packaging script, a README and a repository manifest.
 - Not authorised: D-12b to D-12e, D29 (a) and (b1), the log check's
   implementation, SDK patch 0017, any F3 or C26 fix, and gate 2c.
 - Nothing was implemented, run or built. No Blender or Krom process ran.
+
+### 17.23 F3-A implemented and validated on Linux (18 December 2026)
+
+**Merged before this:** §17.22's evidence and documents, as `b3ab454` on
+`main` (your L7 acceptance). Since then, with your approval: the six-phase
+assessment, and the F3-A design (`F3_A_DESIGN.md`) through R1, R2 and R3,
+with decisions F3A-1 to F3A-9.
+
+**Authorised (18 December 2026):** F3-A implementation, tests and Linux
+validation, on a dedicated local branch, uncommitted. Not authorised:
+commits, push, merge, the Windows run, gate 2c, Self Shadows, M3, M4,
+D29, patch 0017, C25 or C26 fixes, further D-12 stages.
+
+**Built** (branch `claude/f3a-implementation`, from `main` `b3ab454`):
+
+- **SDK patch 0018** (3 files, +35/−1): `material_signature`, appended
+  last to both of Armory's material signatures, and `material_recache`,
+  asked before `mat_batch.build` when Batch Materials is on. Without an
+  extension answer both signatures are stock's. The series is 0001–0016
+  plus 0018; 0017 stays reserved for D29(b1).
+- **Engine:** `nodes/shader_info.py` computes, for each material, a
+  SHA-256 key over its Shader Info instances' effective light and shadow
+  sets, keyed by structural node paths; `''` when every instance is
+  ungrouped. Only node groups holding a Shader Info node are walked, with
+  no depth limit. `hooks.py` registers both hooks.
+- **Tests:** twelve export-only F3 phases (`tools/baseline/f3_checks.py`),
+  `check_f3` in `run_tests.py` (A1–A11b, A15), 14 `F3Key` unit tests.
+- **SDK copy:** `FuzionSDK-f3a` built here from 0001–0016 and 0018.
+
+**Linux results** (`FuzionSDK-f3a` against `FuzionSDK-si-2b`,
+`--cmft-opencl-off`):
+
+| Blender | Passed | Failed | Skipped | XFAIL | INFO | Fuzion failures | Stock failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 4.4.0 | 4,223 | 37 | 152 | 73 | 34 | 37 | 0 |
+| 4.5.17 | 4,220 | 37 | 155 | 73 | 34 | 37 | 0 |
+
+- **Correctness:** 21 of 21 (24 of 24 in the change scene) correct by the
+  independent oracle and by fresh export in every cached, changed and
+  live-patch step, in JSON and binary scene data.
+- **Reproduction and controls:** 18 of 21 stale on `FuzionSDK-si-2b`
+  (A1, and B-2 in A10b), in the hook-off control from a new project (A3)
+  and with the key on but the recheck off (A10b-ctl). So the key fixes
+  the ordinary cached path, and the recheck is what fixes Batch
+  Materials.
+- **Batch Materials:** B-1 corrected (two shaders where
+  `FuzionSDK-si-2b` shared one with the wrong constants; differences
+  limited to the explicit list); B-2 corrected.
+- **Clean:** verified as a workaround on Linux, without batching (A1)
+  and with it (A10c).
+- **Live patch** (export side): retained-cache behaviour exercised in all
+  three edits (flags still set at the signature check for 18, 12 and 15
+  materials); correct and equal to fresh within its scope.
+- **Rewrites:** the predicted 18-and-3 target was met as measured.
+  Correctness, content changed and files written are recorded separately
+  in all 72 steps.
+- **Identity:** 147 of 147 previous-SDK comparisons, strict, no new
+  allowance; 820 (4.4.0) and 821 (4.5.17) signatures equal to
+  `FuzionSDK-si-2b`'s, the 176 grouped ones plus the key.
+- **Preservation:** the original SDK, all earlier SDK copies and both
+  test-result archives unchanged (paths, sizes, times, SHA-256).
+- **Performance (INFO):** hook cost 1.6–3.5 ms per export of 21 grouped
+  materials, under 0.1 ms Goo-free. One ratio was flagged in the 4.4.0
+  suite (Batch Materials on, 1.198, both suites running at once); quiet
+  reruns gave 0.910 (4.4.0) and 0.923 (4.5.17).
+
+**The 37 failures, and decision F3A-10:**
+
+- Each suite's 37 are the strict A4 comparison (36: 18 steps × 2
+  formats) and A6 `again_cached` (1).
+- All come from a stock behaviour found by these tests, **candidate stock
+  defect C27**: in a cached export Armory fails to merge identical vertex
+  shaders (`Shader.is_equal` fills only the new shader's inputs), so it
+  writes duplicates and renames references.
+- Measured on stock Armory 26.02 in a Goo-free scene, and identically on
+  `FuzionSDK-si-2b`. With shader names resolved to their text, every
+  failing export equals the fresh one and every difference is
+  classified.
+- **Decision F3A-10 (open):** (a), recommended: a narrower, evidence-
+  backed comparison in the manner of H10, every difference classified or
+  fail, the strict result kept as INFO, C27 recorded as a candidate;
+  (b) keep A4 and A6 strict, so F3 cannot close; (c) patch C27, which is
+  outside F3-A. `F3_A_DESIGN.md` §11.3.
+
+**Also found:** candidate stock defect **C28**. Batch Materials' batch
+signature ignores linked output sockets, node properties and group
+contents, so materials differing only in those share a shader. Measured
+as signature sharing; wrong output inferred, not shown. Not fixed.
+`F3_A_DESIGN.md` §11.4.
+
+**Windows procedure (proposed, not to be run before F3A-10):**
+`WINDOWS_M2P2_F3A.md`.
+
+*(Decision F3A-10 was approved with conditions later on 18 December
+2026; implemented and rerun in §17.24.)*
+
+**Unchanged:**
+
+- F3 open; gate 2c blocked until F3 is accepted.
+- H11 and C25 open; C26 tracked separately; D-12's identification
+  question closed.
+- Patch 0017 reserved for D29(b1); D29 (a) and (b1) not authorised.
+- The GPL provenance review remains a release blocker; it now includes
+  patch 0018 and the key code (`docs/PROVENANCE.md`).
+- Nothing committed, pushed or merged. No Windows run.
+
+### 17.24 F3A-10: C27 in A4 and A6; Linux rerun (18 December 2026)
+
+**Decision F3A-10 (18 December 2026): approved with conditions, option
+(a).** A narrowly scoped test-harness change for C27's duplicate vertex
+shaders, in A4 and A6 only. Not authorised: a C27 or C28 fix, any change
+to patch 0018 or the engine, the Windows run, commits, push, merge, gate
+2c, D29, another investigation.
+
+**Changed (test harness and documents only):**
+
+- New `tools/baseline/c27_compare.py`: compares a cached export with the
+  fresh one (`compiled/Assets`, `compiled/Shaders`) and keeps four
+  results apart: the raw byte-for-byte result, the recognised C27
+  differences, shader-content equality at every shader reference, and
+  every unexpected difference.
+- Three C27 kinds, each with all of its conditions (`F3_A_DESIGN.md`
+  §12.2):
+  - **C27-A**, unmerged duplicate: a new `<M>_<C>.vert.glsl` that
+    material `M` names for context `C`, byte-identical to the file the
+    fresh export names at every position;
+  - **C27-B**, redirected reference: shader data differing only in
+    `vertex_shader` values naming a C27-A duplicate and its original;
+    byte-identical once those values are replaced;
+  - **C27-C**, orphan: a duplicate left by an earlier cached export,
+    named by nothing, not written now, unchanged since the export
+    before, byte-identical to its context's fresh vertex shader.
+- Examples (both Blender versions): `S2R_GrpDefaultDiffuse_Mat_mesh.vert.glsl`
+  = `S2R_GrpDefaultCast_Mat_mesh.vert.glsl` (C27-A, named at 20
+  positions); `S2R_GrpDefaultDiffuse_Mat_data.json`, `vertex_shader`
+  `S2R_GrpDefaultDiffuse_Mat_mesh.vert` / `S2R_GrpDefaultCast_Mat_mesh.vert`
+  (C27-B); the same duplicate left after `shift_cleared` (C27-C).
+- A4: `identical_to_fresh` replaced by `raw_byte_identity` and
+  `c27_recognised` (INFO) and `shader_content` and
+  `no_unexpected_difference` (checks). A6: only recognised new C27-A
+  vertex shaders allowed, in `again_cached` only; two repeated no-edit
+  cached exports and `f3.a6.c27_stability`. New `check_f3_c27`: C27
+  evidence on all three SDKs, 12 negative controls on real exports, and
+  every stale step on `FuzionSDK-si-2b` still rejected.
+- 8 `C27Compare` unit tests (positive per kind, every negative case, JSON
+  and ArmPack).
+- A9 and every other criterion unchanged. Patch 0018, `hooks.py` and
+  `shader_info.py` have the same SHA-256 as in §17.23.
+
+**Linux rerun**, suites one after the other, `FuzionSDK-f3a` against
+`FuzionSDK-si-2b`, `--cmft-opencl-off`:
+
+| Blender | Passed | Failed | Skipped | XFAIL | INFO | Fuzion failures | Stock failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 4.4.0 (§17.23) | 4,223 | 37 | 152 | 73 | 34 | 37 | 0 |
+| 4.4.0 | **4,320** | **0** | 152 | 73 | 111 | **0** | 0 |
+| 4.5.17 (§17.23) | 4,220 | 37 | 155 | 73 | 34 | 37 | 0 |
+| 4.5.17 | **4,317** | **0** | 155 | 73 | 111 | **0** | 0 |
+
+- **Raw comparison kept:** all 36 A4 cached steps per suite are recorded
+  as NOT byte-identical; each holds one C27-A and 24 C27-B files and
+  nothing else; all 102 shader references resolve to the same bytes.
+- **A6:** `again_cached` writes only two recognised C27-A duplicates; the
+  repeated exports write no material shader. Stable: the same two
+  duplicates in all three exports, none written again or added. Files
+  written 63, 61, 61; content changed 25, 0, 0; the same on
+  `FuzionSDK-si-2b`.
+- **Negative controls:** every applicable mutation rejected and every
+  unmutated pair accepted, in 11 checks per suite; all 12 cases covered.
+  All 37 stale steps on `FuzionSDK-si-2b` rejected with unexpected
+  fragment-shader differences.
+- **A9:** 147 of 147, strict. Only one existing check changed status:
+  `f3.a6.again_cached.no_shader_rewrite`, FAIL to PASS.
+- **Performance (INFO):** the original 1.198 stays on record, measured
+  with both suites running at once. In the sequential 4.4.0 suite: Batch
+  Materials on 1.019, off 0.910, and Goo-free **1.187, flagged** (3.3 ms
+  apart, hook 0.074 ms; run spreads overlap). In the 4.5.17 suite: on
+  0.849, off 0.966, Goo-free **1.228, flagged** (2.9 ms apart, hook
+  0.078 ms; here the run spreads do not overlap; not investigated, as
+  agreed). No speed-up
+  is claimed from ratios below 1.
+- **Preservation:** the original ArmorySDK, the stock copy and ten
+  earlier Fuzion SDK copies (`FuzionSDK-si-2b` included) and both accepted
+  archive folders have the same paths, sizes, times and SHA-256 after both
+  suites; the first run's failing results are kept separately (2,070
+  files, manifest verifies).
+
+**C27 and C28:** C27 stays a separately tracked candidate stock defect
+(reproduced on stock Armory 26.02 Goo-free and on `FuzionSDK-si-2b`;
+consequence: extra vertex-shader files and renamed references, the same
+shader texts). C28 stays a candidate: batch-signature sharing observed;
+wrong rendering not demonstrated. Neither is fixed.
+
+**Unchanged:** F3 open until you accept the results (F3A-7); gate 2c
+blocked; H11 and C25 open; C26 tracked separately; patch 0017 reserved;
+the GPL provenance review remains a release blocker. Nothing committed,
+pushed or merged. No Windows run. Details: `F3_A_DESIGN.md` §12.
+
+*(After your review of F3A-10 on 18 December 2026, A4's and A6's checks
+were corrected and the suites rerun: §17.25.)*
+
+### 17.25 F3A-10 review: A4 and A6 acceptance corrections; Linux rerun (18 December 2026)
+
+**Your review (18 December 2026):** the F3A-10 evidence package was
+verified and accepted, and the Linux results and the F3A-10 comparison
+were reviewed independently. That review found that A6's checks could
+still pass with a missing comparison in the final repeated export, an
+unexpected asset in the second cached export (`equivalent` and
+`no_unexpected` both false), or a duplicate set that shrank in the third
+export; and that A4's no-change fixtures were checked with
+`oc is not None`, with no check that every step was present exactly once
+in both runs. The real records contained none of these. Authorised: the
+targeted harness corrections, their regression tests, the Linux
+validation and the documents. Not authorised: any change to patch 0018,
+`hooks.py` or `shader_info.py`; a broader C27 allowance; a C27 or C28 fix;
+commits, push, merge; the Windows run.
+
+**Changed (`tools/tests/run_tests.py`, `tools/tests/unit_tests.py`
+only; `F3_A_DESIGN.md` §13):**
+
+- A comparison counts only if it is **present, complete and
+  equivalent**: all seven fields recorded and consistent (counts match
+  the recognised list; every raw difference recognised and every
+  recognised file a raw difference), `no_unexpected` true with no
+  unexpected entry, shader content equal, verdict equivalent.
+- **A6:** `f3.a6.steps` (8 steps, each once, in order);
+  `f3.a6.<step>.comparison` for all 7 cached steps; the first cached
+  export's C27-A allowance needs a verified comparison;
+  `f3.a6.c27_stability` requires, in all three no-edit cached exports,
+  one complete, equivalent comparison each, the same duplicates (file
+  and kind; none added, none gone), the same classification, and no
+  duplicate written again.
+- **A4:** `f3.a4.<json|binary>.steps` (19 steps, each once, in order,
+  in both runs; a missing run fails); `f3.a4.<format>.<case>.comparison`;
+  the fixture must be a list, with 0 changed entries in the four
+  no-change cases and at least 1 in every other case.
+- **Tests:** new class `F3AcceptanceGaps`, 18 tests; one `C27Compare`
+  test updated for the new record. On the harness as F3A-10 left it, the
+  26 tests gave 9 ok, 11 FAIL and 6 ERROR; on the corrected harness, 26
+  ok. Of the 18 new tests, 2 passed on the old harness (it already
+  rejected those cases), 11 failed and 5 errored. Of the 16 that did not
+  pass, 6 show the weakness directly (the old check ran and passed the
+  bad record), 8 are negative tests whose check did not exist (so
+  nothing failed), and 2 are positive controls whose check did not
+  exist. The sixth ERROR is the updated `C27Compare` test. The real
+  Linux records of both versions, modified in memory: every modification
+  fails the new checks. All passed the old checks except two: an A4
+  change case recording no change (the old fixture check already failed
+  it) and an A6 comparison with fields dropped (the old stability check
+  already failed it). The unmodified records pass both. *(Corrected 19
+  December 2026, `F3_A_DESIGN.md` §14.11. This read: "the 26 tests gave
+  9 ok, 11 FAIL (the weaknesses) and 6 ERROR (checks that did not
+  exist)" and "every modification above passed the old checks and fails
+  the new ones".)*
+- **Unchanged:** `c27_compare.py`, `f3_checks.py`, `fuzion_baseline.py`;
+  patch 0018, `hooks.py`, `shader_info.py` (same SHA-256 as §17.23); A9
+  strict; every other criterion.
+
+**Linux rerun,** suites one after the other with the final test files
+(`run_tests.py` `8ec5b328…`, `unit_tests.py` `308c2d3e…`):
+
+| Blender | Passed | Failed | Skipped | XFAIL | INFO | Fuzion failures | Stock failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 4.4.0 (§17.24) | 4,320 | 0 | 152 | 73 | 111 | 0 | 0 |
+| 4.4.0 | **4,384** | **0** | 152 | 73 | 111 | **0** | 0 |
+| 4.5.17 (§17.24) | 4,317 | 0 | 155 | 73 | 111 | 0 | 0 |
+| 4.5.17 | **4,381** | **0** | 155 | 73 | 111 | **0** | 0 |
+
+- **Differences, each suite:** 64 checks added, all PASS (`f3.a6.steps`,
+  7 `f3.a6.<step>.comparison`, 2 `f3.a4.<format>.steps`, 36
+  `f3.a4.<format>.<case>.comparison`, 18 unit tests); none removed; no
+  status changed. Changed texts, same status: the 8 no-change fixtures
+  ("0 changed oracle entries"), `c27_stability`, and timings, paths and
+  per-run `.blend` hashes elsewhere.
+- **Real exports:** every A6 and A4 cached comparison complete and
+  equivalent; all 8 A6 and 19 + 19 A4 steps recorded once, in order; the
+  same two C27-A duplicates in all three no-edit cached exports, none
+  added, gone or written again; no-change fixtures 0 changed entries,
+  change cases 1 to 21.
+- **Still strict:** A9 147 of 147; raw A4 records NOT byte-identical in
+  all 36 steps, as recorded before; every C27 negative control and
+  `previous_stale_detected` PASS.
+
+**Performance (INFO; not investigated, as agreed):** the earlier flags
+stay on record (1.198; Goo-free 1.187 and 1.228). This round: full
+4.4.0 suite 1.017 (Goo-free), 0.997 and 0.895 (groups, Batch Materials
+off and on), none flagged; full 4.5.17 suite **2.028, 1.298 and 1.533,
+all flagged**, the two group scenes with run spreads that do not overlap
+(60–100 ms apart, while the measured hook cost is under 4 ms; this SDK's
+phases ran nine minutes before `FuzionSDK-si-2b`'s); focused 4.4.0 run
+1.61, 1.261 and 1.11, flagged. The cause of the flagged differences is
+not established. No speed-up is claimed from ratios below 1. *(The
+controlled timing run that followed is in §17.26.)*
+
+**Disk space (approved 18 December 2026):** to make room for the two
+suites, the exported projects and compiled files (`project/`,
+`headless/`) of three older Linux runs were deleted: the gate 2b R2
+suites and the H11 S2b run, whose results are archived in the
+repository. 76,537 files, 15.9 GB. Their result records (RESULTS.md,
+results.json, junit.xml, report.json, logs) and every other file were
+kept and verified unchanged (22,565 files, same SHA-256 before and
+after). No F3-A evidence was touched.
+
+**Preservation (35 read-only checks after both suites, all PASS):**
+patch 0018, `hooks.py`, `shader_info.py` and their installed copies in
+`FuzionSDK-f3a` unchanged; `FuzionSDK-f3a` unchanged during both suites;
+the original ArmorySDK, the stock copy, ten earlier Fuzion SDK copies and
+both accepted archive folders as after the F3A-10 suites; the evidence
+package (`c8b8f774…`, 35,083,158 bytes) and all 4,253 source files it
+copied unchanged; `main` at `b3ab454`, nothing staged.
+
+**Unchanged:** F3 open until you accept the results (F3A-7); gate 2b
+accepted; gate 2c blocked; H11 and C25 open; C26 and C27 tracked
+separately; C28 a candidate; patch 0017 reserved; the GPL provenance
+review remains a release blocker. On 18 December 2026 nothing was
+staged, committed, pushed or merged, and there was no Windows run.
+Details: `F3_A_DESIGN.md` §13.
+
+### 17.26 Linux validation accepted; controlled A15 timing (18–19 December 2026)
+
+**Corrected Linux functional validation: accepted** (18 December 2026),
+within its tested scope. Your review verified both evidence packages,
+rebuilt the corrected harness from the diff (its hashes match both
+suites' records) and tested the corrected A4 and A6 checks against
+modified copies of both suites' records: all 12 introduced problems,
+including the original three A6 weaknesses, were rejected on both
+versions, and the unmodified records gave all 346 applicable results per
+version.
+
+**A15 controlled timing (A15-1 to A15-5): complete and accepted** (19
+December 2026), informational. Procedure r3, approved stage by stage:
+the export time of `FuzionSDK-f3a` against `FuzionSDK-si-2b` on bpy
+4.4.0 and 4.5.17, per version 16 paired blocks (8 AB, 8 BA) and 4
+same-SDK control blocks, 2 warm-up and 9 timed exports per mode: 160
+processes and 2,160 timed exports, all passed, with the call counts equal
+to the pilot's (1,440 exact; 240 `write_shader` counts above zero).
+
+| Blender | Configuration | R (f3a / si-2b) | 95% t-interval | Median d (ms) | Verdict |
+|---|---|---:|---|---:|---|
+| 4.4.0 | Goo-free | 1.0022 | [0.9667, 1.0391] | +0.16 | no measurable difference |
+| 4.4.0 | groups, Batch Materials off | 1.0192 | [0.9880, 1.0514] | +4.13 | no measurable difference |
+| 4.4.0 | groups, Batch Materials on | 1.0624 | [1.0378, 1.0876] | +13.39 | measured difference |
+| 4.5.17 | Goo-free | 1.0197 | [0.9829, 1.0580] | +0.12 | no measurable difference |
+| 4.5.17 | groups, Batch Materials off | 0.9929 | [0.9669, 1.0196] | +1.61 | no measurable difference |
+| 4.5.17 | groups, Batch Materials on | 1.0435 | [1.0270, 1.0602] | +9.27 | measured difference |
+
+- **Accepted conclusions:** the earlier 4.5.17 ratios 2.028, 1.298 and
+  1.533 did not reproduce. Goo-free and Batch Materials off show no
+  measurable total-time difference. Batch Materials on shows measured
+  differences of about +6.24% (4.4.0) and +4.35% (4.5.17). No total-time
+  estimate exceeds 1.10. Neither version establishes an unexplained
+  remainder after the measured intended shader work (6 shader data
+  instead of 1) and the hooks (about 3.4 ms per export). The measurements
+  do not establish the cause of the earlier large differences.
+- **Component items** (exclusive times, each below 0.5 ms in median,
+  source not established): `export_materials` with Batch Materials on in
+  both versions and off in 4.5.17; `mat_batch_build` with it on in both;
+  `make_material_parse` with it on in 4.4.0. 42 component-level
+  estimates exceed 1.10, most on the intended-work components.
+- **Supplementary sensitivity observation (post hoc, outside the primary
+  analysis):** your descriptive calculation leaving out the first paired
+  block gives Batch-on ratios of about 1.05777 (4.4.0) and 1.03935
+  (4.5.17); the 4.4.0 result would then no longer clear the same-SDK
+  control-noise criterion. All 16 blocks stay in the official results;
+  the method, verdicts and evidence are unchanged.
+- **Restart:** observed, the container restarted shortly before the
+  stage (uptime 370 s at the first preflight), and the first process of
+  each version is in its block 1. Inferred, not measured: that caches
+  were cold.
+- **Export, not game performance:** A15 measures Blender's export time
+  only, not frame time, Krom's shader compilation or loading, or draw
+  cost. With Batch Materials on, F3-A exports more shader data, so such a
+  project may compile and load more shaders when the game starts; that
+  was not measured.
+- **Limitations:** a shared virtualised Linux container; incremental
+  export with cache flags cleared, not a first export or a game; two
+  fixtures on bpy, not Goo Engine on Windows; arithmetic decompositions;
+  nothing below the wrapped functions profiled.
+- **Corrections:** the unit-test counts, the regression-record wording
+  and one time in §17.25 and `F3_A_DESIGN.md` §13 are corrected
+  (`F3_A_DESIGN.md` §14.11).
+- **Evidence:** outside the repository; `F3A-A15-Main-Evidence.zip`
+  (SHA-256 `26a5de201ec6f22d47022be063e538251a1df0a4136cbb186ad03aeb62fc05fd`)
+  and the other packages listed in `F3_A_DESIGN.md` §14.12.
+
+**Pre-commit corrections (19 December 2026), documentation only:** the
+Windows procedure's result checks (step 6, now structured checks of
+`results.json`, with exact counts where the test design fixes them)
+and its packaging (step 7, no
+deletion or overwriting, 53 required files checked by path, verified
+zip) were rewritten and tested offline. The status wording was dated.
+Patch 0018's seven context-line whitespace warnings are recorded
+(`F3_A_DESIGN.md` §14.14).
+
+**Unchanged:** no production, SDK, harness or test change; F3 open
+pending the Windows validation and your acceptance; gate 2b accepted;
+gate 2c blocked; H11, C25, C27 and C28 open; C26 tracked separately;
+patch 0017 reserved; the GPL provenance review remains a release
+blocker. The Windows run had not been made when this section was
+written (19 December 2026). Details: `F3_A_DESIGN.md` §14.
