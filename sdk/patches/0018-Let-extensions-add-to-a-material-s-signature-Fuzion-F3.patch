@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Fuzion Engine <fuzion@localhost>
+Date: Fri, 18 Dec 2026 12:00:00 +0000
+Subject: [PATCH] Let extensions add to a material's signature (Fuzion F3)
+
+Armory decides whether to rewrite a material's shaders by comparing its
+signature (the node types, image paths and unlinked socket values
+reachable from the Material Output) with the one stored at the last
+export. An extension whose generated shader text depends on more than the
+node tree, such as Fuzion's Shader Info light groups, whose constants come
+from the project's lights and named groups, could then keep a stale
+shader after such an input changed while the material stayed cached.
+
+Two hooks fix this for an extension without changing anything for
+materials it does not answer for:
+
+- material_signature (material) -> str is appended last to both
+  signature formats, the exporter's get_signature and mat_batch's
+  get_signature, so a change of the extension's inputs rebuilds the
+  material. Where no extension is installed, or it returns '', both
+  signatures are exactly stock's. A non-string answer raises.
+
+- material_recache (material) -> bool is asked only with Batch Materials
+  on, for each material before mat_batch.build. mat_batch builds shaders
+  before the exporter's own signature check, and recomputes a batch
+  signature only where the cached flag is already clear, so a cached
+  material would otherwise keep its stale batch shader. Where the
+  extension answers True the flag is cleared; every other material keeps
+  its flag and its caching exactly as before.
+
+Exceptions from either hook propagate, so a broken extension fails the
+export instead of silently keeping a signature that could hide stale
+output.
+---
+ armory/blender/arm/exporter.py           |  6 ++++-
+ armory/blender/arm/material/mat_batch.py |  2 ++
+ armory/blender/arm/material/node_meta.py | 28 ++++++++++++++++++++++++
+ 3 files changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/armory/blender/arm/exporter.py b/armory/blender/arm/exporter.py
+index 3153c1d..a940327 100644
+--- a/armory/blender/arm/exporter.py
++++ b/armory/blender/arm/exporter.py
+@@ -2314,7 +2314,8 @@ Make sure the mesh only has tris/quads.""")
+         output_node = cycles.node_by_type(nodes, 'OUTPUT_MATERIAL')
+         if output_node is not None:
+             sign = self.signature_traverse(output_node, '')
+-            return sign + node_meta.extension_cull_signature(mat) + node_meta.extension_condition_signature(mat)
++            return (sign + node_meta.extension_cull_signature(mat) + node_meta.extension_condition_signature(mat)
++                    + node_meta.extension_signature(mat))
+         return None
+ 
+     def export_materials(self):
+@@ -2331,6 +2332,9 @@ Make sure the mesh only has tris/quads.""")
+         if wrd.arm_batch_materials:
+             mat_users = self.material_to_object_dict
+             mat_armusers = self.material_to_arm_object_dict
++            for mat in self.material_array:
++                if node_meta.extension_recache(mat):
++                    mat.arm_cached = False  # Extension inputs changed (Fuzion)
+             mat_batch.build(self.material_array, mat_users, mat_armusers)
+ 
+         transluc_used = False
+diff --git a/armory/blender/arm/material/mat_batch.py b/armory/blender/arm/material/mat_batch.py
+index ef9727a..bb9c250 100644
+--- a/armory/blender/arm/material/mat_batch.py
++++ b/armory/blender/arm/material/mat_batch.py
+@@ -62,6 +62,8 @@ def get_signature(mat, object: bpy.types.Object):
+         sign += '_skin' if arm_utils.export_bone_data(object) else '0'
+         sign += '_morph' if arm_utils.export_morph_targets(object) else '0'
+         # sign += '_tilesheet' if mat.arm_tilesheet_flag else '0'
++        from arm.material.node_meta import extension_signature
++        sign += extension_signature(mat)  # Extension signature, always last (Fuzion)
+         return sign
+ 
+ def traverse_tree2(node, ar):
+diff --git a/armory/blender/arm/material/node_meta.py b/armory/blender/arm/material/node_meta.py
+index cc856b4..7cea861 100644
+--- a/armory/blender/arm/material/node_meta.py
++++ b/armory/blender/arm/material/node_meta.py
+@@ -309,6 +309,14 @@ def extension_condition_signature(material) -> str:
+ #                       and panels (start.register, after Armory's own)
+ #   'unregister_ui'     () -> None: unregister them (start.unregister, before
+ #                       Armory's own)
++#   'material_signature' (material) -> str: what the extension's generated
++#                       shader text for the material depends on beyond its
++#                       node tree; appended last to both signature formats
++#                       ('' where nothing applies)
++#   'material_recache'  (material) -> bool: the extension's part of the
++#                       material's stored signature no longer matches its
++#                       inputs (asked only with Batch Materials on, before
++#                       mat_batch.build)
+ EXTENSION_HOOKS: dict[str, Callable] = {}
+ 
+ 
+@@ -340,6 +348,26 @@ def extension_cull_signature(material) -> str:
+     return '' if modes is None else '|cull:' + ','.join(f'{k}={v}' for k, v in sorted(modes.items()))
+ 
+ 
++def extension_signature(material) -> str:
++    """Appended last to a material's shader signatures (exporter and batch):
++    what an extension's generated shader text depends on beyond the node
++    tree ('' where no extension contributes, as without one)."""
++    if material is None:
++        return ''
++    sign = call_extension_hook('material_signature', material, default='')
++    if not isinstance(sign, str):
++        raise TypeError(f'material_signature hook returned {type(sign).__name__}, not str')
++    return sign
++
++
++def extension_recache(material) -> bool:
++    """True where the extension's part of the material's stored signature
++    no longer matches its inputs. Batch Materials builds shaders before the
++    exporter's own signature check, so the exporter asks this first (False
++    without an extension)."""
++    return material is not None and bool(call_extension_hook('material_recache', material, default=False))
++
++
+ def _load_extensions() -> None:
+     """Lets the Fuzion extension package (armory/blender/fuzion_armory),
+     if installed, register its material nodes and exporter hooks. Runs again
