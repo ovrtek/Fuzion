@@ -199,13 +199,27 @@ INFO_SESSION_TWIN = 'lit_s2r_infogroups_forward'
 # exported changes (export only; stock exports them for the comparison)
 GROUPS_S2R_PHASES = ('groups_s2r_forward', 'groups_s2r_deferred')
 GROUPS_IDENTITY_PHASES = tuple(f'identity_groups_{r}' for r in ('forward', 'deferred'))
+# F3-A (docs/phase3/F3_A_DESIGN.md section 6, SDK patch 0018; check_f3): the
+# light-group key in Armory's material signature, measured over cached
+# export steps run inside the harness (tools/baseline/f3_checks.py). All
+# export only. The stock SDK runs the Goo-free f3_nested only (A8's deeply
+# nested material; the Goo-free cached-export comparison, candidate stock
+# defect C27); --previous-fuzion-sdk runs every F3 phase except the two
+# clean-start controls, which unregister this SDK's own hooks.
+F3_PHASES = ('f3_cache', 'f3_control', 'f3_changes_json', 'f3_changes_binary', 'f3_live', 'f3_batch_fresh',
+             'f3_batch_cached', 'f3_batch_control', 'f3_batch_clean', 'f3_nested', 'f3_perf_groups',
+             'f3_perf_goofree')
+F3_STOCK_PHASES = ('f3_nested',)
+F3_CONTROL_PHASES = ('f3_control', 'f3_batch_control')
+F3_GOO_FREE_PHASES = ('f3_nested', 'f3_perf_goofree')
+F3_LIT_PHASES = tuple(p for p in F3_PHASES if p not in F3_GOO_FREE_PHASES)
 S2R_EXTRA_PHASES += (C18_COVERAGE_PHASES + C18_SHADOW_PHASES + C20_PHASES + TOON_S2R_PHASES + C20_FILL_PHASES
                      + C20_OPEN_PHASES + C20_POST_PHASES + C20_SHADOW_PHASES + INFO_PHASES)
 S2R_PHASES = S2R_EXACT_PHASES + S2R_EXTRA_PHASES
 ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'materials', 'npr_twirl')
               + LIT_PHASES + PERF_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + IDENTITY_PHASES + S2R_PHASES
               + PERF_INFO_PHASES + INFO_FALLBACK_PHASES + PERF_INFO_GROUP_PHASES + INFO_SESSION_PHASES
-              + GROUPS_S2R_PHASES)
+              + GROUPS_S2R_PHASES + F3_PHASES)
 # The scenes gate 2b adds whose light groups the previous SDK
 # (FuzionSDK-si-2a-r2) cannot export as this one does: every other scene must
 # export byte for byte as --previous-fuzion-sdk exports it
@@ -215,9 +229,10 @@ ALL_PHASES = (('gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'mate
 GATE_2B_PHASES = INFO_GROUP_PHASES + INFO_SESSION_PHASES + PERF_INFO_GROUP_PHASES
 # Scenes whose materials are lit-node (Shader to RGB, Shader Info)
 LIT_NODE_PHASES = (S2R_PHASES + PERF_CULL_PHASES + PERF_WORLD_PHASES + PERF_INFO_PHASES + INFO_FALLBACK_PHASES
-                   + PERF_INFO_GROUP_PHASES + INFO_SESSION_PHASES + GROUPS_S2R_PHASES)
+                   + PERF_INFO_GROUP_PHASES + INFO_SESSION_PHASES + GROUPS_S2R_PHASES + F3_LIT_PHASES)
 # Export-only phases: no khamake build, no Krom or headless run.
-EXPORT_ONLY_PHASES = ('materials',) + IDENTITY_PHASES + INFO_FALLBACK_PHASES + INFO_SESSION_PHASES + GROUPS_S2R_PHASES
+EXPORT_ONLY_PHASES = (('materials',) + IDENTITY_PHASES + INFO_FALLBACK_PHASES + INFO_SESSION_PHASES + GROUPS_S2R_PHASES
+                      + F3_PHASES)
 # Stock Armory rejects the lit-node materials of these scenes ("node type
 # SHADERTORGB not supported"), so its builds are export-only: the rejection
 # and the byte comparison of everything else.
@@ -1105,6 +1120,8 @@ def check_identical(res, reports, generator=(False, 'not checked'), require_iden
     if 'stock' not in reports:
         return
     for phase in reports['fuzion']:
+        if phase in F3_PHASES and phase not in F3_STOCK_PHASES:
+            continue  # not exported on the stock SDK (check_f3)
         st, fz = reports['stock'].get(phase), reports['fuzion'].get(phase)
         if not st or not fz or 'output_hashes' not in st or 'output_hashes' not in fz:
             res.add(f'regression.identical_output.{phase}', 'skip', 'export did not complete on both SDKs')
@@ -1387,6 +1404,10 @@ def check_toon(res, reports):
 # materials of nodes the previous SDK rejected (none expected against
 # si-2a-r2; kept for an older --previous-fuzion-sdk), and in info_fallback_*
 # the fz_groups fields of its grouped light (D26, D28), nothing else.
+# F3-A (A9): the F3 phases' main exports (fresh, Batch Materials off) are in
+# it too, with no allowance; their sub-runs are compared in check_f3. The
+# two controls run on the previous SDK too: their main export, with this
+# SDK's hooks unregistered, must equal the previous SDK's.
 PREVIOUS_SDK_PHASES = tuple(p for p in ALL_PHASES if p not in GATE_2B_PHASES)
 
 
@@ -2774,6 +2795,1021 @@ def c18_stock_panel_check(img_path, stock_mask, rect_mask, empty_colour8):
     return ok, (f'stock panel predicted {"drawn" if want.any() else "clipped"} ({int(want.sum())} pixels drawn, '
                 f'{int(clipped.sum())} clipped in its rectangle): {round(miss, 4)}% of the drawn ones look empty, '
                 f'{round(extra, 4)}% of the clipped ones look drawn (limit {C18_EMPTY_MAX_PCT}% each)')
+
+
+# --------------------------------------------------------------------------
+# F3-A (docs/phase3/F3_A_DESIGN.md section 6, SDK patch 0018)
+# --------------------------------------------------------------------------
+# Shader Info materials in each F3 fixture (21 grouped in infogroups; the A4
+# scene adds the nested, repeated and linked-group fixtures; B-1 has two)
+F3_INFO_MATERIALS = {'f3_cache': 21, 'f3_control': 21, 'f3_changes_json': 24, 'f3_changes_binary': 24,
+                     'f3_live': 21, 'f3_batch_fresh': 2, 'f3_batch_cached': 21, 'f3_batch_control': 21,
+                     'f3_batch_clean': 21}
+# A1, A3, A10b-ctl: the stale count S2b measured on the Linux stand-ins
+# (18 of 21: the named-group materials; the 3 default-only keep their sets)
+F3_LINUX_STALE = 18
+# A4 cases whose edit changes no material's expected sets by design (the key
+# must still be computed correctly; the fixture check does not ask for a change)
+F3_NO_CHANGE_CASES = ('again_cached', 'group_renamed_order_kept', 'light_deleted', 'light_moved_between_scenes')
+# A6: the steps where no material shader file may be written, and the
+# material each edits (its own files may be written)
+# (step, the material it edits, whether C27-A duplicates may be written):
+# only the first cached export after a fresh one writes them (F3A-10 (a));
+# the two repeated no-edit exports after it are strict (requirement 3)
+F3_A6_STEPS = (('again_cached', None, True), ('again_cached_2', None, False), ('again_cached_3', None, False),
+               ('rename_order_kept', None, False), ('light_edit_no_input', None, False),
+               ('unrelated_material_edit', 'F3_Unrelated_Mat', False))
+F3_C27_REPEAT = ('again_cached', 'again_cached_2', 'again_cached_3')
+# The steps f3_checks.py records, in order: A4's change cases (sub_changes;
+# each exactly once in the JSON run and in the binary run) and A6's rewrites
+# sub-run (sub_cache; every step after 'fresh' is a cached export compared
+# with a fresh one). Missing, duplicated, extra or reordered steps fail.
+F3_A4_STEPS = ('fresh', 'again_cached', 'group_added', 'group_renamed_order_kept', 'group_renamed_order_changed',
+               'group_deleted', 'light_deleted', 'light_moved_between_groups', 'light_use_default_toggled',
+               'scene_export_toggled_on', 'light_moved_between_scenes', 'node_use_own_toggled',
+               'node_own_groups_changed', 'material_groups_changed', 'grouped_to_ungrouped', 'ungrouped_to_grouped',
+               'nested_instance_changed', 'repeated_instances_changed', 'local_group_changed_beside_linked_same_name')
+F3_A6_ALL_STEPS = ('fresh', 'again_cached', 'again_cached_2', 'again_cached_3', 'rename_order_kept',
+                   'light_edit_no_input', 'unrelated_material_edit', 'shift_cached')
+F3_C27_KINDS = ('C27-A', 'C27-B', 'C27-C')
+# c27_compare.negative_controls: every case must reject its mutation
+F3_C27_CONTROL_CASES = ('duplicate_differs_by_one_byte', 'fragment_shader_changed', 'light_group_constant_stale',
+                        'shader_reference_unresolved', 'reference_to_different_content', 'scene_file_changed',
+                        'unexpected_file', 'shader_metadata_changed', 'expected_file_missing', 'expected_file_empty',
+                        'duplicate_not_attributable', 'unreferenced_copy_not_attributable')
+F3_A15_REVIEW = 1.10  # A15: total export time above this ratio is flagged for review (F3-A's own threshold)
+F3_KEY_TAIL = re.compile(r'\|fzgroups:[0-9a-f]{64}$')
+
+
+def _f3(rep):
+    return (rep or {}).get('f3') or {}
+
+
+def _f3_steps(rep, sub):
+    return {s['step']: s for s in (_f3(rep).get(sub) or {}).get('steps') or []}
+
+
+def _f3_step_list(res, cid, rep, sub, expected):
+    """Every expected step of a sub-run recorded exactly once, in order, and
+    no other. Checked on the recorded list: _f3_steps keeps one record per
+    name, so a duplicated step would otherwise hide its other records.
+    Returns {step: times recorded}."""
+    raw = [s.get('step') for s in (_f3(rep).get(sub) or {}).get('steps') or []]
+    times = {n: raw.count(n) for n in set(raw)}
+    missing = [n for n in expected if n not in times]
+    dup = sorted(f'{n} x{k}' for n, k in times.items() if k > 1)
+    extra = sorted(str(n) for n in times if n not in expected)
+    order = not (missing or dup or extra) and tuple(raw) != tuple(expected)
+    res.check(cid, not (missing or dup or extra or order),
+              f'all {len(expected)} expected steps recorded exactly once, in order',
+              f'{len(raw)} steps recorded, {len(expected)} expected: missing {missing}, duplicated {dup}, '
+              f'not expected {extra}' + ('; not in the expected order' if order else ''),
+              data={'recorded': raw, 'expected': list(expected)})
+    return times
+
+
+def _c27_problems(c):
+    """Why a c27_compare.compare record is not a complete, equivalent
+    comparison: [] when every field is present and consistent, the verdict
+    is equivalent, no unexpected difference is recorded and every
+    shader-content check passed (F3A-10 review: A4 and A6)."""
+    if not isinstance(c, dict) or not c:
+        return ['no C27 comparison recorded']
+    lack = [k for k in ('raw', 'recognised', 'counts', 'unexpected', 'shader_content', 'no_unexpected',
+                        'equivalent') if k not in c]
+    if lack:
+        return [f'incomplete comparison: {lack} not recorded']
+    raw, rec, counts, un, sc = c['raw'], c['recognised'], c['counts'], c['unexpected'], c['shader_content']
+    bad = []
+    if not isinstance(raw, dict) or any(k not in raw for k in ('identical', 'files_cached', 'files_fresh')) \
+            or any(not isinstance(raw.get(k), list) for k in ('differ', 'only_cached', 'only_fresh')):
+        bad.append('raw')
+    if not isinstance(sc, dict) or any(k not in sc for k in ('equal', 'references')) \
+            or any(not isinstance(sc.get(k), list) for k in ('unresolved', 'mismatch')):
+        bad.append('shader_content')
+    if not isinstance(rec, list) or any(not isinstance(r, dict) or r.get('kind') not in F3_C27_KINDS
+                                        or not r.get('file') for r in rec):
+        bad.append('recognised')
+    if not isinstance(counts, dict) or set(counts) != set(F3_C27_KINDS):
+        bad.append('counts')
+    if not isinstance(un, list):
+        bad.append('unexpected')
+    if bad:
+        return [f'incomplete comparison: {bad} malformed']
+    p = []
+    if not raw['files_cached'] or not raw['files_fresh']:
+        p.append(f"no files compared (cached {raw['files_cached']}, fresh {raw['files_fresh']})")
+    if not sc['references']:
+        p.append('no shader reference compared')
+    tally = {k: sum(1 for r in rec if r['kind'] == k) for k in F3_C27_KINDS}
+    if tally != counts:
+        p.append(f'counts {counts} do not match the recognised list {tally}')
+    lists = (raw['differ'], raw['only_cached'], raw['only_fresh'])
+    if raw['identical'] is not (not any(lists)):
+        p.append('raw.identical disagrees with the raw differences')
+    diff = set(raw['differ']) | set(raw['only_cached'])
+    files = {r['file'] for r in rec}
+    if diff - files:
+        p.append(f'raw differences no C27 kind covers: {sorted(diff - files)[:3]}')
+    if files - diff:
+        p.append(f'recognised files that are not raw differences: {sorted(files - diff)[:3]}')
+    if raw['only_fresh']:
+        p.append(f"missing from the cached export: {raw['only_fresh'][:3]}")
+    if c['no_unexpected'] is not True or un:
+        p.append(f"{len(un)} unexpected difference(s) (no_unexpected {c['no_unexpected']}): "
+                 f"{[str(u.get('file')) + ' - ' + str(u.get('reason')) for u in un[:3] if isinstance(u, dict)]}")
+    if sc['equal'] is not True or sc['unresolved'] or sc['mismatch']:
+        p.append(f"shader content not equal: unresolved {sc['unresolved'][:3]}, mismatch {sc['mismatch'][:3]}")
+    if c['equivalent'] is not True:
+        p.append(f"verdict not equivalent ({c['equivalent']})")
+    return p
+
+
+def _f3_correct(step, want):
+    """(ok, text): A2's pass condition for one step: every Shader Info
+    material's decoded constants equal the independent oracle's and, where
+    the step ran a fresh export, the fresh export's."""
+    fr = step.get('fresh') or {}
+    cdiff = fr.get('constants_differ') if fr else None
+    ok = (step['info_materials'] == want and step['correct'] == want and not step['stale']
+          and (not fr or (not cdiff and not fr.get('fresh_stale'))))
+    text = f"{step['correct']} of {step['info_materials']} correct by the oracle (want {want})"
+    if fr:
+        text += ("; every material's constants equal the fresh export's" if not cdiff
+                 else f"; constants differ from the fresh export's: {cdiff[:8]}")
+        if fr.get('fresh_stale'):
+            text += f"; the fresh export itself stale: {fr['fresh_stale'][:6]}"
+    else:
+        text += '; no fresh export in this step'
+    if step['stale']:
+        text += f"; stale: {step['stale'][:8]}{' ...' if len(step['stale']) > 8 else ''}"
+    return ok, text
+
+
+def _c27_raw_text(raw):
+    """The byte-for-byte result: never 'identical' unless every file is."""
+    if raw.get('identical'):
+        return f"byte-identical: {raw.get('files_cached')} files, names and bytes"
+    return (f"NOT byte-identical: {len(raw.get('differ') or [])} differ {(raw.get('differ') or [])[:3]}, "
+            f"{len(raw.get('only_cached') or [])} only in the cached export {(raw.get('only_cached') or [])[:3]}, "
+            f"{len(raw.get('only_fresh') or [])} only in the fresh one {(raw.get('only_fresh') or [])[:3]}")
+
+
+def _c27_example(r):
+    if r.get('kind') == 'C27-B':
+        f = (r.get('fields') or [{}])[0]
+        return f"{r.get('file')}: vertex_shader {f.get('cached')} (cached) / {f.get('fresh')} (fresh)"
+    return f"{r.get('file')} = {r.get('original')} byte for byte, owner {r.get('owner')}"
+
+
+def _c27_recognised_text(c):
+    rec = c.get('recognised') or []
+    if not rec:
+        return 'none (' + ('byte-identical' if (c.get('raw') or {}).get('identical') else 'nothing recognised') + ')'
+    counts = c.get('counts') or {}
+    ex = {}
+    for r in rec:
+        ex.setdefault(r['kind'], _c27_example(r))
+    return '; '.join(f"{k} {counts.get(k, 0)}" + (f" (e.g. {ex[k]})" if k in ex else '') for k in sorted(counts))
+
+
+def _c27_text(c):
+    """c27_compare's four results in one line (diagnostic text)."""
+    if not c:
+        return 'no C27 comparison recorded'
+    sc = c.get('shader_content') or {}
+    un = c.get('unexpected') or []
+    return (f"F3A-10 comparison: raw {_c27_raw_text(c.get('raw') or {})}; recognised C27: "
+            f"{_c27_recognised_text(c)}; shader content {'equal' if sc.get('equal') else 'NOT equal'} "
+            f"({sc.get('references')} references); unexpected {len(un)}"
+            + (f": {[u['file'] + ' - ' + u['reason'] for u in un[:3]]}" if un else ''))
+
+
+def _f3_c27_records(res, base, s):
+    """A4 (F3A-10 option (a)): four records per step, kept apart; and
+    (F3A-10 review) the comparison complete and equivalent."""
+    c = (s.get('fresh') or {}).get('c27')
+    if not c:
+        for k in ('comparison', 'shader_content', 'no_unexpected_difference'):
+            res.add(f'{base}.{k}', 'fail', 'no C27 comparison recorded for this step')
+        return
+    probs = _c27_problems(c)
+    res.check(f'{base}.comparison', not probs, 'complete and equivalent to the fresh export: ' + _c27_text(c),
+              '; '.join(probs) + ' | ' + _c27_text(c))
+    raw = c.get('raw') or {}
+    res.add(f'{base}.raw_byte_identity', 'info', _c27_raw_text(raw),
+            data={k: raw.get(k) for k in ('identical', 'differ', 'only_cached', 'only_fresh')})
+    res.add(f'{base}.c27_recognised', 'info', _c27_recognised_text(c),
+            data={'counts': c.get('counts'), 'recognised': (c.get('recognised') or [])[:40]})
+    sc = c.get('shader_content') or {}
+    res.check(f'{base}.shader_content', sc.get('equal') is True,
+              f"all {sc.get('references')} shader references (each material's shader data, pass and context, "
+              f"every stage) resolve in both exports and name files with the same bytes",
+              f"shader content not equal: unresolved {(sc.get('unresolved') or [])[:3]}, "
+              f"mismatch {(sc.get('mismatch') or [])[:3]}", data={'unresolved': sc.get('unresolved'),
+                                                                  'mismatch': sc.get('mismatch')})
+    un = c.get('unexpected') or []
+    res.check(f'{base}.no_unexpected_difference', c.get('no_unexpected') is True and not un,
+              ('byte-identical, nothing to recognise' if raw.get('identical') else
+               f"every raw difference is a recognised C27 kind ({sum((c.get('counts') or {}).values())} files); "
+               f"every other file byte-identical"),
+              f"{len(un)} unexpected difference(s): {[u['file'] + ' - ' + u['reason'] for u in un[:4]]}",
+              data={'unexpected': un[:40]})
+
+
+def _f3_strict(step):
+    """(ok, text): the incremental export's compiled/Assets and
+    compiled/Shaders equal the fresh export's, names and bytes (A4, A5),
+    with the expected scene file present and non-empty in both."""
+    fr = step.get('fresh') or {}
+    if not fr:
+        return False, 'no fresh export recorded'
+    if fr.get('equal'):
+        return True, (f"{fr.get('files')} files equal the fresh export's, names and bytes; scene file "
+                      f"{fr.get('expected_scene_file')} present and non-empty in both")
+    n = sum(len(fr.get(k) or []) for k in ('differ', 'only_incremental', 'only_fresh'))
+    text = (f"{n} file(s) not equal to the fresh export's: differ {fr.get('differ', [])[:4]}, only incremental "
+            f"{fr.get('only_incremental', [])[:4]}, only fresh {fr.get('only_fresh', [])[:4]}")
+    if fr.get('missing_scene_file') or fr.get('empty_scene_files'):
+        text += f"; missing scene file {fr.get('missing_scene_file')}, empty {fr.get('empty_scene_files')}"
+    return False, text + '; ' + _c27_text(fr.get('c27'))
+
+
+def _f3_stale_count(res, cid, step, goo, what):
+    """A1, A3, A10b, A10b-ctl: the reproduction. Linux: the measured 18;
+    Goo Engine: recorded, and 0 stops the run for review (the test could
+    not fail there)."""
+    if step is None:
+        res.add(cid, 'fail', f'{what}: step not run')
+        return
+    n = len(step['stale'])
+    want = 'at least 1 (0 stops the run for review: the test could not fail)' if goo else \
+        f'{F3_LINUX_STALE}, as measured on the Linux stand-ins'
+    ok = n >= 1 if goo else n == F3_LINUX_STALE
+    res.check(cid, ok, f"{what}: {n} of {step['info_materials']} stale (want {want}): {step['stale'][:4]} ...",
+              f"{what}: {n} of {step['info_materials']} stale, want {want}" + (
+                  ' - STOP FOR REVIEW: the reproduction did not show the failure' if n == 0 else ''),
+              data={'stale': step['stale']})
+
+
+def check_f3(res, reports, blender):
+    """F3-A acceptance (docs/phase3/F3_A_DESIGN.md 6.3) from the F3 phases'
+    sub-runs (tools/baseline/f3_checks.py), and A8 and A11b over every
+    phase of the suite. A9 is regression.previous_fuzion_identical.*.
+
+      f3.<side>.<phase>.subruns             the sub-runs completed, no export error
+      f3.a1.previous.*                      the reproduction on --previous-fuzion-sdk
+      f3.a2.<step>.correct, f3.a2.rewrite_targets (INFO: predicted targets)
+      f3.a3.*                               clean-start control, hooks unregistered
+      f3.a4.<json|binary>.steps             every change case recorded exactly once, in order, in both runs
+      f3.a4.<json|binary>.<case>.*          correct, scene_file, dimensions, fixture (0 changed oracle
+                                            entries for a no-change case, at least 1 otherwise); F3A-10 (a):
+                                            raw_byte_identity (INFO), c27_recognised (INFO), comparison
+                                            (complete and equivalent), shader_content, no_unexpected_difference
+      f3.a5.<case>.*                        live-patch emulation
+      f3.a6.*                               steps (each once, in order); <step>.comparison (every cached
+                                            export's comparison complete and equivalent); no unnecessary
+                                            rewrites (verified C27-A duplicates allowed in the first cached
+                                            export only); c27_stability over two more no-edit cached exports
+                                            (the same duplicates, none added, gone or written again);
+                                            F3A-9's conservative case
+      f3.a7.measurements                    the three measurements in every step
+      f3.a8.signature_identity, f3.a8.deep_goo_free
+      f3.a10a.*, f3.a10b.*, f3.a10b_ctl.*, f3.a10c.*
+      f3.a11b.*                             key-to-shader consistency
+      f3.a15.*                              INFO: export and hook times
+      f3.c27.*                              candidate stock defect C27: evidence (INFO); controls.* the
+                                            negative controls on real exports; previous_stale_detected"""
+    fz_all = reports.get('fuzion') or {}
+    pr_all = reports.get('previous') or {}
+    st_all = reports.get('stock') or {}
+    goo = bool((blender or {}).get('goo'))
+    if not any(p in fz_all for p in F3_PHASES):
+        return
+    have_prev = bool(pr_all)
+
+    for side, by_phase in (('fuzion', fz_all), ('previous', pr_all), ('stock', st_all)):
+        for phase in F3_PHASES:
+            rep = by_phase.get(phase)
+            if phase not in by_phase:
+                continue
+            rec = _f3(rep)
+            ok = step_ok(rep, 'F3 sub-runs')
+            errs = rec.get('subrun_errors') or []
+            res.check(f'f3.{side}.{phase}.subruns', ok is True and not errs and not rec.get('error'),
+                      f"sub-runs completed in {rec.get('seconds')} s; no export error logged",
+                      f"sub-runs: step {ok}; errors {errs[:3]}; {(rec.get('error') or '').strip()[-300:]}")
+            if side == 'fuzion' and phase not in F3_CONTROL_PHASES:
+                hooks = rec.get('sdk_hooks') or {}
+                res.check(f'f3.fuzion.{phase}.hooks', hooks.get('extension_signature') and hooks.get(
+                    'extension_recache') and hooks.get('registered') == ['material_recache', 'material_signature']
+                    and rec.get('engine_key'),
+                    'SDK patch 0018 present (extension_signature, extension_recache); Fuzion registered '
+                    'material_signature and material_recache',
+                    f'hooks {hooks}, engine key {rec.get("engine_key")}')
+
+    # A1: the reproduction on the previous SDK
+    pr = pr_all.get('f3_cache')
+    if pr is None:
+        res.add('f3.a1.previous', 'skip', 'no --previous-fuzion-sdk run of f3_cache')
+    else:
+        st = _f3_steps(pr, 'cache')
+        _f3_stale_count(res, 'f3.a1.previous.shift_cached_stale', st.get('shift_cached'), goo,
+                        'FuzionSDK-si-2b (previous SDK), shift_cached, flags forced')
+        for name in ('fresh', 'again_cached'):
+            if name in st:
+                ok, t = _f3_correct(st[name], F3_INFO_MATERIALS['f3_cache'])
+                res.check(f'f3.a1.previous.{name}.correct', ok, t, t)
+        if 'clean' in st:
+            ok, t = _f3_correct(st['clean'], F3_INFO_MATERIALS['f3_cache'])
+            res.check('f3.a1.previous.clean_correct', ok,
+                      "after Armory's Clean (arm.make.clean()) and an export: " + t
+                      + ' - Clean verified as a workaround without batching on this platform', t)
+        else:
+            res.add('f3.a1.previous.clean_correct', 'fail', 'the Clean step did not run')
+
+    # A2, A6, A7 on this SDK
+    fz = fz_all.get('f3_cache')
+    if fz is not None:
+        st = _f3_steps(fz, 'cache')
+        want = F3_INFO_MATERIALS['f3_cache']
+        for name in ('fresh', 'again_cached', 'shift_cached', 'shift_cleared', 'unshift_cached', 'reshift_cached',
+                     'clean'):
+            if name not in st:
+                res.add(f'f3.a2.{name}.correct', 'fail', 'step not run')
+                continue
+            ok, t = _f3_correct(st[name], want)
+            res.check(f'f3.a2.{name}.correct', ok, t, t)
+            if name != 'fresh':
+                sok, stext = _f3_strict(st[name])
+                res.add(f'f3.a2.{name}.identical_to_fresh', 'info',
+                        ('equal: ' if sok else 'NOT equal (not an A2 pass condition; recorded): ') + stext)
+        targets = []
+        if 'again_cached' in st:
+            fw = st['again_cached']['frag_written']
+            targets.append(('again_cached: no material fragment shader written', not fw, fw))
+        for name in ('shift_cached', 'unshift_cached'):
+            s = st.get(name)
+            if s:
+                changed = set(s.get('oracle_changed') or [])
+                targets.append((f'{name}: fragment shaders written only for the {len(changed)} materials whose sets '
+                                f'changed, none of the others', set(s['frag_written']) == changed and len(changed) == 18,
+                                f"written {len(s['frag_written'])}: {sorted(set(s['frag_written']) - changed)[:4]} "
+                                f"beyond the changed ones, {sorted(changed - set(s['frag_written']))[:4]} missing"))
+                targets.append((f'{name}: content changed in the fragment shaders of those materials only',
+                                set(s.get('frag_changed') or []) == changed,
+                                f"changed {len(s.get('frag_changed') or [])}"))
+        if 'shift_cleared' in st:
+            s = st['shift_cleared']
+            targets.append(('shift_cleared: all 21 written', len(s['frag_written']) == want,
+                            f"written {len(s['frag_written'])}"))
+        missed = [f'{t} ({d})' for t, ok, d in targets if not ok]
+        res.add('f3.a2.rewrite_targets', 'info',
+                ('optimisation targets (predicted, R3 A2) all met as measured: ' + '; '.join(t for t, _, _ in targets))
+                if not missed else ('TARGET MISSED, for review (not a pass condition): ' + '; '.join(missed)),
+                data={'targets': [{'target': t, 'met': ok, 'measured': d} for t, ok, d in targets]})
+        check_f3_a6(res, fz)
+        for side, rep in (('fuzion', fz), ('previous', pr)):
+            if rep is not None:
+                s = _f3_steps(rep, 'cache')
+                res.add(f'f3.a7.{side}.f3_cache', 'info', '; '.join(
+                    f"{n}: correct {x['correct']}/{x['info_materials']}, fragments written {len(x['frag_written'])}, "
+                    f"changed {len(x['frag_changed']) if x.get('frag_changed') is not None else '-'}, files written "
+                    f"{len(x['written'])}, changed {len(x['changed']) if x.get('changed') is not None else '-'}"
+                    for n, x in s.items()))
+
+    # A3: the clean-start control
+    fz = fz_all.get('f3_control')
+    if fz is not None:
+        rec = _f3(fz)
+        st = _f3_steps(fz, 'control')
+        unreg = sorted(rec.get('unregistered_before_first_export') or [])
+        res.check('f3.a3.hooks_unregistered', unreg == ['material_recache', 'material_signature']
+                  and (rec.get('sdk_hooks') or {}).get('registered') == [],
+                  'material_signature and material_recache unregistered before the process\'s first export; new '
+                  'project and build folder; every signature reset and every flag cleared at the start',
+                  f'unregistered {unreg}, still registered {(rec.get("sdk_hooks") or {}).get("registered")}')
+        _f3_stale_count(res, 'f3.a3.shift_cached_stale', st.get('shift_cached'), goo,
+                        'this SDK with both hooks unregistered, shift_cached, flags forced')
+        keyed = {n: s.get('signatures_with_key') for n, s in st.items() if s.get('signatures_with_key')}
+        main_keyed = sorted(m for m, v in (fz.get('material_signatures') or {}).items()
+                            if '|fzgroups:' in (v.get('signature') or ''))
+        res.check('f3.a3.no_stored_key', not keyed and not main_keyed,
+                  f'no stored signature holds |fzgroups: in the main export or any of {len(st)} steps',
+                  f'stored keys found: steps {keyed}, main export {main_keyed[:6]}')
+        if 'clean' in st:
+            ok, t = _f3_correct(st['clean'], F3_INFO_MATERIALS['f3_control'])
+            res.check('f3.a3.clean_correct', ok, 'after Clean: ' + t, t)
+
+    # A4: change cases, JSON and binary scene data; both runs, each with
+    # every expected step exactly once (F3A-10 review)
+    a4 = (('f3_changes_json', 'json'), ('f3_changes_binary', 'binary'))
+    a4_run = any(p in fz_all for p, _ in a4)
+    for phase, fmt in a4:
+        fz = fz_all.get(phase)
+        if fz is None:
+            if a4_run:
+                res.add(f'f3.a4.{fmt}.steps', 'fail', f'{phase} not run, while the other A4 run was: A4 needs both '
+                        f'JSON and binary scene data')
+            continue
+        rec = _f3(fz)
+        if rec.get('scene_data') != fmt:
+            res.add(f'f3.a4.{fmt}.scene_data', 'fail', f"phase exported {rec.get('scene_data')} scene data, want {fmt}")
+        _f3_step_list(res, f'f3.a4.{fmt}.steps', fz, 'changes', F3_A4_STEPS)
+        st = _f3_steps(fz, 'changes')
+        want = F3_INFO_MATERIALS[phase]
+        ext = '.arm' if fmt == 'binary' else '.json'
+        for name, s in st.items():
+            base = f'f3.a4.{fmt}.{name}'
+            ok, t = _f3_correct(s, want)
+            res.check(f'{base}.correct', ok, t, t)
+            if name == 'fresh':
+                continue
+            fr = s.get('fresh') or {}
+            scene = fr.get('expected_scene_file') or ''
+            sizes = s.get('scene_files') or {}
+            ok = (scene.endswith(ext) and scene in sizes and sizes[scene] > 0 and not fr.get('missing_scene_file')
+                  and not fr.get('empty_scene_files'))
+            res.check(f'{base}.scene_file', ok,
+                      f'{scene} present and non-empty in the incremental export ({sizes.get(scene)} bytes) and the '
+                      f'fresh one; compared byte for byte below',
+                      f"expected {scene} ({ext}); incremental scene files {sizes}; missing in either "
+                      f"{fr.get('missing_scene_file')}; empty {fr.get('empty_scene_files')}")
+            dims = fr.get('dimension_differences') or []
+            res.check(f'{base}.dimensions', not dims, 'no object dimension differs from the fresh export',
+                      f'object dimensions differ from the fresh export (for investigation; not put down to C26): '
+                      f'{dims[:4]}')
+            # F3A-10 option (a): raw bytes (INFO), recognised C27 (INFO),
+            # shader content and unexpected differences (pass conditions)
+            _f3_c27_records(res, base, s)
+            # the fixture did what the case needs: the oracle's changed
+            # materials, recorded as a list, are none for a no-change case
+            # and at least one for a change case (F3A-10 review)
+            oc = s.get('oracle_changed')
+            if not isinstance(oc, list):
+                res.add(f'{base}.fixture', 'fail', f'the oracle\'s changed materials not recorded as a list: {oc!r}')
+            elif name in F3_NO_CHANGE_CASES:
+                res.check(f'{base}.fixture', not oc,
+                          'no material\'s expected sets change, as designed: 0 changed oracle entries',
+                          f'{len(oc)} material(s) with changed expected sets in a case designed to change none: '
+                          f'{oc[:4]} (misclassified case or changed fixture)')
+            else:
+                res.check(f'{base}.fixture', len(oc) >= 1,
+                          f'the edit changes the expected sets of {len(oc)} material(s): {oc[:4]} ...',
+                          'the edit changed no material\'s expected sets: the case tests nothing')
+        pr = pr_all.get(phase)
+        if pr is not None:
+            ps = _f3_steps(pr, 'changes')
+            res.add(f'f3.a4.{fmt}.previous', 'info',
+                    'FuzionSDK-si-2b, stale per step (recorded, not a pass condition): '
+                    + ', '.join(f"{n} {len(x['stale'])}" for n, x in ps.items()))
+
+    # A5: live-patch emulation
+    for side, rep in (('fuzion', fz_all.get('f3_live')), ('previous', pr_all.get('f3_live'))):
+        if rep is None:
+            continue
+        st = _f3_steps(rep, 'live')
+        for name, s in st.items():
+            if name == 'fresh':
+                continue
+            r = s.get('retained') or {}
+            if side == 'previous':
+                res.add(f'f3.a5.previous.{name}', 'info',
+                        f"FuzionSDK-si-2b (recorded, not a pass condition): {len(s['stale'])} stale; flag set at "
+                        f"entry {len(r.get('flag_set_at_entry') or [])}, at the signature check "
+                        f"{len(r.get('reached_check_with_flag_set') or [])} of {len(r.get('key_changed') or [])} "
+                        f"materials whose sets changed")
+                continue
+            base = f'f3.a5.{name}'
+            ok, t = _f3_correct(s, F3_INFO_MATERIALS['f3_live'])
+            res.check(f'{base}.correct', ok, t, t)
+            ok, t = _f3_strict(s)
+            res.check(f'{base}.identical_to_fresh', ok, 'within what live patching rewrites (the current scene and '
+                      'its materials): ' + t, t)
+            dims = (s.get('fresh') or {}).get('dimension_differences') or []
+            res.check(f'{base}.dimensions', not dims, 'no object dimension differs from the fresh export',
+                      f'object dimensions differ (for investigation): {dims[:4]}')
+            text = (f"flag set at the exporter's entry for {len(r.get('flag_set_at_entry') or [])} and at the "
+                    f"signature check for {len(r.get('reached_check_with_flag_set') or [])} of the "
+                    f"{len(r.get('key_changed') or [])} materials whose sets changed")
+            if r.get('exercised'):
+                res.add(f'{base}.retained_cache', 'pass', 'retained-cache behaviour exercised: ' + text)
+            else:
+                res.add(f'{base}.retained_cache', 'skip', 'retained-cache behaviour not exercised (this case is no '
+                        'evidence on this platform): ' + text)
+
+    check_f3_batch(res, fz_all, pr_all, goo, have_prev)
+
+    # A7: the three measurements in every step of every sub-run
+    missing = []
+    steps = 0
+    for phase in F3_PHASES:
+        for sub, val in _f3(fz_all.get(phase)).items():
+            if not isinstance(val, dict) or not isinstance(val.get('steps'), list):
+                continue
+            for i, s in enumerate(val['steps']):
+                steps += 1
+                need = ['correct', 'info_materials', 'written', 'frag_written', 'glsl_written']
+                if i:
+                    need += ['changed', 'frag_changed']
+                lack = [k for k in need if s.get(k) is None]
+                if lack:
+                    missing.append(f'{phase}/{sub}/{s["step"]}: {lack}')
+    res.check('f3.a7.measurements', steps and not missing,
+              f'correctness, content changed and files written recorded separately in all {steps} steps',
+              f'measurements missing: {missing[:6]}')
+
+    check_f3_a8(res, fz_all, pr_all)
+    check_f3_a11b(res, fz_all)
+    check_f3_a15(res, fz_all, pr_all)
+    check_f3_c27(res, fz_all, pr_all, st_all, have_prev)
+
+
+def check_f3_a6_repeat(res, st, times=None):
+    """F3A-10 requirement 3 (corrected after the F3A-10 review): after the
+    first cached export, two more with no edit. Each of the three records
+    one complete, equivalent comparison; the C27 duplicates (C27-A, C27-C)
+    are the same files, of the same kind, in all three (none added, none
+    gone) and the whole recognised classification is the same; neither
+    repeated export writes a duplicate again. times: {step: times recorded}."""
+    steps = [st.get(n) for n in F3_C27_REPEAT]
+    if any(x is None for x in steps):
+        res.add('f3.a6.c27_stability', 'fail', f'repeated steps not run: {[n for n, x in zip(F3_C27_REPEAT, steps) if x is None]}')
+        return
+    twice = [f'{n} x{times[n]}' for n in F3_C27_REPEAT if times is not None and times.get(n) != 1]
+    cs = [(x.get('fresh') or {}).get('c27') for x in steps]
+    probs = {n: _c27_problems(c) for n, c in zip(F3_C27_REPEAT, cs)}
+    probs = {n: p for n, p in probs.items() if p}
+
+    def recognised(c, kinds):
+        rec = (c or {}).get('recognised') if isinstance(c, dict) else None
+        return sorted((str(r.get('file')), r.get('kind')) for r in rec or [] if isinstance(r, dict) and r.get('kind') in kinds)
+    dups = [recognised(c, ('C27-A', 'C27-C')) for c in cs]
+    every = [recognised(c, F3_C27_KINDS) for c in cs]
+    glsl = [x.get('glsl_written') or [] for x in steps]
+    files = [x.get('written') or [] for x in steps]
+    added, gone = [], []
+    for i in (1, 2):
+        added += [f'{F3_C27_REPEAT[i]}: {f} ({k})' for f, k in sorted(set(dups[i]) - set(dups[i - 1]))]
+        gone += [f'{F3_C27_REPEAT[i]}: {f} ({k})' for f, k in sorted(set(dups[i - 1]) - set(dups[i]))]
+    reclassified = every[1] != every[0] or every[2] != every[0]
+    dup_files = {f for d in dups for f, _ in d}
+    rewritten = sorted({f for fs in files[1:] for f in fs if f in dup_files})
+    text = (f"C27 duplicates per export: {[len(d) for d in dups]} ({[f.split('/')[-1] + ' ' + k for f, k in dups[0]]}); "
+            f"recognised per export: {[len(e) for e in every]}; .glsl files written in the repeated exports: "
+            f"{[len(g) for g in glsl[1:]]}; all files written: {[len(f) for f in files]}")
+    why = []
+    if twice:
+        why.append(f'repeated steps not recorded exactly once: {twice}')
+    if probs:
+        why.append('comparison missing, incomplete or not equivalent: ' + '; '.join(
+            f'{n}: {", ".join(p[:2])}' for n, p in probs.items()))
+    if added:
+        why.append(f'duplicates added {added[:4]}')
+    if gone:
+        why.append(f'duplicates disappeared {gone[:4]}')
+    if reclassified and not (added or gone):
+        why.append('the recognised C27 classification differs between the no-edit exports')
+    if rewritten:
+        why.append(f'duplicates written again {rewritten[:4]}')
+    if why:
+        res.add('f3.a6.c27_stability', 'fail', 'STOP FOR REVIEW: the no-edit cached exports are not stable ('
+                + '; '.join(why) + '): ' + text)
+    else:
+        res.add('f3.a6.c27_stability', 'pass', 'stable: one complete, equivalent comparison per export; the same '
+                'duplicates, of the same kind, in all three no-edit cached exports, none added, none gone, none '
+                'written again; the same recognised classification: ' + text)
+    res.add('f3.a6.c27_repeat_writes', 'info', 'files each no-edit cached export writes (recorded): ' + '; '.join(
+        f"{n}: {len(f)} files, .glsl {[g.split('/')[-1] for g in gs]}" for n, f, gs in zip(F3_C27_REPEAT, files, glsl)),
+        data={n: f for n, f in zip(F3_C27_REPEAT, files)})
+
+
+def check_f3_c27(res, fz_all, pr_all, st_all, have_prev):
+    """C27 records (INFO), the negative controls on real exports, and the
+    previous SDK's stale steps still rejected (F3A-10 requirements 4, 7)."""
+    for side, by_phase in (('stock', st_all), ('previous', pr_all), ('fuzion', fz_all)):
+        rep = by_phase.get('f3_nested')
+        if rep is not None:
+            for name in ('again_cached', 'again_cleared'):
+                s = _f3_steps(rep, 'goo_free_cache').get(name)
+                if s:
+                    res.add(f'f3.c27.{side}.goo_free.{name}', 'info',
+                            'candidate stock defect C27, Goo-free scene with no Fuzion node (evidence; recorded): '
+                            + _c27_text((s.get('fresh') or {}).get('c27')))
+    rep = pr_all.get('f3_cache')
+    if rep is not None:
+        s = _f3_steps(rep, 'cache').get('again_cached')
+        if s:
+            res.add('f3.c27.previous.f3_cache.again_cached', 'info',
+                    'FuzionSDK-si-2b, the light-group scene, first cached export (evidence; recorded): '
+                    + _c27_text((s.get('fresh') or {}).get('c27')))
+    # negative controls: every mutation rejected, the unmutated pair accepted
+    covered = set()
+    for side, by_phase in (('fuzion', fz_all), ('previous', pr_all), ('stock', st_all)):
+        for phase in F3_PHASES:
+            for sub, val in _f3(by_phase.get(phase)).items():
+                if not isinstance(val, dict) or not isinstance(val.get('steps'), list):
+                    continue
+                for x in val['steps']:
+                    ctl = (x.get('fresh') or {}).get('c27_controls')
+                    if not ctl:
+                        continue
+                    app = [c for c in ctl if c.get('applicable')]
+                    wrong = [c['case'] for c in app if not c.get('ok')]
+                    na = [c['case'] for c in ctl if not c.get('applicable')]
+                    if side == 'fuzion':
+                        covered |= {c['case'] for c in app if c.get('ok')}
+                    res.check(f"f3.c27.controls.{side}.{phase}.{sub}.{x['step']}", not wrong,
+                              f"unmutated pair accepted; {len(app) - 1} mutation(s) all rejected"
+                              + (f"; not applicable here: {na}" if na else ''),
+                              f"NOT as expected: {wrong}; " + '; '.join(
+                                  f"{c['case']}: {c.get('detail')}" for c in app if not c.get('ok'))[:600],
+                              data={'controls': ctl})
+    if covered or fz_all.get('f3_cache') is not None:
+        miss = [c for c in F3_C27_CONTROL_CASES if c not in covered]
+        res.check('f3.c27.controls.coverage', not miss and 'unmutated' in covered,
+                  f'every negative control applied and rejected at least once on this SDK ({len(F3_C27_CONTROL_CASES)} '
+                  f'cases), and every unmutated pair accepted',
+                  f'never applied or never rejected: {miss}' + ('' if 'unmutated' in covered else '; no unmutated pair '
+                                                                'accepted'))
+    # independent: the comparison does not hide F3 itself
+    if not have_prev:
+        res.add('f3.c27.previous_stale_detected', 'skip', 'no --previous-fuzion-sdk run')
+        return
+    found, missed = [], []
+    for phase, subs in (('f3_cache', ('cache', 'rewrites')), ('f3_changes_json', ('changes',)),
+                        ('f3_changes_binary', ('changes',))):
+        for sub in subs:
+            for name, x in _f3_steps(pr_all.get(phase), sub).items():
+                c = (x.get('fresh') or {}).get('c27')
+                if not x.get('stale') or not c:
+                    continue
+                frag = [u for u in c.get('unexpected') or [] if u['file'].endswith('.frag.glsl')]
+                (found if not c.get('equivalent') and frag else missed).append(f'{phase}/{sub}/{name}')
+    res.check('f3.c27.previous_stale_detected', bool(found) and not missed,
+              f'FuzionSDK-si-2b: all {len(found)} cached steps with stale materials are rejected by the F3A-10 '
+              f'comparison, each with unexpected fragment-shader differences (the C27 allowance does not hide F3)',
+              f'stale steps the comparison accepted: {missed}; rejected: {len(found)}')
+
+
+def _f3_written_text(g, c):
+    """A written .glsl file and what is known about it (A6's detail)."""
+    parts = [('fragment of ' + ', '.join(c['fragment_of'])) if c.get('fragment_of') else 'not a fragment shader']
+    if c.get('new_file'):
+        parts.append('new file')
+    parts.append('content changed' if c.get('content_changed') else 'content unchanged')
+    if c.get('identical_text_in'):
+        parts.append(f"identical text in {c['identical_text_in'][:2]} (unmerged duplicate: candidate stock defect "
+                     f"C27)")
+    return f"{g} ({', '.join(parts)})"
+
+
+def check_f3_a6(res, fz):
+    st = _f3_steps(fz, 'rewrites')
+    rec = (_f3(fz).get('rewrites') or {})
+    # F3A-10 review: every step recorded once; every cached export's
+    # comparison with its fresh export present, complete and equivalent
+    times = _f3_step_list(res, 'f3.a6.steps', fz, 'rewrites', F3_A6_ALL_STEPS)
+    for name in F3_A6_ALL_STEPS[1:]:
+        s = st.get(name)
+        c = ((s or {}).get('fresh') or {}).get('c27')
+        probs = ['step not run'] if s is None else _c27_problems(c)
+        res.check(f'f3.a6.{name}.comparison', not probs, 'complete and equivalent to the fresh export: ' + _c27_text(c),
+                  '; '.join(probs) + ' | ' + _c27_text(c))
+    for name, edited, c27_allowed in F3_A6_STEPS:
+        s = st.get(name)
+        if s is None:
+            res.add(f'f3.a6.{name}.no_shader_rewrite', 'fail', 'step not run')
+            continue
+        own = (f'Shaders/{edited}_',) if edited else ()
+        cl = s.get('glsl_written_classified') or {}
+        # a material shader file is one a material's shader data names, or
+        # one named after a material's shader data; a file not classified so
+        # counts as one (strict). The render path's own shaders
+        # (compositor_pass) are written by stock on every export.
+        other = [g for g in s['glsl_written'] if (cl.get(g) or {}).get('material_shader') is False]
+        written = [g for g in s['glsl_written'] if g not in other and not (own and g.startswith(own))]
+        # F3A-10 option (a), requirement 3: in the first cached export only,
+        # a written file may be a C27-A duplicate: a new .vert.glsl file that
+        # this step's comparison recognised (same bytes as the fresh
+        # export's original, named after the material and context that use
+        # it). Never a fragment shader; never in the repeated exports.
+        c = (s.get('fresh') or {}).get('c27') or {}
+        verified = not _c27_problems(c)  # complete and equivalent (F3A-10 review)
+        dup = {r['file'] for r in c.get('recognised') or [] if r['kind'] == 'C27-A'} if verified else set()
+        c27 = [g for g in written if c27_allowed and g in dup and g.endswith('.vert.glsl')
+               and (cl.get(g) or {}).get('new_file')]
+        bad = [g for g in written if g not in c27]
+        detail = '; '.join(_f3_written_text(g, cl.get(g) or {}) for g in bad[:6])
+        res.check(f'f3.a6.{name}.no_shader_rewrite', not bad,
+                  ('no material shader file (.glsl) written' if not written else
+                   f'{len(written)} material shader file(s) written (raw), each a new C27-A duplicate vertex shader '
+                   f'recognised by this step\'s comparison: {[g.split("/")[-1] for g in c27]}')
+                  + (f' except {edited}\'s' if edited else '')
+                  + f"; fragment shaders written {len(s['frag_written'])}; render-path shaders written as on "
+                  f"every export: {[g.split('/')[-1] for g in other]}",
+                  f'{len(bad)} material shader file(s) written'
+                  + (' (no C27 allowance in this step)' if not c27_allowed else
+                     '' if verified else ' (no C27 allowance: this step\'s comparison is not a complete, equivalent '
+                     'one)') + f': {detail}',
+                  data={'written_raw': written, 'c27_duplicates': c27, 'not_allowed': bad, 'render_path': other,
+                        'classified': {g: cl.get(g) for g in written}})
+    check_f3_a6_repeat(res, st, times)
+    # F3A-9: a Shader Info loop output linked to a node the Material Output
+    # does not reach: in the key (conservative), its files written with
+    # identical content after a shift
+    cons, ctl = rec.get('conservative'), rec.get('control')
+    shift = st.get('shift_cached')
+    if shift is None or not cons:
+        res.add('f3.a6.conservative', 'fail', 'shift_cached or the conservative material not recorded')
+        return
+    m = (shift.get('materials') or {}).get(cons) or {}
+    a = m.get('a11b') or {}
+    entries = a.get('conservative') or []
+    written = cons in shift['frag_written']
+    changed = cons in (shift.get('frag_changed') or [])
+    ok = bool(a.get('key')) and entries and all(e.get('graph_unreachable') for e in entries) and not changed
+    res.check('f3.a6.conservative', ok,
+              f"{cons}: key non-empty, {len(entries)} conservative entry (linked, not reachable from the Material "
+              f"Output, no call emitted); after the shift its files {'were written' if written else 'were not written'}"
+              f" with identical content (F3A-9: accepted, recorded)",
+              f"{cons}: key {a.get('key')!r}, entries {entries}, written {written}, content changed {changed}")
+    m = (shift.get('materials') or {}).get(ctl) or {}
+    a = m.get('a11b') or {}
+    written = ctl in shift['frag_written']
+    res.check('f3.a6.ambient_only', a.get('key') == '' and not written,
+              f"{ctl} (only Ambient Lighting linked): key '', not written after the shift",
+              f"{ctl}: key {a.get('key')!r}, written {written}")
+
+
+def check_f3_batch(res, fz_all, pr_all, goo, have_prev):
+    # A10a: B-1, fresh export with Batch Materials on
+    fz, pr = fz_all.get('f3_batch_fresh'), pr_all.get('f3_batch_fresh')
+    if fz is not None:
+        s = _f3_steps(fz, 'batch_fresh').get('fresh')
+        if s is None:
+            res.add('f3.a10a.correct', 'fail', 'step not run')
+        else:
+            frags = {n: tuple(m['frags']) for n, m in (s.get('materials') or {}).items()}
+            mesh = {n: [f for f in fs if '_mesh.' in f] for n, fs in frags.items()}
+            distinct = len({tuple(v) for v in mesh.values()}) == len(mesh) == 2
+            ok, t = _f3_correct(s, F3_INFO_MATERIALS['f3_batch_fresh'])
+            res.check('f3.a10a.correct', ok and distinct,
+                      f'two mesh fragment shaders {sorted(mesh.values())}; ' + t,
+                      f'mesh fragment shaders {mesh} (distinct {distinct}); ' + t)
+            ps = _f3_steps(pr, 'batch_fresh').get('fresh') if pr is not None else None
+            if ps is None:
+                res.add('f3.a10a.previous_sharing', 'skip' if not have_prev else 'fail',
+                        'no --previous-fuzion-sdk run' if not have_prev else 'step not run on the previous SDK')
+            else:
+                shared = _f3(pr).get('batch_signatures_shared') or []
+                pm = ps.get('materials') or {}
+                a, b = pm.get('F3_BatchA_Mat') or {}, pm.get('F3_BatchB_Mat') or {}
+                sharing = (bool(shared) and a.get('frags') and a.get('frags') == b.get('frags')
+                           and 'F3_BatchB_Mat' in ps['stale'] and b.get('calls') == a.get('calls'))
+                res.check('f3.a10a.previous_sharing', sharing,
+                          f'FuzionSDK-si-2b: batch signatures shared {shared}; F3_BatchB_Mat uses '
+                          f'{b.get("shader_data")} with F3_BatchA_Mat\'s constants (stale): the predicted B-1 sharing',
+                          f'FuzionSDK-si-2b: the predicted sharing did not appear (shared {shared}, stale '
+                          f'{ps["stale"]}) - STOP FOR REVIEW')
+                inv_a, inv_b = ps.get('inventory') or {}, s.get('inventory') or {}
+                only_new = sorted(set(inv_b) - set(inv_a))
+                only_prev = sorted(set(inv_a) - set(inv_b))
+                differ = sorted(k for k in set(inv_a) & set(inv_b) if inv_a[k] != inv_b[k])
+                fb = (s.get('materials') or {}).get('F3_BatchB_Mat') or {}
+                allowed_new = {f'Shaders/{fb.get("shader_data")}'} | {f'Shaders/{f}' for f in fb.get('frags') or []
+                                                                       if f.startswith('F3_BatchB_Mat_')}
+                scenes = sorted(set(s.get('scene_without_refs') or {}) | set(ps.get('scene_without_refs') or {}))
+                scene_ok = all((s.get('scene_without_refs') or {}).get(f) == (ps.get('scene_without_refs') or {}).get(f)
+                               for f in scenes)
+                refs_new = {f: r for f, r in (s.get('scene_material_refs') or {}).items()}
+                refs_prev = {f: r for f, r in (ps.get('scene_material_refs') or {}).items()}
+                ref_diff = sorted((f, n) for f in scenes for n in set(refs_new.get(f, {})) | set(refs_prev.get(f, {}))
+                                  if refs_new.get(f, {}).get(n) != refs_prev.get(f, {}).get(n))
+                ok = (not only_prev and set(only_new) == allowed_new
+                      and set(differ) <= {f'Assets/{f}' for f in scenes} and scene_ok
+                      and ref_diff == [(f, 'F3_BatchB_Mat') for f in scenes if f'Assets/{f}' in differ]
+                      and fb.get('correct') and b.get('calls') != fb.get('calls'))
+                res.check('f3.a10a.sdk_differences', ok,
+                          f'differences from FuzionSDK-si-2b limited to the explicit list: new {only_new} (the second '
+                          f'material\'s shader data and its own mesh fragment shader) and, in {differ}, only '
+                          f'F3_BatchB_Mat\'s shader reference; explained by the decoded constants (this SDK '
+                          f'{fb.get("calls")}, oracle-correct; FuzionSDK-si-2b {b.get("calls")}, F3_BatchA_Mat\'s); '
+                          f'everything else byte-identical ({len(set(inv_a) & set(inv_b)) - len(differ)} files)',
+                          f'unexpected differences: only new {only_new} (allowed {sorted(allowed_new)}), only previous '
+                          f'{only_prev}, differ {differ}, scene beyond references equal {scene_ok}, references '
+                          f'{ref_diff}')
+
+    # A10b, A10b-ctl, A10c
+    for phase, label, sub in (('f3_batch_cached', 'a10b', 'batch_cached'), ('f3_batch_control', 'a10b_ctl',
+                                                                            'batch_control'),
+                              ('f3_batch_clean', 'a10c', 'batch_clean')):
+        for side, rep in (('fuzion', fz_all.get(phase)), ('previous', pr_all.get(phase))):
+            if rep is None:
+                if side == 'previous':
+                    res.add(f'f3.{label}.previous', 'skip' if not have_prev else 'fail',
+                            'no --previous-fuzion-sdk run' if not have_prev else 'not run on the previous SDK')
+                continue
+            rec = _f3(rep)
+            st = _f3_steps(rep, sub)
+            pre = rec.get('pre_edit') or {}
+            pfx = f'f3.{label}' + ('.previous' if side == 'previous' else '')
+            res.check(f'{pfx}.pre_edit', pre.get('ok') is True,
+                      f"pre-edit state {pre.get('correct')} of {pre.get('of')} correct; no two materials share a "
+                      f"batch signature (fixture isolation, requirement 1)",
+                      f"pre-edit {pre} - STOP: the cached reproduction would be contaminated; "
+                      f"{rec.get('stopped') or ''}")
+            if not pre.get('ok'):
+                continue
+            want = F3_INFO_MATERIALS[phase]
+            if label == 'a10b_ctl' and side == 'previous':
+                # the previous SDK has neither hook; its run of the control
+                # fixture is recorded only (its main export is compared in A9)
+                s = st.get('shift_cached') or {}
+                res.add('f3.a10b_ctl.previous.shift_cached', 'info',
+                        f"FuzionSDK-si-2b on the control fixture (recorded): {len(s.get('stale') or [])} of "
+                        f"{s.get('info_materials')} stale after shift_cached")
+                continue
+            if label == 'a10b_ctl':
+                regs = (rec.get('sdk_hooks') or {}).get('registered')
+                unreg = rec.get('unregistered_before_first_export')
+                res.check('f3.a10b_ctl.hooks', regs == ['material_signature'] and unreg == ['material_recache'],
+                          'material_signature registered, material_recache unregistered before the first export; '
+                          'new project and build folder',
+                          f'registered {regs}, unregistered {unreg}')
+                _f3_stale_count(res, 'f3.a10b_ctl.shift_cached_stale', st.get('shift_cached'), goo,
+                                'key on, recheck off, Batch Materials, shift_cached')
+                s = st.get('live_light_group_change')
+                if s is not None:
+                    r = s.get('retained') or {}
+                    res.add('f3.a10b_ctl.live_light_group_change', 'info',
+                            f"{len(s['stale'])} stale after the live edit; flag set at the signature check for "
+                            f"{len(r.get('reached_check_with_flag_set') or [])} of {len(r.get('key_changed') or [])}")
+                continue
+            if side == 'previous':
+                if label == 'a10b':
+                    _f3_stale_count(res, 'f3.a10b.previous.shift_cached_stale', st.get('shift_cached'), goo,
+                                    'FuzionSDK-si-2b, Batch Materials, shift_cached (the B-2 reproduction)')
+                else:
+                    _f3_stale_count(res, 'f3.a10c.previous.shift_cached_stale', st.get('shift_cached'), goo,
+                                    'FuzionSDK-si-2b, Batch Materials, shift_cached (the state Clean starts from)')
+                    if 'clean' in st:
+                        ok, t = _f3_correct(st['clean'], want)
+                        res.check('f3.a10c.previous.clean_correct', ok,
+                                  "after Armory's Clean: " + t + ' - Clean verified as a workaround for cached Batch '
+                                  'Materials on this platform', t)
+                    else:
+                        res.add('f3.a10c.previous.clean_correct', 'fail', 'the Clean step did not run')
+                continue
+            for name, s in st.items():
+                if name == 'fresh':
+                    continue
+                ok, t = _f3_correct(s, want)
+                res.check(f'{pfx}.{name}.correct', ok, t,
+                          t + (' - returns for review (F3A-8)' if label == 'a10b' else ''))
+                sok, stext = _f3_strict(s)
+                res.add(f'{pfx}.{name}.identical_to_fresh', 'info',
+                        ('equal: ' if sok else 'NOT equal (not an A10 pass condition; recorded): ') + stext)
+                r = s.get('retained')
+                if r is not None:
+                    res.add(f'{pfx}.{name}.retained_cache', 'info',
+                            ('exercised' if r.get('exercised') else 'NOT exercised')
+                            + f": flag set at entry for {len(r.get('flag_set_at_entry') or [])}, at the signature check "
+                            f"for {len(r.get('reached_check_with_flag_set') or [])} of {len(r.get('key_changed') or [])} "
+                            f"(Batch Materials: the recheck runs between the two)")
+
+
+def check_f3_a8(res, fz_all, pr_all):
+    """A8: every material signature of every phase the previous SDK also
+    exported equals its signature there, or, for a material with a grouped
+    Shader Info instance, that signature plus |fzgroups: and 64 hex digits."""
+    if not pr_all:
+        res.add('f3.a8.signature_identity', 'skip', 'no --previous-fuzion-sdk run')
+    else:
+        phases, mats, keyed, bad, missing = 0, 0, 0, [], []
+        for phase in sorted(set(fz_all) & set(pr_all)):
+            a = (pr_all.get(phase) or {}).get('material_signatures')
+            b = (fz_all.get(phase) or {}).get('material_signatures')
+            if a is None or b is None:
+                missing.append(phase)
+                continue
+            phases += 1
+            for name in sorted(set(a) | set(b)):
+                mats += 1
+                pa, pb = (a.get(name) or {}).get('signature'), (b.get(name) or {}).get('signature')
+                # where this SDK's signature hook was unregistered (A3's
+                # control) no key may be appended: the signature must equal
+                # the previous one
+                off = 'material_signature' in (_f3(fz_all.get(phase)).get('unregistered_before_first_export') or [])
+                key = None if off else (b.get(name) or {}).get('key')
+                if pa is None or pb is None:
+                    bad.append(f'{phase}/{name}: signed on one SDK only')
+                elif key:
+                    keyed += 1
+                    if not (F3_KEY_TAIL.fullmatch(key) and pb == pa + key):
+                        bad.append(f'{phase}/{name}: not the previous signature plus its key')
+                elif pb != pa:
+                    bad.append(f'{phase}/{name}: differs, no grouped instance')
+        res.check('f3.a8.signature_identity', not bad and not missing and phases > 0,
+                  f'{mats} material signatures in {phases} phases: {mats - keyed} equal to FuzionSDK-si-2b\'s '
+                  f'(where the signature hook was unregistered, every one), {keyed} (grouped Shader Info) equal to it '
+                  f'plus |fzgroups: and 64 hex digits',
+                  f'{len(bad)} signature(s) not as expected: {bad[:6]}; phases without a signature record: '
+                  f'{missing[:6]}')
+    rep = fz_all.get('f3_nested')
+    if rep is not None:
+        n = _f3(rep).get('nested') or {}
+        ok = step_ok(rep, 'Armory export_data') is True and n.get('key') == '' and n.get('relevant_groups') == 0
+        res.check('f3.a8.deep_goo_free', ok,
+                  f"{n.get('levels')} levels of nested node groups and {n.get('repeat')} repeated instances, no Shader "
+                  f"Info: exported without error; key '' ({n.get('key_seconds')} s, no relevant group walked)",
+                  f'export {step_ok(rep, "Armory export_data")}, nested {n}')
+
+
+def check_f3_a11b(res, fz_all):
+    """A11b over every phase's main export and every F3 sub-run step."""
+    phases, mats, problems, cons, oracle_bad, errors = 0, 0, [], 0, [], []
+    for phase, rep in sorted(fz_all.items()):
+        kc = (rep or {}).get('f3_key_consistency')
+        if kc is None:
+            continue
+        if kc.get('error'):
+            errors.append(f"{phase}: {kc['error']}")
+            continue
+        phases += 1
+        mats += kc.get('materials') or 0
+        problems += [f'{phase}/{n}: {p}' for n, p in (kc.get('a11b_problems') or {}).items()]
+        cons += len(kc.get('conservative') or {})
+        if kc.get('oracle_correct') != kc.get('with_calls'):
+            oracle_bad.append(f"{phase}: {kc.get('oracle_correct')}/{kc.get('with_calls')} "
+                              f"{list((kc.get('oracle_problems') or {}).items())[:2]}")
+    res.check('f3.a11b.main_exports', phases > 0 and not problems and not errors,
+              f'{mats} Shader Info materials in {phases} phases: every emitted instance in the key with the oracle\'s '
+              f'and the decoded constants\' value; {cons} material(s) with conservative entries only where graph-'
+              f'unreachable (F3A-9); all-ungrouped materials keep key \'\'',
+              f'problems {problems[:6]}; errors {errors[:3]}')
+    res.check('f3.oracle.main_exports', phases > 0 and not oracle_bad and not errors,
+              f'every Shader Info call written in {phases} phases\' main exports equals the independent oracle',
+              f'oracle disagreements: {oracle_bad[:6]}; errors {errors[:3]}')
+    # In the two controls (hooks unregistered) a stale shader's constants
+    # differ from the key's entries: that is the defect they demonstrate
+    # (A3, A10b-ctl), counted there. Here such a material may differ from its
+    # constants only, and only when the step also counts it stale; its
+    # entries must still equal the oracle.
+    steps, smats, sprob, ctl_stale = 0, 0, [], 0
+    for phase in F3_PHASES:
+        for sub, val in _f3(fz_all.get(phase)).items():
+            if not isinstance(val, dict) or not isinstance(val.get('steps'), list):
+                continue
+            for s in val['steps']:
+                steps += 1
+                stale = set(s.get('stale') or [])
+                for n, m in (s.get('materials') or {}).items():
+                    a = m.get('a11b')
+                    if a is None:
+                        continue
+                    smats += 1
+                    if a.get('ok'):
+                        continue
+                    probs = a.get('problems') or []
+                    if phase in F3_CONTROL_PHASES and n in stale and probs and all(
+                            p.endswith('does not match the shader constants') for p in probs):
+                        ctl_stale += 1
+                        continue
+                    sprob.append(f"{phase}/{sub}/{s['step']}/{n}: {probs[:2]}")
+    res.check('f3.a11b.subruns', steps > 0 and not sprob,
+              f'{smats} material records in {steps} sub-run steps consistent; in the controls (hooks '
+              f'unregistered) {ctl_stale} stale material record(s) whose constants differ from entries that equal '
+              f'the oracle (the demonstrated defect)',
+              f'{len(sprob)} inconsistent: {sprob[:6]}')
+
+
+def check_f3_a15(res, fz_all, pr_all):
+    """A15 (INFO): median export time of 5 and the time inside the hooks,
+    this SDK against the previous; above F3_A15_REVIEW flagged."""
+    for phase in ('f3_perf_groups', 'f3_perf_goofree'):
+        a = _f3(pr_all.get(phase)).get('perf') or {}
+        b = _f3(fz_all.get(phase)).get('perf') or {}
+        for mode in sorted(set(a) | set(b)):
+            pa, pb = a.get(mode) or {}, b.get(mode) or {}
+            ta, tb = pa.get('total_median'), pb.get('total_median')
+            ratio = tb / ta if ta and tb else None
+            hooks = '; '.join(f"{k} {v * 1000:.3f} ms over {(pb.get('hook_calls') or {}).get(k)} calls"
+                              for k, v in sorted((pb.get('hook_median') or {}).items())) or 'no hook timed'
+            flag = '' if ratio is None or ratio <= F3_A15_REVIEW else \
+                f' - ABOVE {F3_A15_REVIEW:.2f} TIMES: flagged for review'
+            spread = '; '.join(f"{lbl} runs {min(r['total'] for r in p['runs']):.4f}-"
+                               f"{max(r['total'] for r in p['runs']):.4f} s"
+                               for lbl, p in (('this SDK', pb), ('previous', pa)) if p.get('runs'))
+            made = '; '.join(f"{lbl}: {p['shader_data_used']} shader data file(s) for {p['materials_exported']} "
+                             f"material(s), {p['glsl_files']} .glsl files"
+                             for lbl, p in (('this SDK', pb), ('previous', pa)) if 'shader_data_used' in p)
+            res.add(f'f3.a15.{phase}.{mode}', 'info',
+                    f"total export (median of {len(pb.get('runs') or [])}): this SDK "
+                    f"{tb if tb is None else round(tb, 4)} s, FuzionSDK-si-2b {ta if ta is None else round(ta, 4)} s, "
+                    f"ratio {'-' if ratio is None else round(ratio, 3)}{flag}; hook cost (this SDK, median): {hooks}; "
+                    f"{spread}; generated: {made or 'not recorded'}",
+                    data={'this': pb, 'previous': pa, 'ratio': ratio})
 
 
 def check_c18(args, res, reports, work, blender_info):
@@ -4626,6 +5662,8 @@ def main(argv=None):
     reports = {}
     for side, sdk in sides:
         for phase in phases:
+            if side == 'stock' and phase in F3_PHASES and phase not in F3_STOCK_PHASES:
+                continue  # Shader Info scenes: stock rejects the node; f3_nested is Goo-free
             compile_run = phase not in EXPORT_ONLY_PHASES and not (side == 'stock' and phase in STOCK_EXPORT_ONLY_PHASES)
             reports.setdefault(side, {})[phase] = run_harness(args, sdk, os.path.join(out_root, side), phase,
                                                              compile_run=compile_run)
@@ -4672,6 +5710,7 @@ def main(argv=None):
     check_shader_info(res, reports, out_root, s2r)
     check_info_groups(res, reports, s2r)
     check_groups_m3(res, reports)
+    check_f3(res, reports, blender)
     if s2r:
         parity['s2r'] = s2r
     c18 = check_c18(args, res, reports, out_root, blender)

@@ -162,7 +162,11 @@ PHASES = (['gameplay_forward', 'gameplay_deferred', 'gameplay_binary', 'material
           + ['info_session_b', 'info_session_c', 'groups_s2r_forward', 'groups_s2r_deferred']
           + [f'identity_{lights}_{r}' for lights in IDENTITY_LIGHTS for r in ('forward', 'deferred')]
           + [f'lit_s2r_{lights}_{r}' for lights in S2R_PHASE_LIGHTS for r in ('forward', 'deferred')]
-          + list(S2R_EXTRA_PHASES))
+          + list(S2R_EXTRA_PHASES)
+          # F3-A (docs/phase3/F3_A_DESIGN.md section 6): export only, tools/baseline/f3_checks.py
+          + ['f3_cache', 'f3_control', 'f3_changes_json', 'f3_changes_binary', 'f3_live', 'f3_batch_fresh',
+             'f3_batch_cached', 'f3_batch_control', 'f3_batch_clean', 'f3_nested', 'f3_perf_groups',
+             'f3_perf_goofree'])
 ap.add_argument('--phase', required=True, choices=PHASES)
 ap.add_argument('--target', choices=['krom', 'html5'], default='krom',
                 help='Armory target used for the export (default krom, the desktop runtime)')
@@ -201,6 +205,7 @@ from glsl_checks import outputs_read_before_written  # noqa: E402
 import export_check  # noqa: E402  (every file an exported scene refers to exists)
 import shader_text  # noqa: E402  (Toon BSDF shaders vs their Diffuse BSDF twins, D18)
 import rgbe  # noqa: E402  (Radiance HDR files for the C20 environment fixture, H7)
+import f3_checks  # noqa: E402  (F3-A: the light-group key in the material signature, SDK patch 0018)
 
 SDK = os.path.abspath(ARGS.sdk)
 OUT = os.path.abspath(os.path.join(ARGS.out, ARGS.phase))
@@ -5038,7 +5043,7 @@ def run_headless():
 
 
 # Phases exported only (no probe, no khamake build, no run)
-EXPORT_ONLY_PREFIXES = ('identity_', 'info_fallback_', 'info_session_', 'groups_s2r_')
+EXPORT_ONLY_PREFIXES = ('identity_', 'info_fallback_', 'info_session_', 'groups_s2r_', 'f3_')
 
 
 def record_group_properties(before, blend):
@@ -5104,6 +5109,8 @@ def main():
             build_s2r_scene('infogroups', 'forward')  # the same scene, another Blender session (D26)
         elif ARGS.phase.startswith('groups_s2r_'):
             build_groups_s2r_scene(ARGS.phase.rsplit('_', 1)[1])
+        elif ARGS.phase.startswith('f3_'):
+            f3_checks.build_scene(ARGS.phase)
         else:
             build_material_scene()
         record_armory_render_settings()
@@ -5116,6 +5123,8 @@ def main():
             install_probe_source()
         step('build + save test scene', True, blend)
         group_before = (info_group_properties(), file_sha256(blend)) if GROUP_SCENE[0] else None
+        if ARGS.phase.startswith('f3_'):
+            f3_checks.before_main_export(ARGS.phase)  # the clean-start controls (A3, A10b-ctl)
 
         attempts = 0
         while True:
@@ -5148,6 +5157,9 @@ def main():
         if build_dir:
             summarize_build(build_dir)
             hash_outputs(build_dir)
+            # F3-A in every phase: A8's stored signatures, A11b's key-to-shader consistency
+            f3_checks.record_signatures()
+            f3_checks.key_consistency(build_dir)
             checked, missing = export_check.missing_references(build_dir)
             REPORT['export_references'] = {'checked': checked, 'missing': missing}
             step('exported data complete (every referenced file exists)', checked > 0 and not missing,
@@ -5185,6 +5197,8 @@ def main():
                 check_actions()
             if ARGS.phase in ('lit_states', 'lit_s2r_rig_forward', 'lit_s2r_inforig_forward'):
                 REPORT['state_hold'] = held_frame(build_dir)
+            if ARGS.phase.startswith('f3_'):
+                f3_checks.after_main_export(ARGS.phase, build_dir)  # the sub-runs, own project folders
             if (ARGS.compile or ARGS.run or ARGS.headless) and not ARGS.phase.startswith(EXPORT_ONLY_PREFIXES):
                 if compile_krom(build_dir):
                     if phase_has_states():
@@ -5205,6 +5219,7 @@ def main():
         print(f'[fuzion-baseline] report: {os.path.join(OUT, "report.json")}')
 
 
+f3_checks.setup(globals())
 main()
 # Some Blender/bpy builds keep non-daemon threads alive after the script ends
 # (observed with bpy 4.5.17), which hangs interpreter shutdown. The report is
