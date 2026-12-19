@@ -25,6 +25,7 @@ installation and the AV TEST setup are never modified.
 | `patches/0014-Let-extensions-correct-orthographic-camera-planes-Fuzion-C18.patch` | **C18 (Phase 3 M2 part 2, D16 and D17).** Exporter `exporter.py`, the hook list in `material/node_meta.py`, and `armory/blender/start.py`. Details below the table. 3 files, +24. |
 | `patches/0015-Let-extensions-handle-a-node-type-only-where-a-condition-holds-Fuzion-D18.patch` | **Toon BSDF (Phase 3 M2 part 2, D18).** Exporter `material/node_meta.py` and the material-signature line of `exporter.py`. Details below the table. 2 files, +47/−3. |
 | `patches/0016-Let-extensions-draw-the-World-background-for-orthographic-cameras-Fuzion-C20.patch` | **C20 World background (Phase 3 M2 part 2, D19 and D20).** Exporter `make_world.py` and the hook list in `material/node_meta.py`; Armory's `RenderPathForward.hx` and `RenderPathDeferred.hx`. Details below the table. 4 files, +23/−3. |
+| `patches/0018-Let-extensions-add-to-a-material-s-signature-Fuzion-F3.patch` | **F3-A (Phase 3, F3A-1 to F3A-9).** Exporter `exporter.py`, `material/mat_batch.py` and the hook list in `material/node_meta.py`. Details below the table. 3 files, +35/−1. **0017 is reserved for D29(b1)** and is not in the series. |
 
 **Patch 0002 (C2).** When Armory bakes an action it assigns `animation_data.action`, but on Blender 4.4+ it never assigns an action slot. Patch 0002:
 
@@ -201,6 +202,23 @@ are stock's. Perspective cameras keep the sky dome. Two more files are pinned
 in `BASE.json` for this patch (`make_world.py`, `RenderPathForward.hx`).
 Details: `docs/phase3/C20_PROPOSAL.md` and `docs/phase3/M2_STATUS.md` §15.
 
+**Patch 0018 (F3-A; F3A-1 to F3A-9).** Two exporter hooks. `material_signature`
+(material → str) is appended last to both signature formats, the
+exporter's `get_signature` and `mat_batch.get_signature`; with no extension,
+or where it returns `''`, both are exactly stock's, and a non-string answer
+raises. `material_recache` (material → bool) is asked only with Batch
+Materials on, for each material before `mat_batch.build`, which builds
+shaders before the exporter's own signature check and recomputes a batch
+signature only where the cached flag is already clear; where the hook
+answers True that material's flag is cleared, and every other material keeps
+its flag. Fuzion answers both for grouped Shader Info materials only: the
+key is `|fzgroups:` and the SHA-256 of each Shader Info instance's
+structural path and light and shadow sets (`''` where no instance leaves a
+light out), and the recheck compares it with the key at the end of the
+stored signature. No file is newly pinned in `BASE.json` (the three were
+pinned for earlier patches). Details: `docs/phase3/F3_A_DESIGN.md` and
+`docs/phase3/M2_STATUS.md` §17.23.
+
 Without the extension installed, or in a project with no lit-node material,
 the hooks return their defaults, the defines are not set, and the exported
 data and compiled code are byte-identical to stock (checked by the identity
@@ -216,7 +234,8 @@ Armory runtime sources (zlib); patch 0009 changes only Armory's render path
 (zlib). Patches 0010 and 0011 change only Iron (zlib); patches 0012,
 0013, 0014 and 0015 change only the exporter and the add-on's Python (GPL-2.0).
 Patch 0016 changes the exporter (GPL-2.0) and Armory's two render paths
-(zlib). See `docs/PROVENANCE.md`.
+(zlib). Patch 0018 changes only the exporter (GPL-2.0). See
+`docs/PROVENANCE.md`.
 
 **Updating an existing Fuzion SDK** to a newer patch series means building a
 new one. `make_fuzion_sdk.py` refuses an existing destination, so build into

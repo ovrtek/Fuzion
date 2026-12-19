@@ -26,6 +26,12 @@
                       world (C20, same condition; SDK patch 0016)
     register_ui, unregister_ui  the C18 and C20 project settings and the
                       Fuzion panel (SDK patch 0014)
+    material_signature  the light-group key of a material's Shader Info
+                      nodes, appended to its signatures so a change of the
+                      project's light groups rebuilds it (SDK patch 0018,
+                      F3-A; nodes/shader_info.py)
+    material_recache  with Batch Materials on: where that key changed since
+                      the material's last export (SDK patch 0018, F3A-8)
 
 Provenance: original Fuzion code; see docs/PROVENANCE.md.
 """
@@ -38,6 +44,7 @@ import arm.log as log
 import arm.utils
 
 from . import cameras, groups, lighting, lights, litnodes, orthoworld, worlds
+from .nodes import shader_info
 
 DEFINE_FORWARD = 'rp_fuzion_forward'
 
@@ -210,5 +217,7 @@ def register(node_meta) -> None:
                        ('forward_context', forward_context), ('forward_lighting', forward_lighting),
                        ('max_lights', max_lights), ('cull_modes', cull_modes),
                        ('export_ortho_camera', export_ortho_camera), ('world_contexts', world_contexts),
-                       ('register_ui', cameras.register_ui), ('unregister_ui', cameras.unregister_ui)):
+                       ('register_ui', cameras.register_ui), ('unregister_ui', cameras.unregister_ui),
+                       ('material_signature', shader_info.group_signature),
+                       ('material_recache', shader_info.group_recache)):
         node_meta.register_extension_hook(name, func)

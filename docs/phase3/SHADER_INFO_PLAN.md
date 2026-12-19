@@ -953,3 +953,34 @@ empty). Where the build differs from the plan, or makes it concrete:
   mismatch get no new message. With C7, bpy 4.4.0 names the Diffuse BSDF
   `DIFFUSE_BSDF`; D27 counts both names.
 
+
+### 14.10 Light-group constants and Armory's build cache: F3-A (18 December 2026)
+
+Gate 2b bakes each grouped node's light and shadow sets into the fragment
+shader as constants (§14.3). Armory's material signature does not see
+them, so an incremental build could keep stale sets (F3, found 16 December
+2026). F3-A, designed in `F3_A_DESIGN.md` (R3, approved 18 December 2026),
+corrects this without changing any generated shader:
+
+- **SDK patch 0018** lets an extension append to both material signatures
+  (`material_signature`) and, with Batch Materials on, recheck a cached
+  material before batching (`material_recache`).
+- **Fuzion's key** (`nodes/shader_info.py`) is a SHA-256 over each
+  instance's effective sets, by structural node path, for instances whose
+  set-reading outputs (`SET_OUTPUTS`, shared with the parser) are linked.
+  It is `''` where every instance admits every light, so §14.9's rule that
+  gate 2a's function is kept byte for byte also keeps those materials'
+  signatures. Gate 2c must add Self Shadows to `SET_OUTPUTS` when it reads
+  the sets.
+- **Status:** implemented and validated on Linux. Every
+  correctness criterion passes. The first suites had 37 Fuzion failures
+  each, all from candidate stock defect C27; with decision F3A-10
+  (option (a), approved with conditions: A4 and A6 record the strict raw
+  comparison and accept only recognised C27 differences) the rerun has 0
+  Fuzion failures on both Blender 4.4.0 and 4.5.17. After your review
+  of F3A-10, A4's and A6's acceptance checks were corrected (test harness
+  only) and the rerun again has 0 Fuzion failures on both. You accepted
+  that corrected Linux functional validation (18 December 2026) and the
+  controlled A15 timing (19 December 2026, informational; export time
+  only). Windows not run. F3 stays open and gate 2c blocked until F3 is
+  accepted (`F3_A_DESIGN.md` §11–§14; `M2_STATUS.md` §17.23–§17.26).

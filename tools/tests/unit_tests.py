@@ -194,8 +194,9 @@ class ExtensionPackage(unittest.TestCase):
         node_meta = types.SimpleNamespace(register_extension_hook=lambda name, f: hooks.__setitem__(name, f))
         self.pkg.register_hooks(node_meta)
         self.assertEqual(sorted(hooks), ['cull_modes', 'export_light', 'export_ortho_camera', 'export_world',
-                                         'forward_context', 'forward_lighting', 'max_lights', 'register_ui',
-                                         'unregister_ui', 'world_contexts'])
+                                         'forward_context', 'forward_lighting', 'material_recache',
+                                         'material_signature', 'max_lights', 'register_ui', 'unregister_ui',
+                                         'world_contexts'])
 
     def test_parse_twirl_emits_call_and_function(self):
         added = []
@@ -5564,6 +5565,923 @@ class LightGroups(unittest.TestCase):
             got = json.load(f)
         self.assertEqual((got['cases'], got['wrong']), (97, []))
         self.assertGreater(got['mutation_changes'], 0)
+
+
+PATCH_0018 = '0018-Let-extensions-add-to-a-material-s-signature-Fuzion-F3.patch'
+
+
+class _Tree:
+    """A stand-in node tree compared by identity, as Blender compares
+    datablocks (types.SimpleNamespace would compare equal by content).
+    Counts reads of .nodes per tree (the traversal test)."""
+    reads = {}
+
+    def __init__(self, name, nodes=(), library=None):
+        self.name, self.library, self.bl_idname = name, library, 'ShaderNodeTree'
+        self._nodes = list(nodes)
+
+    @property
+    def nodes(self):
+        _Tree.reads[id(self)] = _Tree.reads.get(id(self), 0) + 1
+        return self._nodes
+
+
+class F3Key(unittest.TestCase):
+    """A11 (docs/phase3/F3_A_DESIGN.md 6.3): the light-group key in Armory's
+    material signature (engine nodes/shader_info.py group_entries,
+    group_signature, stored_group_key, group_recache) and SDK patch 0018's
+    extension_signature and extension_recache, run from the patch text."""
+
+    def setUp(self):
+        _, self.stubs = import_extension()
+        self.si = importlib.import_module('fuzion_armory.nodes.shader_info')
+        self.groups = self.si.groups
+        self.lights = {}
+        self._current = self.groups.current
+        self.groups.current = self.current
+        _Tree.reads = {}
+
+    def tearDown(self):
+        self.groups.current = self._current
+
+    # -- stand-ins --------------------------------------------------------
+    def current(self):
+        objs = [types.SimpleNamespace(name=n, data=d) for n, d in sorted(self.lights.items())]
+        mapping = self.groups.mapping_for(objs)
+        return mapping, {o.name: mapping.light_set(o.data) for o in objs}
+
+    @staticmethod
+    def lg(names=(), use_default=True):
+        return types.SimpleNamespace(groups=[types.SimpleNamespace(name=n, ignore_shadow=False) for n in names],
+                                     use_default=use_default, ignore_default_shadow=False)
+
+    def light(self, name, names=(), use_default=True):
+        self.lights[name] = types.SimpleNamespace(light_groups=self.lg(names, use_default))
+
+    def info(self, name='Shader Info', linked=('Diffuse Shading',), own=None):
+        outs = [types.SimpleNamespace(name=o, identifier=o, is_linked=o in linked)
+                for o in ('Diffuse Shading', 'Cast Shadows', 'Self Shadows', 'Ambient Lighting',
+                          'Half-lambert factor')]
+        n = types.SimpleNamespace(type='SHADERINFO', bl_idname='ShaderNodeShaderInfo', name=name, outputs=outs,
+                                  use_own_light_groups=own is not None, inputs=[])
+        if own is not None:
+            n.light_groups = self.lg(*own)
+        return n
+
+    @staticmethod
+    def group(name, tree):
+        return types.SimpleNamespace(type='GROUP', name=name, node_tree=tree, outputs=[], inputs=[])
+
+    @staticmethod
+    def other(name='Emission'):
+        return types.SimpleNamespace(type='EMISSION', name=name, outputs=[], inputs=[])
+
+    def material(self, nodes, names=(), use_default=True, name='M', signature=''):
+        return types.SimpleNamespace(name=name, node_tree=_Tree(name + '_tree', nodes), signature=signature,
+                                     light_groups=self.lg(names, use_default))
+
+    @staticmethod
+    def data(*trees):
+        return types.SimpleNamespace(node_groups=list(trees))
+
+    def scene_lights(self):
+        """The infogroups pattern: a light without the default group, so a
+        default-only owner is grouped."""
+        self.light('Sun', ['g000'], True)
+        self.light('Point', ['g031'], False)
+        self.light('Spot', ['g080'], False)
+
+    def key(self, mat, data=None):
+        return self.si.key_of(self.si.group_entries(mat, data or self.data()))
+
+    # -- '' cases -----------------------------------------------------------
+    def test_empty_key_cases(self):
+        si = self.si
+        self.scene_lights()
+        self.assertEqual(si.group_entries(types.SimpleNamespace(name='N', node_tree=None), self.data()), [])
+        self.assertEqual(self.key(self.material([self.other()])), '', 'no Shader Info')
+        self.assertEqual(self.key(self.material([self.info(linked=())], ['g031'])), '', 'nothing linked')
+        self.assertEqual(self.key(self.material([self.info(linked=('Ambient Lighting', 'Self Shadows'))], ['g031'])),
+                         '', 'no set-reading output linked (Self Shadows is not one until gate 2c reads sets)')
+        self.lights.clear()
+        self.light('Sun')
+        self.light('Point', ['g031'])
+        mat = self.material([self.info(), self.info('Shader Info.001', linked=('Cast Shadows',))])
+        entries = si.group_entries(mat, self.data())
+        self.assertEqual([v for _, v in entries], ['all', 'all'], 'every light meets the default group')
+        self.assertEqual(si.key_of(entries), '', 'all ungrouped: the signature stays stock\'s')
+        self.assertEqual(si.key_of([]), '')
+
+    def test_key_format_and_set_outputs(self):
+        si = self.si
+        self.scene_lights()
+        k = self.key(self.material([self.info()], ['g031']))
+        self.assertRegex(k, r'^\|fzgroups:[0-9a-f]{64}$')
+        self.assertEqual(len(k), si.KEY_LENGTH)
+        self.assertEqual(si.SET_OUTPUTS, si.LOOP_OUTPUTS)
+        import inspect
+        self.assertIn('name in SET_OUTPUTS', inspect.getsource(si.parse_shader_info),
+                      'the parser and the key read one definition')
+        for out in si.SET_OUTPUTS:
+            self.assertNotEqual(self.key(self.material([self.info(linked=(out,))], ['g031'])), '', out)
+
+    # -- determinism --------------------------------------------------------
+    def test_determinism_across_sessions_and_orders(self):
+        self.scene_lights()
+        nodes = [self.info('A', own=(['g031'], False)), self.info('B', own=(['g080'], True)), self.other()]
+        k1 = self.key(self.material(nodes))
+        k2 = self.key(self.material(list(reversed(nodes))))
+        self.assertEqual(k1, k2, 'tree order does not matter (entries sorted by path)')
+        lights = dict(self.lights)
+        self.lights = dict(reversed(list(lights.items())))
+        self.assertEqual(self.key(self.material(nodes)), k1, 'light order does not matter (code-point order)')
+        # A second session: the engine imported afresh
+        _, self.stubs = import_extension()
+        si2 = importlib.import_module('fuzion_armory.nodes.shader_info')
+        self.assertIsNot(si2, self.si)
+        si2.groups.current = self.current
+        self.assertEqual(si2.key_of(si2.group_entries(self.material(nodes), self.data())), k1)
+
+    # -- what changes the key ---------------------------------------------------
+    def test_bit_shift_changes_named_but_not_default_only(self):
+        self.scene_lights()
+        named = self.material([self.info()], ['g031'], False, name='Named')
+        dflt = self.material([self.info()], [], True, name='Default')
+        before = self.key(named), self.key(dflt)
+        self.assertNotEqual(before[1], '', 'default-only is grouped while a light lacks the default group')
+        self.light('Lost', ['!F3 first'], False)  # sorts before every other name: every named bit shifts
+        after = self.key(named), self.key(dflt)
+        self.assertNotEqual(after[0], before[0], 'g031 moved one bit up')
+        self.assertEqual(after[1], before[1], 'the default bit (127) does not move')
+
+    def test_flips_in_both_directions(self):
+        self.scene_lights()
+        mat = self.material([self.info()], ['g031'], False)
+        grouped = self.key(mat)
+        self.assertNotEqual(grouped, '')
+        mat.light_groups = self.lg(['g000', 'g031', 'g080'], True)
+        self.assertEqual(self.key(mat), '', 'grouped to ungrouped')
+        mat.light_groups = self.lg(['g031'], False)
+        self.assertEqual(self.key(mat), grouped, 'and back')
+
+    def test_swapping_two_instances_sets_changes_the_key(self):
+        self.scene_lights()
+        a, b = self.info('A', own=(['g031'], False)), self.info('B', own=(['g080'], False))
+        k = self.key(self.material([a, b]))
+        a.light_groups, b.light_groups = b.light_groups, a.light_groups
+        self.assertNotEqual(self.key(self.material([a, b])), k, 'the entries carry paths, not a multiset of sets')
+
+    # -- structural paths -------------------------------------------------------
+    def test_structural_paths(self):
+        si = self.si
+        self.scene_lights()
+        local = _Tree('Shared', [self.info(own=(['g031'], False))])
+        linked = _Tree('Shared', [self.info(own=(['g080'], False))], library='lib.blend')
+        inner = _Tree('Inner', [self.info(own=(['g031'], False))])
+        outer = _Tree('Outer', [self.group('InnerNode', inner)])
+        mat = self.material([self.group('Local', local), self.group('Linked', linked),
+                             self.group('RepA', local), self.group('RepB', local), self.group('OuterNode', outer)])
+        d = self.data(local, linked, inner, outer)
+        paths = [p for p, _ in si.group_entries(mat, d)]
+        self.assertEqual(paths, [['Linked', 'Shader Info'], ['Local', 'Shader Info'],
+                                 ['OuterNode', 'InnerNode', 'Shader Info'], ['RepA', 'Shader Info'],
+                                 ['RepB', 'Shader Info']])
+        k = si.key_of(si.group_entries(mat, d))
+        # Same-named datablocks never overwrite each other's entries
+        linked._nodes[0].light_groups = self.lg(['g031'], False)
+        self.assertNotEqual(si.key_of(si.group_entries(mat, d)), k, 'the linked group\'s change shows')
+        linked._nodes[0].light_groups = self.lg(['g080'], False)
+        self.assertEqual(si.key_of(si.group_entries(mat, d)), k)
+        inner._nodes[0].light_groups = self.lg(['g080'], False)
+        self.assertNotEqual(si.key_of(si.group_entries(mat, d)), k, 'a nested instance\'s change shows')
+        import json as _json
+        blob = _json.dumps(si.group_entries(mat, d))
+        self.assertNotRegex(blob, r'0x[0-9a-f]{6,}|<.*object at', 'no pointer or session identifier')
+
+    # -- traversal --------------------------------------------------------------
+    def test_deep_and_repeated_groups_without_shader_info_are_not_walked(self):
+        si = self.si
+        self.scene_lights()
+        trees = [_Tree('Leaf', [self.other()])]
+        for i in range(600):  # deeper than any recursion limit; the first ten levels each use the one below twice
+            trees.append(_Tree(f'L{i}', [self.group(f'n{i}', trees[-1])]
+                               + ([self.group(f'r{i}', trees[-1])] if i < 10 else [])))
+        mat = self.material([self.group('Top', trees[-1])] * 12 + [self.info()], ['g031'], False)
+        d = self.data(*trees)
+        relevant = si.relevant_groups(d)
+        self.assertEqual(relevant, [])
+        _Tree.reads = {}
+        si.relevant_groups(d)
+        scan = dict(_Tree.reads)
+        _Tree.reads = {}
+        entries = si.group_entries(mat, d)
+        walked = {k: v - scan.get(k, 0) for k, v in _Tree.reads.items()}
+        self.assertEqual([p for p, _ in entries], [['Shader Info']])
+        self.assertEqual({k for k, v in walked.items() if v}, {id(mat.node_tree)},
+                         'only the material\'s own tree is walked')
+
+    def test_group_that_contains_itself(self):
+        si = self.si
+        self.scene_lights()
+        loop = _Tree('Loop')
+        loop._nodes = [self.group('Self', loop), self.other()]
+        mat = self.material([self.group('L', loop), self.info()], ['g031'], False)
+        d = self.data(loop)
+        self.assertEqual(si.relevant_groups(d), [], 'the relevance pass ends')
+        self.assertEqual([p for p, _ in si.group_entries(mat, d)], [['Shader Info']], 'not walked: no Shader Info')
+        loop._nodes.append(self.info('Inside'))
+        self.assertEqual(si.relevant_groups(d), [loop])
+        with self.assertRaisesRegex(RuntimeError, 'contains itself'):
+            si.group_entries(mat, d)
+
+    # -- stored keys and the recheck -----------------------------------------
+    def test_stored_group_key(self):
+        si = self.si
+        key = si.KEY_PREFIX + 'ab' * 32
+        self.assertEqual(si.stored_group_key('BSDF_PRINCIPLEDOUTPUT_MATERIAL|cull:x' + key), key, 'exporter format')
+        self.assertEqual(si.stored_group_key('mat_' + 'SHADERINFO' * 3 + '0_skin0' + key), key, 'batch format')
+        self.assertEqual(si.stored_group_key(''), '')
+        self.assertEqual(si.stored_group_key(None), '')
+        self.assertEqual(si.stored_group_key('short' + key[:-1]), '', 'one digit short')
+        self.assertEqual(si.stored_group_key('x' + si.KEY_PREFIX + 'AB' * 32), '', 'upper case is no key')
+        self.assertEqual(si.stored_group_key('x' + si.KEY_PREFIX + 'g' * 64), '', 'not hex')
+        self.assertEqual(si.stored_group_key(key + 'x'), '', 'not at the end')
+        self.assertEqual(si.stored_group_key(key), key)
+
+    def test_group_recache(self):
+        si = self.si
+        self.scene_lights()
+        mat = self.material([self.info()], ['g031'], False)
+        key = self.key(mat)
+        orig = si.group_signature
+        try:
+            si.group_signature = lambda m: si.key_of(si.group_entries(m, self.data()))
+            mat.signature = 'SIG' + key
+            self.assertFalse(si.group_recache(mat), 'stored key equals the key now')
+            mat.signature = 'SIG'
+            self.assertTrue(si.group_recache(mat), 'no stored key, a key now')
+            mat.signature = 'SIG' + si.KEY_PREFIX + '0' * 64
+            self.assertTrue(si.group_recache(mat), 'another key stored')
+            plain = self.material([self.other()], signature='SIG')
+            self.assertFalse(si.group_recache(plain), 'neither has a key: caching unchanged')
+            mat.light_groups = self.lg(['g000', 'g031', 'g080'], True)
+            mat.signature = 'SIG' + key
+            self.assertTrue(si.group_recache(mat), 'a key stored, none now (became ungrouped)')
+        finally:
+            si.group_signature = orig
+
+    def test_hooks_registered(self):
+        import_extension()
+        si = importlib.import_module('fuzion_armory.nodes.shader_info')
+        hooks = {}
+        importlib.import_module('fuzion_armory.hooks').register(
+            types.SimpleNamespace(register_extension_hook=hooks.__setitem__))
+        self.assertIs(hooks['material_signature'], si.group_signature)
+        self.assertIs(hooks['material_recache'], si.group_recache)
+
+    # -- SDK patch 0018 -------------------------------------------------------
+    def patch_text(self):
+        with open(os.path.join(REPO, 'sdk', 'patches', PATCH_0018), encoding='utf-8') as f:
+            return f.read()
+
+    def patched_functions(self, hooks):
+        """extension_signature and extension_recache executed from the
+        patch's own text, with 0007's call_extension_hook."""
+        text = patch_file_section(self.patch_text(), 'armory/blender/arm/material/node_meta.py')
+        body = patch_post_image(text, 1)
+        body = body[body.index('def extension_signature'):body.index('def _load_extensions')]
+        ns = {'EXTENSION_HOOKS': hooks}
+
+        def call_extension_hook(name, *args, default=None):
+            func = ns['EXTENSION_HOOKS'].get(name)
+            return default if func is None else func(*args)
+        ns['call_extension_hook'] = call_extension_hook
+        exec(compile(body, PATCH_0018, 'exec'), ns)  # noqa: S102 - the repository's own patch
+        return ns['extension_signature'], ns['extension_recache']
+
+    def test_patch_functions(self):
+        mat = types.SimpleNamespace(name='M')
+        sig, recache = self.patched_functions({})
+        self.assertEqual(sig(mat), '', 'no hook: nothing appended')
+        self.assertFalse(recache(mat), 'no hook: no recheck')
+        self.assertEqual(sig(None), '')
+        self.assertFalse(recache(None))
+        sig, recache = self.patched_functions({'material_signature': lambda m: '|k', 'material_recache': lambda m: 1})
+        self.assertEqual(sig(mat), '|k')
+        self.assertIs(recache(mat), True)
+        sig, _ = self.patched_functions({'material_signature': lambda m: None})
+        with self.assertRaises(TypeError):
+            sig(mat)
+        sig, recache = self.patched_functions({'material_signature': lambda m: 1 / 0,
+                                               'material_recache': lambda m: 1 / 0})
+        with self.assertRaises(ZeroDivisionError):
+            sig(mat)
+        with self.assertRaises(ZeroDivisionError):
+            recache(mat)
+
+    def test_patch_scope(self):
+        text = self.patch_text()
+        self.assertEqual(set(re.findall(r'^diff --git a/(\S+) b/', text, re.M)),
+                         {'armory/blender/arm/exporter.py', 'armory/blender/arm/material/mat_batch.py',
+                          'armory/blender/arm/material/node_meta.py'})
+        ex = patch_file_section(text, 'armory/blender/arm/exporter.py')
+        removed = [ln for ln in ex.splitlines() if ln.startswith('-') and not ln.startswith('---')]
+        self.assertEqual(len(removed), 1, 'one stock line replaced: the signature\'s return')
+        self.assertIn('+ node_meta.extension_signature(mat))', ex.replace('  ', ''), 'appended last')
+        post = patch_post_image(ex, 1)
+        self.assertLess(post.index('if wrd.arm_batch_materials:'), post.index('node_meta.extension_recache(mat)'))
+        self.assertLess(post.index('mat.arm_cached = False'), post.index('mat_batch.build('),
+                        'the recheck runs before mat_batch.build, only with Batch Materials on')
+        mb = patch_file_section(text, 'armory/blender/arm/material/mat_batch.py')
+        added = [ln[1:].strip() for ln in mb.splitlines() if ln.startswith('+') and not ln.startswith('+++')]
+        self.assertEqual(added[-1].split('#')[0].strip(), 'sign += extension_signature(mat)')
+        self.assertNotRegex(mb, r'^-(?!--)', 'mat_batch: lines added only')
+        post = patch_post_image(mb, 0)
+        self.assertLess(post.index('sign += extension_signature(mat)'), post.index('return sign'))
+
+
+class C27Compare(unittest.TestCase):
+    """F3A-10 option (a) (docs/phase3/F3_A_DESIGN.md 11.3): c27_compare keeps
+    the raw byte-for-byte result apart from the three recognised C27 kinds,
+    accepts each kind only with all of its conditions, and rejects every
+    other difference. Synthetic exports in both formats (JSON, ArmPack)."""
+
+    VM = b'#version 450\nin vec3 pos;\nvoid main() { gl_Position = vec4(pos, 1.0); }\n'
+    VS = b'#version 450\nin vec3 pos;\nuniform mat4 LWVP;\nvoid main() { gl_Position = LWVP * vec4(pos, 1.0); }\n'
+    FRAG = '#version 450\nout vec4 c;\nvoid main() {{ c = fz_shader_info_g(ivec4({n}, 0, 0, 0)); }} // {m}\n'
+
+    @staticmethod
+    def _ap(o):
+        """A minimal ArmPack writer for the fixtures (fix maps and arrays)."""
+        import c27_compare
+        if isinstance(o, dict):
+            assert len(o) <= 15
+            return bytes([0x80 | len(o)]) + b''.join(C27Compare._ap(k) + C27Compare._ap(v)
+                                                     for k, v in sorted(o.items()))
+        if isinstance(o, list):
+            assert len(o) <= 15
+            return bytes([0x90 | len(o)]) + b''.join(C27Compare._ap(v) for v in o)
+        if isinstance(o, bool):
+            return b'\xc3' if o else b'\xc2'
+        if isinstance(o, str):
+            return c27_compare._pack_str(o)
+        assert isinstance(o, int) and 0 <= o < 128
+        return bytes([o])
+
+    def _data(self, fmt, mat, vert):
+        """<mat>_data: contexts mesh and shadowmap; vert: {context: name}."""
+        sd = {'shader_datas': [{'name': mat, 'contexts': [
+            {'name': c, 'vertex_shader': vert[c], 'fragment_shader': f'{mat}_{c}.frag', 'compare_mode': 'less',
+             'depth_write': True, 'constants': []} for c in ('mesh', 'shadowmap')]}]}
+        if fmt == 'json':
+            return json.dumps(sd, sort_keys=True, indent=4).encode('utf-8')
+        return self._ap(sd)
+
+    def _exports(self, fmt, b='B_Mat'):
+        """(fresh, cached): A_Mat writes the shared vertex shaders; in the
+        fresh export B and C name A_Mat's; in the cached one B writes its own
+        shadowmap copy and B and C name it (C27-A, two C27-B)."""
+        ext = 'json' if fmt == 'json' else 'arm'
+        mats = ('A_Mat', b, 'C_Mat')
+        fresh = {'Shaders/A_Mat_mesh.vert.glsl': self.VM, 'Shaders/A_Mat_shadowmap.vert.glsl': self.VS,
+                 f'Assets/Scene.{ext}': b'scene ' + fmt.encode() + b'\n' * 40}
+        for i, m in enumerate(mats):
+            for c in ('mesh', 'shadowmap'):
+                fresh[f'Shaders/{m}_{c}.frag.glsl'] = self.FRAG.format(n=3 + i, m=f'{m}_{c}').encode()
+            fresh[f'Shaders/{m}_data.{ext}'] = self._data(
+                fmt, m, {'mesh': 'A_Mat_mesh.vert', 'shadowmap': 'A_Mat_shadowmap.vert'})
+        cached = dict(fresh)
+        cached[f'Shaders/{b}_shadowmap.vert.glsl'] = self.VS
+        for m in (b, 'C_Mat'):
+            cached[f'Shaders/{m}_data.{ext}'] = self._data(
+                fmt, m, {'mesh': 'A_Mat_mesh.vert', 'shadowmap': f'{b}_shadowmap.vert'})
+        return fresh, cached
+
+    def _orphan(self, fmt):
+        """(fresh, cached, written, previous): a duplicate an earlier cached
+        export left, named by nothing now (C27-C)."""
+        import c27_compare
+        fresh, _ = self._exports(fmt)
+        cached = dict(fresh)
+        cached['Shaders/B_Mat_shadowmap.vert.glsl'] = self.VS
+        previous = {k: c27_compare.sha(v) for k, v in cached.items()}
+        return fresh, cached, {'Shaders/A_Mat_mesh.frag.glsl'}, previous
+
+    def _assert_rejected(self, r, why=None):
+        self.assertFalse(r['equivalent'])
+        self.assertFalse(r['raw']['identical'])
+        if why is not None:
+            self.assertTrue(any(why in u['reason'] for u in r['unexpected'])
+                            or any(why in m for m in r['shader_content']['mismatch'] + r['shader_content']['unresolved']),
+                            [u['reason'] for u in r['unexpected']])
+
+    # ---------------------------------------------------------------- positive
+    def test_identical_exports(self):
+        import c27_compare
+        for fmt in ('json', 'arm'):
+            fresh, _ = self._exports(fmt)
+            r = c27_compare.compare(dict(fresh), fresh)
+            self.assertTrue(r['raw']['identical'], fmt)
+            self.assertTrue(r['equivalent'], fmt)
+            self.assertEqual(r['recognised'], [])
+            self.assertEqual(r['counts'], {'C27-A': 0, 'C27-B': 0, 'C27-C': 0})
+            self.assertEqual(r['shader_content']['references'], 12)  # 3 materials x 2 contexts x 2 stages
+
+    def test_c27_a_and_b_json_and_armpack(self):
+        import c27_compare
+        for fmt, b in (('json', 'B_Mat'), ('arm', 'B_Mat'), ('arm', 'B_Material_With_A_Rather_Long_Name')):
+            ext = 'json' if fmt == 'json' else 'arm'
+            fresh, cached = self._exports(fmt, b)
+            r = c27_compare.compare(cached, fresh)
+            self.assertTrue(r['equivalent'], (fmt, b, r['unexpected']))
+            self.assertEqual(r['unexpected'], [])
+            self.assertTrue(r['shader_content']['equal'])
+            self.assertEqual(r['counts'], {'C27-A': 1, 'C27-B': 2, 'C27-C': 0})
+            # raw stays visible: never identical
+            self.assertFalse(r['raw']['identical'])
+            self.assertEqual(r['raw']['only_cached'], [f'Shaders/{b}_shadowmap.vert.glsl'])
+            self.assertEqual(r['raw']['differ'], sorted([f'Shaders/{b}_data.{ext}', f'Shaders/C_Mat_data.{ext}']))
+            a = next(x for x in r['recognised'] if x['kind'] == 'C27-A')
+            self.assertEqual((a['original'], a['owner'], a['named_by']),
+                             ('Shaders/A_Mat_shadowmap.vert.glsl', f'Shaders/{b}_data.{ext} shadowmap', 2))
+            for x in r['recognised']:
+                if x['kind'] == 'C27-B':
+                    self.assertEqual(x['fields'], [{'cached': f'{b}_shadowmap.vert', 'fresh': 'A_Mat_shadowmap.vert'}])
+                    self.assertTrue(x['bytes_equal_after_substitution'])
+
+    def test_c27_c_orphan_needs_every_condition(self):
+        import c27_compare
+        for fmt in ('json', 'arm'):
+            fresh, cached, written, previous = self._orphan(fmt)
+            r = c27_compare.compare(cached, fresh, written, previous)
+            self.assertTrue(r['equivalent'], r['unexpected'])
+            self.assertEqual(r['counts'], {'C27-A': 0, 'C27-B': 0, 'C27-C': 1})
+            self.assertFalse(r['raw']['identical'])
+            self.assertEqual(r['raw']['only_cached'], ['Shaders/B_Mat_shadowmap.vert.glsl'])
+            # no record of the export before, or of what this one wrote
+            self._assert_rejected(c27_compare.compare(cached, fresh, written, None), 'no record of the export before')
+            self._assert_rejected(c27_compare.compare(cached, fresh, None, previous), 'no record of the export before')
+            # written by this export
+            self._assert_rejected(c27_compare.compare(cached, fresh, written | {'Shaders/B_Mat_shadowmap.vert.glsl'},
+                                                      previous), 'written by this export')
+            # not in the export before with the same bytes
+            prev = dict(previous, **{'Shaders/B_Mat_shadowmap.vert.glsl': c27_compare.sha(b'other')})
+            self._assert_rejected(c27_compare.compare(cached, fresh, written, prev), 'not in the export before')
+            # its bytes differ from its context's fresh vertex shader
+            bad = dict(cached, **{'Shaders/B_Mat_shadowmap.vert.glsl': self.VM})
+            prev = dict(previous, **{'Shaders/B_Mat_shadowmap.vert.glsl': c27_compare.sha(self.VM)})
+            self._assert_rejected(c27_compare.compare(bad, fresh, written, prev), 'no fresh vertex shader with the same')
+
+    # ---------------------------------------------------------------- negative
+    def test_negative_cases(self):
+        import c27_compare
+        for fmt in ('json', 'arm'):
+            ext = 'json' if fmt == 'json' else 'arm'
+            fresh, cached = self._exports(fmt)
+            dup, c_data = 'Shaders/B_Mat_shadowmap.vert.glsl', f'Shaders/C_Mat_data.{ext}'
+
+            def with_(f):
+                return c27_compare.compare(f, fresh)
+            flip = lambda b: b[:-1] + bytes([b[-1] ^ 1])  # noqa: E731
+            # a duplicate that differs by one byte
+            self._assert_rejected(with_(dict(cached, **{dup: flip(self.VS)})), 'not a C27 duplicate')
+            # a fragment shader changed
+            k = 'Shaders/A_Mat_mesh.frag.glsl'
+            self._assert_rejected(with_(dict(cached, **{k: flip(cached[k])})), 'shader differs in content')
+            # a stale light-group constant
+            self._assert_rejected(with_(dict(cached, **{k: cached[k].replace(b'ivec4(3,', b'ivec4(1,')})),
+                                  'shader differs in content')
+            # a reference that does not resolve
+            r = with_(dict(cached, **{c_data: self._data(fmt, 'C_Mat', {'mesh': 'A_Mat_mesh.vert',
+                                                                       'shadowmap': 'B_Mat_missing.vert'})}))
+            self._assert_rejected(r, 'unresolved shader reference')
+            self.assertTrue(r['shader_content']['unresolved'])
+            # a reference to a shader with different content (it exists)
+            r = with_(dict(cached, **{c_data: self._data(fmt, 'C_Mat', {'mesh': 'A_Mat_mesh.vert',
+                                                                       'shadowmap': 'A_Mat_mesh.vert'})}))
+            self._assert_rejected(r, 'differ in content')
+            self.assertFalse(r['shader_content']['equal'])
+            # an unrelated scene file
+            s = f'Assets/Scene.{ext}'
+            self._assert_rejected(with_(dict(cached, **{s: flip(cached[s])})), 'scene data differs')
+            # unexpected files outside the C27 kinds
+            self._assert_rejected(with_(dict(cached, **{'Shaders/X_mesh.frag.glsl': b'x'})), 'not a vertex shader')
+            self._assert_rejected(with_(dict(cached, **{'Assets/extra.json': b'{}'})), 'not a vertex shader')
+            # unrelated shader metadata, in a C27-B file and in an untouched one
+            for d in (c_data, f'Shaders/A_Mat_data.{ext}'):
+                raw = cached[d].replace(b'less', b'lesx')
+                self.assertNotEqual(raw, cached[d])
+                self._assert_rejected(with_(dict(cached, **{d: raw})))
+            # the metadata change alone, with no C27 duplicate anywhere
+            raw = fresh[c_data].replace(b'less', b'lesx')
+            r = c27_compare.compare(dict(fresh, **{c_data: raw}), fresh)
+            self._assert_rejected(r, 'outside its vertex_shader fields')
+            # an expected file missing, or empty
+            f = dict(cached)
+            del f['Shaders/A_Mat_mesh.frag.glsl']
+            self._assert_rejected(with_(f), 'missing from the cached export')
+            self._assert_rejected(with_(dict(cached, **{s: b''})), 'empty file')
+            # empty in both: the raw result stays identical, but it is still rejected
+            r = c27_compare.compare(dict(fresh, **{s: b''}), dict(fresh, **{s: b''}))
+            self.assertTrue(r['raw']['identical'])
+            self.assertFalse(r['equivalent'])
+            self.assertIn('empty file in the cached export', [u['reason'] for u in r['unexpected']])
+            # the original a duplicate stands for is missing
+            f = dict(cached)
+            del f['Shaders/A_Mat_shadowmap.vert.glsl']
+            self._assert_rejected(with_(f))
+            # a duplicate not named after the material and context that use it
+            f = dict(cached)
+            f['Shaders/Other_mesh.vert.glsl'] = f.pop(dup)
+            for m in ('B_Mat', 'C_Mat'):
+                f[f'Shaders/{m}_data.{ext}'] = self._data(fmt, m, {'mesh': 'A_Mat_mesh.vert',
+                                                                   'shadowmap': 'Other_mesh.vert'})
+            self._assert_rejected(with_(f), 'cannot be attributed to C27')
+            # named after a material, but that material does not use it
+            f = dict(cached)
+            f[f'Shaders/B_Mat_data.{ext}'] = fresh[f'Shaders/B_Mat_data.{ext}']
+            self._assert_rejected(with_(f), 'cannot be attributed to C27')
+            # a copy no shader data names and no material context is named after
+            f = dict(fresh, **{'Shaders/NotAMaterial_shadowmap.vert.glsl': self.VS})
+            prev = {k: c27_compare.sha(v) for k, v in f.items()}
+            self._assert_rejected(c27_compare.compare(f, fresh, set(), prev), 'named after no material')
+
+    def test_negative_controls_on_a_synthetic_pair(self):
+        import c27_compare
+        import run_tests
+        for fmt in ('json', 'arm'):
+            fresh, cached = self._exports(fmt)
+            out = c27_compare.negative_controls(cached, fresh, set(), {})
+            self.assertEqual([c['case'] for c in out], ['unmutated'] + list(run_tests.F3_C27_CONTROL_CASES))
+            for c in out:
+                self.assertTrue(c['applicable'], (fmt, c))
+                self.assertTrue(c['ok'], (fmt, c))
+
+    # ------------------------------------------------------------- reporting
+    def test_records_keep_raw_identity_apart(self):
+        import c27_compare
+        import run_tests
+        fresh, cached = self._exports('json')
+        good = c27_compare.compare(cached, fresh)
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests._f3_c27_records(res, 'f3.a4.x', {'fresh': {'c27': good}})
+        st = {c['id']: c for c in res.cases}
+        self.assertEqual(st['f3.a4.x.raw_byte_identity']['status'], 'info')
+        self.assertTrue(st['f3.a4.x.raw_byte_identity']['detail'].startswith('NOT byte-identical'))
+        self.assertIn('C27-A 1', st['f3.a4.x.c27_recognised']['detail'])
+        self.assertEqual(st['f3.a4.x.shader_content']['status'], 'pass')
+        self.assertEqual(st['f3.a4.x.no_unexpected_difference']['status'], 'pass')
+        self.assertEqual(st['f3.a4.x.comparison']['status'], 'pass')
+        # identical exports: raw identical, nothing recognised
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests._f3_c27_records(res, 'f3.a4.y', {'fresh': {'c27': c27_compare.compare(dict(fresh), fresh)}})
+        st = {c['id']: c for c in res.cases}
+        self.assertTrue(st['f3.a4.y.raw_byte_identity']['detail'].startswith('byte-identical'))
+        # a rejected pair fails; a missing record fails
+        bad = c27_compare.compare(dict(cached, **{'Shaders/A_Mat_mesh.frag.glsl': b'x'}), fresh)
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests._f3_c27_records(res, 'f3.a4.z', {'fresh': {'c27': bad}})
+        st = {c['id']: c['status'] for c in res.cases}
+        self.assertEqual(st['f3.a4.z.no_unexpected_difference'], 'fail')
+        self.assertEqual(st['f3.a4.z.comparison'], 'fail')
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests._f3_c27_records(res, 'f3.a4.w', {'fresh': {}})
+        self.assertEqual({c['id']: c['status'] for c in res.cases},
+                         {'f3.a4.w.comparison': 'fail', 'f3.a4.w.shader_content': 'fail',
+                          'f3.a4.w.no_unexpected_difference': 'fail'})
+
+    def _a6_step(self, name, written, c27, new=True):
+        cl = {g: {'material_shader': True, 'new_file': new, 'fragment_of': [] if g.endswith('.vert.glsl') else ['M']}
+              for g in written}
+        return {'step': name, 'glsl_written': written, 'glsl_written_classified': cl, 'written': written,
+                'frag_written': [g for g in written if g.endswith('.frag.glsl')], 'fresh': {'c27': c27}}
+
+    def _a6(self, steps):
+        import run_tests
+        res = run_tests.Results()
+        rep = {'f3': {'rewrites': {'steps': steps}}}
+        with contextlib.redirect_stdout(io.StringIO()):  # the records are read below, not printed
+            run_tests.check_f3_a6(res, rep)
+        return {c['id']: (c['status'], c['detail']) for c in res.cases}
+
+    def test_a6_allows_only_recognised_duplicates_in_the_first_cached_export(self):
+        import c27_compare
+        fresh, cached = self._exports('json')
+        good = c27_compare.compare(cached, fresh)
+        dup = 'Shaders/B_Mat_shadowmap.vert.glsl'
+        same = c27_compare.compare(dict(cached), cached)
+
+        def steps(first, second=(), third=(), c27_2=None):
+            out = [self._a6_step('again_cached', list(first), good),
+                   self._a6_step('again_cached_2', list(second), c27_2 or good, new=False),
+                   self._a6_step('again_cached_3', list(third), c27_2 or good, new=False)]
+            for n in ('rename_order_kept', 'light_edit_no_input', 'unrelated_material_edit'):
+                out.append(self._a6_step(n, [], same))
+            return out
+        st = self._a6(steps([dup]))
+        self.assertEqual(st['f3.a6.again_cached.no_shader_rewrite'][0], 'pass')
+        self.assertEqual(st['f3.a6.again_cached_2.no_shader_rewrite'][0], 'pass')
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'pass')
+        self.assertEqual(st['f3.a6.c27_repeat_writes'][0], 'info')
+        # a fragment shader written with it: fails
+        st = self._a6(steps([dup, 'Shaders/A_Mat_mesh.frag.glsl']))
+        self.assertEqual(st['f3.a6.again_cached.no_shader_rewrite'][0], 'fail')
+        # the duplicate written again in a repeated export: no allowance there, and unstable
+        st = self._a6(steps([dup], second=[dup]))
+        self.assertEqual(st['f3.a6.again_cached_2.no_shader_rewrite'][0], 'fail')
+        self.assertIn('no C27 allowance', st['f3.a6.again_cached_2.no_shader_rewrite'][1])
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail')
+        self.assertIn('STOP FOR REVIEW', st['f3.a6.c27_stability'][1])
+        # duplication that grows across the no-edit exports
+        f2 = dict(cached, **{'Shaders/C_Mat_shadowmap.vert.glsl': self.VS})
+        grown = c27_compare.compare(f2, fresh, set(), {k: c27_compare.sha(v) for k, v in f2.items()})
+        self.assertTrue(grown['equivalent'], grown['unexpected'])
+        self.assertEqual(grown['counts']['C27-C'], 1)
+        st = self._a6(steps([dup], c27_2=grown))
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail')
+        # a written vert file the step's comparison did not recognise
+        bad = c27_compare.compare(dict(cached, **{dup: b'changed'}), fresh)
+        st = self._a6([self._a6_step('again_cached', [dup], bad)] + steps([dup])[1:])
+        self.assertEqual(st['f3.a6.again_cached.no_shader_rewrite'][0], 'fail')
+        # a duplicate that is not a new file
+        s = steps([dup])
+        s[0] = self._a6_step('again_cached', [dup], good, new=False)
+        self.assertEqual(self._a6(s)['f3.a6.again_cached.no_shader_rewrite'][0], 'fail')
+
+    def test_previous_stale_steps_are_still_rejected(self):
+        import c27_compare
+        import run_tests
+        fresh, cached = self._exports('json')
+        k = 'Shaders/A_Mat_mesh.frag.glsl'
+        stale = c27_compare.compare(dict(cached, **{k: cached[k].replace(b'ivec4(3,', b'ivec4(1,')}), fresh)
+
+        def rep(c):
+            return {'f3': {'cache': {'steps': [{'step': 'shift_cached', 'stale': ['A_Mat'], 'fresh': {'c27': c}}]}}}
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests.check_f3_c27(res, {}, {'f3_cache': rep(stale)}, {}, True)
+        st = {c['id']: c['status'] for c in res.cases}
+        self.assertEqual(st['f3.c27.previous_stale_detected'], 'pass')
+        res = run_tests.Results()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_tests.check_f3_c27(res, {}, {'f3_cache': rep(c27_compare.compare(cached, fresh))}, {}, True)
+        st = {c['id']: c['status'] for c in res.cases}
+        self.assertEqual(st['f3.c27.previous_stale_detected'], 'fail')
+
+
+class F3AcceptanceGaps(unittest.TestCase):
+    """The F3A-10 review's validation gaps (docs/phase3/F3_A_DESIGN.md
+    section 13): A6 must not pass when a cached export's comparison is missing,
+    incomplete or not equivalent, or when the C27 duplicates differ across
+    the three no-edit cached exports; A4 must not pass when a no-change case
+    records changed materials, or when a step is missing, duplicated or not
+    expected, in the JSON or the binary run. Synthetic step records built on
+    C27Compare's exports (c27_compare.compare's real output); the A4 records
+    go through check_f3 itself."""
+
+    A6 = ('fresh', 'again_cached', 'again_cached_2', 'again_cached_3', 'rename_order_kept', 'light_edit_no_input',
+          'unrelated_material_edit', 'shift_cached')
+    A4 = ('fresh', 'again_cached', 'group_added', 'group_renamed_order_kept', 'group_renamed_order_changed',
+          'group_deleted', 'light_deleted', 'light_moved_between_groups', 'light_use_default_toggled',
+          'scene_export_toggled_on', 'light_moved_between_scenes', 'node_use_own_toggled', 'node_own_groups_changed',
+          'material_groups_changed', 'grouped_to_ungrouped', 'ungrouped_to_grouped', 'nested_instance_changed',
+          'repeated_instances_changed', 'local_group_changed_beside_linked_same_name')
+    NO_CHANGE = ('again_cached', 'group_renamed_order_kept', 'light_deleted', 'light_moved_between_scenes')
+    DUP = 'Shaders/B_Mat_shadowmap.vert.glsl'
+
+    def setUp(self):
+        import c27_compare
+        self.c = C27Compare('test_identical_exports')
+        self.fresh, self.cached = self.c._exports('json')
+        self.good = c27_compare.compare(self.cached, self.fresh)  # one C27-A, two C27-B
+        self.same = c27_compare.compare(dict(self.cached), self.cached)  # raw identical
+        assert self.good['equivalent'] and self.good['counts']['C27-A'] == 1
+
+    # ------------------------------------------------------------------ A6
+    def _a6_steps(self, **c27):
+        """The rewrites sub-run as f3_checks.sub_cache records it; c27:
+        {step: comparison} replacing the default (again_cached writes the
+        C27-A duplicate; the repeated exports see it again, unwritten)."""
+        out = []
+        for n in self.A6:
+            c = c27.get(n, self.same if n in ('fresh', 'shift_cached') else self.good)
+            written = [self.DUP] if n == 'again_cached' else []
+            out.append(self.c._a6_step(n, written, c, new=n == 'again_cached'))
+        return out
+
+    def test_a6_valid_records_pass(self):
+        st = self.c._a6(self._a6_steps())
+        for n in self.A6[1:]:
+            self.assertEqual(st[f'f3.a6.{n}.comparison'][0], 'pass', (n, st[f'f3.a6.{n}.comparison']))
+        for n in ('again_cached', 'again_cached_2', 'again_cached_3', 'rename_order_kept', 'light_edit_no_input',
+                  'unrelated_material_edit'):
+            self.assertEqual(st[f'f3.a6.{n}.no_shader_rewrite'][0], 'pass', n)
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'pass', st['f3.a6.c27_stability'])
+        self.assertEqual(st['f3.a6.steps'][0], 'pass', st['f3.a6.steps'])
+
+    def test_a6_missing_comparison_in_the_last_repeated_export(self):
+        st = self.c._a6(self._a6_steps(again_cached_3=None))
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail', st['f3.a6.c27_stability'])
+        self.assertEqual(st['f3.a6.again_cached_3.comparison'][0], 'fail')
+        self.assertIn('no C27 comparison recorded', st['f3.a6.again_cached_3.comparison'][1])
+
+    def test_a6_unexpected_asset_in_the_second_cached_export(self):
+        import c27_compare
+        extra = c27_compare.compare(dict(self.cached, **{'Assets/extra.bin': b'not in the fresh export'}), self.fresh)
+        self.assertFalse(extra['equivalent'])
+        self.assertFalse(extra['no_unexpected'])
+        st = self.c._a6(self._a6_steps(again_cached_2=extra))
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail', st['f3.a6.c27_stability'])
+        self.assertEqual(st['f3.a6.again_cached_2.comparison'][0], 'fail')
+        self.assertIn('Assets/extra.bin', st['f3.a6.again_cached_2.comparison'][1])
+
+    def test_a6_duplicate_set_shrinks_on_the_third_export(self):
+        import c27_compare
+        gone = c27_compare.compare(dict(self.fresh), self.fresh)  # the duplicate gone, all else as fresh
+        self.assertTrue(gone['equivalent'])
+        st = self.c._a6(self._a6_steps(again_cached_3=gone))
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail', st['f3.a6.c27_stability'])
+        self.assertIn('disappeared', st['f3.a6.c27_stability'][1])
+        self.assertEqual(st['f3.a6.again_cached_3.comparison'][0], 'pass')  # the comparison itself is fine
+
+    def test_a6_duplicate_set_differs_in_the_second_export_only(self):
+        import c27_compare
+        gone = c27_compare.compare(dict(self.fresh), self.fresh)
+        st = self.c._a6(self._a6_steps(again_cached_2=gone))  # gone, then back in the third
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail', st['f3.a6.c27_stability'])
+
+    def test_a6_incomplete_comparison_record(self):
+        for drop in ('raw', 'recognised', 'counts', 'shader_content', 'equivalent', 'unexpected'):
+            c = {k: v for k, v in self.good.items() if k != drop}
+            st = self.c._a6(self._a6_steps(again_cached_2=c))
+            self.assertEqual(st['f3.a6.again_cached_2.comparison'][0], 'fail', drop)
+            self.assertEqual(st['f3.a6.c27_stability'][0], 'fail', drop)
+        # present but inconsistent: counts that do not match the recognised list
+        c = dict(self.good, counts={'C27-A': 0, 'C27-B': 2, 'C27-C': 0})
+        st = self.c._a6(self._a6_steps(again_cached_3=c))
+        self.assertEqual(st['f3.a6.again_cached_3.comparison'][0], 'fail')
+        # a raw difference the recognised list does not cover
+        c = dict(self.good, recognised=[r for r in self.good['recognised'] if r['kind'] != 'C27-B'],
+                 counts={'C27-A': 1, 'C27-B': 0, 'C27-C': 0})
+        st = self.c._a6(self._a6_steps(rename_order_kept=c))
+        self.assertEqual(st['f3.a6.rename_order_kept.comparison'][0], 'fail')
+
+    def test_a6_each_cached_export_needs_an_equivalent_comparison(self):
+        import c27_compare
+        bad = c27_compare.compare(dict(self.cached, **{'Assets/Scene.json': b'changed'}), self.fresh)
+        self.assertFalse(bad['equivalent'])
+        for n in ('rename_order_kept', 'light_edit_no_input', 'unrelated_material_edit', 'shift_cached'):
+            st = self.c._a6(self._a6_steps(**{n: bad}))
+            self.assertEqual(st[f'f3.a6.{n}.comparison'][0], 'fail', n)
+
+    def test_a6_first_export_allowance_needs_a_verified_comparison(self):
+        # the duplicate recognised and no_unexpected set, but the verdict
+        # not equivalent: the write is not a verified C27-A duplicate
+        c = dict(self.good, equivalent=False)
+        st = self.c._a6(self._a6_steps(again_cached=c))
+        self.assertEqual(st['f3.a6.again_cached.no_shader_rewrite'][0], 'fail', st['f3.a6.again_cached.no_shader_rewrite'])
+        self.assertEqual(st['f3.a6.again_cached.comparison'][0], 'fail')
+        # the repeated exports still may not write it
+        steps = self._a6_steps()
+        steps[3] = self.c._a6_step('again_cached_3', [self.DUP], self.good, new=False)
+        st = self.c._a6(steps)
+        self.assertEqual(st['f3.a6.again_cached_3.no_shader_rewrite'][0], 'fail')
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail')
+
+    def test_a6_duplicated_step_is_rejected(self):
+        # two again_cached_3 records: the first without a comparison; the
+        # lookup by name keeps the second, so only the step list sees it
+        steps = self._a6_steps()
+        steps.insert(3, self.c._a6_step('again_cached_3', [], None, new=False))
+        st = self.c._a6(steps)
+        self.assertEqual(st['f3.a6.steps'][0], 'fail', st.get('f3.a6.steps'))
+        self.assertIn('again_cached_3', st['f3.a6.steps'][1])
+        self.assertEqual(st['f3.a6.c27_stability'][0], 'fail')
+        # a step missing, and one not expected
+        steps = [s for s in self._a6_steps() if s['step'] != 'light_edit_no_input']
+        steps.append(self.c._a6_step('again_cached_4', [], self.good, new=False))
+        st = self.c._a6(steps)
+        self.assertEqual(st['f3.a6.steps'][0], 'fail')
+        self.assertIn('light_edit_no_input', st['f3.a6.steps'][1])
+        self.assertIn('again_cached_4', st['f3.a6.steps'][1])
+        self.assertEqual(st['f3.a6.light_edit_no_input.comparison'][0], 'fail')
+
+    # ------------------------------------------------------------------ A4
+    def _a4_rep(self, fmt, names=None, oracle=None, c27=None):
+        """One A4 phase's report as f3_checks.sub_changes records it: 24
+        Shader Info materials correct in every step; oracle_changed [] for
+        the no-change cases and one material for the others."""
+        import c27_compare
+        fresh, cached = self.c._exports('json' if fmt == 'json' else 'arm')
+        good = c27_compare.compare(cached, fresh)
+        scene = 'Scene.json' if fmt == 'json' else 'Scene.arm'
+        steps = []
+        for i, n in enumerate(names or self.A4):
+            oc = None if i == 0 else ([] if n in self.NO_CHANGE else ['S2R_GrpNamedHL_Mat'])
+            oc = (oracle or {}).get(n, oc)
+            s = {'step': n, 'info_materials': 24, 'correct': 24, 'stale': [], 'written': [], 'frag_written': [],
+                 'glsl_written': [], 'changed': None if i == 0 else [], 'frag_changed': None if i == 0 else [],
+                 'scene_files': {scene: 1200}, 'oracle_changed': oc}
+            if i:
+                s['fresh'] = {'equal': False, 'constants_differ': [], 'fresh_stale': [], 'expected_scene_file': scene,
+                              'missing_scene_file': [], 'empty_scene_files': [], 'dimension_differences': [],
+                              'c27': (c27 or {}).get(n, good)}
+            steps.append(s)
+        return {'steps': [], 'f3': {'scene_data': fmt, 'changes': {'steps': steps}}}
+
+    def _a4(self, json_rep, binary_rep):
+        """check_f3 on the A4 phases alone; the A4 records by id."""
+        import run_tests
+        from unittest import mock
+        fz = {}
+        if json_rep is not None:
+            fz['f3_changes_json'] = json_rep
+        if binary_rep is not None:
+            fz['f3_changes_binary'] = binary_rep
+        res = run_tests.Results()
+        noop = mock.MagicMock(return_value=None)
+        with mock.patch.multiple(run_tests, check_f3_batch=noop, check_f3_a8=noop, check_f3_a11b=noop,
+                                 check_f3_a15=noop, check_f3_c27=noop), \
+                contextlib.redirect_stdout(io.StringIO()):
+            run_tests.check_f3(res, {'fuzion': fz}, {})
+        return {c['id']: (c['status'], c['detail']) for c in res.cases if c['id'].startswith('f3.a4.')}
+
+    def test_a4_valid_records_pass(self):
+        st = self._a4(self._a4_rep('json'), self._a4_rep('binary'))
+        bad = {k: v for k, v in st.items() if v[0] == 'fail'}
+        self.assertEqual(bad, {})
+        for fmt in ('json', 'binary'):
+            self.assertEqual(st[f'f3.a4.{fmt}.steps'][0], 'pass')
+            for n in self.A4[1:]:
+                self.assertEqual(st[f'f3.a4.{fmt}.{n}.fixture'][0], 'pass', (fmt, n))
+                self.assertEqual(st[f'f3.a4.{fmt}.{n}.comparison'][0], 'pass', (fmt, n))
+            self.assertIn('0 changed', st[f'f3.a4.{fmt}.light_deleted.fixture'][1])
+
+    def test_a4_no_change_case_that_records_changes_fails(self):
+        for fmt in ('json', 'binary'):
+            for n in self.NO_CHANGE:
+                reps = {'json': self._a4_rep('json'), 'binary': self._a4_rep('binary')}
+                reps[fmt] = self._a4_rep(fmt, oracle={n: ['S2R_GrpNamedHL_Mat']})
+                st = self._a4(reps['json'], reps['binary'])
+                self.assertEqual(st[f'f3.a4.{fmt}.{n}.fixture'][0], 'fail', (fmt, n, st[f'f3.a4.{fmt}.{n}.fixture']))
+
+    def test_a4_fixture_not_recorded_fails(self):
+        for oc in ('S2R_GrpNamedHL_Mat', {}, None):
+            st = self._a4(self._a4_rep('json', oracle={'light_deleted': oc, 'group_added': oc}), self._a4_rep('binary'))
+            self.assertEqual(st['f3.a4.json.light_deleted.fixture'][0], 'fail', oc)
+            self.assertEqual(st['f3.a4.json.group_added.fixture'][0], 'fail', oc)
+
+    def test_a4_change_case_without_a_change_fails(self):
+        st = self._a4(self._a4_rep('json'), self._a4_rep('binary', oracle={'group_added': []}))
+        self.assertEqual(st['f3.a4.binary.group_added.fixture'][0], 'fail')
+
+    def test_a4_missing_step_fails(self):
+        for fmt in ('json', 'binary'):
+            names = [n for n in self.A4 if n != 'group_deleted']
+            reps = {'json': self._a4_rep('json'), 'binary': self._a4_rep('binary')}
+            reps[fmt] = self._a4_rep(fmt, names)
+            st = self._a4(reps['json'], reps['binary'])
+            self.assertEqual(st.get(f'f3.a4.{fmt}.steps', ('missing',))[0], 'fail', fmt)
+            self.assertIn('group_deleted', st[f'f3.a4.{fmt}.steps'][1])
+
+    def test_a4_duplicated_step_fails(self):
+        import c27_compare
+        fresh, cached = self.c._exports('arm')
+        bad = c27_compare.compare(dict(cached, **{'Assets/Scene.arm': b'changed'}), fresh)
+        for fmt in ('json', 'binary'):
+            names = list(self.A4)
+            names.insert(3, 'group_added')  # group_added twice
+            reps = {'json': self._a4_rep('json'), 'binary': self._a4_rep('binary')}
+            reps[fmt] = self._a4_rep(fmt, names)
+            reps[fmt]['f3']['changes']['steps'][2]['fresh']['c27'] = bad  # the first copy: not equivalent
+            st = self._a4(reps['json'], reps['binary'])
+            self.assertEqual(st.get(f'f3.a4.{fmt}.steps', ('missing',))[0], 'fail', fmt)
+            self.assertIn('group_added', st[f'f3.a4.{fmt}.steps'][1])
+
+    def test_a4_unexpected_or_reordered_steps_fail(self):
+        st = self._a4(self._a4_rep('json', list(self.A4) + ['not_a_case']), self._a4_rep('binary'))
+        self.assertEqual(st.get('f3.a4.json.steps', ('missing',))[0], 'fail')
+        self.assertIn('not_a_case', st['f3.a4.json.steps'][1])
+        names = list(self.A4)
+        names[2], names[3] = names[3], names[2]
+        st = self._a4(self._a4_rep('json'), self._a4_rep('binary', names))
+        self.assertEqual(st.get('f3.a4.binary.steps', ('missing',))[0], 'fail')
+
+    def test_a4_one_format_missing_fails(self):
+        st = self._a4(self._a4_rep('json'), None)
+        self.assertEqual(st.get('f3.a4.binary.steps', ('missing',))[0], 'fail')
+        st = self._a4(None, self._a4_rep('binary'))
+        self.assertEqual(st.get('f3.a4.json.steps', ('missing',))[0], 'fail')
+
+    def test_a4_incomplete_comparison_fails(self):
+        for drop in (('recognised', 'counts', 'equivalent'), ('raw', 'recognised', 'equivalent')):
+            c = {k: v for k, v in self.good.items() if k not in drop}
+            st = self._a4(self._a4_rep('json', c27={'group_added': c}), self._a4_rep('binary'))
+            self.assertEqual(st.get('f3.a4.json.group_added.comparison', ('missing',))[0], 'fail', drop)
 
 
 class ShaderInfoChecks(unittest.TestCase):

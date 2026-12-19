@@ -169,6 +169,18 @@ changed.
   which lights are exported.
 - **Gate 2c (Self Shadows)** would use the same shadow sets, so F3
   should be fixed first.
+- **Update (18 December 2026):** F3-A was designed (`F3_A_DESIGN.md`,
+  R3 approved) and is implemented and validated on Linux, as SDK patch
+  **0018**. It has no dependency on D29, C25 or C26, and 0017
+  stays reserved for D29(b1). It does not change C25. Its Linux suites
+  use the light-group stand-ins, not Goo's handler, so the interaction
+  with C25 is seen only in the Windows run. Decision F3A-10 (approved
+  with conditions, 18 December 2026) was applied in the test harness
+  only, and A4's and A6's checks were corrected after your review of it.
+  You accepted the corrected Linux functional validation (18 December
+  2026) and the controlled A15 timing (19 December 2026, informational).
+  F3 stays open pending the Windows run and your acceptance
+  (`F3_A_DESIGN.md` §11–§14).
 
 ## 5. S2b: closing the gaps before D29 is decided (authorised 16 December 2026)
 
