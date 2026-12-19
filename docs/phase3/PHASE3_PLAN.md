@@ -9,9 +9,16 @@ progress**: Shader Info, Toon BSDF, per-node light groups, Self Shadows and
 the C18 correction (§9.5). Closed so far in part 2, each by its own Windows
 acceptance: the C18 correction (patch 0014), Toon BSDF (D18, patch 0015)
 and the C20 World background for orthographic scene cameras (D19/D20,
-patch 0016, under D21) (§9.11). **Next: Shader Info**, planned for review
-in `SHADER_INFO_PLAN.md`. M3–M5 follow, each only after the previous step's
-Windows run has 0 failures on the Fuzion SDK. Phase 2 is validated
+patch 0016, under D21) (§9.11). Shader Info gates 2a (four outputs) and 2b
+(light groups) are closed (§9.12–§9.14). **F3 is closed** (19 December
+2026, §9.15): its correction F3-A (patch 0018) passed on Linux and Windows,
+and **`FuzionSDK-f3a`** (built from `b7584c2`, patches 0001–0016 and 0018)
+is the accepted SDK baseline, with `FuzionSDK-si-2b` the previous one.
+**Next: Shader Info gate 2c (Self Shadows)**, eligible for separate
+authorisation since F3's closure, not yet authorised. M3–M5 follow, each
+only after the previous step's Windows run has 0 failures on the Fuzion
+SDK. *(Updated 19 December 2026, at F3's closure. This read: "**Next:
+Shader Info**, planned for review in `SHADER_INFO_PLAN.md`.")* Phase 2 is validated
 (`docs/phase2/STATUS.md`); C13 stays outstanding and is tracked separately; it
 does not block this phase (§8).
 
@@ -1348,6 +1355,33 @@ env map JPEG. Fixed in `f3c9c1c` (tools only); retest R2 reuses
   - AV TEST's checks are deferred, not waived;
   - the GPL review is a release blocker, including gate 2b's light-group
     code.
+
+### 9.15 F3 closed; gate 2c eligible (19 December 2026)
+
+**F3 CLOSED** under F3A-7, within its approved scope, by your decision
+D-F3W-1 (`M2_STATUS.md` §17.27, `F3_A_DESIGN.md` §15).
+
+- **F3-A (SDK patch 0018):** corrected Linux functional validation
+  accepted on 18 December 2026; controlled A15 timing complete and
+  informational on 19 December 2026; Windows validation accepted on 19
+  December 2026: 5,845 passed, 0 failed, 0 failures on the Fuzion SDK,
+  exit code 0, `FuzionSDK-f3a` built from `b7584c2`, D21 on.
+- **Baseline:** `FuzionSDK-f3a` (0001–0016 and 0018) is the accepted SDK
+  baseline; `FuzionSDK-si-2b` is the previous accepted baseline. Patch
+  0017 stays reserved for D29(b1).
+- **Decisions:** D-F3W-1 (F3 closed), D-F3W-2 (sanitized evidence only in
+  the repository), D-F3W-3 (procedure corrections P1–P4), D-F3W-4 (the
+  Windows Goo-free A15 ratio of 1.183 informational, cause not
+  established).
+- **Evidence:** `test-results/goo-4.4.3-windows-f3a/` (sanitized),
+  `test-results/f3a-11-linux/` and `test-results/f3a-a15-linux/`.
+- **Gate 2c (Self Shadows):** eligible for separate authorisation; not
+  authorised, nothing started. Requirements stated at closure:
+  `F3_A_DESIGN.md` §15.7 and `SHADER_INFO_PLAN.md`.
+- **Unchanged:** gate 2b accepted; H11, C25, C26, C27, C28 and D29 keep
+  their dispositions; D23 and D24 pending; C20's perspective cases open;
+  AV TEST's checks deferred, not waived; the GPL review a release blocker,
+  now including patch 0018 and the F3-A engine code.
 
 ## 10. Risks
 

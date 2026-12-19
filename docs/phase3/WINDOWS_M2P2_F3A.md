@@ -1,9 +1,18 @@
 # Windows validation, Phase 3: F3-A (light-group key in the material signature, SDK patch 0018)
 
-**Status: proposed, not yet to be run.** The corrected Linux functional
-validation was accepted on 18 December 2026, and the controlled A15
-timing (informational) on 19 December 2026 (`F3_A_DESIGN.md` §14). Run
-this procedure only after you authorise the Windows run.
+**Status: run on 19 December 2026 and accepted; F3 is CLOSED** under
+F3A-7, within its approved scope (decision D-F3W-1). Goo Engine 4.4.3,
+`FuzionSDK-f3a` built from `b7584c2`: 5,845 passed, 0 failed, 0 failures
+on the Fuzion SDK; every structured check in §6 passed. Results and
+evidence: `docs/phase3/test-results/goo-4.4.3-windows-f3a/`;
+`F3_A_DESIGN.md` §15; `M2_STATUS.md` §17.27. The procedure is kept as
+the record of how the run was made; corrections P1–P4 (decision D-F3W-3)
+are marked where they apply. *(Updated 19 December 2026, after the run.
+This read: "**Status: proposed, not yet to be run.** The corrected Linux
+functional validation was accepted on 18 December 2026, and the
+controlled A15 timing (informational) on 19 December 2026
+(`F3_A_DESIGN.md` §14). Run this procedure only after you authorise the
+Windows run.")*
 Decision **F3A-10** was approved on 18 December 2026 with conditions,
 option (a): A4 and A6 keep their strict byte-for-byte comparison as a
 visible record, and pass only when every difference from the fresh
@@ -695,8 +704,11 @@ What to expect:
 
 ## 8. After the run
 
-- **Keep every SDK folder.** `FuzionSDK-f3a` is the F3-A candidate;
-  `FuzionSDK-si-2b` stays the accepted baseline until F3-A is accepted.
+- **Keep every SDK folder.** `FuzionSDK-f3a` is the accepted SDK
+  baseline since F3's closure (19 December 2026), and `FuzionSDK-si-2b`
+  the previous accepted baseline. *(Updated 19 December 2026. This read:
+  "`FuzionSDK-f3a` is the F3-A candidate; `FuzionSDK-si-2b` stays the
+  accepted baseline until F3-A is accepted.")*
   Never run a delete command on `$Original`, `$Work` or an SDK folder.
   Keep the step 7 staging folder too until the run is reviewed.
 - **The stable AV TEST setup stays on the original SDK** (requirement 12).
@@ -709,8 +721,11 @@ What to expect:
   byte. A Shader Info output linked to a node the Material Output does not
   reach still counts (F3A-9): its material may be rewritten with identical
   content.
-- **F3 stays open until you accept this run** (F3A-7). Gate 2c stays
-  blocked until then.
+- **F3 is closed** (19 December 2026): you accepted this run (F3A-7,
+  decision D-F3W-1). Gate 2c is eligible for separate authorisation and
+  not yet authorised (`F3_A_DESIGN.md` §15.7). *(Updated 19 December
+  2026. This read: "**F3 stays open until you accept this run** (F3A-7).
+  Gate 2c stays blocked until then.")*
 - **Licensing.** Patch 0018 modifies the GPL-2.0 exporter; the engine
   changes are exporter code and do not ship in games (`docs/PROVENANCE.md`).
   The GPL provenance review stays open as a release blocker.

@@ -40,10 +40,13 @@ in the test code (fixed in `f3c9c1c`, §17.9). R2, on the same
 `FuzionSDK-si-2b` (built from `c341804`) with test code `97a69e5`, reported
 5,359 passed, 0 failed, 0 failures on the Fuzion SDK. Your manual Krom
 record was made in the same procedure. Light groups in Shader Info are
-implemented and Windows-validated; `FuzionSDK-si-2b` is the accepted
-baseline. A material's own BSDF light-group masking (M3), Self Shadows
-(gate 2c, not authorised) and Shadow ID stay *Not implemented*, each with
-its warning. New open defect H11 (Goo's own light-group script overflows
+implemented and Windows-validated; `FuzionSDK-si-2b` was the accepted
+baseline until F3's closure and is now the previous accepted baseline
+(§17.27). A material's own BSDF light-group masking (M3), Self Shadows
+(gate 2c, eligible for separate authorisation since F3's closure, not yet
+authorised) and Shadow ID stay *Not implemented*, each with its warning.
+*(Updated 19 December 2026, at F3's closure. This read: "`FuzionSDK-si-2b`
+is the accepted baseline." and "Self Shadows (gate 2c, not authorised)".)* New open defect H11 (Goo's own light-group script overflows
 Python's recursion limit in the export processes; no result affected).
 Its diagnostics (S0–S4, no fix) are approved: S1 reproduced the loop with
 a stand-in for Goo's handler and Armory's real one, and S2 confirmed it on
@@ -76,13 +79,23 @@ and D-12c are held in reserve; T-1, T-2, T-2b, T-3 and R-11 stay
 formally inconclusive. *(Updated 17 December 2026. This sentence ended:
 "the rest of D-12 is revised and not authorised (§17.21).")* D29, the
 log check and SDK patch 0017 are not authorised. D23 and D24 stay
-pending. The F3 correction, **F3-A (SDK patch 0018), is implemented**:
-its corrected Linux functional validation was accepted on
-18 December 2026, and its controlled A15 timing (informational) on 19
-December 2026; the Windows run is pending and F3 stays open
-(§17.23–§17.26). *(Updated 19 December 2026. This read: "D29, the log
+pending. The F3 correction, **F3-A (SDK patch 0018), is validated, and
+F3 is CLOSED** under F3A-7, within its approved scope (19 December 2026,
+decision D-F3W-1; §17.27): its corrected Linux functional validation was
+accepted on 18 December 2026, its controlled A15 timing (informational)
+on 19 December 2026, and its Windows validation (5,845 passed, 0 failed,
+0 failures on the Fuzion SDK) on 19 December 2026. **`FuzionSDK-f3a`**,
+built from `b7584c2` with patches 0001–0016 and 0018, is the accepted SDK
+baseline; `FuzionSDK-si-2b` is the previous accepted baseline. **Gate 2c
+is eligible for separate authorisation**; nothing for it has started
+(§17.23–§17.27). *(Updated 19 December 2026. This read: "D29, the log
 check, SDK patch 0017 and any F3 fix are not authorised. D23 and D24 stay
-pending. Still no SDK patch beyond the 16.")*
+pending. Still no SDK patch beyond the 16.")* *(Updated again 19 December
+2026, at F3's closure. This read: "The F3 correction, F3-A (SDK patch
+0018), is implemented: its corrected Linux functional validation was
+accepted on 18 December 2026, and its controlled A15 timing
+(informational) on 19 December 2026; the Windows run is pending and F3
+stays open (§17.23–§17.26).")*
 
 M2 is built in two parts (`PHASE3_PLAN.md` §9.4), so the shadow work is
 checked on your machine before Shader Info builds on it (Shader Info's Cast
@@ -4165,3 +4178,186 @@ gate 2c blocked; H11, C25, C27 and C28 open; C26 tracked separately;
 patch 0017 reserved; the GPL provenance review remains a release
 blocker. The Windows run had not been made when this section was
 written (19 December 2026). Details: `F3_A_DESIGN.md` §14.
+
+### 17.27 F3-A Windows validation accepted; F3 closed (19 December 2026)
+
+**F3 is CLOSED** under F3A-7, within its approved scope, by your decision
+D-F3W-1 (19 December 2026). You accepted revision 2 of the F3-A Windows
+completion report as the technical closure record; it is archived
+unchanged in `test-results/goo-4.4.3-windows-f3a/`.
+
+**The Windows run** (acceptance item A13), made with
+`WINDOWS_M2P2_F3A.md` Steps 1–7 on Goo Engine 4.4.3, Krom on the NVIDIA
+GeForce RTX 5070 Laptop GPU:
+
+| Passed | Failed | Skipped | Expected stock failures | Informational | Failures on the Fuzion SDK | Failures on the stock copy | Exit code |
+|---|---|---|---|---|---|---|---|
+| 5,845 | 0 | 1 (documented) | 110 | 240 | 0 | 0 | 0 |
+
+- **SDKs:** `FuzionSDK-f3a`, built from `main` at `b7584c2` with patches
+  0001–0016 and 0018 (17 patches); previous SDK `FuzionSDK-si-2b`; test
+  code `b7584c2`. Patch 0017 stays reserved for D29(b1).
+- **Checks:** the committed §6 required groups, 56 of 56 (recomputed
+  independently in Python). The 476 F3 checks have the same ids and
+  statuses as in both accepted Linux suites. All 5,359 checks that passed
+  in gate 2b R2 still pass, none removed, the same 110 expected-failure
+  ids. The one skip is the documented
+  `parity.s2r.lit_s2r_atlas_deferred.glsl_vs_analytic`.
+- **D21:** cmft's OpenCL recorded off in all 450 exports; 3,135 of 3,135
+  radiance maps byte-identical in 293 export pairs.
+- **A9 (previous-SDK identity):** 147 of 147 pass under the existing
+  rules. **Raw byte identity holds for 9 of 147;** the other 138 differ
+  only in JPEG comment (stamp) metadata of one env-map file, which the
+  existing allowance accepts. The two figures are kept apart.
+- **C27:** all 36 A4 cached comparisons record C27-A 1, C27-B 24 and
+  C27-C 0. All three classes are reported; only A and B occur. The
+  F3A-10 conditions are met.
+- **A8:** 833 material signatures on Windows, against 820 (Linux 4.4.0)
+  and 821 (Linux 4.5.17): differences of 13 and 12. The check passes by
+  the same rule on all three.
+- **C25:** handler recursion was observed on Goo in every packaged F3
+  export log, on both SDKs. Complete `RecursionError` tracebacks: 259 in
+  the 12 `FuzionSDK-f3a` logs, 259 in the 12 `FuzionSDK-si-2b` logs and
+  8 in the stock `f3_nested` log (3 to 50 per log). Traceback header
+  occurrences, incomplete ones included, number 4 to 71 per log. The
+  Linux records have none. The F3 acceptance outcomes agree across the
+  tested platforms; the comparison does not isolate C25 experimentally,
+  and no claim is made that C25 had no effect. D-11 and H11's
+  classification of the incomplete headers are unchanged
+  (`H11_RESULTS.md` §16).
+- **A15 (informational, D-F3W-4):** the Windows Goo-free total-export
+  medians are about 102.476 ms (`FuzionSDK-f3a`) and 86.642 ms
+  (`FuzionSDK-si-2b`), 15.834 ms apart, a ratio of 1.183 over the 1.10
+  review flag; cause not established. The two SDKs wrote the same file
+  counts, but the timed exports were not byte-compared. The A15 record
+  holds no power, thermal or background state. The controlled Linux A15
+  results (§17.26) do not transfer to Windows. No further performance
+  investigation is authorised or required for F3's closure.
+
+**Your decisions (19 December 2026):**
+
+| Decision | Outcome |
+|---|---|
+| **D-F3W-1** | **Approved.** F3-A technical validation accepted; F3 closed under F3A-7 with the documented scope limitations. `FuzionSDK-f3a` is the accepted SDK baseline; `FuzionSDK-si-2b` is kept as the previous accepted baseline; the stable AV TEST installation is unchanged |
+| **D-F3W-2** | **Option (a):** sanitized evidence only in the repository; the original Windows ZIP kept privately; both hashes and the sanitization provenance recorded separately |
+| **D-F3W-3** | P1–P4 approved in principle; the exact text was reviewed and amended before it was applied (below) |
+| **D-F3W-4** | **Approved.** The Windows Goo-free ratio of 1.183 is an informational item, cause not established |
+
+**F3A-7's limitations, as dispositioned at closure:** the running game's
+reload after a live patch (F3A-5) and light-mode signatures stay outside
+F3's scope and untested; F3A-9's identical-content rewrites are an
+accepted limitation (A6 shows one on Windows, as on Linux). Manual Krom
+viewing was not needed (F3A-4) and not done.
+
+**How the run was made** (your reports; the scripts as supplied are in
+the archive's `procedure-scripts/`, with their provenance):
+- Step 1 checked the machine. Step 1b found the Windows checkout with a
+  fetch refspec limited to `claude/gifted-franklin-lva7e6`, a detached
+  HEAD and no local `main`.
+- Step 2 fetched `main` by explicit refspec, created `main` with no
+  upstream and switched to it; the configuration was unchanged.
+- Step 3 built `FuzionSDK-f3a` and verified it; Step 4 checked the
+  prerequisites; Step 5 ran the suite (exit code 0, 1 h 29 min).
+- Step 6: the committed §6 block stopped on `results.json`'s empty-string
+  keys; a copy differing only by `-AsHashtable` gave 56 of 56. Step 7
+  packaged the evidence (COMPLETE, 53 of 53).
+- No executed script bytes or complete console transcripts were returned;
+  the supplied hashes do not establish exactly what ran.
+
+**Procedure corrections P1–P4** (D-F3W-3; `WINDOWS_M2P2_F3A.md`; the
+corrected text is delivered in its own commit, after this one): P1, the §6
+parse with `-AsHashtable`; P2, §7 keeps `results.json`'s top-level JSON
+type, checks each case's `id` and `status`, and marks the package
+`INCOMPLETE` when the file or a case is unusable, when an `id` repeats,
+when a failed A9 check's scene name is not a simple file name, or when a
+failed A9 check's export logs are missing, and lists them; the logs of
+valid failed A9 checks are still packaged, and every copy stays inside the
+results and staging folders; P3, three stock C10 `stderr.txt` files are
+the expected additional records for this validated configuration, the
+count covers every additional record, and any other `stderr.txt` needs
+review against its contents and location; P4, one fail-safe block that
+fetches `main` by explicit refspec with `--refmap=`, refuses refs that
+differ from `main` or `origin/main` only in letter case and ignored files
+in the way of local `main`'s or the target's tree, compares ref
+identities case-sensitively, and only fast-forwards.
+
+Where they ran: the corrected §6 block (P1) appears verbatim in the
+supplied Step 6 script as its `-AsHashtable` fallback, which you reported
+running on Windows with the accepted result (56 of 56 groups). That is a
+user-reported execution, not verified executed bytes. The revised
+procedure as a whole, and P2–P4, were tested offline only (K1 and K1a,
+PowerShell 7.7.1 and Git 2.43.0 on Linux) and have not run on Windows.
+
+Offline results: P1, the committed block stops on the archived Windows
+`results.json`, the corrected block reads it (56 of 56 groups, required
+checks passed), and on the three result files both can read their output
+is byte-identical. P2/P3: 46 of 46 packaging cases behaved as expected:
+two clean folders, nine unusable-`results.json` cases (a one-element
+top-level array included), thirteen with unusable or repeated case
+records, four unsafe A9 scene names, three failed-A9 cases, three with a
+malformed or unsafe record beside a valid failed A9 case (its logs still
+packaged), a mutation in which the containment check alone stopped a path
+traversal, the existing zip refused, nine negative-control runs of the
+committed and K1 blocks, and the committed block on a clean folder. The
+corrected block repackages the 56 archived evidence files byte for byte.
+P4: 47 of 47 cases behaved as expected, covering a local `main` absent,
+equal, behind, ahead or diverged, failed and ineffective switches (one
+landing on a branch named `Main`), a failed fetch, a wrong or rewritten
+remote target, dirty and busy checkouts, configured fetch mappings, refs
+differing only in letter case, twelve ignored-file cases (exact,
+file-to-folder and folder-to-file collisions in local `main`'s tree and
+the target's, a letter-case collision, Unicode and spaces, and two with
+no collision), and the unmodified block on a clone of this repository.
+44 of the 47 cases record their ignored files and work tree; the other
+three (a folder that is not a repository, an unset `$Repo`, and the
+unmodified block on this repository's history) have no such record. In
+all 44, every ignored file was unchanged byte for byte, and in all 30 of
+them that stopped, the whole work tree was unchanged. The four commands
+first proposed reproduce both issues you first reported. The review of
+the K1 text (ChatGPT, as you reported) found further gaps; the K1 text,
+run on the same inputs, shows each one in 17 negative controls: it
+destroyed ignored files (five cases), let a configured mapping move
+another ref (three), moved a branch named `Main` (two), accepted a
+`Main` branch, reported COMPLETE for three unusable records and a
+repeated `id`, dropped a valid failed A9 check's logs, and copied a file
+outside the staging folder. V10 found two defects in the new P4 text,
+both corrected before this record: symbolic refs were compared by target
+object, and a stop message was misworded.
+
+**Evidence:**
+- `test-results/goo-4.4.3-windows-f3a/`: the sanitized derivative's 58
+  files unchanged (ZIP SHA-256
+  `816f6335966dc1cbfe2773df91001572ab5bd403c70d63135f23498facfbc6e3`,
+  1,560,045 bytes), the accepted report, the review's tools and outputs,
+  and the Step 1–7 scripts. ChatGPT produced the derivative from your
+  original Windows ZIP, as you reported, replacing 1,928 occurrences of
+  the Windows profile path with `%USERPROFILE%` in 50 files.
+- The original Windows ZIP (SHA-256
+  `e1ed1243a16c3f82f1f060a853010360f450dec7ecd5905d91d28f76ac89cb56`,
+  1,716,397 bytes) is kept privately. Its hash, its manifest and the
+  seven unaffected files' identity were verified externally (ChatGPT, as
+  you reported), not by Claude.
+- `test-results/f3a-11-linux/`: the two accepted corrected Linux suites'
+  `results.json`, `RESULTS.md` and `junit.xml` (§17.25, §17.26).
+- `test-results/f3a-a15-linux/`: the A15 report r3, its tables, the
+  analysis and the run summaries (§17.26).
+- Each of the three folders has `.gitattributes` (`* -text`), so a
+  checkout with `core.autocrlf=true` keeps the archived bytes. The larger
+  raw packages stay outside the repository (`F3_A_DESIGN.md` §14.12).
+
+**What the Windows results do not establish:** the running game's reload
+after a live patch; a controlled Windows timing comparison or byte
+identity of the A15 timed exports; which signatures make up A8's
+differences of 13 and 12 (and the extra A11b material); the effect of C25
+on F3-A.
+
+**Gate 2c:** eligible for separate authorisation; not authorised, and
+nothing for it has started. Requirements stated at closure (not a Gate
+2c plan) are in `SHADER_INFO_PLAN.md` and `F3_A_DESIGN.md` §15.7.
+
+**Unchanged:** gate 2b accepted; H11, C25, C26, C27, C28 and D29 keep
+their dispositions (C27 tracked separately, C28 a candidate); patch 0017
+reserved for D29(b1); D23 and D24 pending; C20's perspective-camera cases
+open; AV TEST deferred, not waived; the GPL provenance review a release
+blocker, now including patch 0018 and the F3-A engine code. Details:
+`F3_A_DESIGN.md` §15.

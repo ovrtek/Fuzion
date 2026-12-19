@@ -8,7 +8,12 @@ resolved in R2; §16.9). As built: §5.5. **Gate 2b (light groups; D26,
 D27, D28): CLOSED** (15 December 2026; Windows R2 with 0 failures on the
 Fuzion SDK and your manual Krom record; `M2_STATUS.md` §17.11). The plan is
 §14 and what the build changes from it is §14.9. Gate 2c (Self Shadows) is
-not authorised. No SDK patch has been needed so far. Authorised on 15 December 2026 as the next Phase
+eligible for separate authorisation since F3's closure (19 December 2026,
+§14.10); it is not yet authorised. Gates 2a and 2b needed no SDK patch; F3-A,
+the correction of their light-group constants in Armory's build cache,
+added patch 0018 (§14.10). *(Updated 19 December 2026, at F3's closure.
+This read: "Gate 2c (Self Shadows) is not authorised. No SDK patch has been
+needed so far.")* Authorised on 15 December 2026 as the next Phase
 3 task, after Toon BSDF (D18) and the C20 World background (D19/D20) were
 closed (`PHASE3_PLAN.md` §9.11). Each step below is its own implementation
 commit with its own tests and its own Windows acceptance run.
@@ -982,5 +987,29 @@ corrects this without changing any generated shader:
   only) and the rerun again has 0 Fuzion failures on both. You accepted
   that corrected Linux functional validation (18 December 2026) and the
   controlled A15 timing (19 December 2026, informational; export time
-  only). Windows not run. F3 stays open and gate 2c blocked until F3 is
-  accepted (`F3_A_DESIGN.md` §11–§14; `M2_STATUS.md` §17.23–§17.26).
+  only). **Windows validation accepted** (19 December 2026: 5,845 passed,
+  0 failed, 0 failures on the Fuzion SDK, `FuzionSDK-f3a` built from
+  `b7584c2`), and **F3 is CLOSED** under F3A-7, within its approved scope
+  (decision D-F3W-1). Shader Info results now hold for incremental and
+  Batch Materials exports as well as fresh ones; the running game's reload
+  after a live patch stays outside F3's scope and untested. Gate 2c is
+  eligible for separate authorisation and not yet authorised
+  (`F3_A_DESIGN.md` §11–§15; `M2_STATUS.md` §17.23–§17.27). *(Updated 19
+  December 2026, at F3's closure. This read: "Windows not run. F3 stays
+  open and gate 2c blocked until F3 is accepted (`F3_A_DESIGN.md`
+  §11–§14; `M2_STATUS.md` §17.23–§17.26).")*
+- **Requirements for gate 2c stated at F3's closure** (19 December 2026;
+  not a gate 2c plan, which needs its own authorisation; details in
+  `F3_A_DESIGN.md` §15.7):
+  - `FuzionSDK-f3a` stays unchanged as the accepted baseline and is the
+    previous SDK for gate 2c's identity comparisons.
+  - Gate 2c's candidate SDK is built into its own new folder, even if
+    gate 2c changes only extension files and adds no numbered SDK patch.
+  - Self Shadows joins `SET_OUTPUTS` when it reads the shadow sets, and
+    gate 2c's tests include one F3-style cache case for a shadow-set
+    change, Batch Materials included.
+  - A negative control isolates the omission: the Self Shadows
+    implementation active but Self Shadows left out of `SET_OUTPUTS`, so
+    the F3-style case must go stale. `FuzionSDK-f3a`'s D25 fallback
+    (Self Shadows gives `'1.0'`) cannot demonstrate this failure, because
+    its shader does not depend on the shadow sets.
