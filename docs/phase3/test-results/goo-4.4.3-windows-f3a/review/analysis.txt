@@ -1,0 +1,203 @@
+== 1. Run header and totals (Windows)
+  label: goo-4.4.3-Goo-Engine
+  date: 2026-12-19T06:49:03+00:00
+  fuzion_sdk: C:\Fuzion\FuzionSDK-f3a
+  previous_fuzion_sdk: C:\Fuzion\FuzionSDK-si-2b
+  stock_sdk: C:\Fuzion\TestResults\stock-sdk
+  fuzion_commit: b7584c2414b560efc45088c633f510880ce19a0f
+  checkout_commit: b7584c2414b560efc45088c633f510880ce19a0f
+  target: krom
+  compile: True
+  run: True
+  headless: True
+  stand_in_tools: False
+  skip_world_probes: False
+  cmft_opencl_off: True
+  counts: {'pass': 5845, 'fail': 0, 'skip': 1, 'info': 240, 'xfail': 110}
+  fuzion_failures: 0
+  stock_failures: 0
+  blender: {'version': [4, 4, 3], 'version_string': '4.4.3 Goo Engine', 'goo': True}
+  cases 6196; statuses recount {'pass': 5845, 'info': 240, 'xfail': 110, 'skip': 1}; equals counts: True
+  duplicate ids: 0; FAIL ids: []
+  skips: [('parity.s2r.lit_s2r_atlas_deferred.glsl_vs_analytic', 'the shadow-map atlas is not modelled by lit_scene_check (this scene is checked in Krom)')]
+  phases listed: 157
+
+== 2. The 56 required groups of committed section 6, recomputed here in Python
+  Windows: 56 groups, 56 OK; problems: []
+    F3 sub-runs, this SDK                  12  expected 12    pass       OK
+    F3 sub-runs, previous SDK              12  expected 12    pass       OK
+    F3 sub-run, stock (f3_nested)           1  expected 1     pass       OK
+    Patch 0018 hooks, this SDK             10  expected 10    pass       OK
+    A1 reproduction, previous SDK           1  expected 1     pass       OK
+    A3 reproduction, hooks off              1  expected 1     pass       OK
+    A10a sharing, previous SDK              1  expected 1     pass       OK
+    A10b reproduction, previous SDK         1  expected 1     pass       OK
+    A10b-ctl reproduction                   1  expected 1     pass       OK
+    A10c reproduction, previous SDK         1  expected 1     pass       OK
+    F3 a2 checks                           14  expected >=1   pass,info  OK
+    F3 a7 checks                            3  expected >=1   pass,info  OK
+    F3 a8 checks                            2  expected >=1   pass,info  OK
+    F3 a10a checks                          3  expected >=1   pass,info  OK
+    F3 a10b checks                          8  expected >=1   pass,info  OK
+    F3 a10b_ctl checks                      6  expected >=1   pass,info  OK
+    F3 a10c checks                          8  expected >=1   pass,info  OK
+    F3 a11b checks                          2  expected >=1   pass,info  OK
+    F3 oracle checks                        1  expected >=1   pass,info  OK
+    A5 live-patch, retained cache           3  expected 3     pass       OK
+    A15 timing records                      3  expected 3     info       OK
+    A4 json steps                           1  expected 1     pass       OK
+    A4 json correct                        19  expected 19    pass       OK
+    A4 json comparison                     18  expected 18    pass       OK
+    A4 json shader_content                 18  expected 18    pass       OK
+    A4 json no_unexpected_difference       18  expected 18    pass       OK
+    A4 json fixture                        18  expected 18    pass       OK
+    A4 json dimensions                     18  expected 18    pass       OK
+    A4 json scene_file                     18  expected 18    pass       OK
+    A4 json raw_byte_identity              18  expected 18    info       OK
+    A4 json c27_recognised                 18  expected 18    info       OK
+    A4 binary steps                         1  expected 1     pass       OK
+    A4 binary correct                      19  expected 19    pass       OK
+    A4 binary comparison                   18  expected 18    pass       OK
+    A4 binary shader_content               18  expected 18    pass       OK
+    A4 binary no_unexpected_difference     18  expected 18    pass       OK
+    A4 binary fixture                      18  expected 18    pass       OK
+    A4 binary dimensions                   18  expected 18    pass       OK
+    A4 binary scene_file                   18  expected 18    pass       OK
+    A4 binary raw_byte_identity            18  expected 18    info       OK
+    A4 binary c27_recognised               18  expected 18    info       OK
+    A6 steps                                1  expected 1     pass       OK
+    A6 comparison                           7  expected 7     pass       OK
+    A6 no_shader_rewrite                    6  expected 6     pass       OK
+    A6 c27_stability                        1  expected 1     pass       OK
+    C27 negative controls, per step        11  expected >=1   pass       OK
+    C27 controls coverage                   1  expected 1     pass       OK
+    C27 previous_stale_detected             1  expected 1     pass       OK
+    A9 previous-SDK identity              147  expected >=1   pass       OK
+    sdk.original_unchanged                  1  expected 1     pass       OK
+    sdk.fuzion_copy_intact_after_run        1  expected 1     pass       OK
+    sdk.previous_fuzion_intact_before_run    1  expected 1     pass       OK
+    sdk.previous_fuzion_unchanged           1  expected 1     pass       OK
+    sdk.cmft_mode                           1  expected 1     pass       OK
+    sdk.fuzion_extension_current            1  expected 1     pass       OK
+    sdk.fuzion_built_from_these_patches     1  expected 1     pass       OK
+  Linux 4.4.0: 56 groups, 56 OK; problems: []
+  Linux 4.5.17: 56 groups, 56 OK; problems: []
+  F3 checks 476 in results.json, 476 F3 rows in RESULTS.md
+  review markers: [('ABOVE 1.10', 'f3.a15.f3_perf_goofree.batch_off', 'info')]
+
+== 3. F3 checks: Windows against the accepted Linux suites (ids and statuses)
+  Linux 4.4.0: 476 F3 ids; only Windows 0 []; only Linux 0 []; status differs 0 []
+    identical detail text: 422 of 476
+  Linux 4.5.17: 476 F3 ids; only Windows 0 []; only Linux 0 []; status differs 0 []
+    identical detail text: 422 of 476
+
+== 4. Key measurements, Windows vs Linux 4.4.0 vs Linux 4.5.17
+  f3.a1.previous.shift_cached_stale            stale W/L44/L45: ['18', '18', '18']
+  f3.a3.shift_cached_stale                     stale W/L44/L45: ['18', '18', '18']
+  f3.a10b.previous.shift_cached_stale          stale W/L44/L45: ['18', '18', '18']
+  f3.a10b_ctl.shift_cached_stale               stale W/L44/L45: ['18', '18', '18']
+  f3.a10c.previous.shift_cached_stale          stale W/L44/L45: ['18', '18', '18']
+  f3.a10b_ctl.previous.shift_cached            stale W/L44/L45: ['18', '18', '18']
+  f3.a5.previous.live_light_group_change       stale W/L44/L45: ['18', '18', '18']
+  f3.a5.previous.live_light_deleted            stale W/L44/L45: ['18', '18', '18']
+  f3.a5.previous.live_scene_export_toggled     stale W/L44/L45: ['18', '18', '18']
+  f3.a10b_ctl.live_light_group_change          stale W/L44/L45: ['18', '18', '18']
+  f3.a5.live_light_group_change.retained_cache:
+      retained-cache behaviour exercised: flag set at the exporter's entry for 18 and at the signature check for 18 of the 18 
+      retained-cache behaviour exercised: flag set at the exporter's entry for 18 and at the signature check for 18 of the 18 
+      retained-cache behaviour exercised: flag set at the exporter's entry for 18 and at the signature check for 18 of the 18 
+  f3.a5.live_light_deleted.retained_cache:
+      retained-cache behaviour exercised: flag set at the exporter's entry for 12 and at the signature check for 12 of the 12 
+      retained-cache behaviour exercised: flag set at the exporter's entry for 12 and at the signature check for 12 of the 12 
+      retained-cache behaviour exercised: flag set at the exporter's entry for 12 and at the signature check for 12 of the 12 
+  f3.a5.live_scene_export_toggled.retained_cache:
+      retained-cache behaviour exercised: flag set at the exporter's entry for 15 and at the signature check for 15 of the 15 
+      retained-cache behaviour exercised: flag set at the exporter's entry for 15 and at the signature check for 15 of the 15 
+      retained-cache behaviour exercised: flag set at the exporter's entry for 15 and at the signature check for 15 of the 15 
+  f3.a10b.live_light_group_change.retained_cache:
+      exercised: flag set at entry for 18, at the signature check for 0 of 18 (Batch Materials: the recheck runs between the t
+      exercised: flag set at entry for 18, at the signature check for 0 of 18 (Batch Materials: the recheck runs between the t
+      exercised: flag set at entry for 18, at the signature check for 0 of 18 (Batch Materials: the recheck runs between the t
+  f3.a8.signature_identity [W] pass: 833 material signatures in 147 phases: 657 equal to FuzionSDK-si-2b's (where the signature hook was unregistered, every one), 176 (grouped Shader Info) equal to it plus |fzgroups: and 64 hex digits
+  f3.a8.signature_identity [L44] pass: 820 material signatures in 147 phases: 644 equal to FuzionSDK-si-2b's (where the signature hook was unregistered, every one), 176 (grouped Shader Info) equal to it plus |fzgroups: and 64 hex digits
+  f3.a8.signature_identity [L45] pass: 821 material signatures in 147 phases: 645 equal to FuzionSDK-si-2b's (where the signature hook was unregistered, every one), 176 (grouped Shader Info) equal to it plus |fzgroups: and 64 hex digits
+  f3.a11b.main_exports [W] pass: 398 Shader Info materials in 157 phases: every emitted instance in the key with the oracle's and the decoded constants' value; 0 material(s) with conservative entries only where graph-unreachable (F3A-9); all-ungrouped materials keep key ''
+  f3.a11b.main_exports [L44] pass: 397 Shader Info materials in 157 phases: every emitted instance in the key with the oracle's and the decoded constants' value; 0 material(s) with conservative entries only where graph-unreachable (F3A-9); all-ungrouped materials keep key ''
+  f3.a11b.main_exports [L45] pass: 397 Shader Info materials in 157 phases: every emitted instance in the key with the oracle's and the decoded constants' value; 0 material(s) with conservative entries only where graph-unreachable (F3A-9); all-ungrouped materials keep key ''
+  f3.a11b.subruns [W] pass: 1602 material records in 74 sub-run steps consistent; in the controls (hooks unregistered) 54 stale material record(s) whose constants differ from entries that equal the oracle (the demonstrated defect)
+  f3.a11b.subruns [L44] pass: 1602 material records in 74 sub-run steps consistent; in the controls (hooks unregistered) 54 stale material record(s) whose constants differ from entries that equal the oracle (the demonstrated defect)
+  f3.a11b.subruns [L45] pass: 1602 material records in 74 sub-run steps consistent; in the controls (hooks unregistered) 54 stale material record(s) whose constants differ from entries that equal the oracle (the demonstrated defect)
+  f3.oracle.main_exports [W] pass: every Shader Info call written in 157 phases' main exports equals the independent oracle
+  f3.oracle.main_exports [L44] pass: every Shader Info call written in 157 phases' main exports equals the independent oracle
+  f3.oracle.main_exports [L45] pass: every Shader Info call written in 157 phases' main exports equals the independent oracle
+  f3.a7.measurements [W] pass: correctness, content changed and files written recorded separately in all 74 steps
+  f3.a7.measurements [L44] pass: correctness, content changed and files written recorded separately in all 74 steps
+  f3.a7.measurements [L45] pass: correctness, content changed and files written recorded separately in all 74 steps
+  f3.a2.rewrite_targets [W] info: optimisation targets (predicted, R3 A2) all met as measured: again_cached: no material fragment shader written; shift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the others; shift_cached: content changed in the fragment shaders of those materials only; unshift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the other
+  f3.a2.rewrite_targets [L44] info: optimisation targets (predicted, R3 A2) all met as measured: again_cached: no material fragment shader written; shift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the others; shift_cached: content changed in the fragment shaders of those materials only; unshift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the other
+  f3.a2.rewrite_targets [L45] info: optimisation targets (predicted, R3 A2) all met as measured: again_cached: no material fragment shader written; shift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the others; shift_cached: content changed in the fragment shaders of those materials only; unshift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the other
+  f3.c27.previous_stale_detected [W] pass: FuzionSDK-si-2b: all 37 cached steps with stale materials are rejected by the F3A-10 comparison, each with unexpected fragment-shader differences (the C27 allowance does not hide F3)
+  f3.c27.previous_stale_detected [L44] pass: FuzionSDK-si-2b: all 37 cached steps with stale materials are rejected by the F3A-10 comparison, each with unexpected fragment-shader differences (the C27 allowance does not hide F3)
+  f3.c27.previous_stale_detected [L45] pass: FuzionSDK-si-2b: all 37 cached steps with stale materials are rejected by the F3A-10 comparison, each with unexpected fragment-shader differences (the C27 allowance does not hide F3)
+  f3.c27.controls.coverage [W] pass: every negative control applied and rejected at least once on this SDK (12 cases), and every unmutated pair accepted
+  f3.c27.controls.coverage [L44] pass: every negative control applied and rejected at least once on this SDK (12 cases), and every unmutated pair accepted
+  f3.c27.controls.coverage [L45] pass: every negative control applied and rejected at least once on this SDK (12 cases), and every unmutated pair accepted
+  f3.a6.c27_stability [W] pass: stable: one complete, equivalent comparison per export; the same duplicates, of the same kind, in all three no-edit cached exports, none added, none gone, none written again; the same recognised classification: C27 duplicates per export: [2, 2, 2] (['F3_Unreached_Mat_shadowmap.vert.glsl C27-A', 'S2R_GrpDefaultCast_Mat_mesh.vert.glsl C27-A']); recognised per export: [25, 25, 25]; .glsl files writte
+  f3.a6.c27_stability [L44] pass: stable: one complete, equivalent comparison per export; the same duplicates, of the same kind, in all three no-edit cached exports, none added, none gone, none written again; the same recognised classification: C27 duplicates per export: [2, 2, 2] (['F3_Unreached_Mat_shadowmap.vert.glsl C27-A', 'S2R_GrpDefaultCast_Mat_mesh.vert.glsl C27-A']); recognised per export: [25, 25, 25]; .glsl files writte
+  f3.a6.c27_stability [L45] pass: stable: one complete, equivalent comparison per export; the same duplicates, of the same kind, in all three no-edit cached exports, none added, none gone, none written again; the same recognised classification: C27 duplicates per export: [2, 2, 2] (['F3_Unreached_Mat_shadowmap.vert.glsl C27-A', 'S2R_GrpDefaultCast_Mat_mesh.vert.glsl C27-A']); recognised per export: [25, 25, 25]; .glsl files writte
+  f3.a8.deep_goo_free [W] pass: 72 levels of nested node groups and 12 repeated instances, no Shader Info: exported without error; key '' (4e-05 s, no relevant group walked)
+  f3.a8.deep_goo_free [L44] pass: 72 levels of nested node groups and 12 repeated instances, no Shader Info: exported without error; key '' (3.4e-05 s, no relevant group walked)
+  f3.a8.deep_goo_free [L45] pass: 72 levels of nested node groups and 12 repeated instances, no Shader Info: exported without error; key '' (4.7e-05 s, no relevant group walked)
+
+  A2 rewrite targets (Windows, full text):
+    optimisation targets (predicted, R3 A2) all met as measured: again_cached: no material fragment shader written; shift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the others; shift_cached: content changed in the fragment shaders of those materials only; unshift_cached: fragment shaders written only for the 18 materials whose sets changed, none of the others; unshift_cached: content changed in the fragment shaders of those materials only; shift_cleared: all 21 written
+  A7 f3_cache (Windows, full text):
+    fresh: correct 21/21, fragments written 21, changed -, files written 109, changed -; again_cached: correct 21/21, fragments written 0, changed 0, files written 57, changed 22; shift_cached: correct 21/21, fragments written 18, changed 18, files written 73, changed 19; shift_cleared: correct 21/21, fragments written 21, changed 0, files written 79, changed 20; unshift_cached: correct 21/21, fragments written 18, changed 18, files written 73, changed 39; reshift_cached: correct 21/21, fragments written 18, changed 18, files written 73, changed 19; clean: correct 21/21, fragments written 21, changed 0, files written 109, changed 22
+  A7 f3_cache previous (Windows, full text):
+    fresh: correct 21/21, fragments written 21, changed -, files written 109, changed -; again_cached: correct 21/21, fragments written 0, changed 0, files written 57, changed 22; shift_cached: correct 3/21, fragments written 0, changed 0, files written 55, changed 1; shift_cleared: correct 21/21, fragments written 21, changed 18, files written 79, changed 38; unshift_cached: correct 3/21, fragments written 0, changed 0, files written 55, changed 21; reshift_cached: correct 21/21, fragments written 0, changed 0, files written 55, changed 1; clean: correct 21/21, fragments written 21, changed 0, files written 109, changed 22
+
+== 5. C27 (F3A-10): recognised kinds and controls
+  A4 c27_recognised records: 36; kind mentions: {'C27-A': 36, 'C27-B': 36, 'C27-C': 36}
+  A4 raw_byte_identity: {'NOT': 36}
+  Linux 4.4.0 raw_byte_identity: {'NOT': 36}
+  Linux 4.5.17 raw_byte_identity: {'NOT': 36}
+  C27 control steps: 11; mutations applied and rejected: 123; not-applicable mentions: {'shader_reference_unresolved': 2, 'reference_to_different_content': 2, 'duplicate_not_attributable': 2, 'light_group_constant_stale': 3}
+  no_unexpected_difference not passing: []
+  C27 kinds per A4 step, Windows vs Linux 4.4.0: 36 of 36 the same; differ []
+  C27 kinds per A4 step, Windows vs Linux 4.5.17: 36 of 36 the same; differ []
+
+== 6. A9, D21, A14
+  A9: 147 checks, statuses {'pass': 147}
+  A9 Linux 4.4.0: 147; phases only Windows []; only Linux []
+  A9 Linux 4.5.17: 147; phases only Windows []; only Linux []
+  A9 details mentioning an allowance/jitter/tolerance: 0 []
+  sdk.cmft_mode: pass - cmft without OpenCL (--cmft-opencl-off, D21): Armory's preference 'CMFT: Use OpenCL' recorded off in all 450 exports
+  sdk.original_unchanged: pass - 14180 files: paths, sizes and mtimes unchanged
+  sdk.previous_fuzion_unchanged: pass - 15436 files: paths, sizes and mtimes unchanged; git status clean
+  sdk.fuzion_copy_intact_after_run: pass - git status clean; toolchain files present
+  sdk.previous_fuzion_intact_before_run: pass - git status clean; toolchain files present
+  sdk.stock_copy_intact_after_run: pass - git status clean; toolchain files present
+  sdk.fuzion_built_from_these_patches: pass - 17 patches match sdk/patches
+  sdk.fuzion_extension_current: pass - armory/blender/fuzion_armory matches engine/fuzion_armory
+  sdk.fuzion_runtime_sources_current: pass - armory/Sources/fuzion matches engine/Sources/fuzion
+  checks with cmft/radiance in the id: 24, statuses {'pass': 20, 'xfail': 4}
+
+== 7. A15 (INFO)
+  W f3.a15.f3_perf_groups.batch_off: total export (median of 5): this SDK 0.5604 s, FuzionSDK-si-2b 0.575 s, ratio 0.975; hook cost (this SDK, median): material_recache 0.000 ms over 0 calls; material_signature 1.608 ms over 21 calls; this SDK runs 0.5550-0.5789 s; previous runs 0.5481-0.6208 s; generated: this SDK: 21 shader data file(s) for 21 material(s), 56 .glsl files; previous: 21 shader data file(s) for 21 material(s), 56 .glsl files
+  W f3.a15.f3_perf_groups.batch_on: total export (median of 5): this SDK 0.5754 s, FuzionSDK-si-2b 0.5248 s, ratio 1.096; hook cost (this SDK, median): material_recache 1.146 ms over 21 calls; material_signature 1.732 ms over 42 calls; this SDK runs 0.5552-0.6219 s; previous runs 0.5054-0.5310 s; generated: this SDK: 6 shader data file(s) for 21 material(s), 41 .glsl files; previous: 1 shader data file(s) for 21 material(s), 36 .glsl files
+  W f3.a15.f3_perf_goofree.batch_off: total export (median of 5): this SDK 0.1025 s, FuzionSDK-si-2b 0.0866 s, ratio 1.183 - ABOVE 1.10 TIMES: flagged for review; hook cost (this SDK, median): material_recache 0.000 ms over 0 calls; material_signature 0.076 ms over 2 calls; this SDK runs 0.0962-0.1114 s; previous runs 0.0808-0.0988 s; generated: this SDK: 2 shader data file(s) for 2 material(s), 47 .glsl files; previous: 2 shader data file(s) for 2 material(s), 47 .glsl files
+  L4.4.0 f3.a15.f3_perf_groups.batch_off: total export (median of 5): this SDK 0.2327 s, FuzionSDK-si-2b 0.2335 s, ratio 0.997; hook cost (this SDK, median): material_recache 0.000 ms over 0 c
+  L4.4.0 f3.a15.f3_perf_groups.batch_on: total export (median of 5): this SDK 0.2294 s, FuzionSDK-si-2b 0.2562 s, ratio 0.895; hook cost (this SDK, median): material_recache 1.187 ms over 21 
+  L4.4.0 f3.a15.f3_perf_goofree.batch_off: total export (median of 5): this SDK 0.0234 s, FuzionSDK-si-2b 0.023 s, ratio 1.017; hook cost (this SDK, median): material_recache 0.000 ms over 0 ca
+  L4.5.17 f3.a15.f3_perf_groups.batch_off: total export (median of 5): this SDK 0.2913 s, FuzionSDK-si-2b 0.2244 s, ratio 1.298 - ABOVE 1.10 TIMES: flagged for review; hook cost (this SDK, medi
+  L4.5.17 f3.a15.f3_perf_groups.batch_on: total export (median of 5): this SDK 0.2936 s, FuzionSDK-si-2b 0.1915 s, ratio 1.533 - ABOVE 1.10 TIMES: flagged for review; hook cost (this SDK, medi
+  L4.5.17 f3.a15.f3_perf_goofree.batch_off: total export (median of 5): this SDK 0.0299 s, FuzionSDK-si-2b 0.0148 s, ratio 2.028 - ABOVE 1.10 TIMES: flagged for review; hook cost (this SDK, medi
+
+== 8. Whole suite: Windows F3-A run against the accepted gate 2b Windows R2 run
+  gate 2b R2 counts {'pass': 5359, 'fail': 0, 'skip': 1, 'info': 136, 'xfail': 110}, fuzion 0, stock 0, cases 5606
+  ids new in F3-A: 590 (F3 476, other 114)
+  other new ids: ['d13.fuzion.f3_batch_cached.max_lights', 'd13.fuzion.f3_batch_clean.max_lights', 'd13.fuzion.f3_batch_control.max_lights', 'd13.fuzion.f3_batch_fresh.max_lights', 'd13.fuzion.f3_cache.max_lights', 'd13.fuzion.f3_changes_binary.max_lights', 'd13.fuzion.f3_changes_json.max_lights', 'd13.fuzion.f3_control.max_lights', 'd13.fuzion.f3_live.max_lights', 'd13.fuzion.f3_perf_goofree.max_lights', 'd13.fuzion.f3_perf_groups.max_lights', 'export.fuzion.f3_batch_cached', 'export.fuzion.f3_batch_cached.references_complete', 'export.fuzion.f3_batch_clean', 'export.fuzion.f3_batch_clean.references_complete', 'export.fuzion.f3_batch_control', 'export.fuzion.f3_batch_control.references_complete', 'export.fuzion.f3_batch_fresh', 'export.fuzion.f3_batch_fresh.references_complete', 'export.fuzion.f3_cache', 'export.fuzion.f3_cache.references_complete', 'export.fuzion.f3_changes_binary', 'export.fuzion.f3_changes_binary.references_complete', 'export.fuzion.f3_changes_json', 'export.fuzion.f3_changes_json.references_complete', 'export.fuzion.f3_control', 'export.fuzion.f3_control.references_complete', 'export.fuzion.f3_live', 'export.fuzion.f3_live.references_complete', 'export.fuzion.f3_nested', 'export.fuzion.f3_nested.references_complete', 'export.fuzion.f3_perf_goofree', 'export.fuzion.f3_perf_goofree.references_complete', 'export.fuzion.f3_perf_groups', 'export.fuzion.f3_perf_groups.references_complete', 'export.previous.f3_batch_cached', 'export.previous.f3_batch_cached.references_complete', 'export.previous.f3_batch_clean', 'export.previous.f3_batch_clean.references_complete', 'export.previous.f3_batch_control']
+  ids gone since gate 2b R2: 0 []
+  status changes on common ids: {}
+  passed in gate 2b R2: 5359; still pass 5359; now missing 0
+  XFAIL by first id part: {'headless': 32, 'runtime': 35, 'c10': 43}; same xfail ids as gate 2b R2: True

@@ -1,0 +1,410 @@
+{
+  "phase": "f3_perf_goofree",
+  "blender": {
+    "version_string": "4.4.3 Goo Engine",
+    "version": [
+      4,
+      4,
+      3
+    ],
+    "build_hash": "7a0e01b766a9",
+    "build_date": "2025-12-21",
+    "background": true,
+    "is_goo_engine": true
+  },
+  "sdk": "C:\\Fuzion\\FuzionSDK-si-2b",
+  "fuzion_sdk": {
+    "created": "2026-12-15T14:08:08+00:00",
+    "source": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\armory",
+    "base": {
+      "name": "ArmorySDK-2026-2",
+      "tag": "26.02",
+      "commit": "36cb9e3e0d18448a55f76e4473ccc398811a6839"
+    },
+    "source_notes": [],
+    "fuzion_commit": "c34180451758c8ba6effe52ec1536d7683a3b8fb",
+    "patches": [
+      {
+        "file": "0001-Fix-Armory-stop-button-icon-on-Blender-4.4-Fuzion-C1.patch",
+        "sha256": "d97ca03e0b949bcf3fc37cac5ea75d21030258e2bb8981ebd5f4cf06ca8f961c"
+      },
+      {
+        "file": "0002-Select-an-action-slot-when-exporting-actions-Fuzion-.patch",
+        "sha256": "bc9233f87995e889ded1a211b3f1b0fb2c0165f29462cc50e2b6f210081c2405"
+      },
+      {
+        "file": "0003-Add-a-material-node-extension-point-Fuzion-hook.patch",
+        "sha256": "480d4787142e04251a0d2893a193d3d1b8d119c31522e10d6080304ae283577f"
+      },
+      {
+        "file": "0004-Load-JSON-scene-data-into-typed-arrays-Fuzion-C10.patch",
+        "sha256": "1a481b8c40b303068136206a7b0c02d5a4a4c73156a35af4056bc8e8467db816"
+      },
+      {
+        "file": "0005-Restore-the-scene-frame-after-exporting-bone-actions-Fuzion-C12.patch",
+        "sha256": "9b0be3a648d849e58fa2fd456af8a5ff94bf12459bb0547d030c316d53565a1c"
+      },
+      {
+        "file": "0006-Add-a-Standard-sRGB-output-transform-Fuzion-C9.patch",
+        "sha256": "c2521fdbbfc99e13f586984ed3a410faa0dbee7fe92a82e13be44b08ee817c75"
+      },
+      {
+        "file": "0007-Export-and-upload-extra-light-data-for-extensions-Fuzion-M1.patch",
+        "sha256": "87c4194440e9f526f61149c8e2219eea414fb18126c17bb795faa11253112ed3"
+      },
+      {
+        "file": "0008-Let-extensions-light-materials-in-forward-shading-Fuzion-M1.patch",
+        "sha256": "67e395a6f31535e4cf96495fb9278b444fba2cbed61f41e976b3a9716dfa1517"
+      },
+      {
+        "file": "0009-Draw-extension-forward-contexts-in-deferred-projects-Fuzion-M1.patch",
+        "sha256": "ddb3e0d30ec44168d6144587bd0720894aa7232efc76d61a9ff21d19e1da788a"
+      },
+      {
+        "file": "0010-Cull-clustered-lights-for-orthographic-cameras-Fuzion-C14.patch",
+        "sha256": "1c6e690e53b20564f659a93a9cbc9fbb9006d5a5a5ae5140b1bb00d87742fac9"
+      },
+      {
+        "file": "0011-Declare-Goo-shadow-values-for-extension-lights-Fuzio.patch",
+        "sha256": "683c373ffcdef8a467a36c6b0ba5ba88df6abb6cfd3ddacfb139e3e80a820a7c"
+      },
+      {
+        "file": "0012-Honour-Max-Lights-without-the-shadow-map-atlas-for-e.patch",
+        "sha256": "a0adfa27e3f2a8fcefa97059460b8b4c4ec14c958f5586b3cd1945088c787b61"
+      },
+      {
+        "file": "0013-Let-extensions-choose-a-material-s-cull-modes-per-pa.patch",
+        "sha256": "9dcba0d585eea5e235e84baf9a021657b3845fef20ccb53250188b2e9501ac4b"
+      },
+      {
+        "file": "0014-Let-extensions-correct-orthographic-camera-planes-Fuzion-C18.patch",
+        "sha256": "cecd1731a54ae44a3486d6ec18e9c2eb318cdbfb54b4bb31406c1f7118d04f60"
+      },
+      {
+        "file": "0015-Let-extensions-handle-a-node-type-only-where-a-condition-holds-Fuzion-D18.patch",
+        "sha256": "94189f5b77bd1a207417f8b7df5d46d0b9251fa8b10e4afccc60c277c4332263"
+      },
+      {
+        "file": "0016-Let-extensions-draw-the-World-background-for-orthographic-cameras-Fuzion-C20.patch",
+        "sha256": "ecc64d2d923954412e1c66b873a75a6f1dd5bec490bef2c398eca1c45a647133"
+      }
+    ],
+    "stock": false,
+    "extension": "armory/blender/fuzion_armory",
+    "runtime_sources": "armory/Sources/fuzion"
+  },
+  "steps": [
+    {
+      "step": "static icon check",
+      "ok": true,
+      "detail": "2 icon literal(s) not defined in this Blender build",
+      "t": 0.05
+    },
+    {
+      "step": "register Armory add-on",
+      "ok": true,
+      "detail": null,
+      "t": 0.57
+    },
+    {
+      "step": "build + save test scene",
+      "ok": true,
+      "detail": "C:\\Fuzion\\TestResults-f3a\\goo-4.4.3-Goo-Engine\\previous\\f3_perf_goofree\\project\\fuzion_baseline.blend",
+      "t": 0.63
+    },
+    {
+      "step": "Armory export_data",
+      "ok": true,
+      "detail": "attempt 1",
+      "t": 1.21
+    },
+    {
+      "step": "exported data complete (every referenced file exists)",
+      "ok": true,
+      "detail": "46 references, all present",
+      "t": 1.22
+    },
+    {
+      "step": "F3 sub-runs",
+      "ok": true,
+      "detail": "f3_perf_goofree",
+      "t": 1.78
+    }
+  ],
+  "warnings": [
+    {
+      "material": null,
+      "text": "Could not retrieve count of physical CPUs, using logical CPU count instead.\n\tReason: couldn't open file from command ['C:\\\\windows\\\\System32\\\\wbem\\\\wmic.exe', 'cpu', 'get', 'NumberOfCores'] (e.errno=2)."
+    }
+  ],
+  "errors": [],
+  "missing_icons": [
+    {
+      "file": "armory\\blender\\arm\\props_ui.py",
+      "line": 775,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\")"
+    },
+    {
+      "file": "armory\\blender\\arm\\props_ui.py",
+      "line": 1454,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\", text=\"\")"
+    }
+  ],
+  "cmft_opencl": false,
+  "notes": [
+    "Armory preference 'CMFT: Use OpenCL' set off (--cmft-opencl)",
+    "armory.apply_unix_permissions disabled by harness (no SDK permission changes)"
+  ],
+  "extension": {
+    "hook_present": true,
+    "extension_nodes": [
+      "BSDF_TOON",
+      "SHADERINFO",
+      "SHADERTORGB",
+      "TWIRL"
+    ]
+  },
+  "identity": {
+    "lights": "points",
+    "renderer": "Forward",
+    "shadowmap_atlas": false,
+    "light_objects": [
+      "Point_0",
+      "Point_1",
+      "Point_2"
+    ]
+  },
+  "f3": {
+    "phase": "f3_perf_goofree",
+    "scene_data": "json",
+    "engine_key": false,
+    "sdk_hooks": {
+      "extension_signature": false,
+      "extension_recache": false,
+      "registered": []
+    },
+    "prepare": {
+      "cache_build": true,
+      "lightened": []
+    },
+    "perf": {
+      "batch_off": {
+        "runs": [
+          {
+            "total": 0.09882590000052005,
+            "hooks": {}
+          },
+          {
+            "total": 0.08664210001006722,
+            "hooks": {}
+          },
+          {
+            "total": 0.08797159997629933,
+            "hooks": {}
+          },
+          {
+            "total": 0.08101960000931285,
+            "hooks": {}
+          },
+          {
+            "total": 0.08079209999414161,
+            "hooks": {}
+          }
+        ],
+        "total_median": 0.08664210001006722,
+        "hook_median": {},
+        "hook_calls": {},
+        "materials": 4,
+        "shader_data_used": 2,
+        "materials_exported": 2,
+        "glsl_files": 47
+      }
+    },
+    "seconds": 0.56,
+    "subrun_warnings": [],
+    "subrun_errors": []
+  },
+  "armory_render_settings": {
+    "shadowmap_cube": "512",
+    "shadowmap_cascade": "1024",
+    "shadowmap_cascades": "4",
+    "renderer": "Forward",
+    "tonemap": "Filmic",
+    "shadows": true
+  },
+  "armory_max_lights": {
+    "max_lights": 16,
+    "max_lights_cluster": 16,
+    "shadowmap_atlas": false
+  },
+  "build_dir": "C:\\Fuzion\\TestResults-f3a\\goo-4.4.3-Goo-Engine\\previous\\f3_perf_goofree\\project\\build_fuzion_baseline",
+  "build_file_count": 68,
+  "build_files_sample": [
+    "compiled\\Assets\\Identity.json",
+    "compiled\\Assets\\envmaps\\env_World.jpg",
+    "compiled\\Assets\\envmaps\\env_World_irradiance.json",
+    "compiled\\Assets\\envmaps\\env_World_radiance.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_0.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_1.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_2.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_3.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_4.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_5.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_6.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_7.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_8.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_9.jpg",
+    "compiled\\Assets\\meshes\\mesh_Crate.json",
+    "compiled\\Assets\\meshes\\mesh_Ground.json",
+    "compiled\\Shaders\\Crate_Mat_data.json",
+    "compiled\\Shaders\\Crate_Mat_mesh.frag.glsl",
+    "compiled\\Shaders\\Crate_Mat_mesh.vert.glsl",
+    "compiled\\Shaders\\Crate_Mat_shadowmap.frag.glsl",
+    "compiled\\Shaders\\Crate_Mat_shadowmap.vert.glsl",
+    "compiled\\Shaders\\Ground_Mat_data.json",
+    "compiled\\Shaders\\Ground_Mat_mesh.frag.glsl",
+    "compiled\\Shaders\\World_World.frag.glsl",
+    "compiled\\Shaders\\World_World.vert.glsl",
+    "compiled\\Shaders\\World_World_data.json",
+    "compiled\\Shaders\\blur_edge_pass.frag.glsl",
+    "compiled\\Shaders\\compiled.inc",
+    "compiled\\Shaders\\compositor_pass.frag.glsl",
+    "compiled\\Shaders\\compositor_pass.vert.glsl",
+    "compiled\\Shaders\\pass.vert.glsl",
+    "compiled\\Shaders\\pass_viewray.vert.glsl",
+    "compiled\\Shaders\\shader_datas.json",
+    "compiled\\Shaders\\smaa_blend_weight.frag.glsl",
+    "compiled\\Shaders\\smaa_blend_weight.vert.glsl",
+    "compiled\\Shaders\\smaa_edge_detect.frag.glsl",
+    "compiled\\Shaders\\smaa_edge_detect.vert.glsl",
+    "compiled\\Shaders\\smaa_neighborhood_blend.frag.glsl",
+    "compiled\\Shaders\\smaa_neighborhood_blend.vert.glsl",
+    "compiled\\Shaders\\ssao_pass.frag.glsl",
+    "compiled\\Shaders\\std\\brdf.glsl",
+    "compiled\\Shaders\\std\\clusters.glsl",
+    "compiled\\Shaders\\std\\colorgrading.glsl",
+    "compiled\\Shaders\\std\\conetrace.glsl",
+    "compiled\\Shaders\\std\\denoise.glsl",
+    "compiled\\Shaders\\std\\dof.glsl",
+    "compiled\\Shaders\\std\\filters.glsl",
+    "compiled\\Shaders\\std\\gbuffer.glsl",
+    "compiled\\Shaders\\std\\ies.glsl",
+    "compiled\\Shaders\\std\\imageatomic.glsl",
+    "compiled\\Shaders\\std\\light.glsl",
+    "compiled\\Shaders\\std\\light_common.glsl",
+    "compiled\\Shaders\\std\\light_mobile.glsl",
+    "compiled\\Shaders\\std\\ltc.glsl",
+    "compiled\\Shaders\\std\\mapping.glsl",
+    "compiled\\Shaders\\std\\math.glsl",
+    "compiled\\Shaders\\std\\morph_target.glsl",
+    "compiled\\Shaders\\std\\normals.glsl",
+    "compiled\\Shaders\\std\\resample.glsl",
+    "compiled\\Shaders\\std\\shadows.glsl",
+    "compiled\\Shaders\\std\\shirr.glsl",
+    "compiled\\Shaders\\std\\skinning.glsl",
+    "compiled\\Shaders\\std\\sky.glsl",
+    "compiled\\Shaders\\std\\ssrs.glsl",
+    "compiled\\Shaders\\std\\sss.glsl",
+    "compiled\\Shaders\\std\\tonemap.glsl",
+    "compiled\\Shaders\\std\\voxels_constants.glsl",
+    "compiled\\Shaders\\std\\vr.glsl"
+  ],
+  "generated_glsl_count": 0,
+  "generated_sources": [
+    "Sources\\Main.hx"
+  ],
+  "output_hashes": {
+    "Sources/Main.hx": "ba2f165a88963ec339cc848205d39cbe596c803546fa0c610338dc129fbcbd0e",
+    "build_fuzion_baseline/compiled/Assets/Identity.json": "f4176cd61c4a9299d1dbf1326764e03f690138830ab0a3f8ea45abf6094386f9",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World.jpg": "a1f6f8b08b10ae293dd30a037d2ffb979d437cede44a5fee6a7f8c6a7af45b3f",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_irradiance.json": "5793fb5af3bcdcc32d713182ccd01e508f19d17de43b7f88a15fb209eba8a0d0",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance.jpg": "5b6a34d69406a1150eb8605a41904daa45883fe04aa5892789c4c7552553d2a2",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_0.jpg": "f59f037cdf35bcf86f1a231503bc936e4e527db49f602996ad39a40a1caa9a5d",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_1.jpg": "ace2be9630e22701360f815b6879eb4e25aa17627c2c16a6f76e21a3cadcce22",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_2.jpg": "2566bafdadb18e66a84bc3815def5b676e0e6113baf40b4bbb753a364510b450",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_3.jpg": "ebd6107fa444826b7c7610b3ded80b4215fa32a253baf787d15c76df3a2ebf3d",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_4.jpg": "cd4776b1c47c50fd095bbf6b1f6fa0868205f1e07bca717d731d13c8b75967ad",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_5.jpg": "ae17d843944a439504452f1352782720365671fbd3cc6bd40a5de6ee22c16433",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_6.jpg": "f84f4e19157f66d8a76b90967d581268675d01ed80f3cc2f7205fa053d0358a0",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_7.jpg": "38895690895554a4fabb2e7ea73565d10992c204c60563bf53a6b2763a85d8f0",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_8.jpg": "1a93a4481057576ffbab3f2ab92b93b0e035af0eb26c1ef36520f309a1134ef9",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_9.jpg": "2b894038604b85084e53dbd29510a16b4d305d8412057e728235a01f2b6c4e77",
+    "build_fuzion_baseline/compiled/Assets/meshes/mesh_Crate.json": "9b1ea93140d3e19d83b6404361cba64aa068a208140d09c2400eb89064f403c4",
+    "build_fuzion_baseline/compiled/Assets/meshes/mesh_Ground.json": "e2f9aa78f9f9bc56ad63a4a8c9d2e76a88e2099cb54abbfa96f7e49ae0869a49",
+    "build_fuzion_baseline/compiled/Shaders/Crate_Mat_data.json": "4fc5b87ef901fd82bfe09fb4b803710ef189ba34eb63850e23a90198beea11e0",
+    "build_fuzion_baseline/compiled/Shaders/Crate_Mat_mesh.frag.glsl": "ad2a590c3c3001067a99b073e111155349bfe0e1ae1f890736d181a15e290778",
+    "build_fuzion_baseline/compiled/Shaders/Crate_Mat_mesh.vert.glsl": "32039650954f2034e5273cf641471ba6190a4cb84b582ae14b1f2e0b024b3645",
+    "build_fuzion_baseline/compiled/Shaders/Crate_Mat_shadowmap.frag.glsl": "f727f19998d3becb3ab9467f941556a6138d7ecf7cfe2d7ef908938958124cf5",
+    "build_fuzion_baseline/compiled/Shaders/Crate_Mat_shadowmap.vert.glsl": "9999cd6def185b27410db7e152ec2d0de1c82498afe8ffb513b7fbc862105cdb",
+    "build_fuzion_baseline/compiled/Shaders/Ground_Mat_data.json": "60d15ac184024acab298273c3f3d9205378f7a60b6b23fbbe7205d39a9b75872",
+    "build_fuzion_baseline/compiled/Shaders/Ground_Mat_mesh.frag.glsl": "e1e604edf63a073a61c619c53490131280472f0e602736c545aa243b39c056d7",
+    "build_fuzion_baseline/compiled/Shaders/World_World.frag.glsl": "bcb83f099a66e4216c7a858f05b0e319bfd766192a7574147e602e3b8dc52012",
+    "build_fuzion_baseline/compiled/Shaders/World_World.vert.glsl": "53fc3fc0b97431e0cda6bccddfbcba03953c4bf559366801f7cd8d7d9423abe3",
+    "build_fuzion_baseline/compiled/Shaders/World_World_data.json": "9242dd95d02dfcf32314520cc89a79164c943a8dff603686771827a003d12e69",
+    "build_fuzion_baseline/compiled/Shaders/blur_edge_pass.frag.glsl": "e29cf843a41bda5a2659e07e4f788f361ed954caa4f518ca1ea10976d4131890",
+    "build_fuzion_baseline/compiled/Shaders/compiled.inc": "ba924c0fe2912b3e31c19ce3c844e0c034c429afc5ce27aeb50d43c8bcd40000",
+    "build_fuzion_baseline/compiled/Shaders/compositor_pass.frag.glsl": "f55a90c6d80ba1838794a3e0c4e718cfe69cd0c5b78562976e27908d25c72003",
+    "build_fuzion_baseline/compiled/Shaders/compositor_pass.vert.glsl": "9122d3cb93cca3bdcd8cdc8894b88550af9555c303e84a2591fec29c41364ae8",
+    "build_fuzion_baseline/compiled/Shaders/pass.vert.glsl": "69aef7bebad7f7aad67892f80b02edf09216b72dc2f1653d339016010bb252b0",
+    "build_fuzion_baseline/compiled/Shaders/pass_viewray.vert.glsl": "a8f9c2493e57b8b4f7a27e29342acfe7967410c3271ac792869b4ca3c7471dd8",
+    "build_fuzion_baseline/compiled/Shaders/shader_datas.json": "6088065cc3eb79b147593285878ec15927a762fceb010cb5389f771d624d9e96",
+    "build_fuzion_baseline/compiled/Shaders/smaa_blend_weight.frag.glsl": "89caf0e9fc8f66ca1c18d3db745e805895c40288b58929899b7ec4ef9f6fea8a",
+    "build_fuzion_baseline/compiled/Shaders/smaa_blend_weight.vert.glsl": "7560ef63619d7527de1d1adb205387a75b19ccfbca0cf637e08867f54cc2db47",
+    "build_fuzion_baseline/compiled/Shaders/smaa_edge_detect.frag.glsl": "d6d94f708ed9a7b606858ec8e9b6391adcfe3fef9535de00fc9a798879538b09",
+    "build_fuzion_baseline/compiled/Shaders/smaa_edge_detect.vert.glsl": "9ef9a7954dd5ae0c44439d56ea783bc1e3efdcd7667817005f206ef66eef01f8",
+    "build_fuzion_baseline/compiled/Shaders/smaa_neighborhood_blend.frag.glsl": "738561c9f2a790507a29a79616744195c3895c937844e11ea0d2881d31fd1487",
+    "build_fuzion_baseline/compiled/Shaders/smaa_neighborhood_blend.vert.glsl": "33aeefe80308123789675cb2c348c33bf2c9cb5a2c90e19437c629c0780f0c35",
+    "build_fuzion_baseline/compiled/Shaders/ssao_pass.frag.glsl": "daef55983b45fc65abfd038ca15e312ecba23a6bd0cc39f00326c41410907aca",
+    "build_fuzion_baseline/compiled/Shaders/std/brdf.glsl": "5fdc52a3b7b3e1a3280ebf628d66d4f4286576c408f78c5f75d58e228b627691",
+    "build_fuzion_baseline/compiled/Shaders/std/clusters.glsl": "a44f814bd0462cb8a24a93007edefcbb9ec85201ea3481b7f9b4ddcdb5051a93",
+    "build_fuzion_baseline/compiled/Shaders/std/colorgrading.glsl": "bdbe23854885c1f53d5a0319cbfcd17d5ec4645b4023b1b0a9fb267d8249acb6",
+    "build_fuzion_baseline/compiled/Shaders/std/conetrace.glsl": "9c9f7be3ce5e8fc8e33e56e2301f560b430e4dc75bffa6a536081f3e59e1cd65",
+    "build_fuzion_baseline/compiled/Shaders/std/denoise.glsl": "06fcc4f065c7312907683c2ea8f3d97be01807a052b575b65e7397e89fa19022",
+    "build_fuzion_baseline/compiled/Shaders/std/dof.glsl": "61f7653ddc0177e02aac03cd339b09c2a0cd90536202e59d1c7f37607eacd421",
+    "build_fuzion_baseline/compiled/Shaders/std/filters.glsl": "06414aa741a04afbd27ea1cd5c7a294352c74581c547e34092de125b71c3a659",
+    "build_fuzion_baseline/compiled/Shaders/std/gbuffer.glsl": "3d037e2814f5f6f47525b5a5afbacbe1703149012cbbdcb669b1b43e023f2d33",
+    "build_fuzion_baseline/compiled/Shaders/std/ies.glsl": "7eb00be7b456d4d347d6af44e051ea544529e66b9995e8381e756a3c2f936f8b",
+    "build_fuzion_baseline/compiled/Shaders/std/imageatomic.glsl": "3de53079a2ef699732fd6a7b7d93ff24d24299cc22ac870a37b3ab33e0d07e23",
+    "build_fuzion_baseline/compiled/Shaders/std/light.glsl": "d7661eec5c793e10e94174dc165211afa7400d9fbc4c6506a8551c72429bc226",
+    "build_fuzion_baseline/compiled/Shaders/std/light_common.glsl": "2467c551f77eedc3334d5a1473dbb89af28f08f53514257e49f052eb738c19f0",
+    "build_fuzion_baseline/compiled/Shaders/std/light_mobile.glsl": "105c66a85f60d025b0578a3e42fcaf9bbad0b3caa6d0d7167c47b5fcb5098670",
+    "build_fuzion_baseline/compiled/Shaders/std/ltc.glsl": "0ea3b73279f0b9f32507db212421a7733ec188ca4542a236dc3445d693e52380",
+    "build_fuzion_baseline/compiled/Shaders/std/mapping.glsl": "2541dd99820e2187f9eda6a72e7d7fee5cac2fb14231d1edf743db5c2e3a3463",
+    "build_fuzion_baseline/compiled/Shaders/std/math.glsl": "ea30cda6bdb53460eda773a5de5eacb386dc256bec7d858ce00d6705ac2e4086",
+    "build_fuzion_baseline/compiled/Shaders/std/morph_target.glsl": "65481ddc3ca43d26e669f11b1d5d2ab70d299499aa40df7b256d509048923699",
+    "build_fuzion_baseline/compiled/Shaders/std/normals.glsl": "625103d6b30f72e0431c4a6d094364b0dad794f0da2e802d646c0086b1dff5d9",
+    "build_fuzion_baseline/compiled/Shaders/std/resample.glsl": "9ba137d4618733bd59004b45fd3c5be1adf04400f25277b4042db2e85e1f808b",
+    "build_fuzion_baseline/compiled/Shaders/std/shadows.glsl": "3d207ae89201e36fa70d4ebaf6ecc71555d57689ed3809deb1c755060861347c",
+    "build_fuzion_baseline/compiled/Shaders/std/shirr.glsl": "7dc7100e9df0800957a8847eaf5bcae0c14946cf8b0577f5224cd569e397a870",
+    "build_fuzion_baseline/compiled/Shaders/std/skinning.glsl": "31c641d3e8bb8ff9d95f55095060345159ebe0fdd1eb83013f48ba6deac2b462",
+    "build_fuzion_baseline/compiled/Shaders/std/sky.glsl": "b2db551b02cf93b5003a9892c322bcad44d75a00d9f8fe10621151eff835f4d2",
+    "build_fuzion_baseline/compiled/Shaders/std/ssrs.glsl": "a97a1be2b4d886c31f98b182c1ea1dc329457b5fcfbbca3d5919813f26264a26",
+    "build_fuzion_baseline/compiled/Shaders/std/sss.glsl": "d1e206c600a60b6f76649307ebae0a281a7bc369b1b28d4758dc5b47e1212c7e",
+    "build_fuzion_baseline/compiled/Shaders/std/tonemap.glsl": "7c1f24ff9907ea33c4793c8ddeac07127cc7a83514a6c748237ec48ed2734415",
+    "build_fuzion_baseline/compiled/Shaders/std/voxels_constants.glsl": "b08c1873578b09146409917b22b4e87e086f4cd5005eac5d655297cc6279ac4d",
+    "build_fuzion_baseline/compiled/Shaders/std/vr.glsl": "1083fb9f47834ecad18c64e61da6e0aaced09d5e7a91e54aabf6525de6ae7754"
+  },
+  "material_signatures": {
+    "Crate_Mat": {
+      "signature": "OUTPUT_MATERIAL-BSDF_PRINCIPLED-0.6999999880790710.50.200000002980232240.00.51.51.00.00.00.00.00.00.01.00.200000002980232240.100000001490116120.050000000745058061.3999999761581420.00.51.01.01.00.00.00.00.00.00.00.00.0299999993294477461.51.01.01.00.00.00.00.00.51.01.01.01.01.01.00.00.01.3300000429153442o0.00.00.00.0"
+    },
+    "Ground_Mat": {
+      "signature": "OUTPUT_MATERIAL-BSDF_PRINCIPLED-0.40000000596046450.40000000596046450.40000000596046450.00.51.51.00.00.00.00.00.00.01.00.200000002980232240.100000001490116120.050000000745058061.3999999761581420.00.51.01.01.00.00.00.00.00.00.00.00.0299999993294477461.51.01.01.00.00.00.00.00.51.01.01.01.01.01.00.00.01.3300000429153442o0.00.00.00.0"
+    }
+  },
+  "f3_key_consistency": {
+    "materials": 0,
+    "with_calls": 0,
+    "oracle_correct": 0,
+    "oracle_problems": {},
+    "engine": false,
+    "per_material": {}
+  },
+  "export_references": {
+    "checked": 46,
+    "missing": []
+  },
+  "elapsed_s": 1.78
+}

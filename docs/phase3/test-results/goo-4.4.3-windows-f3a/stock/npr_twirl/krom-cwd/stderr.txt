@@ -1,0 +1,11 @@
+TypeError: irradianceParsed.irradiance.getFloat32 is not a function
+    at <anonymous>:10178:41
+    at kha_Assets.loadBlobFromPath.fileName (<anonymous>:8569:5)
+    at kha_LoaderImpl.loadBlobFromDescription (<anonymous>:28460:4)
+    at kha_Assets.loadBlobFromPath (<anonymous>:27488:18)
+    at iron_data_Data.getBlob (<anonymous>:8562:14)
+    at iron_data_Probe.setIrradiance (<anonymous>:10168:19)
+    at new iron_data_Probe (<anonymous>:10134:8)
+    at new iron_data_WorldData (<anonymous>:10078:4)
+    at <anonymous>:10104:4
+    at iron_data_Data.getSceneRaw (<anonymous>:8387:4)

@@ -1,0 +1,157 @@
+--- f3.a1.previous.shift_cached_stale (TEXT DIFFERS)
+    -flags forced: 18 of 21 stale (want 18,
+    -as measured on the Linux stand-ins): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+    +flags forced: 18 of 21 stale (want at least 1 (0 stops the run for review: the test could not fail)): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+--- f3.a10b.previous.shift_cached_stale (TEXT DIFFERS)
+    -shift_cached (the B-2 reproduction): 18 of 21 stale (want 18,
+    -as measured on the Linux stand-ins): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+    +shift_cached (the B-2 reproduction): 18 of 21 stale (want at least 1 (0 stops the run for review: the test could not fail)): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+--- f3.a10b_ctl.shift_cached_stale (TEXT DIFFERS)
+    -shift_cached: 18 of 21 stale (want 18,
+    -as measured on the Linux stand-ins): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+    +shift_cached: 18 of 21 stale (want at least 1 (0 stops the run for review: the test could not fail)): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+--- f3.a10c.previous.shift_cached_stale (TEXT DIFFERS)
+    -shift_cached (the state Clean starts from): 18 of 21 stale (want 18,
+    -as measured on the Linux stand-ins): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+    +shift_cached (the state Clean starts from): 18 of 21 stale (want at least 1 (0 stops the run for review: the test could not fail)): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+--- f3.a11b.main_exports (numbers only)
+    -397 Shader Info materials in 157 phases: every emitted instance in the key with the oracle's and the decoded constants' value;
+    +398 Shader Info materials in 157 phases: every emitted instance in the key with the oracle's and the decoded constants' value;
+--- f3.a15.f3_perf_goofree.batch_off (TEXT DIFFERS)
+    -total export (median of 5): this SDK 0.0234 s,
+    -FuzionSDK-si-2b 0.023 s,
+    -ratio 1.017;
+    +total export (median of 5): this SDK 0.1025 s,
+    +FuzionSDK-si-2b 0.0866 s,
+    +ratio 1.183 - ABOVE 1.10 TIMES: flagged for review;
+    -material_signature 0.104 ms over 2 calls;
+    -this SDK runs 0.0198-0.0251 s;
+    -previous runs 0.0221-0.0887 s;
+    +material_signature 0.076 ms over 2 calls;
+    +this SDK runs 0.0962-0.1114 s;
+    +previous runs 0.0808-0.0988 s;
+--- f3.a15.f3_perf_groups.batch_off (numbers only)
+    -total export (median of 5): this SDK 0.2327 s,
+    -FuzionSDK-si-2b 0.2335 s,
+    -ratio 0.997;
+    +total export (median of 5): this SDK 0.5604 s,
+    +FuzionSDK-si-2b 0.575 s,
+    +ratio 0.975;
+    -material_signature 2.009 ms over 21 calls;
+    -this SDK runs 0.2186-0.2543 s;
+    -previous runs 0.2120-0.2518 s;
+    +material_signature 1.608 ms over 21 calls;
+    +this SDK runs 0.5550-0.5789 s;
+    +previous runs 0.5481-0.6208 s;
+--- f3.a15.f3_perf_groups.batch_on (numbers only)
+    -total export (median of 5): this SDK 0.2294 s,
+    -FuzionSDK-si-2b 0.2562 s,
+    -ratio 0.895;
+    +total export (median of 5): this SDK 0.5754 s,
+    +FuzionSDK-si-2b 0.5248 s,
+    +ratio 1.096;
+    -median): material_recache 1.187 ms over 21 calls;
+    -material_signature 1.791 ms over 42 calls;
+    -this SDK runs 0.1907-0.2318 s;
+    -previous runs 0.2043-0.3202 s;
+    +median): material_recache 1.146 ms over 21 calls;
+    +material_signature 1.732 ms over 42 calls;
+    +this SDK runs 0.5552-0.6219 s;
+    +previous runs 0.5054-0.5310 s;
+--- f3.a3.shift_cached_stale (TEXT DIFFERS)
+    -flags forced: 18 of 21 stale (want 18,
+    -as measured on the Linux stand-ins): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+    +flags forced: 18 of 21 stale (want at least 1 (0 stops the run for review: the test could not fail)): ['S2R_GrpIgnoreDefaultShadowCast_Mat',
+--- f3.a4.json.again_cached.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72125 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74533 bytes) and the fresh one;
+--- f3.a4.json.group_added.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72109 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74517 bytes) and the fresh one;
+--- f3.a4.json.group_deleted.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72104 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74512 bytes) and the fresh one;
+--- f3.a4.json.group_renamed_order_changed.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72106 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74514 bytes) and the fresh one;
+--- f3.a4.json.group_renamed_order_kept.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72109 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74517 bytes) and the fresh one;
+--- f3.a4.json.grouped_to_ungrouped.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.light_deleted.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (70418 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (72769 bytes) and the fresh one;
+--- f3.a4.json.light_moved_between_groups.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (70419 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (72770 bytes) and the fresh one;
+--- f3.a4.json.light_moved_between_scenes.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.light_use_default_toggled.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (70429 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (72780 bytes) and the fresh one;
+--- f3.a4.json.local_group_changed_beside_linked_same_name.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.material_groups_changed.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.nested_instance_changed.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.node_own_groups_changed.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.node_use_own_toggled.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.repeated_instances_changed.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a4.json.scene_export_toggled_on.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (70430 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (72781 bytes) and the fresh one;
+--- f3.a4.json.ungrouped_to_grouped.scene_file (numbers only)
+    -LitS2R.json present and non-empty in the incremental export (72009 bytes) and the fresh one;
+    +LitS2R.json present and non-empty in the incremental export (74416 bytes) and the fresh one;
+--- f3.a8.deep_goo_free (numbers only)
+    -key '' (3.4e-05 s,
+    +key '' (4e-05 s,
+--- f3.a8.signature_identity (numbers only)
+    -820 material signatures in 147 phases: 644 equal to FuzionSDK-si-2b's (where the signature hook was unregistered,
+    +833 material signatures in 147 phases: 657 equal to FuzionSDK-si-2b's (where the signature hook was unregistered,
+--- f3.fuzion.f3_batch_cached.subruns (numbers only)
+--- f3.fuzion.f3_batch_clean.subruns (numbers only)
+--- f3.fuzion.f3_batch_control.subruns (numbers only)
+--- f3.fuzion.f3_batch_fresh.subruns (numbers only)
+--- f3.fuzion.f3_cache.subruns (numbers only)
+--- f3.fuzion.f3_changes_binary.subruns (numbers only)
+--- f3.fuzion.f3_changes_json.subruns (numbers only)
+--- f3.fuzion.f3_control.subruns (numbers only)
+--- f3.fuzion.f3_live.subruns (numbers only)
+--- f3.fuzion.f3_nested.subruns (numbers only)
+--- f3.fuzion.f3_perf_goofree.subruns (numbers only)
+--- f3.fuzion.f3_perf_groups.subruns (numbers only)
+--- f3.previous.f3_batch_cached.subruns (numbers only)
+--- f3.previous.f3_batch_clean.subruns (numbers only)
+--- f3.previous.f3_batch_control.subruns (numbers only)
+--- f3.previous.f3_batch_fresh.subruns (numbers only)
+--- f3.previous.f3_cache.subruns (numbers only)
+--- f3.previous.f3_changes_binary.subruns (numbers only)
+--- f3.previous.f3_changes_json.subruns (numbers only)
+--- f3.previous.f3_control.subruns (numbers only)
+--- f3.previous.f3_live.subruns (numbers only)
+--- f3.previous.f3_nested.subruns (numbers only)
+--- f3.previous.f3_perf_goofree.subruns (numbers only)
+--- f3.previous.f3_perf_groups.subruns (numbers only)
+--- f3.stock.f3_nested.subruns (numbers only)
+CATEGORIES {'text': 6, 'numbers only': 48}
+OTHER NEW 114 Counter({'pass': 114}) Counter({'export.*.references_complete': 25, 'd13.*.max_lights': 11, 'export.*.f3_nested': 3, 'export.*.f3_cache': 2, 'export.*.f3_control': 2, 'export.*.f3_changes_json': 2, 'export.*.f3_changes_binary': 2, 'export.*.f3_live': 2, 'export.*.f3_batch_fresh': 2, 'export.*.f3_batch_cached': 2, 'export.*.f3_batch_control': 2, 'export.*.f3_batch_clean': 2, 'export.*.f3_perf_groups': 2, 'export.*.f3_perf_goofree': 2, 'regression.*.f3_nested': 2, 'unit.*.test_a6_allows_only_recognised_duplicates_in_the_first_cached_export': 1, 'unit.*.test_c27_a_and_b_json_and_armpack': 1, 'unit.*.test_c27_c_orphan_needs_every_condition': 1, 'unit.*.test_identical_exports': 1, 'unit.*.test_negative_cases': 1, 'unit.*.test_negative_controls_on_a_synthetic_pair': 1, 'unit.*.test_previous_stale_steps_are_still_rejected': 1, 'unit.*.test_records_keep_raw_identity_apart': 1, 'unit.*.test_a4_change_case_without_a_change_fails': 1, 'unit.*.test_a4_duplicated_step_fails': 1, 'unit.*.test_a4_fixture_not_recorded_fails': 1, 'unit.*.test_a4_incomplete_comparison_fails': 1, 'unit.*.test_a4_missing_step_fails': 1, 'unit.*.test_a4_no_change_case_that_records_changes_fails': 1, 'unit.*.test_a4_one_format_missing_fails': 1, 'unit.*.test_a4_unexpected_or_reordered_steps_fail': 1, 'unit.*.test_a4_valid_records_pass': 1, 'unit.*.test_a6_duplicate_set_differs_in_the_second_export_only': 1, 'unit.*.test_a6_duplicate_set_shrinks_on_the_third_export': 1, 'unit.*.test_a6_duplicated_step_is_rejected': 1, 'unit.*.test_a6_each_cached_export_needs_an_equivalent_comparison': 1, 'unit.*.test_a6_first_export_allowance_needs_a_verified_comparison': 1, 'unit.*.test_a6_incomplete_comparison_record': 1, 'unit.*.test_a6_missing_comparison_in_the_last_repeated_export': 1, 'unit.*.test_a6_unexpected_asset_in_the_second_cached_export': 1, 'unit.*.test_a6_valid_records_pass': 1, 'unit.*.test_bit_shift_changes_named_but_not_default_only': 1, 'unit.*.test_deep_and_repeated_groups_without_shader_info_are_not_walked': 1, 'unit.*.test_determinism_across_sessions_and_orders': 1, 'unit.*.test_empty_key_cases': 1, 'unit.*.test_flips_in_both_directions': 1, 'unit.*.test_group_recache': 1, 'unit.*.test_group_that_contains_itself': 1, 'unit.*.test_hooks_registered': 1, 'unit.*.test_key_format_and_set_outputs': 1, 'unit.*.test_patch_functions': 1, 'unit.*.test_patch_scope': 1, 'unit.*.test_stored_group_key': 1, 'unit.*.test_structural_paths': 1, 'unit.*.test_swapping_two_instances_sets_changes_the_key': 1, 'regression.*.f3_batch_cached': 1, 'regression.*.f3_batch_clean': 1, 'regression.*.f3_batch_control': 1, 'regression.*.f3_batch_fresh': 1, 'regression.*.f3_cache': 1, 'regression.*.f3_changes_binary': 1, 'regression.*.f3_changes_json': 1, 'regression.*.f3_control': 1, 'regression.*.f3_live': 1, 'regression.*.f3_perf_goofree': 1, 'regression.*.f3_perf_groups': 1})
+f3.a8.signature_identity W data type NoneType None
+f3.a8.signature_identity L44 data type NoneType None
+f3.a8.signature_identity L45 data type NoneType None
+f3.a11b.main_exports W data type NoneType None
+f3.a11b.main_exports L44 data type NoneType None
+f3.a11b.main_exports L45 data type NoneType None

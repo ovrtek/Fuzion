@@ -1,0 +1,110 @@
+windows-sanitized: 58 files, 34186191 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                  1928 in 50 files
+   scratchpad path                   0 in 0 files
+   session URL                       0 in 0 files
+linux-4.4.0-core: 1 files, 2769530 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     0 in 0 files
+   scratchpad path                 308 in 1 files
+   session URL                       0 in 0 files
+linux-4.4.0-RESULTS: 1 files, 715252 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     0 in 0 files
+   scratchpad path                   7 in 1 files
+   session URL                       0 in 0 files
+linux-4.4.0-junit: 1 files, 1153943 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     0 in 0 files
+   scratchpad path                   5 in 1 files
+   session URL                       0 in 0 files
+linux-4.5.17-core: 1 files, 2770999 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     0 in 0 files
+   scratchpad path                 308 in 1 files
+   session URL                       0 in 0 files
+linux-4.5.17-RESULTS: 1 files, 715039 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     0 in 0 files
+   scratchpad path                   7 in 1 files
+   session URL                       0 in 0 files
+linux-4.5.17-junit: 1 files, 1177577 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     0 in 0 files
+   scratchpad path                   5 in 1 files
+   session URL                       0 in 0 files
+archived-m0-headless-4.4.0: 3 files, 225675 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     0 in 0 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     0 in 0 files
+   scratchpad path                  19 in 3 files
+   session URL                       0 in 0 files
+archived-si-2b-r2: 21 files, 8217428 bytes
+   ovrtek (any case)                 0 in 0 files
+   email-like                        0 in 0 files
+   drive:\Users\                     1 in 1 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             0 in 0 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                   165 in 11 files
+   scratchpad path                   0 in 0 files
+   session URL                       0 in 0 files
+report-r2: 1 files, 47575 bytes
+   ovrtek (any case)                 1 in 1 files
+   email-like                        0 in 0 files
+   drive:\Users\                     1 in 1 files
+   /home/<other than user>           0 in 0 files
+   DESKTOP-/LAPTOP- host             0 in 0 files
+   hostname/user env key             1 in 1 files
+   AppData                           0 in 0 files
+   %USERPROFILE%                     1 in 1 files
+   scratchpad path                   1 in 1 files
+   session URL                       0 in 0 files

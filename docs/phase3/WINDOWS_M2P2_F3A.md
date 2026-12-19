@@ -1,9 +1,18 @@
 # Windows validation, Phase 3: F3-A (light-group key in the material signature, SDK patch 0018)
 
-**Status: proposed, not yet to be run.** The corrected Linux functional
-validation was accepted on 18 December 2026, and the controlled A15
-timing (informational) on 19 December 2026 (`F3_A_DESIGN.md` §14). Run
-this procedure only after you authorise the Windows run.
+**Status: run on 19 December 2026 and accepted; F3 is CLOSED** under
+F3A-7, within its approved scope (decision D-F3W-1). Goo Engine 4.4.3,
+`FuzionSDK-f3a` built from `b7584c2`: 5,845 passed, 0 failed, 0 failures
+on the Fuzion SDK; every structured check in §6 passed. Results and
+evidence: `docs/phase3/test-results/goo-4.4.3-windows-f3a/`;
+`F3_A_DESIGN.md` §15; `M2_STATUS.md` §17.27. The procedure is kept as
+the record of how the run was made; corrections P1–P4 (decision D-F3W-3)
+are marked where they apply. *(Updated 19 December 2026, after the run.
+This read: "**Status: proposed, not yet to be run.** The corrected Linux
+functional validation was accepted on 18 December 2026, and the
+controlled A15 timing (informational) on 19 December 2026
+(`F3_A_DESIGN.md` §14). Run this procedure only after you authorise the
+Windows run.")*
 Decision **F3A-10** was approved on 18 December 2026 with conditions,
 option (a): A4 and A6 keep their strict byte-for-byte comparison as a
 visible record, and pass only when every difference from the fresh
@@ -164,23 +173,251 @@ it. Do not delete an existing folder to make room.
 
 ## 1. Update the Fuzion checkout
 
-After the F3-A commits are merged into `main` (with your approval):
+*Corrected 19 December 2026 (P4, decision D-F3W-3).* This section first
+gave four separate commands: `git -C $Repo status --short`,
+`git -C $Repo fetch origin`, `git -C $Repo checkout main` and
+`git -C $Repo pull --ff-only origin main`. They assume that
+`git fetch origin` updates `origin/main` and that a local `main` can be
+checked out and pulled. On the Windows checkout used on 19 December 2026
+none of that held: the fetch setting named one other branch, HEAD was
+detached and there was no local `main`. So the run used an adapted script
+instead (`docs/phase3/test-results/goo-4.4.3-windows-f3a/procedure-scripts/step2.ps1`).
+The block below replaces the four commands. It was tested offline only
+(`F3_A_DESIGN.md` §15.5); it has not yet run on Windows.
+
+The block is one piece, because each command depends on the one before.
+It checks the exit code of every Git command and stops at the first
+unexpected one. In order, it:
+
+1. Stops unless the index and working tree are clean, with no untracked
+   file and no merge, rebase, cherry-pick, revert or bisect in progress.
+   It also stops if any ref differs from `refs/heads/main` or
+   `refs/remotes/origin/main` only in letter case, for example
+   `refs/heads/Main`. On Windows two such refs can be one file, so it
+   would not be certain which commit `main` names.
+2. Fetches `main` by name into `origin/main`. `--refmap=` stops the
+   configured fetch mappings from updating any other ref in the same
+   fetch. The configured fetch setting is neither used nor changed.
+3. Stops unless `origin/main` is exactly the approved commit, `b7584c2…`.
+   Until then nothing in the checkout has changed.
+4. Finds out whether a local `main` exists. An absent `main` (exit 1) is
+   told apart from a Git failure (any other code). If `main` exists, the
+   block works out whether it is equal to, behind, ahead of or diverged
+   from the approved commit. It stops on ahead or diverged, before
+   switching or merging.
+5. Stops if an ignored file is in the way of a tree the checkout passes
+   through: the approved commit's tree, and also local `main`'s tree when
+   the block switches to an existing `main` that is behind. An ignored
+   file is in the way when a tracked file has its path, when the tree has
+   a folder at its path, or when it lies inside a folder whose path is a
+   tracked file in the tree. Paths are compared without regard to letter
+   case, as on Windows. Git overwrites or removes such files without
+   asking.
+6. Switches to `main`. If `main` is absent, the block creates it at the
+   approved commit with no upstream. Immediately afterwards it checks that
+   HEAD is really on `main`, at the expected commit, before any merge.
+7. Fast-forwards `main` to the approved commit, and only if it was behind.
+8. Checks the final state: the branch is `main`, and HEAD, `main` and
+   `origin/main` are all the approved commit. The tree must still be
+   clean. All other refs, the stash list, the repository's configuration
+   and the ignored files (by path, size and modification time) must be
+   unchanged. A symbolic ref such as `origin/HEAD` is compared by the ref
+   it names, so `origin/main` moving does not count as a change to it.
+
+Ref names, branch names and commit hashes are compared case-sensitively
+throughout.
+
+What it may change: `refs/remotes/origin/main`, `refs/heads/main` (only
+created at, or fast-forwarded to, the approved commit), which branch is
+checked out, and the files of the checkout. It never resets, forces,
+cleans, deletes or rewrites history, and it changes no configuration.
+Git's automatic maintenance is turned off for its commands, on the
+command line only.
 
 ```powershell
-git -C $Repo status --short
+& {
+    $ErrorActionPreference = 'Stop'
+    $PSNativeCommandUseErrorActionPreference = $false   # every exit code is checked below
+    $Target = 'b7584c2414b560efc45088c633f510880ce19a0f'  # the approved main commit for this run
+    if (-not $Repo) { throw 'Run step 0 first: $Repo is not set.' }
+    $MainRef = 'refs/heads/main'; $OriginRef = 'refs/remotes/origin/main'   # compared case-sensitively throughout
+    # Hides the profile path and account name in messages; the repository owner's name is kept.
+    $Hide = {
+        param([string] $s)
+        $s = $s.Replace('ovrtek', [string][char]1)
+        if ($env:USERPROFILE) { $s = $s.Replace($env:USERPROFILE, '%USERPROFILE%') }
+        if ($env:USERNAME -and $env:USERNAME.Length -ge 3) { $s = $s -ireplace [regex]::Escape($env:USERNAME), '<USER>' }
+        $s.Replace([string][char]1, 'ovrtek')
+    }
+    # Runs one Git command in $Repo and stops unless its exit code is one of $Ok.
+    # Returns the exit code and the standard output lines.
+    function Invoke-Git([int[]] $Ok, [string[]] $GitArgs) {
+        $all = @(& git -C $Repo --no-optional-locks -c gc.auto=0 -c maintenance.auto=false -c core.quotePath=false @GitArgs 2>&1)
+        $code = $LASTEXITCODE
+        $out = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ })
+        if ($Ok -notcontains $code) {
+            $msg = @($all | ForEach-Object { [string]$_ }) -join ' | '
+            throw "git $($GitArgs -join ' ') stopped with exit code ${code}: $msg"
+        }
+        [pscustomobject]@{ Code = $code; Out = $out }
+    }
+    function Get-Ref([string] $Ref) {   # a ref's commit, or $null if the ref is absent (exit 1); other codes stop
+        $r = Invoke-Git @(0, 1) @('rev-parse', '--verify', '--quiet', "$Ref^{commit}")
+        if ($r.Code -eq 1) { $null } else { $r.Out -join '' }
+    }
+    function Get-Paths([string[]] $GitArgs) {   # the paths a Git command lists with -z (NUL-separated, never quoted)
+        @(((Invoke-Git @(0) $GitArgs).Out -join "`n") -split "`0" | Where-Object { $_ })
+    }
+    function Get-Ignored {   # every ignored file, by path from the top of the work tree
+        Get-Paths @('ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--full-name', '--', ':/')
+    }
+    function Get-State {   # what must not change: other refs, stashes, configuration, ignored files (path, size, time)
+        [ordered]@{
+            Refs    = (@((Invoke-Git @(0) @('for-each-ref', '--format=%(if)%(symref)%(then)-> %(symref)%(else)%(objectname)%(end) %(refname)')).Out |
+                         Where-Object { $_ -cnotmatch ' refs/(heads/main|remotes/origin/main)$' }) -join "`n")
+            Stash   = ((Invoke-Git @(0) @('stash', 'list', '--format=%H %gd')).Out -join "`n")
+            Config  = ((Invoke-Git @(0) @('config', '--local', '--list')).Out -join "`n")
+            Ignored = (@(Get-Ignored | Sort-Object -CaseSensitive | ForEach-Object {
+                           $i = Get-Item -LiteralPath (Join-Path $Repo $_) -Force
+                           '{0} {1} {2}' -f $_, $i.Length, $i.LastWriteTimeUtc.Ticks }) -join "`n")
+        }
+    }
+    function Get-Branch {   # the checked-out branch's ref, or '(detached)'
+        $r = Invoke-Git @(0, 1) @('symbolic-ref', '--quiet', 'HEAD')
+        if ($r.Code -eq 1) { '(detached)' } else { $r.Out -join '' }
+    }
+    # The tracked paths of a commit, and every folder above them. Letter case is ignored, as on Windows.
+    function Get-Tree([string] $Commit) {
+        $files = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $dirs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($f in (Get-Paths @('ls-tree', '-r', '-z', '--full-tree', '--name-only', $Commit))) {
+            $null = $files.Add($f)
+            for ($i = $f.LastIndexOf('/'); $i -gt 0; $i = $f.LastIndexOf('/', $i - 1)) { $null = $dirs.Add($f.Substring(0, $i)) }
+        }
+        [pscustomobject]@{ Files = $files; Dirs = $dirs }
+    }
+    # Ignored files in the way of a tree: the same path as a tracked file, a path where the tree has a folder,
+    # or a path inside a folder that is a tracked file in the tree. Git would overwrite or remove such a file.
+    function Find-Clash($Tree, [string] $Label, [string[]] $Ignored) {
+        foreach ($p in $Ignored) {
+            $q = $p.TrimEnd('/')
+            if ($Tree.Files.Contains($q)) { "'$p' is a tracked file in $Label"; continue }
+            if ($Tree.Dirs.Contains($q)) { "'$p' is where $Label has a folder of tracked files"; continue }
+            for ($i = $q.LastIndexOf('/'); $i -gt 0; $i = $q.LastIndexOf('/', $i - 1)) {
+                if ($Tree.Files.Contains($q.Substring(0, $i))) { "'$p' is inside '$($q.Substring(0, $i))', a tracked file in $Label"; break }
+            }
+        }
+    }
+
+    $Phase = 'checks before any change (nothing has been changed)'
+    try {
+        # 1. A Git work tree; index and working tree clean; no operation in progress; no ref that differs
+        #    from main or origin/main only in letter case
+        if (((Invoke-Git @(0) @('rev-parse', '--is-inside-work-tree')).Out -join '') -cne 'true') { throw "$Repo is not a Git work tree." }
+        $st = Invoke-Git @(0) @('status', '--porcelain=v1', '--untracked-files=all')
+        if ($st.Out.Count -ne 0) { throw "The checkout has $($st.Out.Count) changed, staged or untracked paths. Nothing was changed." }
+        if ((Invoke-Git @(0, 1) @('diff', '--quiet')).Code -ne 0) { throw 'The working tree differs from the index. Nothing was changed.' }
+        if ((Invoke-Git @(0, 1) @('diff', '--cached', '--quiet')).Code -ne 0) { throw 'The index differs from HEAD. Nothing was changed.' }
+        foreach ($p in 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'BISECT_LOG', 'rebase-merge', 'rebase-apply') {
+            $gp = (Invoke-Git @(0) @('rev-parse', '--git-path', $p)).Out -join ''
+            if (-not [IO.Path]::IsPathRooted($gp)) { $gp = Join-Path $Repo $gp }
+            if (Test-Path -LiteralPath $gp) { throw "A Git operation is in progress ($p). Nothing was changed." }
+        }
+        $Variant = @((Invoke-Git @(0) @('for-each-ref', '--format=%(refname)')).Out |
+                     Where-Object { ($_ -ieq $MainRef -or $_ -ieq $OriginRef) -and $_ -cne $MainRef -and $_ -cne $OriginRef })
+        if ($Variant.Count -ne 0) { throw "These refs differ from main or origin/main only in letter case: $($Variant -join ', '). Nothing was changed." }
+        $Before = Get-State
+        $HeadBefore = Get-Ref 'HEAD'
+        $BranchBefore = Get-Branch
+
+        # 2. Fetch main by name. --refmap= keeps the configured fetch mappings from updating any other ref;
+        #    the configured fetch setting is neither used nor changed.
+        $Phase = 'fetch (at most origin/main has changed; the checkout has not)'
+        $null = Invoke-Git @(0) @('fetch', '--no-tags', '--no-prune', '--no-recurse-submodules', '--no-write-fetch-head', '--refmap=',
+                                  'origin', "refs/heads/main:$OriginRef")
+
+        # 3. origin/main must be the approved commit before the checkout changes
+        $Phase = 'checks after the fetch (at most origin/main has changed; the checkout has not)'
+        $OriginMain = Get-Ref $OriginRef
+        "origin/main:   $OriginMain"
+        if ($OriginMain -cne $Target) { throw "origin/main is '$OriginMain', not the approved $Target. The checkout was not changed." }
+
+        # 4. Local main: absent, equal, behind, ahead or diverged
+        $Main = Get-Ref $MainRef
+        if ($null -eq $Main) { $Relation = 'absent' }
+        elseif ($Main -ceq $Target) { $Relation = 'equal' }
+        else {
+            $Behind = (Invoke-Git @(0, 1) @('merge-base', '--is-ancestor', $Main, $Target)).Code -eq 0
+            $Ahead  = (Invoke-Git @(0, 1) @('merge-base', '--is-ancestor', $Target, $Main)).Code -eq 0
+            $Relation = if ($Behind) { 'behind' } elseif ($Ahead) { 'ahead' } else { 'diverged' }
+        }
+        "local main:    $(if ($Main) { $Main } else { '(absent)' }) ($Relation)"
+        "checked out:   $BranchBefore at $HeadBefore"
+        if ($Relation -ceq 'ahead' -or $Relation -ceq 'diverged') {
+            throw "Local main is $(if ($Relation -ceq 'ahead') { 'ahead of' } else { 'diverged from' }) the approved commit. It was not switched to, merged, reset or replaced."
+        }
+
+        # 5. No ignored file may be in the way of the trees the checkout passes through: local main's
+        #    (when the block switches to an existing main) and the approved commit's
+        $Ignored = @(Get-Ignored)
+        $Clash = @(if ($null -ne $Main -and $Main -cne $Target) { Find-Clash (Get-Tree $Main) 'local main' $Ignored }
+                   Find-Clash (Get-Tree $Target) 'the approved commit' $Ignored)
+        if ($Clash.Count -ne 0) {
+            throw ("Ignored files are in the way; Git would overwrite or remove them: " + (($Clash | Select-Object -First 10) -join '; ') +
+                   $(if ($Clash.Count -gt 10) { "; and $($Clash.Count - 10) more" }) + '. The checkout was not changed.')
+        }
+
+        # 6. Switch to main (created at the approved commit with no upstream if absent), then confirm it
+        $Phase = "switch (origin/main is the approved commit; local main was $Relation)"
+        if ($Relation -ceq 'absent') { $null = Invoke-Git @(0) @('switch', '--no-track', '-c', 'main', $Target) }
+        elseif ($BranchBefore -cne $MainRef) { $null = Invoke-Git @(0) @('switch', '--no-guess', 'main') }
+        $Expected = if ($Relation -ceq 'absent') { $Target } else { $Main }
+        if ((Get-Branch) -cne $MainRef) { throw "After the switch HEAD is on '$(Get-Branch)', not main. No merge was made." }
+        if ((Get-Ref 'HEAD') -cne $Expected) { throw "After the switch HEAD is $(Get-Ref 'HEAD'), not $Expected. No merge was made." }
+
+        # 7. Fast-forward only, and only if main was behind
+        if ($Relation -ceq 'behind') {
+            $Phase = 'fast-forward (HEAD is on main)'
+            $null = Invoke-Git @(0) @('merge', '--ff-only', '--no-stat', $Target)
+        }
+        $Phase = 'final checks'
+    } catch {
+        ''
+        "Update the Fuzion checkout: STOP during $Phase"
+        ' - ' + (& $Hide $_.Exception.Message)
+        foreach ($q in @(@('branch now', { Get-Branch }), @('HEAD now', { Get-Ref 'HEAD' }), @('main now', { Get-Ref $MainRef }),
+                         @('origin/main now', { Get-Ref $OriginRef }))) {
+            $v = try { & $q[1] } catch { '(could not be read)' }
+            '{0,-16} {1}' -f ($q[0] + ':'), $(if ($v) { $v } else { '(absent)' })
+        }
+        'Nothing was reset, forced, cleaned or deleted. Do not repair anything; send me this output.'
+        return
+    }
+
+    # 8. Final state
+    $Problems = [System.Collections.Generic.List[string]]::new()
+    $After = Get-State
+    $Final = [ordered]@{
+        'branch is main'                     = ((Get-Branch) -ceq $MainRef)
+        'HEAD is the approved commit'        = ((Get-Ref 'HEAD') -ceq $Target)
+        'main is the approved commit'        = ((Get-Ref $MainRef) -ceq $Target)
+        'origin/main is the approved commit' = ((Get-Ref $OriginRef) -ceq $Target)
+        'working tree and index clean'       = ((Invoke-Git @(0) @('status', '--porcelain=v1', '--untracked-files=all')).Out.Count -eq 0)
+        'other refs unchanged'               = ($After.Refs -ceq $Before.Refs)
+        'stash list unchanged'               = ($After.Stash -ceq $Before.Stash)
+        'configuration unchanged'            = ($After.Config -ceq $Before.Config)
+        'ignored files unchanged'            = ($After.Ignored -ceq $Before.Ignored)
+    }
+    foreach ($k in $Final.Keys) { '{0,-36} {1}' -f ($k + ':'), $Final[$k]; if (-not $Final[$k]) { $Problems.Add($k) } }
+    ''
+    if ($Problems.Count -eq 0) { "Update the Fuzion checkout: PASS (main at $Target; local main was $Relation)" }
+    else { "Update the Fuzion checkout: STOP ($($Problems.Count) final check(s) failed: $($Problems -join '; '))"; 'Do not repair anything; send me this output.' }
+}
 ```
 
-This must print nothing.
-
-```powershell
-git -C $Repo fetch origin
-```
-```powershell
-git -C $Repo checkout main
-```
-```powershell
-git -C $Repo pull --ff-only origin main
-```
+It must end with `Update the Fuzion checkout: PASS`. On `STOP`, it names
+the phase and the reason, and prints where the branch, HEAD, `main` and
+`origin/main` are; send me that output and change nothing.
 
 ```powershell
 Test-Path "$Repo\sdk\patches\0018-Let-extensions-add-to-a-material-s-signature-Fuzion-F3.patch"; Test-Path "$Repo\tools\baseline\f3_checks.py"
@@ -319,6 +556,20 @@ Select-String -LiteralPath (Join-Path $Results "RESULTS.md") -Pattern '\| FAIL \
 - The one documented skip (`parity.s2r.lit_s2r_atlas_deferred.glsl_vs_analytic`)
   is as before.
 
+*Corrected 19 December 2026 (P1, decision D-F3W-3):* `results.json`
+from a Goo Engine run contains empty-string keys. Each comes from a GPU
+engine with no type name, under `perf.*.gpu_per_adapter[].other_pct`;
+the F3-A run's file has 78. PowerShell 7's `ConvertFrom-Json` reads such
+a file only with `-AsHashtable`, so the block below now parses it that
+way. That is its only change. Member access (`$R.cases`, `$x.id`) reads
+hashtable keys in the same way, so no check, count or permitted status
+changes. On 19 December 2026 the block as first written stopped at this
+parse and checked nothing. A copy with this one change gave the accepted
+result, as you reported from Windows. That copy is the block below,
+verbatim: it is the supplied Step 6 script's fallback
+(`docs/phase3/test-results/goo-4.4.3-windows-f3a/README.md`). The
+executed bytes themselves were not returned.
+
 **The structured checks.** This block reads `results.json` (its `cases`
 list). It checks the run's header against step 0, and lists every FAIL.
 Then it checks each required group of checks: the group must be present,
@@ -335,7 +586,7 @@ information and checks that `RESULTS.md` has one row for each F3 check:
 & {
     $ErrorActionPreference = 'Stop'
     if (-not $Results) { throw 'Run the first block of step 6 first: $Results is not set.' }
-    $R = Get-Content -LiteralPath (Join-Path $Results 'results.json') -Raw | ConvertFrom-Json
+    $R = Get-Content -LiteralPath (Join-Path $Results 'results.json') -Raw | ConvertFrom-Json -AsHashtable
     $Cases = @($R.cases)
     $Problems = [System.Collections.Generic.List[string]]::new()
     $Review = [System.Collections.Generic.List[string]]::new()
@@ -509,6 +760,11 @@ Get-ChildItem -LiteralPath (Join-Path $Results "fuzion") -Recurse -File -Filter 
 This should print nothing. If something failed, keep everything; do not
 rerun into the same folder.
 
+It looks under `fuzion` only (acceptance item 1). The stock side writes
+three `stderr.txt` files by design: the C10 reproductions in
+`gameplay_forward`, `gameplay_deferred` and `npr_twirl`. Step 7 packages
+and lists them (P3, 19 December 2026).
+
 ## 7. Package the results
 
 This block copies the results I need into a **new** staging folder and
@@ -535,6 +791,34 @@ nothing:
 - A file that is missing is listed by path in `PACKAGE-STATUS.txt`, and
   the package is marked `INCOMPLETE`. Everything that exists is still
   packaged.
+- `results.json` is parsed with `-AsHashtable` (P1). *Corrected 19
+  December 2026 (P2, decision D-F3W-3):* the parse keeps the file's
+  top-level JSON type (`-NoEnumerate`), so an array is not read as the
+  object inside it. The package is also marked `INCOMPLETE` in these
+  cases, each listed in `PACKAGE-STATUS.txt` and on the console:
+  - `results.json` is unusable: missing, unreadable or empty, not a JSON
+    object, or with a `cases` list that is missing, null, not a list or
+    empty. The export logs of failed A9 checks then cannot be looked for,
+    and the status says so.
+  - A case is unusable: it is not a JSON object, its `id` is not a
+    non-empty string, or its `status` is not one of `pass`, `fail`,
+    `skip`, `info` and `xfail` (letter case included). The first 20 are
+    listed, then a count. Such a case is skipped, and the status says
+    that any export logs it would need could not be looked for. The other
+    cases are still read, so the logs of valid failed A9 checks are still
+    packaged.
+  - Two cases have the same `id`.
+  - A failed A9 check's scene name is not a simple file name. It must be
+    1 to 100 ASCII letters, digits, `_` or `-`, must not start with `-`,
+    and must not be a reserved Windows device name such as `CON`. That
+    check's logs are not looked for.
+  - A failed A9 check's export log is missing.
+
+  Every file is copied from inside the results folder to inside the
+  staging folder; a path that would lead outside either stops the block.
+  The block as first written caught a parse error, recorded a note and
+  carried on with no cases. That silently skipped the search for failed
+  A9 checks' logs, and the package could still be `COMPLETE`.
 - It writes `SHA256SUMS` for every file. The zip is first written under a
   temporary name. It is then reopened and compared with the staging
   folder and with `SHA256SUMS`, entry by entry and hash by hash, and only
@@ -570,11 +854,16 @@ nothing:
 
     $Added = [System.Collections.Generic.List[string]]::new()
     $Taken = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    # Every copy is confined to the results folder (source) and the staging folder (destination)
+    $ResultsRoot = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Results)).TrimEnd($Sep) + $Sep
+    $PackRoot = [IO.Path]::GetFullPath($Pack).TrimEnd($Sep) + $Sep
     $AddFile = {
         param([string] $Rel, [string] $Why)
+        $src = [IO.Path]::GetFullPath($ResultsRoot + $Rel.Replace('/', $Sep))
+        $dst = [IO.Path]::GetFullPath($PackRoot + $Rel.Replace('/', $Sep))
+        if (-not $src.StartsWith($ResultsRoot, [StringComparison]::OrdinalIgnoreCase) -or
+            -not $dst.StartsWith($PackRoot, [StringComparison]::OrdinalIgnoreCase)) { throw "internal error: '$Rel' leads outside the results or staging folder" }
         if (-not $Taken.Add($Rel)) { return }
-        $src = Join-Path $Results $Rel.Replace('/', $Sep)
-        $dst = Join-Path $Pack $Rel.Replace('/', $Sep)
         $dir = Split-Path -Parent $dst
         if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
         [IO.File]::Copy($src, $dst, $false)
@@ -599,31 +888,76 @@ nothing:
         }
     }
     foreach ($f in Get-ChildItem -LiteralPath $Results -Recurse -File -Filter 'stderr.txt') {
-        & $AddFile ([IO.Path]::GetRelativePath($Results, $f.FullName).Replace('\', '/')) 'stderr'
+        & $AddFile ([IO.Path]::GetRelativePath($ResultsRoot, $f.FullName).Replace('\', '/')) 'stderr'
     }
+    # results.json (P1, P2). Parsed with its top-level JSON type kept (-NoEnumerate). It is unusable if it is
+    # missing, unreadable or empty, not a JSON object, or without a non-empty cases list. Each case must be a JSON
+    # object with a non-empty string id and a known string status; a case that is not is listed and skipped, and
+    # the export logs of the valid failed A9 checks are still collected.
+    $Unusable = [System.Collections.Generic.List[string]]::new()
+    $A9Missing = [System.Collections.Generic.List[string]]::new()
+    $Show = { param($v) $s = ([string]$v) -replace '[\x00-\x1f\x7f]', '?'; if ($s.Length -gt 120) { $s.Substring(0, 120) + '...' } else { $s } }
     $Json = Join-Path $Results 'results.json'
-    if (Test-Path -LiteralPath $Json -PathType Leaf) {
-        try { $Cases = @((Get-Content -LiteralPath $Json -Raw | ConvertFrom-Json).cases) }
-        catch { $Cases = @(); $Notes.Add("results.json could not be read: $($_.Exception.Message)") }
-        foreach ($x in $Cases) {
-            if (([string]$x.id).StartsWith('regression.previous_fuzion_identical.') -and $x.status -cne 'pass') {
-                $scene = ([string]$x.id).Substring('regression.previous_fuzion_identical.'.Length)
+    $Doc = $null
+    if (-not (Test-Path -LiteralPath $Json -PathType Leaf)) { $Unusable.Add('results.json is missing') }
+    else {
+        $Parsed = $false
+        try { $Doc = ConvertFrom-Json -InputObject (Get-Content -LiteralPath $Json -Raw) -AsHashtable -NoEnumerate; $Parsed = $true }
+        catch { $Unusable.Add("results.json could not be read: $($_.Exception.Message)") }
+        if ($Parsed) {
+            if ($Doc -isnot [System.Collections.IDictionary]) {
+                $Unusable.Add("results.json is not a JSON object (its top level is $(if ($null -eq $Doc) { 'null' } elseif ($Doc -is [array]) { 'an array' } else { 'a single value' }))")
+            }
+            elseif (-not $Doc.Contains('cases')) { $Unusable.Add('results.json has no cases list') }
+            elseif ($null -eq $Doc['cases']) { $Unusable.Add('results.json: cases is null') }
+            elseif ($Doc['cases'] -isnot [System.Collections.IList]) { $Unusable.Add('results.json: cases is not a list') }
+            elseif ($Doc['cases'].Count -eq 0) { $Unusable.Add('results.json: cases is empty') }
+        }
+    }
+    if ($Unusable.Count) { $Unusable.Add('the export logs of failed A9 checks could not be looked for') }
+    else {
+        $Statuses = 'pass', 'fail', 'skip', 'info', 'xfail'
+        $A9 = 'regression.previous_fuzion_identical.'
+        $Seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        $Bad = 0; $Index = -1
+        foreach ($x in $Doc['cases']) {
+            $Index++
+            $Why = if ($x -isnot [System.Collections.IDictionary]) { 'is not a JSON object' }
+                   elseif ($x['id'] -isnot [string] -or $x['id'].Length -eq 0) { 'has a missing, null, empty or non-string id' }
+                   elseif ($x['status'] -isnot [string] -or $Statuses -cnotcontains $x['status']) { "has a missing, null, non-string or unknown status (id '$(& $Show $x['id'])')" }
+            if ($Why) {
+                $Bad++
+                if ($Bad -le 20) { $Unusable.Add("results.json: case $Index $Why") }
+                continue
+            }
+            $Id = $x['id']; $St = $x['status']
+            if (-not $Seen.Add($Id)) { $Unusable.Add("results.json: case $Index repeats the id '$(& $Show $Id)'") }
+            if ($Id.StartsWith($A9, [StringComparison]::Ordinal) -and $St -cne 'pass') {
+                $scene = $Id.Substring($A9.Length)
+                if ($scene -cnotmatch '^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$' -or $scene -imatch '^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$') {
+                    $Unusable.Add("results.json: '$(& $Show $Id)' is $St, but its scene name is not a simple file name; its export logs were not looked for")
+                    continue
+                }
                 foreach ($side in 'previous', 'fuzion') {
                     if (Test-Path -LiteralPath (Join-Path (Join-Path $Results $side) "$scene.log") -PathType Leaf) {
-                        & $AddFile "$side/$scene.log" "export log, $($x.id) is $($x.status)"
-                    }
+                        & $AddFile "$side/$scene.log" "export log, $Id is $St"
+                    } else { $A9Missing.Add("$side/$scene.log  ($Id is $St)") }
                 }
             }
         }
+        if ($Bad -gt 20) { $Unusable.Add("results.json: $($Bad - 20) more unusable cases") }
+        if ($Bad) { $Unusable.Add("$Bad unusable case(s) skipped; any export logs they would need could not be looked for") }
     }
 
     # PACKAGE-STATUS.txt and SHA256SUMS (new files only)
-    $Status = if ($Missing.Count -eq 0) { 'COMPLETE' } else { 'INCOMPLETE' }
+    $Status = if ($Missing.Count -eq 0 -and $Unusable.Count -eq 0 -and $A9Missing.Count -eq 0) { 'COMPLETE' } else { 'INCOMPLETE' }
     $Lines = @(
         'F3-A Windows validation package', "Created (UTC): $Stamp", "Results folder: $(Split-Path -Leaf $Results)",
         "PowerShell: $($PSVersionTable.PSVersion)", "Status: $Status",
         "Required files: 53 expected, $(53 - $Missing.Count) present, $($Missing.Count) missing", '',
         'Missing required files:') + $(if ($Missing.Count) { $Missing | ForEach-Object { "  $_" } } else { '  none' }) + @(
+        '', 'results.json problems:') + $(if ($Unusable.Count) { $Unusable | ForEach-Object { "  $_" } } else { '  none' }) + @(
+        '', 'Missing export logs of failed A9 checks:') + $(if ($A9Missing.Count) { $A9Missing | ForEach-Object { "  $_" } } else { '  none' }) + @(
         '', 'Additional files:') + $(if ($Added.Count) { $Added | ForEach-Object { "  $_" } } else { '  none' }) + @(
         '', 'Notes:') + $(if ($Notes.Count) { $Notes | ForEach-Object { "  $_" } } else { '  none' })
     $New = { param([string] $Path, [string] $Text)
@@ -672,6 +1006,8 @@ nothing:
     ''
     "Package status: $Status ($(53 - $Missing.Count) of 53 required files)"
     if ($Missing.Count) { 'Missing required files:'; $Missing | ForEach-Object { "  $_" } }
+    if ($Unusable.Count) { 'results.json problems:'; $Unusable | ForEach-Object { "  $_" } }
+    if ($A9Missing.Count) { 'Missing export logs of failed A9 checks:'; $A9Missing | ForEach-Object { "  $_" } }
     "Additional files: $($Added.Count)"
     if ($Notes.Count) { 'Notes:'; $Notes | ForEach-Object { "  $_" } }
     "Staging folder (kept): $Pack"
@@ -684,9 +1020,21 @@ nothing:
 What to expect:
 
 - `Package status: COMPLETE (53 of 53 required files)`. If it says
-  `INCOMPLETE`, the missing paths are printed and are listed in
-  `PACKAGE-STATUS.txt` inside the zip; send the zip anyway.
-- `Additional files` is 0 for a clean run.
+  `INCOMPLETE`, the reasons are printed and are listed in
+  `PACKAGE-STATUS.txt` inside the zip: missing required files, problems
+  with `results.json`, or missing export logs of failed A9 checks. Send
+  the zip anyway.
+- `Additional files` counts every additional record the block packaged.
+  These are every `stderr.txt`, any other F3 phase log or report, and the
+  export logs of failed A9 checks. Each is listed with its reason in
+  `PACKAGE-STATUS.txt`. For this validated configuration the expected
+  result is **3**: the stock side's C10 reproductions,
+  `stock\gameplay_forward\krom-cwd\stderr.txt`,
+  `stock\gameplay_deferred\krom-cwd\stderr.txt` and
+  `stock\npr_twirl\krom-cwd\stderr.txt`. Any other `stderr.txt`, or any
+  other additional file, needs review against its actual contents and
+  location before the run is accepted. *(Corrected 19 December 2026, P3.
+  This read: "`Additional files` is 0 for a clean run.")*
 - The last line is the zip's SHA-256. Send me `C:\Fuzion\f3a-validation.zip`
   and that line.
 - If the block stops with an error, nothing is overwritten or deleted.
@@ -695,8 +1043,11 @@ What to expect:
 
 ## 8. After the run
 
-- **Keep every SDK folder.** `FuzionSDK-f3a` is the F3-A candidate;
-  `FuzionSDK-si-2b` stays the accepted baseline until F3-A is accepted.
+- **Keep every SDK folder.** `FuzionSDK-f3a` is the accepted SDK
+  baseline since F3's closure (19 December 2026), and `FuzionSDK-si-2b`
+  the previous accepted baseline. *(Updated 19 December 2026. This read:
+  "`FuzionSDK-f3a` is the F3-A candidate; `FuzionSDK-si-2b` stays the
+  accepted baseline until F3-A is accepted.")*
   Never run a delete command on `$Original`, `$Work` or an SDK folder.
   Keep the step 7 staging folder too until the run is reviewed.
 - **The stable AV TEST setup stays on the original SDK** (requirement 12).
@@ -709,8 +1060,11 @@ What to expect:
   byte. A Shader Info output linked to a node the Material Output does not
   reach still counts (F3A-9): its material may be rewritten with identical
   content.
-- **F3 stays open until you accept this run** (F3A-7). Gate 2c stays
-  blocked until then.
+- **F3 is closed** (19 December 2026): you accepted this run (F3A-7,
+  decision D-F3W-1). Gate 2c is eligible for separate authorisation and
+  not yet authorised (`F3_A_DESIGN.md` §15.7). *(Updated 19 December
+  2026. This read: "**F3 stays open until you accept this run** (F3A-7).
+  Gate 2c stays blocked until then.")*
 - **Licensing.** Patch 0018 modifies the GPL-2.0 exporter; the engine
   changes are exporter code and do not ship in games (`docs/PROVENANCE.md`).
   The GPL provenance review stays open as a release blocker.

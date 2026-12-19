@@ -1,0 +1,17 @@
+F3-A Windows validation package
+Created (UTC): 20261219T081426Z
+Results folder: goo-4.4.3-Goo-Engine
+PowerShell: 7.7.1
+Status: COMPLETE
+Required files: 53 expected, 53 present, 0 missing
+
+Missing required files:
+  none
+
+Additional files:
+  stock/gameplay_deferred/krom-cwd/stderr.txt  (stderr)
+  stock/gameplay_forward/krom-cwd/stderr.txt  (stderr)
+  stock/npr_twirl/krom-cwd/stderr.txt  (stderr)
+
+Notes:
+  results.json could not be read: The provided JSON includes a property whose name is an empty string, this is only supported using the -AsHashTable switch.

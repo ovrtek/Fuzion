@@ -1,0 +1,33 @@
+log                             occurrences     own_line     embedded complete_Rec incomplete_m incomplete_e depsgraph_po
+fuzion/f3_batch_cached.log               19           17            2           15            4            0           19
+fuzion/f3_batch_clean.log                20           18            2           16            4            0           20
+fuzion/f3_batch_control.log              19           17            2           15            3            1           19
+fuzion/f3_batch_fresh.log                 4            4            0            3            0            1            4
+fuzion/f3_cache.log                      56           42           14           40           16            0           56
+fuzion/f3_changes_binary.log             71           52           19           50           21            0           71
+fuzion/f3_changes_json.log               71           52           19           50           21            0           71
+fuzion/f3_control.log                    21           18            3           17            4            0           21
+fuzion/f3_live.log                       18           17            1           16            2            0           18
+fuzion/f3_nested.log                     11           11            0            8            3            0           11
+fuzion/f3_perf_goofree.log               14           14            0            8            5            1           22
+fuzion/f3_perf_groups.log                34           24           10           21           12            1           34
+previous/f3_batch_cached.log             19           17            2           15            4            0           19
+previous/f3_batch_clean.log              20           18            2           16            4            0           20
+previous/f3_batch_control.log            19           17            2           15            3            1           19
+previous/f3_batch_fresh.log               4            4            0            3            0            1            4
+previous/f3_cache.log                    56           42           14           40           16            0           56
+previous/f3_changes_binary.log           71           52           19           50           21            0           71
+previous/f3_changes_json.log             71           52           19           50           21            0           71
+previous/f3_control.log                  21           18            3           17            4            0           21
+previous/f3_live.log                     18           17            1           16            2            0           18
+previous/f3_nested.log                   11           11            0            8            3            0           11
+previous/f3_perf_goofree.log             14           14            0            8            5            1           22
+previous/f3_perf_groups.log              34           25            9           21           12            1           34
+stock/f3_nested.log                      11           11            0            8            3            0           11
+TOTAL fuzion                            358          286           72          259           95            4          366
+TOTAL previous                          358          287           71          259           95            4          366
+TOTAL stock                              11           11            0            8            3            0           11
+occurrences per log: min 4 max 71
+complete_RecursionError per log: min 3 max 50
+logs where occurrences != complete + incomplete: []
+fuzion vs previous: rows identical in 11 of 12 phases; rows that differ: [('f3_perf_groups.log', {'embedded': (10, 9), 'own_line': (24, 25)})]

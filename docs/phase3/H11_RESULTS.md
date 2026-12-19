@@ -78,6 +78,13 @@ No fix is implemented. Nothing under `engine/`, `sdk/`, `tools/tests/` or
 - **Next:** `D29_DESIGN.md` gives the fix options and the validation
   plan (V4 and V7 revisions proposed in its §7.1, the log-check rows
   in its §7.2). All of them are proposals. No fix is authorised.
+- **Added 19 December 2026 (cross-reference, §16):** F3 was closed on
+  19 December 2026 by F3-A (`F3_A_DESIGN.md` §15). C25's handler
+  recursion appears in every export log of F3-A's Windows run, on both
+  SDKs. That run does not isolate C25. H11 and C25 stay **open**, and
+  D-11 and the classification of the incomplete headers are unchanged.
+  The status above is the 17 December 2026 record and is kept as
+  written.
 
 Evidence is marked **Confirmed**, **Refuted** or **Inconclusive**. The
 cause (§4.1) is kept apart from its observable effects (§4.2).
@@ -1943,3 +1950,50 @@ the plan's R-13 records the same erratum.
 - Not authorised: D-12b to D-12e; D29 (a) and (b1); the production log
   check; SDK patch 0017; any F3 or C26 fix; the optional S2, S2b and G4
   analysis of Stage 0c's report; gate 2c.
+
+## 16. F3-A's Windows run: C25 in its logs (cross-reference, 19 December 2026)
+
+This section records what F3-A's Windows validation shows about C25. It
+adds no diagnostic run and changes nothing above. F3 was closed on 19
+December 2026 under F3A-7, within its approved scope (decision D-F3W-1;
+`F3_A_DESIGN.md` §15, `M2_STATUS.md` §17.27). That run's evidence is in
+`docs/phase3/test-results/goo-4.4.3-windows-f3a/`, and the
+classification rule and counts come from its completion report, §3.2.
+
+**Counts in the 25 packaged export logs** (Goo Engine 4.4.3, D21 on;
+read-only tool `review/tools/tbcount2.py`, output `review/tbcount.txt`):
+
+| Logs | Header occurrences | Complete `RecursionError` | Incomplete, mid-log | Incomplete, at end of log |
+|---|---|---|---|---|
+| 12 `fuzion` (`FuzionSDK-f3a`) | 358 | 259 | 95 | 4 |
+| 12 `previous` (`FuzionSDK-si-2b`) | 358 | 259 | 95 | 4 |
+| stock `f3_nested` | 11 | 8 | 3 | 0 |
+
+- **What the counts are:**
+  - A header occurrence is a `Traceback (most recent call last):` line,
+    complete or not. They number 4 to 71 per log.
+  - Complete `RecursionError` tracebacks number 3 to 50 per log.
+  - In every log, occurrences equal complete plus incomplete. No
+    complete traceback of any other exception type appears.
+- **Where it was observed:** handler recursion appears in every F3
+  phase, on both SDKs. The Linux records of the same phases have none:
+  no line there mentions `depsgraph_update_post`.
+- **Not isolated:** the F3 acceptance outcomes agree across the tested
+  platforms. That comparison does not isolate C25 experimentally,
+  because the platforms differ in more than C25: Blender build, Goo's
+  native nodes against stand-ins, operating system and GPU. No claim is
+  made that C25 had no effect on F3-A's exports, or that F3-A's results
+  are causally independent of it.
+- **Not D-12's tooling:** the rule is consistent in kind with Stage 0c's
+  mid-log and end-of-log categories (§15.10). It is not D-12's tool, and
+  these counts are not added to D-12's totals (the 149 and the 2,937).
+- **D-11 and H11 unchanged:** the incomplete headers, mid-log and at the
+  end of the log, are counted separately here too. They are not
+  attributed to C25 and not reclassified. The eight logs that end with
+  an incomplete header are `f3_batch_control`, `f3_batch_fresh`,
+  `f3_perf_goofree` and `f3_perf_groups`, on both SDKs.
+- **Statuses:**
+  - H11, C25 and D29 stay open. D-12b to D-12e, D29(a) and (b1), the
+    production log check and SDK patch 0017 stay unauthorised.
+  - C26 keeps its disposition.
+  - F3's closure resolves none of these items.
