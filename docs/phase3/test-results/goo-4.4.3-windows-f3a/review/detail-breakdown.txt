@@ -1,0 +1,20 @@
+== Windows vs blender-4.4.0: 54 differing of 476; status differences 0
+     5  stale-count wording (Goo >=1 / Linux exactly 18)
+         ['f3.a1.previous.shift_cached_stale', 'f3.a10b.previous.shift_cached_stale', 'f3.a10b_ctl.shift_cached_stale', 'f3.a10c.previous.shift_cached_stale', 'f3.a3.shift_cached_stale']
+    48  numbers only
+         {'f3.a11b': 1, 'f3.a15': 2, 'f3.a4': 18, 'f3.a8': 2, 'f3.fuzion': 12, 'f3.previous': 12, 'f3.stock': 1}
+     1  A15 review flag differs (Windows flagged, Linux not flagged)
+         ['f3.a15.f3_perf_goofree.batch_off']
+        f3.a15.f3_perf_goofree.batch_off: Windows 1.183 FLAG, Linux 1.017
+        f3.a15.f3_perf_groups.batch_off: Windows 0.975, Linux 0.997
+        f3.a15.f3_perf_groups.batch_on: Windows 1.096, Linux 0.895
+== Windows vs blender-4.5.17-LTS: 54 differing of 476; status differences 0
+     5  stale-count wording (Goo >=1 / Linux exactly 18)
+         ['f3.a1.previous.shift_cached_stale', 'f3.a10b.previous.shift_cached_stale', 'f3.a10b_ctl.shift_cached_stale', 'f3.a10c.previous.shift_cached_stale', 'f3.a3.shift_cached_stale']
+    47  numbers only
+         {'f3.a11b': 1, 'f3.a15': 1, 'f3.a4': 18, 'f3.a8': 2, 'f3.fuzion': 12, 'f3.previous': 12, 'f3.stock': 1}
+     2  A15 review flag differs (Windows not flagged, Linux flagged)
+         ['f3.a15.f3_perf_groups.batch_off', 'f3.a15.f3_perf_groups.batch_on']
+        f3.a15.f3_perf_goofree.batch_off: Windows 1.183 FLAG, Linux 2.028 FLAG
+        f3.a15.f3_perf_groups.batch_off: Windows 0.975, Linux 1.298 FLAG
+        f3.a15.f3_perf_groups.batch_on: Windows 1.096, Linux 1.533 FLAG

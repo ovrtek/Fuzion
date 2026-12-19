@@ -1,0 +1,235 @@
+WARN (bgl): W:\StudioGooThing\GooEngine-4_4\goo-engine\source\blender\python\generic\bgl.cc:2665 BPyInit_bgl: 'bgl' imported without an OpenGL backend. Please update your add-ons to use the 'gpu' module.
+Blender 4.4.3 Goo Engine (hash 7a0e01b766a9 built 2025-12-21 03:30:36)
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 42, in map_bits
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 25, in set_bit
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187ADBB17E0
+object refcount : 1
+object type     : 00007FFD210C1050
+object type name: RecursionError
+object repr     : 
+lost sys.stderr
+Error in bpy.app.handlers.depsgraph_update_post[1]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : 
+lost sys.stderr
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Error in bpy.app.handlers.depsgraph_update_post[1]:
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 42, in map_bits
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 25, in set_bit
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187AE434C40
+object refcount : 1
+object type     : 00007FFD210C1050
+object type name: RecursionError
+object repr     : 
+lost sys.stderr
+Error in bpy.app.handlers.depsgraph_update_post[1]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : 
+lost sys.stderr
+Fra:1 Mem:11.85M (Peak 11.85M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Initializing
+Fra:1 Mem:11.78M (Peak 11.85M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Waiting for render to start
+Fra:1 Mem:11.79M (Peak 11.85M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:11.79M (Peak 11.85M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene
+Fra:1 Mem:11.79M (Peak 11.85M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Shaders
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Procedurals
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Background
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Camera
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Objects
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Particle Systems
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Meshes
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Objects Flags
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Images
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Camera Volume
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.00M | _arm_envmap_render, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Lights
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Integrator
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.08M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Film
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.00M, Peak:0.08M | _arm_envmap_render, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.09M, Peak:0.09M | _arm_envmap_render, ViewLayer | Updating Baking
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.09M, Peak:0.09M | _arm_envmap_render, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:11.87M (Peak 11.87M) | Time:00:00.00 | Mem:0.09M, Peak:0.09M | _arm_envmap_render, ViewLayer | Sample 0/1
+Fra:1 Mem:38.15M (Peak 54.15M) | Time:00:00.01 | Mem:18.09M, Peak:18.09M | _arm_envmap_render, ViewLayer | Sample 1/1
+Fra:1 Mem:38.15M (Peak 54.15M) | Time:00:00.01 | Mem:18.09M, Peak:18.09M | _arm_envmap_render, ViewLayer | Finished
+Saved: 'C:\Fuzion\TestResults-f3a\goo-4.4.3-Goo-Engine\previous\f3_perf_goofree\project\build_fuzion_baseline\compiled\Assets\envmaps\env_World.jpg'
+Time: 00:00.02 (Saving: 00:00.00)
+
+CMFT info: Converting latlong image to cubemap.
+CMFT info: Saving spherical harmonics coefficients to C:\Fuzion\TestResults-f3a\goo-4.4.3-Goo-Engine\previous\f3_perf_goofree\project\build_fuzion_baseline/compiled/Assets/envmaps/env_World_irradiance.c
+CMFT info: Done.
+#512x256
+#256x128
+#128x64
+#64x32
+#32x16
+#16x8
+#8x4
+#4x2
+#2x1
+#1x1
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Error in bpy.app.handlers.depsgraph_update_post[1]:
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+    sync_light_groups()
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+    map_bits(data, bit_mapping)
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 30, in map_bits
+    is_mat = isinstance(data, (Material, ShaderNodeShaderInfo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : MemoryError("couldn't create BPy_rna object")
+lost sys.stderr
+Traceback (most recent call last):
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+    sync_light_groups()
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+    map_bits(data, bit_mapping)
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 30, in map_bits
+    is_mat = isinstance(data, (Material, ShaderNodeShaderInfo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : MemoryError("couldn't create BPy_rna object")
+lost sys.stderr
+Traceback (most recent call last):
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+    sync_light_groups()
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+    map_bits(data, bit_mapping)
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 30, in map_bits
+    is_mat = isinstance(data, (Material, ShaderNodeShaderInfo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : MemoryError("couldn't create BPy_rna object")
+lost sys.stderr
+Traceback (most recent call last):
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+    sync_light_groups()
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+    map_bits(data, bit_mapping)
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 30, in map_bits
+    is_mat = isinstance(data, (Material, ShaderNodeShaderInfo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : MemoryError("couldn't create BPy_rna object")
+lost sys.stderr
+Traceback (most recent call last):
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+    sync_light_groups()
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+    map_bits(data, bit_mapping)
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 30, in map_bits
+    is_mat = isinstance(data, (Material, ShaderNodeShaderInfo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : MemoryError("couldn't create BPy_rna object")
+lost sys.stderr
+Traceback (most recent call last):
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 100, in sync_dg_handler
+    sync_light_groups()
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 78, in sync_light_groups
+    map_bits(data, bit_mapping)
+  File "%USERPROFILE%\Desktop\Blender\Fuzion Engine\goo-engine-experimental-4_4\4.4\scripts\startup\goo_engine_light_groups.py", line 30, in map_bits
+    is_mat = isinstance(data, (Material, ShaderNodeShaderInfo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while calling a Python object
+Error in bpy.app.handlers.depsgraph_update_post[0]:
+object address  : 00000187A6FC51E0
+object refcount : 1
+object type     : 00007FFD210BBD50
+object type name: MemoryError
+object repr     : MemoryError("couldn't create BPy_rna object")
+lost sys.stderr
+[fuzion-baseline] OK   static icon check
+register_class(...):
+Info: Registering menu class: 'ARM_MT_NodeAddOverride', bl_idname 'NODE_MT_add' has been registered before, unregistering previous
+Running Armory SDK from C:\Fuzion\FuzionSDK-si-2b
+[fuzion-baseline] OK   register Armory add-on
+Info: Saved "fuzion_baseline.blend"
+[fuzion-baseline] OK   build + save test scene
+[37mReloaded: //..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[35mWARNING: Could not retrieve count of physical CPUs, using logical CPU count instead.
+	Reason: couldn't open file from command ['C:\\windows\\System32\\wbem\\wmic.exe', 'cpu', 'get', 'NumberOfCores'] (e.errno=2).[0m
+['C:\\Fuzion\\FuzionSDK-si-2b/lib/armory_tools/cmft/cmft.exe', '--input', 'C:\\Fuzion\\TestResults-f3a\\goo-4.4.3-Goo-Engine\\previous\\f3_perf_goofree\\project\\build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance.jpg', '--filter', 'radiance', '--dstFaceSize', '128.0', '--srcFaceSize', '128.0', '--excludeBase', 'false', '--glossScale', '8', '--glossBias', '3', '--lightingModel', 'blinnbrdf', '--edgeFixup', 'none', '--numCpuProcessingThreads', '24', '--useOpenCL', 'false', '--clVendor', 'anyGpuVendor', '--deviceType', 'gpu', '--deviceIndex', '0', '--generateMipChain', 'true', '--inputGammaNumerator', '1.0', '--inputGammaDenominator', '1.0', '--outputGammaNumerator', '1.0', '--outputGammaDenominator', '1.0', '--outputNum', '1', '--output0', 'C:\\Fuzion\\TestResults-f3a\\goo-4.4.3-Goo-Engine\\previous\\f3_perf_goofree\\project\\build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance', '--output0params', 'hdr,rgbe,latlong', '--silent']
+[fuzion-baseline] OK   Armory export_data
+[fuzion-baseline] OK   exported data complete (every referenced file exists)
+Info: Saved "f3.blend"
+[37mReloaded: //..\..\..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[37mReloaded: //..\..\..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[37mReloaded: //..\..\..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[37mReloaded: //..\..\..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[37mReloaded: //..\..\..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[37mReloaded: //..\..\..\..\..\..\..\FuzionSDK-si-2b\armory\blender\data\arm_data.blend[0m
+[37mUsing CPU for environment render (might be slow). If possible, configure GPU rendering in Blender preferences (System > Cycles Render Devices).[0m
+[fuzion-baseline] OK   F3 sub-runs
+[fuzion-baseline] report: C:\Fuzion\TestResults-f3a\goo-4.4.3-Goo-Engine\previous\f3_perf_goofree\report.json
+Traceback (most recent call last):

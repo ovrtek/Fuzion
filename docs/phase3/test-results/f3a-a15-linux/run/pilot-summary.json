@@ -1,0 +1,138 @@
+{
+ "fixed_counts": {
+  "f3a|4.4.0|goofree|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 2,
+   "make_material_parse": 2,
+   "make_shader_build": 2,
+   "make_shader_write_shader": 22,
+   "mat_batch_build": 0
+  },
+  "f3a|4.4.0|groups|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 21,
+   "make_material_parse": 21,
+   "make_shader_build": 21,
+   "make_shader_write_shader": 212,
+   "mat_batch_build": 0
+  },
+  "f3a|4.4.0|groups|on": {
+   "export_materials": 1,
+   "hook_recache": 21,
+   "hook_signature": 42,
+   "make_material_parse": 21,
+   "make_shader_build": 6,
+   "make_shader_write_shader": 62,
+   "mat_batch_build": 1
+  },
+  "f3a|4.5.17|goofree|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 2,
+   "make_material_parse": 2,
+   "make_shader_build": 2,
+   "make_shader_write_shader": 22,
+   "mat_batch_build": 0
+  },
+  "f3a|4.5.17|groups|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 21,
+   "make_material_parse": 21,
+   "make_shader_build": 21,
+   "make_shader_write_shader": 212,
+   "mat_batch_build": 0
+  },
+  "f3a|4.5.17|groups|on": {
+   "export_materials": 1,
+   "hook_recache": 21,
+   "hook_signature": 42,
+   "make_material_parse": 21,
+   "make_shader_build": 6,
+   "make_shader_write_shader": 62,
+   "mat_batch_build": 1
+  },
+  "si2b|4.4.0|goofree|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 0,
+   "make_material_parse": 2,
+   "make_shader_build": 2,
+   "make_shader_write_shader": 22,
+   "mat_batch_build": 0
+  },
+  "si2b|4.4.0|groups|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 0,
+   "make_material_parse": 21,
+   "make_shader_build": 21,
+   "make_shader_write_shader": 212,
+   "mat_batch_build": 0
+  },
+  "si2b|4.4.0|groups|on": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 0,
+   "make_material_parse": 21,
+   "make_shader_build": 1,
+   "make_shader_write_shader": 12,
+   "mat_batch_build": 1
+  },
+  "si2b|4.5.17|goofree|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 0,
+   "make_material_parse": 2,
+   "make_shader_build": 2,
+   "make_shader_write_shader": 22,
+   "mat_batch_build": 0
+  },
+  "si2b|4.5.17|groups|off": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 0,
+   "make_material_parse": 21,
+   "make_shader_build": 21,
+   "make_shader_write_shader": 212,
+   "mat_batch_build": 0
+  },
+  "si2b|4.5.17|groups|on": {
+   "export_materials": 1,
+   "hook_recache": 0,
+   "hook_signature": 0,
+   "make_material_parse": 21,
+   "make_shader_build": 1,
+   "make_shader_write_shader": 12,
+   "mat_batch_build": 1
+  }
+ },
+ "max_measured_peak_bytes": 205856768,
+ "processes_done": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16
+ ],
+ "processes_planned": 16,
+ "reason": null,
+ "recording_problems": [],
+ "reviews": [],
+ "stage": "pilot",
+ "status": "pass",
+ "unfinished_process": null
+}

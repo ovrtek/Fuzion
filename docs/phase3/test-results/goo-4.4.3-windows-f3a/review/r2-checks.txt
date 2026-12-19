@@ -1,0 +1,57 @@
+== Correction 1: A9 regression.previous_fuzion_identical.*
+Windows: 147 checks, statuses {'pass': 147}; raw byte-identical (no difference) 9; differing only in JPEG stamp metadata 138; any other kind 0
+   env-map files with stamp-only differences: {'env_S2R_World.jpg': 95, 'env_World.jpg': 33, 'env_C20_Sky_World.jpg': 10}
+   stamp-field sets that differed:
+       92  Date, File
+       22  Date, File, RenderTime
+       11  Date, File, RenderTime, cycles.ViewLayer.total_time
+        8  Date, File, RenderTime, cycles.ViewLayer.synchronization_time, cycles.ViewLayer.total_time
+        1  Date, File, cycles.ViewLayer.render_time, cycles.ViewLayer.total_time
+        1  Date, File, cycles.ViewLayer.total_time
+        1  Date, File, RenderTime, cycles.ViewLayer.render_time, cycles.ViewLayer.total_time
+        1  Date, File, cycles.ViewLayer.render_time
+        1  Date, File, cycles.ViewLayer.synchronization_time
+Linux 4.4.0: 147 checks, statuses {'pass': 147}; raw byte-identical (no difference) 147; differing only in JPEG stamp metadata 0; any other kind 0
+Linux 4.5.17: 147 checks, statuses {'pass': 147}; raw byte-identical (no difference) 147; differing only in JPEG stamp metadata 0; any other kind 0
+Gate 2b R2 Windows: 135 checks, statuses {'pass': 135}; raw byte-identical (no difference) 9; differing only in JPEG stamp metadata 124; any other kind 2
+   env-map files with stamp-only differences: {'env_World.jpg': 31, 'env_S2R_World.jpg': 83, 'env_C20_Sky_World.jpg': 10}
+   stamp-field sets that differed:
+       76  Date, File
+       20  Date, File, RenderTime
+       14  Date, File, RenderTime, cycles.ViewLayer.total_time
+        7  Date, File, RenderTime, cycles.ViewLayer.synchronization_time, cycles.ViewLayer.total_time
+        4  Date, File, RenderTime, cycles.ViewLayer.render_time, cycles.ViewLayer.total_time
+        3  Date, File, RenderTime, cycles.ViewLayer.render_time, cycles.ViewLayer.synchronization_time, cycles.ViewLayer.total_time
+
+== Correction 2: C27 kinds in A4 cached comparisons (f3.a4.*.c27_recognised)
+Windows: 36 records; all three kinds reported in data True, in text True; count sets {'{"C27-A": 1, "C27-B": 24, "C27-C": 0}': 36}
+Linux 4.4.0: 36 records; all three kinds reported in data True, in text True; count sets {'{"C27-A": 1, "C27-B": 24, "C27-C": 0}': 36}
+Linux 4.5.17: 36 records; all three kinds reported in data True, in text True; count sets {'{"C27-A": 1, "C27-B": 24, "C27-C": 0}': 36}
+
+== Correction 5: A8 signature totals (f3.a8.signature_identity)
+Windows: status pass; 833 signatures in 147 phases; 657 equal; 176 grouped plus key
+Linux 4.4.0: status pass; 820 signatures in 147 phases; 644 equal; 176 grouped plus key
+Linux 4.5.17: status pass; 821 signatures in 147 phases; 645 equal; 176 grouped plus key
+differences: Windows - 4.4.0 = 13 ; Windows - 4.5.17 = 12
+
+== Correction 9: A15 Goo-free record on Windows (f3.a15.f3_perf_goofree.batch_off)
+this: runs (s) [0.0962392, 0.1024759, 0.1113932, 0.1061973, 0.0967994]; recomputed median 0.10247589999926277 s = 102.476 ms; recorded total_median 0.10247589999926277
+   total_median: 0.10247589999926277
+   hook_median: {"material_signature": 7.559999357908964e-05, "material_recache": 0.0}
+   hook_calls: {"material_signature": 2, "material_recache": 0}
+   materials: 4
+   shader_data_used: 2
+   materials_exported: 2
+   glsl_files: 47
+previous: runs (s) [0.0988259, 0.0866421, 0.0879716, 0.0810196, 0.0807921]; recomputed median 0.08664210001006722 s = 86.642 ms; recorded total_median 0.08664210001006722
+   total_median: 0.08664210001006722
+   hook_median: {}
+   hook_calls: {}
+   materials: 4
+   shader_data_used: 2
+   materials_exported: 2
+   glsl_files: 47
+difference of medians: 15.834 ms; ratio 1.1827
+other data keys: ['ratio']
+   ratio: 1.1827494946146937
+detail: total export (median of 5): this SDK 0.1025 s, FuzionSDK-si-2b 0.0866 s, ratio 1.183 - ABOVE 1.10 TIMES: flagged for review; hook cost (this SDK, median): material_recache 0.000 ms over 0 calls; material_signature 0.076 ms over 2 calls; this SDK runs 0.0962-0.1114 s; previous runs 0.0808-0.0988 s; generated: this SDK: 2 shader data file(s) for 2 material(s), 47 .glsl files; previous: 2 shader data file(s) for 2 material(s), 47 .glsl files

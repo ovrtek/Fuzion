@@ -1,0 +1,1678 @@
+{
+  "phase": "f3_nested",
+  "blender": {
+    "version_string": "4.4.3 Goo Engine",
+    "version": [
+      4,
+      4,
+      3
+    ],
+    "build_hash": "7a0e01b766a9",
+    "build_date": "2025-12-21",
+    "background": true,
+    "is_goo_engine": true
+  },
+  "sdk": "C:\\Fuzion\\TestResults\\stock-sdk",
+  "fuzion_sdk": {
+    "created": "2026-12-13T04:32:22+00:00",
+    "source": "%USERPROFILE%\\Desktop\\Blender\\Fuzion Engine\\armory",
+    "base": {
+      "name": "ArmorySDK-2026-2",
+      "tag": "26.02",
+      "commit": "36cb9e3e0d18448a55f76e4473ccc398811a6839"
+    },
+    "source_notes": [],
+    "fuzion_commit": "c5245ed11a61446cc2fc98975755bc66556a436f",
+    "stock": true,
+    "patches": [],
+    "extension": null
+  },
+  "steps": [
+    {
+      "step": "static icon check",
+      "ok": true,
+      "detail": "2 icon literal(s) not defined in this Blender build",
+      "t": 0.07
+    },
+    {
+      "step": "register Armory add-on",
+      "ok": true,
+      "detail": null,
+      "t": 0.7
+    },
+    {
+      "step": "build + save test scene",
+      "ok": true,
+      "detail": "C:\\Fuzion\\TestResults-f3a\\goo-4.4.3-Goo-Engine\\stock\\f3_nested\\project\\fuzion_baseline.blend",
+      "t": 0.87
+    },
+    {
+      "step": "Armory export_data",
+      "ok": true,
+      "detail": "attempt 1",
+      "t": 1.55
+    },
+    {
+      "step": "exported data complete (every referenced file exists)",
+      "ok": true,
+      "detail": "52 references, all present",
+      "t": 1.57
+    },
+    {
+      "step": "F3 sub-runs",
+      "ok": true,
+      "detail": "f3_nested",
+      "t": 3.07
+    }
+  ],
+  "warnings": [
+    {
+      "material": null,
+      "text": "Could not retrieve count of physical CPUs, using logical CPU count instead.\n\tReason: couldn't open file from command ['C:\\\\windows\\\\System32\\\\wbem\\\\wmic.exe', 'cpu', 'get', 'NumberOfCores'] (e.errno=2)."
+    }
+  ],
+  "errors": [],
+  "missing_icons": [
+    {
+      "file": "armory\\blender\\arm\\props_ui.py",
+      "line": 774,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\")"
+    },
+    {
+      "file": "armory\\blender\\arm\\props_ui.py",
+      "line": 1452,
+      "icon": "SEQUENCE_COLOR_01",
+      "code": "row.operator(\"arm.stop\", icon=\"SEQUENCE_COLOR_01\", text=\"\")"
+    }
+  ],
+  "cmft_opencl": false,
+  "notes": [
+    "Armory preference 'CMFT: Use OpenCL' set off (--cmft-opencl)",
+    "armory.apply_unix_permissions disabled by harness (no SDK permission changes)"
+  ],
+  "extension": {
+    "hook_present": false,
+    "extension_nodes": []
+  },
+  "f3_deep": {
+    "material": "F3_Deep_Mat",
+    "levels": 72,
+    "repeat": 12
+  },
+  "f3": {
+    "phase": "f3_nested",
+    "scene_data": "json",
+    "engine_key": false,
+    "sdk_hooks": {
+      "extension_signature": false,
+      "extension_recache": false,
+      "registered": []
+    },
+    "prepare": {
+      "cache_build": true,
+      "lightened": []
+    },
+    "goo_free_cache": {
+      "steps": [
+        {
+          "step": "fresh",
+          "flags_forced": null,
+          "how": "data",
+          "seconds": 0.221,
+          "flags_at_entry": {
+            "Dots Stroke": false,
+            "F3_Deep_Mat": false,
+            "F3_Plain2_Mat": false,
+            "F3_Plain_Mat": false,
+            "Material": false
+          },
+          "flags_at_check": {
+            "F3_Deep_Mat": false,
+            "F3_Plain2_Mat": false,
+            "F3_Plain_Mat": false
+          },
+          "written": [
+            "Assets/F3Nested.json",
+            "Assets/meshes/mesh_F3_Deep.json",
+            "Assets/meshes/mesh_F3_Plain.json",
+            "Assets/meshes/mesh_F3_Plain2.json",
+            "Shaders/F3_Deep_Mat_data.json",
+            "Shaders/F3_Deep_Mat_mesh.frag.glsl",
+            "Shaders/F3_Deep_Mat_mesh.vert.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.frag.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.vert.glsl",
+            "Shaders/F3_Plain2_Mat_data.json",
+            "Shaders/F3_Plain2_Mat_mesh.frag.glsl",
+            "Shaders/F3_Plain_Mat_data.json",
+            "Shaders/F3_Plain_Mat_mesh.frag.glsl",
+            "Shaders/World_World.frag.glsl",
+            "Shaders/World_World.vert.glsl",
+            "Shaders/World_World_data.json",
+            "Shaders/blur_edge_pass.frag.glsl",
+            "Shaders/compiled.inc",
+            "Shaders/compositor_pass.frag.glsl",
+            "Shaders/compositor_pass.vert.glsl",
+            "Shaders/pass.vert.glsl",
+            "Shaders/pass_viewray.vert.glsl",
+            "Shaders/shader_datas.json",
+            "Shaders/smaa_blend_weight.frag.glsl",
+            "Shaders/smaa_blend_weight.vert.glsl",
+            "Shaders/smaa_edge_detect.frag.glsl",
+            "Shaders/smaa_edge_detect.vert.glsl",
+            "Shaders/smaa_neighborhood_blend.frag.glsl",
+            "Shaders/smaa_neighborhood_blend.vert.glsl",
+            "Shaders/ssao_pass.frag.glsl",
+            "Shaders/std/brdf.glsl",
+            "Shaders/std/clusters.glsl",
+            "Shaders/std/colorgrading.glsl",
+            "Shaders/std/conetrace.glsl",
+            "Shaders/std/denoise.glsl",
+            "Shaders/std/dof.glsl",
+            "Shaders/std/filters.glsl",
+            "Shaders/std/gbuffer.glsl",
+            "Shaders/std/ies.glsl",
+            "Shaders/std/imageatomic.glsl",
+            "Shaders/std/light.glsl",
+            "Shaders/std/light_common.glsl",
+            "Shaders/std/light_mobile.glsl",
+            "Shaders/std/ltc.glsl",
+            "Shaders/std/mapping.glsl",
+            "Shaders/std/math.glsl",
+            "Shaders/std/morph_target.glsl",
+            "Shaders/std/normals.glsl",
+            "Shaders/std/resample.glsl",
+            "Shaders/std/shadows.glsl",
+            "Shaders/std/shirr.glsl",
+            "Shaders/std/skinning.glsl",
+            "Shaders/std/sky.glsl",
+            "Shaders/std/ssrs.glsl",
+            "Shaders/std/sss.glsl",
+            "Shaders/std/tonemap.glsl",
+            "Shaders/std/voxels_constants.glsl",
+            "Shaders/std/vr.glsl"
+          ],
+          "changed": null,
+          "signatures_with_key": [],
+          "materials": {},
+          "info_materials": 0,
+          "correct": 0,
+          "stale": [],
+          "scene_files": {
+            "F3Nested.json": 9306
+          },
+          "frag_written": [],
+          "frag_changed": null,
+          "glsl_written": [
+            "Shaders/F3_Deep_Mat_mesh.frag.glsl",
+            "Shaders/F3_Deep_Mat_mesh.vert.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.frag.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.vert.glsl",
+            "Shaders/F3_Plain2_Mat_mesh.frag.glsl",
+            "Shaders/F3_Plain_Mat_mesh.frag.glsl",
+            "Shaders/World_World.frag.glsl",
+            "Shaders/World_World.vert.glsl",
+            "Shaders/blur_edge_pass.frag.glsl",
+            "Shaders/compositor_pass.frag.glsl",
+            "Shaders/compositor_pass.vert.glsl",
+            "Shaders/pass.vert.glsl",
+            "Shaders/pass_viewray.vert.glsl",
+            "Shaders/smaa_blend_weight.frag.glsl",
+            "Shaders/smaa_blend_weight.vert.glsl",
+            "Shaders/smaa_edge_detect.frag.glsl",
+            "Shaders/smaa_edge_detect.vert.glsl",
+            "Shaders/smaa_neighborhood_blend.frag.glsl",
+            "Shaders/smaa_neighborhood_blend.vert.glsl",
+            "Shaders/ssao_pass.frag.glsl",
+            "Shaders/std/brdf.glsl",
+            "Shaders/std/clusters.glsl",
+            "Shaders/std/colorgrading.glsl",
+            "Shaders/std/conetrace.glsl",
+            "Shaders/std/denoise.glsl",
+            "Shaders/std/dof.glsl",
+            "Shaders/std/filters.glsl",
+            "Shaders/std/gbuffer.glsl",
+            "Shaders/std/ies.glsl",
+            "Shaders/std/imageatomic.glsl",
+            "Shaders/std/light.glsl",
+            "Shaders/std/light_common.glsl",
+            "Shaders/std/light_mobile.glsl",
+            "Shaders/std/ltc.glsl",
+            "Shaders/std/mapping.glsl",
+            "Shaders/std/math.glsl",
+            "Shaders/std/morph_target.glsl",
+            "Shaders/std/normals.glsl",
+            "Shaders/std/resample.glsl",
+            "Shaders/std/shadows.glsl",
+            "Shaders/std/shirr.glsl",
+            "Shaders/std/skinning.glsl",
+            "Shaders/std/sky.glsl",
+            "Shaders/std/ssrs.glsl",
+            "Shaders/std/sss.glsl",
+            "Shaders/std/tonemap.glsl",
+            "Shaders/std/voxels_constants.glsl",
+            "Shaders/std/vr.glsl"
+          ],
+          "glsl_written_classified": {
+            "Shaders/F3_Deep_Mat_mesh.frag.glsl": {
+              "fragment_of": [
+                "F3_Deep_Mat"
+              ],
+              "used_by": [
+                "F3_Deep_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Deep_Mat_mesh.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Deep_Mat_shadowmap.frag.glsl": {
+              "fragment_of": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "used_by": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Deep_Mat_shadowmap.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Plain2_Mat_mesh.frag.glsl": {
+              "fragment_of": [
+                "F3_Plain2_Mat"
+              ],
+              "used_by": [
+                "F3_Plain2_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Plain_Mat_mesh.frag.glsl": {
+              "fragment_of": [
+                "F3_Plain_Mat"
+              ],
+              "used_by": [
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/World_World.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/World_World.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/blur_edge_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/compositor_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/compositor_pass.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/pass.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/pass_viewray.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_blend_weight.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_blend_weight.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_edge_detect.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_edge_detect.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_neighborhood_blend.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_neighborhood_blend.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/ssao_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/brdf.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/clusters.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/colorgrading.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/conetrace.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/denoise.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/dof.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/filters.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/gbuffer.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/ies.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/imageatomic.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/light.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/light_common.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/light_mobile.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/ltc.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/mapping.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/math.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/morph_target.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/normals.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/resample.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/shadows.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/shirr.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/skinning.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/sky.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/ssrs.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/sss.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/tonemap.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/voxels_constants.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/std/vr.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            }
+          },
+          "fresh": {
+            "equal": true,
+            "only_incremental": [],
+            "only_fresh": [],
+            "differ": [],
+            "empty_scene_files": [],
+            "expected_scene_file": "F3Nested.json",
+            "missing_scene_file": [],
+            "files": 58,
+            "fresh_correct": 0,
+            "fresh_stale": [],
+            "constants_differ": [],
+            "dimension_differences": [],
+            "c27": {
+              "raw": {
+                "identical": true,
+                "files_cached": 58,
+                "files_fresh": 58,
+                "differ": [],
+                "only_cached": [],
+                "only_fresh": []
+              },
+              "recognised": [],
+              "counts": {
+                "C27-A": 0,
+                "C27-B": 0,
+                "C27-C": 0
+              },
+              "unexpected": [],
+              "shader_content": {
+                "equal": true,
+                "references": 14,
+                "unresolved": [],
+                "mismatch": []
+              },
+              "no_unexpected": true,
+              "equivalent": true
+            }
+          },
+          "oracle_changed": null
+        },
+        {
+          "step": "again_cached",
+          "flags_forced": true,
+          "how": "data",
+          "seconds": 0.198,
+          "flags_at_entry": {
+            "Dots Stroke": false,
+            "F3_Deep_Mat": false,
+            "F3_Plain2_Mat": false,
+            "F3_Plain_Mat": false,
+            "Material": false
+          },
+          "flags_at_check": {
+            "F3_Deep_Mat": true,
+            "F3_Plain2_Mat": true,
+            "F3_Plain_Mat": true
+          },
+          "written": [
+            "Assets/F3Nested.json",
+            "Assets/meshes/mesh_F3_Deep.json",
+            "Assets/meshes/mesh_F3_Plain.json",
+            "Assets/meshes/mesh_F3_Plain2.json",
+            "Shaders/F3_Deep_Mat_data.json",
+            "Shaders/F3_Plain2_Mat_data.json",
+            "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+            "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl",
+            "Shaders/F3_Plain_Mat_data.json",
+            "Shaders/World_World_data.json",
+            "Shaders/blur_edge_pass.frag.glsl",
+            "Shaders/compiled.inc",
+            "Shaders/compositor_pass.frag.glsl",
+            "Shaders/compositor_pass.vert.glsl",
+            "Shaders/pass.vert.glsl",
+            "Shaders/pass_viewray.vert.glsl",
+            "Shaders/shader_datas.json",
+            "Shaders/smaa_blend_weight.frag.glsl",
+            "Shaders/smaa_blend_weight.vert.glsl",
+            "Shaders/smaa_edge_detect.frag.glsl",
+            "Shaders/smaa_edge_detect.vert.glsl",
+            "Shaders/smaa_neighborhood_blend.frag.glsl",
+            "Shaders/smaa_neighborhood_blend.vert.glsl",
+            "Shaders/ssao_pass.frag.glsl"
+          ],
+          "changed": [
+            "Shaders/F3_Plain2_Mat_data.json",
+            "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+            "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl",
+            "Shaders/F3_Plain_Mat_data.json"
+          ],
+          "signatures_with_key": [],
+          "materials": {},
+          "info_materials": 0,
+          "correct": 0,
+          "stale": [],
+          "scene_files": {
+            "F3Nested.json": 9306
+          },
+          "frag_written": [],
+          "frag_changed": [],
+          "glsl_written": [
+            "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+            "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl",
+            "Shaders/blur_edge_pass.frag.glsl",
+            "Shaders/compositor_pass.frag.glsl",
+            "Shaders/compositor_pass.vert.glsl",
+            "Shaders/pass.vert.glsl",
+            "Shaders/pass_viewray.vert.glsl",
+            "Shaders/smaa_blend_weight.frag.glsl",
+            "Shaders/smaa_blend_weight.vert.glsl",
+            "Shaders/smaa_edge_detect.frag.glsl",
+            "Shaders/smaa_edge_detect.vert.glsl",
+            "Shaders/smaa_neighborhood_blend.frag.glsl",
+            "Shaders/smaa_neighborhood_blend.vert.glsl",
+            "Shaders/ssao_pass.frag.glsl"
+          ],
+          "glsl_written_classified": {
+            "Shaders/F3_Plain2_Mat_mesh.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [
+                "Shaders/F3_Deep_Mat_mesh.vert.glsl"
+              ],
+              "content_changed": true,
+              "new_file": true
+            },
+            "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [
+                "Shaders/F3_Deep_Mat_shadowmap.vert.glsl"
+              ],
+              "content_changed": true,
+              "new_file": true
+            },
+            "Shaders/blur_edge_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/compositor_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/compositor_pass.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/pass.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/pass_viewray.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_blend_weight.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_blend_weight.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_edge_detect.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_edge_detect.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_neighborhood_blend.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_neighborhood_blend.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/ssao_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            }
+          },
+          "fresh": {
+            "equal": false,
+            "only_incremental": [
+              "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+              "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl"
+            ],
+            "only_fresh": [],
+            "differ": [
+              "Shaders/F3_Plain2_Mat_data.json",
+              "Shaders/F3_Plain_Mat_data.json"
+            ],
+            "empty_scene_files": [],
+            "expected_scene_file": "F3Nested.json",
+            "missing_scene_file": [],
+            "files": 58,
+            "fresh_correct": 0,
+            "fresh_stale": [],
+            "constants_differ": [],
+            "dimension_differences": [],
+            "c27": {
+              "raw": {
+                "identical": false,
+                "files_cached": 60,
+                "files_fresh": 58,
+                "differ": [
+                  "Shaders/F3_Plain2_Mat_data.json",
+                  "Shaders/F3_Plain_Mat_data.json"
+                ],
+                "only_cached": [
+                  "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+                  "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl"
+                ],
+                "only_fresh": []
+              },
+              "recognised": [
+                {
+                  "file": "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+                  "kind": "C27-A",
+                  "original": "Shaders/F3_Deep_Mat_mesh.vert.glsl",
+                  "sha256": "e528de9cf3ae2c6bd624a41c6d56efcd8eede24a98f17c7077664a23dd7d9e82",
+                  "owner": "Shaders/F3_Plain2_Mat_data.json mesh",
+                  "named_by": 2,
+                  "written_by_this_export": true
+                },
+                {
+                  "file": "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl",
+                  "kind": "C27-A",
+                  "original": "Shaders/F3_Deep_Mat_shadowmap.vert.glsl",
+                  "sha256": "9999cd6def185b27410db7e152ec2d0de1c82498afe8ffb513b7fbc862105cdb",
+                  "owner": "Shaders/F3_Plain2_Mat_data.json shadowmap",
+                  "named_by": 2,
+                  "written_by_this_export": true
+                },
+                {
+                  "file": "Shaders/F3_Plain2_Mat_data.json",
+                  "kind": "C27-B",
+                  "fields": [
+                    {
+                      "cached": "F3_Plain2_Mat_mesh.vert",
+                      "fresh": "F3_Deep_Mat_mesh.vert"
+                    },
+                    {
+                      "cached": "F3_Plain2_Mat_shadowmap.vert",
+                      "fresh": "F3_Deep_Mat_shadowmap.vert"
+                    }
+                  ],
+                  "bytes_equal_after_substitution": true
+                },
+                {
+                  "file": "Shaders/F3_Plain_Mat_data.json",
+                  "kind": "C27-B",
+                  "fields": [
+                    {
+                      "cached": "F3_Plain2_Mat_mesh.vert",
+                      "fresh": "F3_Deep_Mat_mesh.vert"
+                    },
+                    {
+                      "cached": "F3_Plain2_Mat_shadowmap.vert",
+                      "fresh": "F3_Deep_Mat_shadowmap.vert"
+                    }
+                  ],
+                  "bytes_equal_after_substitution": true
+                }
+              ],
+              "counts": {
+                "C27-A": 2,
+                "C27-B": 2,
+                "C27-C": 0
+              },
+              "unexpected": [],
+              "shader_content": {
+                "equal": true,
+                "references": 14,
+                "unresolved": [],
+                "mismatch": []
+              },
+              "no_unexpected": true,
+              "equivalent": true
+            },
+            "c27_controls": [
+              {
+                "case": "unmutated",
+                "applicable": true,
+                "expected": "equivalent",
+                "equivalent": true,
+                "ok": true,
+                "detail": {
+                  "C27-A": 2,
+                  "C27-B": 2,
+                  "C27-C": 0
+                }
+              },
+              {
+                "case": "duplicate_differs_by_one_byte",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "only in the cached export, not a C27 duplicate: Shaders/F3_Plain2_Mat_data.json F3_Plain2_Mat_data/mesh vertex_shader: fresh F3_Deep_Mat_mesh.vert differs in content from Shaders/F3_Plain2_Mat_mesh.vert.glsl; Shaders/F3_Plain_Mat_data.json F3_Plain_Mat_data/mesh vertex_shader: fresh F3_Deep_Mat_mesh.vert differs in content from Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+                  "shader data differs: vertex_shader F3_Plain2_Mat_mesh.vert (cached) / F3_Deep_Mat_mesh.vert (fresh): not a recognised C27-A duplicate and its original",
+                  "shader data differs: vertex_shader F3_Plain2_Mat_mesh.vert (cached) / F3_Deep_Mat_mesh.vert (fresh): not a recognised C27-A duplicate and its original",
+                  "Shaders/F3_Plain2_Mat_data.json F3_Plain2_Mat_data/mesh vertex_shader: F3_Plain2_Mat_mesh.vert (cached) and F3_Deep_Mat_mesh.vert (fresh) differ in content",
+                  "Shaders/F3_Plain_Mat_data.json F3_Plain_Mat_data/mesh vertex_shader: F3_Plain2_Mat_mesh.vert (cached) and F3_Deep_Mat_mesh.vert (fresh) differ in content"
+                ]
+              },
+              {
+                "case": "fragment_shader_changed",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "shader differs in content (no C27 kind)",
+                  "Shaders/F3_Deep_Mat_data.json F3_Deep_Mat_data/mesh fragment_shader: F3_Deep_Mat_mesh.frag (cached) and F3_Deep_Mat_mesh.frag (fresh) differ in content"
+                ]
+              },
+              {
+                "case": "light_group_constant_stale",
+                "applicable": false,
+                "detail": "nothing in this export to mutate"
+              },
+              {
+                "case": "shader_reference_unresolved",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "unresolved shader reference: cached Shaders/F3_Plain_Mat_data.json F3_Plain_Mat_data/mesh vertex_shader -> F3_Plain2_Mat_mesh.vert_missing",
+                  "shader data differs: vertex_shader F3_Plain2_Mat_mesh.vert_missing (cached) / F3_Deep_Mat_mesh.vert (fresh): not a recognised C27-A duplicate and its original"
+                ]
+              },
+              {
+                "case": "reference_to_different_content",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "shader data differs: vertex_shader F3_Deep_Mat_shadowmap.vert (cached) / F3_Deep_Mat_mesh.vert (fresh): not a recognised C27-A duplicate and its original",
+                  "Shaders/F3_Plain_Mat_data.json F3_Plain_Mat_data/mesh vertex_shader: F3_Deep_Mat_shadowmap.vert (cached) and F3_Deep_Mat_mesh.vert (fresh) differ in content"
+                ]
+              },
+              {
+                "case": "scene_file_changed",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "scene data differs in content (no C27 kind)"
+                ]
+              },
+              {
+                "case": "unexpected_file",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "only in the cached export, not a vertex shader (no C27 kind)"
+                ]
+              },
+              {
+                "case": "shader_metadata_changed",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "shader data differs outside its vertex_shader fields (bytes not equal after the vertex_shader values are replaced by the fresh ones)"
+                ]
+              },
+              {
+                "case": "expected_file_missing",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "unresolved shader reference: cached Shaders/F3_Deep_Mat_data.json F3_Deep_Mat_data/mesh fragment_shader -> F3_Deep_Mat_mesh.frag",
+                  "missing from the cached export"
+                ]
+              },
+              {
+                "case": "expected_file_empty",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "empty file in the cached export",
+                  "scene data differs in content (no C27 kind)"
+                ]
+              },
+              {
+                "case": "duplicate_not_attributable",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "only in the cached export, named by shader data but not after the material and context that use it: cannot be attributed to C27",
+                  "shader data differs: vertex_shader F3_NotAMaterial_mesh.vert (cached) / F3_Deep_Mat_mesh.vert (fresh): not a recognised C27-A duplicate and its original",
+                  "shader data differs: vertex_shader F3_NotAMaterial_mesh.vert (cached) / F3_Deep_Mat_mesh.vert (fresh): not a recognised C27-A duplicate and its original"
+                ]
+              },
+              {
+                "case": "unreferenced_copy_not_attributable",
+                "applicable": true,
+                "expected": "not equivalent",
+                "equivalent": false,
+                "ok": true,
+                "detail": [
+                  "only in the cached export, not a C27 orphan: named by no shader data and named after no material context of the fresh export"
+                ]
+              }
+            ]
+          },
+          "oracle_changed": []
+        },
+        {
+          "step": "again_cleared",
+          "flags_forced": false,
+          "how": "data",
+          "seconds": 0.192,
+          "flags_at_entry": {
+            "Dots Stroke": true,
+            "F3_Deep_Mat": false,
+            "F3_Plain2_Mat": false,
+            "F3_Plain_Mat": false,
+            "Material": true
+          },
+          "flags_at_check": {
+            "F3_Deep_Mat": false,
+            "F3_Plain2_Mat": false,
+            "F3_Plain_Mat": false
+          },
+          "written": [
+            "Assets/F3Nested.json",
+            "Assets/meshes/mesh_F3_Deep.json",
+            "Assets/meshes/mesh_F3_Plain.json",
+            "Assets/meshes/mesh_F3_Plain2.json",
+            "Shaders/F3_Deep_Mat_data.json",
+            "Shaders/F3_Deep_Mat_mesh.frag.glsl",
+            "Shaders/F3_Deep_Mat_mesh.vert.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.frag.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.vert.glsl",
+            "Shaders/F3_Plain2_Mat_data.json",
+            "Shaders/F3_Plain2_Mat_mesh.frag.glsl",
+            "Shaders/F3_Plain_Mat_data.json",
+            "Shaders/F3_Plain_Mat_mesh.frag.glsl",
+            "Shaders/World_World_data.json",
+            "Shaders/blur_edge_pass.frag.glsl",
+            "Shaders/compiled.inc",
+            "Shaders/compositor_pass.frag.glsl",
+            "Shaders/compositor_pass.vert.glsl",
+            "Shaders/pass.vert.glsl",
+            "Shaders/pass_viewray.vert.glsl",
+            "Shaders/shader_datas.json",
+            "Shaders/smaa_blend_weight.frag.glsl",
+            "Shaders/smaa_blend_weight.vert.glsl",
+            "Shaders/smaa_edge_detect.frag.glsl",
+            "Shaders/smaa_edge_detect.vert.glsl",
+            "Shaders/smaa_neighborhood_blend.frag.glsl",
+            "Shaders/smaa_neighborhood_blend.vert.glsl",
+            "Shaders/ssao_pass.frag.glsl"
+          ],
+          "changed": [
+            "Shaders/F3_Plain2_Mat_data.json",
+            "Shaders/F3_Plain_Mat_data.json"
+          ],
+          "signatures_with_key": [],
+          "materials": {},
+          "info_materials": 0,
+          "correct": 0,
+          "stale": [],
+          "scene_files": {
+            "F3Nested.json": 9306
+          },
+          "frag_written": [],
+          "frag_changed": [],
+          "glsl_written": [
+            "Shaders/F3_Deep_Mat_mesh.frag.glsl",
+            "Shaders/F3_Deep_Mat_mesh.vert.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.frag.glsl",
+            "Shaders/F3_Deep_Mat_shadowmap.vert.glsl",
+            "Shaders/F3_Plain2_Mat_mesh.frag.glsl",
+            "Shaders/F3_Plain_Mat_mesh.frag.glsl",
+            "Shaders/blur_edge_pass.frag.glsl",
+            "Shaders/compositor_pass.frag.glsl",
+            "Shaders/compositor_pass.vert.glsl",
+            "Shaders/pass.vert.glsl",
+            "Shaders/pass_viewray.vert.glsl",
+            "Shaders/smaa_blend_weight.frag.glsl",
+            "Shaders/smaa_blend_weight.vert.glsl",
+            "Shaders/smaa_edge_detect.frag.glsl",
+            "Shaders/smaa_edge_detect.vert.glsl",
+            "Shaders/smaa_neighborhood_blend.frag.glsl",
+            "Shaders/smaa_neighborhood_blend.vert.glsl",
+            "Shaders/ssao_pass.frag.glsl"
+          ],
+          "glsl_written_classified": {
+            "Shaders/F3_Deep_Mat_mesh.frag.glsl": {
+              "fragment_of": [
+                "F3_Deep_Mat"
+              ],
+              "used_by": [
+                "F3_Deep_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Deep_Mat_mesh.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [
+                "Shaders/F3_Plain2_Mat_mesh.vert.glsl"
+              ],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Deep_Mat_shadowmap.frag.glsl": {
+              "fragment_of": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "used_by": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Deep_Mat_shadowmap.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [
+                "F3_Deep_Mat",
+                "F3_Plain2_Mat",
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [
+                "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl"
+              ],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Plain2_Mat_mesh.frag.glsl": {
+              "fragment_of": [
+                "F3_Plain2_Mat"
+              ],
+              "used_by": [
+                "F3_Plain2_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/F3_Plain_Mat_mesh.frag.glsl": {
+              "fragment_of": [
+                "F3_Plain_Mat"
+              ],
+              "used_by": [
+                "F3_Plain_Mat"
+              ],
+              "material_shader": true,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/blur_edge_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/compositor_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/compositor_pass.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/pass.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/pass_viewray.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_blend_weight.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_blend_weight.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_edge_detect.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_edge_detect.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_neighborhood_blend.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/smaa_neighborhood_blend.vert.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            },
+            "Shaders/ssao_pass.frag.glsl": {
+              "fragment_of": [],
+              "used_by": [],
+              "material_shader": false,
+              "identical_text_in": [],
+              "content_changed": false,
+              "new_file": false
+            }
+          },
+          "fresh": {
+            "equal": false,
+            "only_incremental": [
+              "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+              "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl"
+            ],
+            "only_fresh": [],
+            "differ": [],
+            "empty_scene_files": [],
+            "expected_scene_file": "F3Nested.json",
+            "missing_scene_file": [],
+            "files": 58,
+            "fresh_correct": 0,
+            "fresh_stale": [],
+            "constants_differ": [],
+            "dimension_differences": [],
+            "c27": {
+              "raw": {
+                "identical": false,
+                "files_cached": 60,
+                "files_fresh": 58,
+                "differ": [],
+                "only_cached": [
+                  "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+                  "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl"
+                ],
+                "only_fresh": []
+              },
+              "recognised": [
+                {
+                  "file": "Shaders/F3_Plain2_Mat_mesh.vert.glsl",
+                  "kind": "C27-C",
+                  "original": "Shaders/F3_Deep_Mat_mesh.vert.glsl",
+                  "sha256": "e528de9cf3ae2c6bd624a41c6d56efcd8eede24a98f17c7077664a23dd7d9e82",
+                  "owner": "Shaders/F3_Plain2_Mat_data.json mesh",
+                  "named_by": 0,
+                  "written_by_this_export": false
+                },
+                {
+                  "file": "Shaders/F3_Plain2_Mat_shadowmap.vert.glsl",
+                  "kind": "C27-C",
+                  "original": "Shaders/F3_Deep_Mat_shadowmap.vert.glsl",
+                  "sha256": "9999cd6def185b27410db7e152ec2d0de1c82498afe8ffb513b7fbc862105cdb",
+                  "owner": "Shaders/F3_Plain2_Mat_data.json shadowmap",
+                  "named_by": 0,
+                  "written_by_this_export": false
+                }
+              ],
+              "counts": {
+                "C27-A": 0,
+                "C27-B": 0,
+                "C27-C": 2
+              },
+              "unexpected": [],
+              "shader_content": {
+                "equal": true,
+                "references": 14,
+                "unresolved": [],
+                "mismatch": []
+              },
+              "no_unexpected": true,
+              "equivalent": true
+            }
+          },
+          "oracle_changed": []
+        }
+      ]
+    },
+    "nested": {
+      "levels": 72,
+      "repeat": 12,
+      "signature": "OUTPUT_MATERIAL-EMISSION-MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0GROUP-GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>0.50.0o0.00.00.00.0"
+    },
+    "seconds": 1.5,
+    "subrun_warnings": [],
+    "subrun_errors": []
+  },
+  "armory_render_settings": {
+    "shadowmap_cube": "512",
+    "shadowmap_cascade": "1024",
+    "shadowmap_cascades": "4",
+    "renderer": "Forward",
+    "tonemap": "Filmic",
+    "shadows": true
+  },
+  "armory_max_lights": {
+    "max_lights": 16,
+    "max_lights_cluster": 16,
+    "shadowmap_atlas": false
+  },
+  "build_dir": "C:\\Fuzion\\TestResults-f3a\\goo-4.4.3-Goo-Engine\\stock\\f3_nested\\project\\build_fuzion_baseline",
+  "build_file_count": 71,
+  "build_files_sample": [
+    "compiled\\Assets\\F3Nested.json",
+    "compiled\\Assets\\envmaps\\env_World.jpg",
+    "compiled\\Assets\\envmaps\\env_World_irradiance.json",
+    "compiled\\Assets\\envmaps\\env_World_radiance.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_0.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_1.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_2.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_3.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_4.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_5.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_6.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_7.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_8.jpg",
+    "compiled\\Assets\\envmaps\\env_World_radiance_9.jpg",
+    "compiled\\Assets\\meshes\\mesh_F3_Deep.json",
+    "compiled\\Assets\\meshes\\mesh_F3_Plain.json",
+    "compiled\\Assets\\meshes\\mesh_F3_Plain2.json",
+    "compiled\\Shaders\\F3_Deep_Mat_data.json",
+    "compiled\\Shaders\\F3_Deep_Mat_mesh.frag.glsl",
+    "compiled\\Shaders\\F3_Deep_Mat_mesh.vert.glsl",
+    "compiled\\Shaders\\F3_Deep_Mat_shadowmap.frag.glsl",
+    "compiled\\Shaders\\F3_Deep_Mat_shadowmap.vert.glsl",
+    "compiled\\Shaders\\F3_Plain2_Mat_data.json",
+    "compiled\\Shaders\\F3_Plain2_Mat_mesh.frag.glsl",
+    "compiled\\Shaders\\F3_Plain_Mat_data.json",
+    "compiled\\Shaders\\F3_Plain_Mat_mesh.frag.glsl",
+    "compiled\\Shaders\\World_World.frag.glsl",
+    "compiled\\Shaders\\World_World.vert.glsl",
+    "compiled\\Shaders\\World_World_data.json",
+    "compiled\\Shaders\\blur_edge_pass.frag.glsl",
+    "compiled\\Shaders\\compiled.inc",
+    "compiled\\Shaders\\compositor_pass.frag.glsl",
+    "compiled\\Shaders\\compositor_pass.vert.glsl",
+    "compiled\\Shaders\\pass.vert.glsl",
+    "compiled\\Shaders\\pass_viewray.vert.glsl",
+    "compiled\\Shaders\\shader_datas.json",
+    "compiled\\Shaders\\smaa_blend_weight.frag.glsl",
+    "compiled\\Shaders\\smaa_blend_weight.vert.glsl",
+    "compiled\\Shaders\\smaa_edge_detect.frag.glsl",
+    "compiled\\Shaders\\smaa_edge_detect.vert.glsl",
+    "compiled\\Shaders\\smaa_neighborhood_blend.frag.glsl",
+    "compiled\\Shaders\\smaa_neighborhood_blend.vert.glsl",
+    "compiled\\Shaders\\ssao_pass.frag.glsl",
+    "compiled\\Shaders\\std\\brdf.glsl",
+    "compiled\\Shaders\\std\\clusters.glsl",
+    "compiled\\Shaders\\std\\colorgrading.glsl",
+    "compiled\\Shaders\\std\\conetrace.glsl",
+    "compiled\\Shaders\\std\\denoise.glsl",
+    "compiled\\Shaders\\std\\dof.glsl",
+    "compiled\\Shaders\\std\\filters.glsl",
+    "compiled\\Shaders\\std\\gbuffer.glsl",
+    "compiled\\Shaders\\std\\ies.glsl",
+    "compiled\\Shaders\\std\\imageatomic.glsl",
+    "compiled\\Shaders\\std\\light.glsl",
+    "compiled\\Shaders\\std\\light_common.glsl",
+    "compiled\\Shaders\\std\\light_mobile.glsl",
+    "compiled\\Shaders\\std\\ltc.glsl",
+    "compiled\\Shaders\\std\\mapping.glsl",
+    "compiled\\Shaders\\std\\math.glsl",
+    "compiled\\Shaders\\std\\morph_target.glsl",
+    "compiled\\Shaders\\std\\normals.glsl",
+    "compiled\\Shaders\\std\\resample.glsl",
+    "compiled\\Shaders\\std\\shadows.glsl",
+    "compiled\\Shaders\\std\\shirr.glsl",
+    "compiled\\Shaders\\std\\skinning.glsl",
+    "compiled\\Shaders\\std\\sky.glsl",
+    "compiled\\Shaders\\std\\ssrs.glsl",
+    "compiled\\Shaders\\std\\sss.glsl",
+    "compiled\\Shaders\\std\\tonemap.glsl",
+    "compiled\\Shaders\\std\\voxels_constants.glsl",
+    "compiled\\Shaders\\std\\vr.glsl"
+  ],
+  "generated_glsl_count": 0,
+  "generated_sources": [
+    "Sources\\Main.hx"
+  ],
+  "output_hashes": {
+    "Sources/Main.hx": "cf30de01f885227ae5bc29a0e83db1a279e1461ae6cab3a491184877dd221fd5",
+    "build_fuzion_baseline/compiled/Assets/F3Nested.json": "9983925598cd197b6b6fc912f52be4088c6966725939899231ed94407ae37326",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World.jpg": "61f9a9f04b299d9bbea07a2c51b6005fe42acb6a156465d7419f92fd72ae5abc",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_irradiance.json": "5793fb5af3bcdcc32d713182ccd01e508f19d17de43b7f88a15fb209eba8a0d0",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance.jpg": "5b6a34d69406a1150eb8605a41904daa45883fe04aa5892789c4c7552553d2a2",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_0.jpg": "f59f037cdf35bcf86f1a231503bc936e4e527db49f602996ad39a40a1caa9a5d",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_1.jpg": "ace2be9630e22701360f815b6879eb4e25aa17627c2c16a6f76e21a3cadcce22",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_2.jpg": "2566bafdadb18e66a84bc3815def5b676e0e6113baf40b4bbb753a364510b450",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_3.jpg": "ebd6107fa444826b7c7610b3ded80b4215fa32a253baf787d15c76df3a2ebf3d",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_4.jpg": "cd4776b1c47c50fd095bbf6b1f6fa0868205f1e07bca717d731d13c8b75967ad",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_5.jpg": "ae17d843944a439504452f1352782720365671fbd3cc6bd40a5de6ee22c16433",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_6.jpg": "f84f4e19157f66d8a76b90967d581268675d01ed80f3cc2f7205fa053d0358a0",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_7.jpg": "38895690895554a4fabb2e7ea73565d10992c204c60563bf53a6b2763a85d8f0",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_8.jpg": "1a93a4481057576ffbab3f2ab92b93b0e035af0eb26c1ef36520f309a1134ef9",
+    "build_fuzion_baseline/compiled/Assets/envmaps/env_World_radiance_9.jpg": "2b894038604b85084e53dbd29510a16b4d305d8412057e728235a01f2b6c4e77",
+    "build_fuzion_baseline/compiled/Assets/meshes/mesh_F3_Deep.json": "c41b6ffaae88e8b959e76d97b195836ef97825947d85455b05c92d5d382c7bec",
+    "build_fuzion_baseline/compiled/Assets/meshes/mesh_F3_Plain.json": "e838b30c7178df188fd7b096aee789c4730c4f73e153b5af3ec103973150780c",
+    "build_fuzion_baseline/compiled/Assets/meshes/mesh_F3_Plain2.json": "2177779901e3a2716a79fb0dc0985274cdd6495f37e6aa41e21ea62d82fb247c",
+    "build_fuzion_baseline/compiled/Shaders/F3_Deep_Mat_data.json": "6c9cc6852c9c9b77b1d1e7c02a14d2e1a10278c4ea19ba332496943dae2f69ea",
+    "build_fuzion_baseline/compiled/Shaders/F3_Deep_Mat_mesh.frag.glsl": "3f75ff45c37391216e291b565267cd4b2d67c60aa10dc22b062e960b2a7db7bd",
+    "build_fuzion_baseline/compiled/Shaders/F3_Deep_Mat_mesh.vert.glsl": "e528de9cf3ae2c6bd624a41c6d56efcd8eede24a98f17c7077664a23dd7d9e82",
+    "build_fuzion_baseline/compiled/Shaders/F3_Deep_Mat_shadowmap.frag.glsl": "f727f19998d3becb3ab9467f941556a6138d7ecf7cfe2d7ef908938958124cf5",
+    "build_fuzion_baseline/compiled/Shaders/F3_Deep_Mat_shadowmap.vert.glsl": "9999cd6def185b27410db7e152ec2d0de1c82498afe8ffb513b7fbc862105cdb",
+    "build_fuzion_baseline/compiled/Shaders/F3_Plain2_Mat_data.json": "5386d5a53065cd824e7c6950b18d6a92bd730800069bc742c804a145bc4371dc",
+    "build_fuzion_baseline/compiled/Shaders/F3_Plain2_Mat_mesh.frag.glsl": "059b9bc0528657a1882ff25b7214fef00e4c780eb7a97d2b648fbbef3f45bda9",
+    "build_fuzion_baseline/compiled/Shaders/F3_Plain_Mat_data.json": "6b0773d57176fac716d194612533f68c53656c19baa29d8d14d82b6be37272e4",
+    "build_fuzion_baseline/compiled/Shaders/F3_Plain_Mat_mesh.frag.glsl": "1c40f8610a0c50b38d6720eb176e5448e25f0d5781944612e1a4e8b007873c2a",
+    "build_fuzion_baseline/compiled/Shaders/World_World.frag.glsl": "bcb83f099a66e4216c7a858f05b0e319bfd766192a7574147e602e3b8dc52012",
+    "build_fuzion_baseline/compiled/Shaders/World_World.vert.glsl": "53fc3fc0b97431e0cda6bccddfbcba03953c4bf559366801f7cd8d7d9423abe3",
+    "build_fuzion_baseline/compiled/Shaders/World_World_data.json": "9242dd95d02dfcf32314520cc89a79164c943a8dff603686771827a003d12e69",
+    "build_fuzion_baseline/compiled/Shaders/blur_edge_pass.frag.glsl": "e29cf843a41bda5a2659e07e4f788f361ed954caa4f518ca1ea10976d4131890",
+    "build_fuzion_baseline/compiled/Shaders/compiled.inc": "ec63770491373e0b72ec881c05712d387c4cf10623a110605c4d7ca32ea95d5c",
+    "build_fuzion_baseline/compiled/Shaders/compositor_pass.frag.glsl": "5ba45a7ddc5a69316150cf1172e0d039073ddaf0c62a3c6984a932adba37bb11",
+    "build_fuzion_baseline/compiled/Shaders/compositor_pass.vert.glsl": "9122d3cb93cca3bdcd8cdc8894b88550af9555c303e84a2591fec29c41364ae8",
+    "build_fuzion_baseline/compiled/Shaders/pass.vert.glsl": "69aef7bebad7f7aad67892f80b02edf09216b72dc2f1653d339016010bb252b0",
+    "build_fuzion_baseline/compiled/Shaders/pass_viewray.vert.glsl": "a8f9c2493e57b8b4f7a27e29342acfe7967410c3271ac792869b4ca3c7471dd8",
+    "build_fuzion_baseline/compiled/Shaders/shader_datas.json": "6088065cc3eb79b147593285878ec15927a762fceb010cb5389f771d624d9e96",
+    "build_fuzion_baseline/compiled/Shaders/smaa_blend_weight.frag.glsl": "89caf0e9fc8f66ca1c18d3db745e805895c40288b58929899b7ec4ef9f6fea8a",
+    "build_fuzion_baseline/compiled/Shaders/smaa_blend_weight.vert.glsl": "7560ef63619d7527de1d1adb205387a75b19ccfbca0cf637e08867f54cc2db47",
+    "build_fuzion_baseline/compiled/Shaders/smaa_edge_detect.frag.glsl": "d6d94f708ed9a7b606858ec8e9b6391adcfe3fef9535de00fc9a798879538b09",
+    "build_fuzion_baseline/compiled/Shaders/smaa_edge_detect.vert.glsl": "9ef9a7954dd5ae0c44439d56ea783bc1e3efdcd7667817005f206ef66eef01f8",
+    "build_fuzion_baseline/compiled/Shaders/smaa_neighborhood_blend.frag.glsl": "738561c9f2a790507a29a79616744195c3895c937844e11ea0d2881d31fd1487",
+    "build_fuzion_baseline/compiled/Shaders/smaa_neighborhood_blend.vert.glsl": "33aeefe80308123789675cb2c348c33bf2c9cb5a2c90e19437c629c0780f0c35",
+    "build_fuzion_baseline/compiled/Shaders/ssao_pass.frag.glsl": "daef55983b45fc65abfd038ca15e312ecba23a6bd0cc39f00326c41410907aca",
+    "build_fuzion_baseline/compiled/Shaders/std/brdf.glsl": "5fdc52a3b7b3e1a3280ebf628d66d4f4286576c408f78c5f75d58e228b627691",
+    "build_fuzion_baseline/compiled/Shaders/std/clusters.glsl": "a44f814bd0462cb8a24a93007edefcbb9ec85201ea3481b7f9b4ddcdb5051a93",
+    "build_fuzion_baseline/compiled/Shaders/std/colorgrading.glsl": "bdbe23854885c1f53d5a0319cbfcd17d5ec4645b4023b1b0a9fb267d8249acb6",
+    "build_fuzion_baseline/compiled/Shaders/std/conetrace.glsl": "9c9f7be3ce5e8fc8e33e56e2301f560b430e4dc75bffa6a536081f3e59e1cd65",
+    "build_fuzion_baseline/compiled/Shaders/std/denoise.glsl": "06fcc4f065c7312907683c2ea8f3d97be01807a052b575b65e7397e89fa19022",
+    "build_fuzion_baseline/compiled/Shaders/std/dof.glsl": "61f7653ddc0177e02aac03cd339b09c2a0cd90536202e59d1c7f37607eacd421",
+    "build_fuzion_baseline/compiled/Shaders/std/filters.glsl": "06414aa741a04afbd27ea1cd5c7a294352c74581c547e34092de125b71c3a659",
+    "build_fuzion_baseline/compiled/Shaders/std/gbuffer.glsl": "3d037e2814f5f6f47525b5a5afbacbe1703149012cbbdcb669b1b43e023f2d33",
+    "build_fuzion_baseline/compiled/Shaders/std/ies.glsl": "7eb00be7b456d4d347d6af44e051ea544529e66b9995e8381e756a3c2f936f8b",
+    "build_fuzion_baseline/compiled/Shaders/std/imageatomic.glsl": "3de53079a2ef699732fd6a7b7d93ff24d24299cc22ac870a37b3ab33e0d07e23",
+    "build_fuzion_baseline/compiled/Shaders/std/light.glsl": "d7661eec5c793e10e94174dc165211afa7400d9fbc4c6506a8551c72429bc226",
+    "build_fuzion_baseline/compiled/Shaders/std/light_common.glsl": "2467c551f77eedc3334d5a1473dbb89af28f08f53514257e49f052eb738c19f0",
+    "build_fuzion_baseline/compiled/Shaders/std/light_mobile.glsl": "105c66a85f60d025b0578a3e42fcaf9bbad0b3caa6d0d7167c47b5fcb5098670",
+    "build_fuzion_baseline/compiled/Shaders/std/ltc.glsl": "0ea3b73279f0b9f32507db212421a7733ec188ca4542a236dc3445d693e52380",
+    "build_fuzion_baseline/compiled/Shaders/std/mapping.glsl": "2541dd99820e2187f9eda6a72e7d7fee5cac2fb14231d1edf743db5c2e3a3463",
+    "build_fuzion_baseline/compiled/Shaders/std/math.glsl": "ea30cda6bdb53460eda773a5de5eacb386dc256bec7d858ce00d6705ac2e4086",
+    "build_fuzion_baseline/compiled/Shaders/std/morph_target.glsl": "65481ddc3ca43d26e669f11b1d5d2ab70d299499aa40df7b256d509048923699",
+    "build_fuzion_baseline/compiled/Shaders/std/normals.glsl": "625103d6b30f72e0431c4a6d094364b0dad794f0da2e802d646c0086b1dff5d9",
+    "build_fuzion_baseline/compiled/Shaders/std/resample.glsl": "9ba137d4618733bd59004b45fd3c5be1adf04400f25277b4042db2e85e1f808b",
+    "build_fuzion_baseline/compiled/Shaders/std/shadows.glsl": "3d207ae89201e36fa70d4ebaf6ecc71555d57689ed3809deb1c755060861347c",
+    "build_fuzion_baseline/compiled/Shaders/std/shirr.glsl": "7dc7100e9df0800957a8847eaf5bcae0c14946cf8b0577f5224cd569e397a870",
+    "build_fuzion_baseline/compiled/Shaders/std/skinning.glsl": "31c641d3e8bb8ff9d95f55095060345159ebe0fdd1eb83013f48ba6deac2b462",
+    "build_fuzion_baseline/compiled/Shaders/std/sky.glsl": "b2db551b02cf93b5003a9892c322bcad44d75a00d9f8fe10621151eff835f4d2",
+    "build_fuzion_baseline/compiled/Shaders/std/ssrs.glsl": "a97a1be2b4d886c31f98b182c1ea1dc329457b5fcfbbca3d5919813f26264a26",
+    "build_fuzion_baseline/compiled/Shaders/std/sss.glsl": "d1e206c600a60b6f76649307ebae0a281a7bc369b1b28d4758dc5b47e1212c7e",
+    "build_fuzion_baseline/compiled/Shaders/std/tonemap.glsl": "7c1f24ff9907ea33c4793c8ddeac07127cc7a83514a6c748237ec48ed2734415",
+    "build_fuzion_baseline/compiled/Shaders/std/voxels_constants.glsl": "b08c1873578b09146409917b22b4e87e086f4cd5005eac5d655297cc6279ac4d",
+    "build_fuzion_baseline/compiled/Shaders/std/vr.glsl": "1083fb9f47834ecad18c64e61da6e0aaced09d5e7a91e54aabf6525de6ae7754"
+  },
+  "material_signatures": {
+    "F3_Deep_Mat": {
+      "signature": "OUTPUT_MATERIAL-EMISSION-MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0MIX-1.00.50.50.50.00.00.00.00.00.00.00.0GROUP-GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>GROUP-<Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'><Euler (x=0.0000, y=0.0000, z=0.0000), order='XYZ'>0.50.0o0.00.00.00.0"
+    },
+    "F3_Plain2_Mat": {
+      "signature": "OUTPUT_MATERIAL-BSDF_PRINCIPLED-0.200000002980232240.40000000596046450.60000002384185790.00.51.51.00.00.00.00.00.00.01.00.200000002980232240.100000001490116120.050000000745058061.3999999761581420.00.51.01.01.00.00.00.00.00.00.00.00.0299999993294477461.51.01.01.00.00.00.00.00.51.01.01.01.01.01.00.00.01.3300000429153442o0.00.00.00.0"
+    },
+    "F3_Plain_Mat": {
+      "signature": "OUTPUT_MATERIAL-BSDF_PRINCIPLED-0.60000002384185790.40000000596046450.200000002980232240.00.51.51.00.00.00.00.00.00.01.00.200000002980232240.100000001490116120.050000000745058061.3999999761581420.00.51.01.01.00.00.00.00.00.00.00.00.0299999993294477461.51.01.01.00.00.00.00.00.51.01.01.01.01.01.00.00.01.3300000429153442o0.00.00.00.0"
+    }
+  },
+  "f3_key_consistency": {
+    "materials": 0,
+    "with_calls": 0,
+    "oracle_correct": 0,
+    "oracle_problems": {},
+    "engine": false,
+    "per_material": {}
+  },
+  "export_references": {
+    "checked": 52,
+    "missing": []
+  },
+  "elapsed_s": 3.07
+}
